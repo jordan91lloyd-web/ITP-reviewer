@@ -5,6 +5,8 @@
 //   3. Refreshing an expired access token
 //   4. Making authenticated requests to the Procore REST API
 
+import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
+
 // ── Environment selection ──────────────────────────────────────────────────
 // Set PROCORE_ENV to "production" to hit Fleek Constructions' real Procore
 // account, or "sandbox" (default) for developer testing.
@@ -552,8 +554,12 @@ export async function downloadFile(
   url: string,
   accessToken: string
 ): Promise<{ buffer: Buffer; filename: string; contentType: string }> {
-  // S3 presigned URLs must NOT receive an Authorization header
-  const needsAuth = url.includes("procore.com") && !url.includes("s3.");
+  // S3 presigned URLs must NOT receive an Authorization header, and the token
+  // must only ever go to real Procore hosts (parsed hostname, not substring).
+  if (!isSafeFetchUrl(url)) {
+    throw new Error(`Download blocked: unsafe URL ${url.slice(0, 80)}`);
+  }
+  const needsAuth = shouldSendProcoreAuth(url);
 
   const response = await fetch(url, {
     headers: needsAuth ? { Authorization: `Bearer ${accessToken}` } : {},

@@ -11,6 +11,7 @@
 //   { stats: [{ procore_project_id, review_count, avg_score, last_reviewed_at, last_closed_by }] }
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -19,6 +20,9 @@ const supabase = createClient(
 );
 
 export async function GET(request: NextRequest) {
+  const auth = await requirePermission(request, "company", "view");
+  if (auth.error) return auth.error;
+
   const sp        = request.nextUrl.searchParams;
   const companyId = sp.get("company_id");
   const dateFrom  = sp.get("date_from");

@@ -4,6 +4,7 @@
 // deduplicates, sorts, numbers, saves to Supabase, returns the register.
 
 import { NextRequest, NextResponse } from "next/server";
+import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
 import Anthropic from "@anthropic-ai/sdk";
 import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
@@ -63,11 +64,10 @@ function getSupabase() {
 }
 
 async function downloadPdf(url: string, token: string): Promise<Buffer | null> {
-  if (!url) return null;
+  if (!url || !isSafeFetchUrl(url)) return null;
   try {
-    const isS3 = !url.includes("procore.com") || url.includes("s3.");
     const headers: Record<string, string> = {};
-    if (!isS3) headers.Authorization = `Bearer ${token}`;
+    if (shouldSendProcoreAuth(url)) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(url, { headers });
     if (!res.ok) return null;
     return Buffer.from(await res.arrayBuffer());

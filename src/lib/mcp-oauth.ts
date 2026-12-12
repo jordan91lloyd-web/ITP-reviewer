@@ -168,10 +168,15 @@ export function logMcpRequest(tag: string, request: Request) {
   const url = new URL(request.url);
   const headers: Record<string, string> = {};
   request.headers.forEach((v, k) => {
+    const name = k.toLowerCase();
     // Skip large / noisy headers
-    if (!["cookie", "x-vercel-id", "x-real-ip"].includes(k.toLowerCase())) {
-      headers[k] = v;
+    if (["x-vercel-id", "x-real-ip"].includes(name)) return;
+    // SECURITY: never log credentials (bearer tokens, cookies, API keys)
+    if (["authorization", "cookie", "set-cookie", "proxy-authorization", "x-api-key"].includes(name)) {
+      headers[k] = "[redacted]";
+      return;
     }
+    headers[k] = v;
   });
   console.log(
     `[mcp-oauth:${tag}] ${request.method} ${url.pathname}${url.search}`,

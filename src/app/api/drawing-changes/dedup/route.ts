@@ -3,6 +3,7 @@
 // and deletes older duplicates.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 function getSupabase() {
@@ -13,6 +14,9 @@ function getSupabase() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requirePermission(request, "drawing_changes", "edit");
+  if (auth.error) return auth.error;
+
   const companyId = request.nextUrl.searchParams.get("company_id");
   const projectId = request.nextUrl.searchParams.get("project_id");
 

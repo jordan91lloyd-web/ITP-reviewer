@@ -3,6 +3,7 @@
 // Deletes specific change rows by ID.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 function getSupabase() {
@@ -13,6 +14,9 @@ function getSupabase() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requirePermission(request, "drawing_changes", "edit");
+  if (auth.error) return auth.error;
+
   let body: { change_ids: string[] };
   try {
     body = await request.json();

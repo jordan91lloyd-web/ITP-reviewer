@@ -4,6 +4,7 @@
 // Can also be called directly for manual triggering.
 
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 import { getValidToken } from "@/lib/token-store";
 
@@ -39,6 +40,13 @@ async function updateJob(
 }
 
 export async function POST(request: NextRequest) {
+  // Internal-only: called by the cron and by bulk-queue/auto with CRON_SECRET.
+  // Previously unauthenticated — anyone could trigger reviews (Claude spend)
+  // using stored Procore tokens.
+  if (!isAuthorizedCronRequest(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   let body: { job_id?: string };
   try {
     body = await request.json();

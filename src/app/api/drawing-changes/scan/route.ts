@@ -7,6 +7,7 @@
 // processes a small number of drawings within the Vercel timeout.
 
 import { NextRequest, NextResponse } from "next/server";
+import { isSafeFetchUrl } from "@/lib/safe-url";
 import Anthropic from "@anthropic-ai/sdk";
 import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
@@ -48,7 +49,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function downloadFile(url: string): Promise<FileInfo | null> {
-  if (!url) return null;
+  if (!url || !isSafeFetchUrl(url)) return null;
   try {
     const res = await fetch(url);
     if (!res.ok) return null;

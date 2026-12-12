@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAccessToken } from "@/lib/resolve-token";
 import { checkPermission, type AccessLevel } from "@/lib/permissions";
-import { getProcoreUser } from "@/lib/procore";
+import { verifiedEmailForToken } from "@/lib/verified-identity";
 
 const COMPANY_ID = process.env.FLEEK_COMPANY_ID ?? "";
 
@@ -29,21 +29,11 @@ interface AuthFailure {
 type AuthResult = AuthSuccess | AuthFailure;
 
 /**
- * Resolves the caller's email from cookies or Procore /me.
+ * Resolves the caller's email from their own token via Procore /me (cached).
+ * SECURITY: never read identity from a cookie — cookies are client-controlled.
  */
-async function resolveEmail(request: NextRequest, token: string): Promise<string | null> {
-  // Try cached cookie first
-  const cookieHeader = request.headers.get("cookie") ?? "";
-  const emailMatch = cookieHeader.match(/holdpoint_user_email=([^;]+)/);
-  if (emailMatch) return decodeURIComponent(emailMatch[1]).toLowerCase().trim();
-
-  // Fall back to Procore
-  try {
-    const user = await getProcoreUser(token);
-    return user.login.toLowerCase().trim();
-  } catch {
-    return null;
-  }
+async function resolveEmail(_request: NextRequest, token: string): Promise<string | null> {
+  return verifiedEmailForToken(token);
 }
 
 /**

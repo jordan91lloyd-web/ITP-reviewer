@@ -3,6 +3,7 @@
 // DELETE /api/drawing-changes/baseline — Remove a baseline doc
 
 import { NextRequest, NextResponse } from "next/server";
+import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
 import Anthropic from "@anthropic-ai/sdk";
 import { requirePermission } from "@/lib/route-auth";
 import { resolveAccessToken } from "@/lib/resolve-token";
@@ -254,9 +255,11 @@ export async function POST(request: NextRequest) {
 
     const token = await resolveAccessToken();
 
-    const isS3 = !procoreDocUrl.includes("procore.com") || procoreDocUrl.includes("s3.");
+    if (!isSafeFetchUrl(procoreDocUrl)) {
+      return NextResponse.json({ success: false, skipped: true, document_name: filename, reason: "Invalid document URL" }, { status: 400 });
+    }
     const headers: Record<string, string> = {};
-    if (!isS3 && token) headers.Authorization = `Bearer ${token}`;
+    if (token && shouldSendProcoreAuth(procoreDocUrl)) headers.Authorization = `Bearer ${token}`;
 
     const res = await fetch(procoreDocUrl, { headers });
     if (!res.ok) {

@@ -3,6 +3,7 @@
 // Updates the review status of one or more change rows.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 function getSupabase() {
@@ -15,6 +16,9 @@ function getSupabase() {
 const VALID_STATUSES = ["needs_review", "not_a_variation", "variation_raised"];
 
 export async function PATCH(request: NextRequest) {
+  const auth = await requirePermission(request, "drawing_changes", "edit");
+  if (auth.error) return auth.error;
+
   let body: { change_ids: string[]; status: string };
   try {
     body = await request.json();

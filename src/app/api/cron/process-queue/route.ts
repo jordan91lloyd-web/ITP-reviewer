@@ -9,6 +9,7 @@
 // Schedule (vercel.json): "*/2 * * * *"
 
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest, internalAuthHeaders } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 
 export const maxDuration = 300;
@@ -23,8 +24,7 @@ const STUCK_TIMEOUT_HOURS    = 2;   // job still running after this → failed
 
 export async function GET(request: NextRequest) {
   // ── Auth check ─────────────────────────────────────────────────────────────
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
     try {
       const res = await fetch(`${baseUrl}/api/procore/bulk-queue/process`, {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...internalAuthHeaders() },
         body:    JSON.stringify({ job_id: job.id }),
       });
 

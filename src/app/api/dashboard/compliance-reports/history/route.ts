@@ -8,6 +8,7 @@
 //   limit       (optional, default 8)
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -16,6 +17,9 @@ const supabase = createClient(
 );
 
 export async function GET(request: NextRequest) {
+  const auth = await requirePermission(request, "company", "view");
+  if (auth.error) return auth.error;
+
   const companyId = request.nextUrl.searchParams.get("company_id");
   const limitParam = request.nextUrl.searchParams.get("limit");
   const limit = Math.min(parseInt(limitParam ?? "8", 10) || 8, 20);

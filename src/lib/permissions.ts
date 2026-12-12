@@ -267,25 +267,13 @@ export async function upsertSaasUser(
 // ── Resolve user email from access token ──────────────────────────────────────
 // Used by API routes to identify the caller.
 
-import { cookies } from "next/headers";
-import { getProcoreUser } from "@/lib/procore";
+import { verifiedEmailForToken } from "@/lib/verified-identity";
 
 /**
- * Resolves the caller's email from their Procore access token.
+ * Resolves the caller's email from their Procore access token via /me (cached).
  * Returns null if not authenticated or on error.
- * Caches the result in a cookie to avoid repeated /me calls.
+ * SECURITY: never trusts the client-controlled holdpoint_user_email cookie.
  */
 export async function resolveCallerEmail(accessToken: string): Promise<string | null> {
-  try {
-    // Check for cached email cookie first
-    const cookieStore = await cookies();
-    const cachedEmail = cookieStore.get("holdpoint_user_email")?.value;
-    if (cachedEmail) return cachedEmail.toLowerCase().trim();
-
-    // Fetch from Procore
-    const user = await getProcoreUser(accessToken);
-    return user.login.toLowerCase().trim();
-  } catch {
-    return null;
-  }
+  return verifiedEmailForToken(accessToken);
 }

@@ -4,6 +4,8 @@
 //         old_pdf_url, new_pdf_url, changes: ChangeRow[], project_name }
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
+import { isSafeFetchUrl } from "@/lib/safe-url";
 import { createClient } from "@supabase/supabase-js";
 import React from "react";
 import {
@@ -182,7 +184,7 @@ async function downloadFromStorage(storagePath: string): Promise<string | null> 
 }
 
 async function downloadAsImage(url: string): Promise<string | null> {
-  if (!url) return null;
+  if (!url || !isSafeFetchUrl(url)) return null;
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
@@ -198,6 +200,9 @@ async function downloadAsImage(url: string): Promise<string | null> {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requirePermission(request, "drawing_changes", "view");
+  if (auth.error) return auth.error;
+
   let body: {
     project_name: string;
     drawing_number: string;

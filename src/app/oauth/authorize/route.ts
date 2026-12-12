@@ -200,9 +200,10 @@ export async function POST(request: NextRequest) {
   const codeChallenge = formData.get("code_challenge") as string ?? "";
   const state = formData.get("state") as string ?? "";
   const scope = formData.get("scope") as string ?? "";
-  const userId = formData.get("user_id") as string ?? "";
+  // NOTE: the form's user_id field is deliberately ignored — it is client-
+  // controlled. The Procore user is derived from the session below.
 
-  console.log("[oauth/authorize:POST] Approve submitted:", { clientId, redirectUri, state: state.slice(0, 10) + "...", userId });
+  console.log("[oauth/authorize:POST] Approve submitted:", { clientId, redirectUri, state: state.slice(0, 10) + "..." });
 
   // Re-validate
   if (!validateClientId(clientId)) {
@@ -223,6 +224,19 @@ export async function POST(request: NextRequest) {
   const allowlistResult = await checkEmailAllowlist(accessToken);
   if (!allowlistResult.allowed) {
     return Response.json({ error: "access_denied", error_description: "Not authorized" }, { status: 403 });
+  }
+
+  // SECURITY: bind the code to the user who owns this session, never to a
+  // user id submitted in the form (that allowed minting tokens as anyone).
+  let userId = "";
+  try {
+    const sessionUser = await getProcoreUser(accessToken);
+    userId = String(sessionUser.id);
+  } catch {
+    return Response.json({ error: "access_denied", error_description: "Could not verify session user" }, { status: 403 });
+  }
+  if (!userId) {
+    return Response.json({ error: "access_denied", error_description: "Could not verify session user" }, { status: 403 });
   }
 
   // ── Generate authorization code ─────────────────────────────────────────

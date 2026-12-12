@@ -4,6 +4,7 @@
 // Results saved to drawing_revision_changes table with discipline="Document".
 
 import { NextRequest, NextResponse } from "next/server";
+import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
 import Anthropic from "@anthropic-ai/sdk";
 import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
@@ -136,9 +137,11 @@ export async function POST(request: NextRequest) {
     }
   } else if (procoreDocUrl) {
     // Download from Procore
-    const isS3 = !procoreDocUrl.includes("procore.com") || procoreDocUrl.includes("s3.");
+    if (!isSafeFetchUrl(procoreDocUrl)) {
+      return NextResponse.json({ error: "Invalid document URL" }, { status: 400 });
+    }
     const headers: Record<string, string> = {};
-    if (!isS3) headers.Authorization = `Bearer ${token}`;
+    if (shouldSendProcoreAuth(procoreDocUrl)) headers.Authorization = `Bearer ${token}`;
 
     const res = await fetch(procoreDocUrl, { headers, signal: AbortSignal.timeout(120_000) });
     if (!res.ok) return NextResponse.json({ error: `Download failed (HTTP ${res.status})` }, { status: 502 });

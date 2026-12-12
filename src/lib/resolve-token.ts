@@ -1,29 +1,23 @@
 // ─── resolveAccessToken ────────────────────────────────────────────────────
-// Unified auth helper for API routes. Tries two paths in order:
-//   1. Browser session cookie (procore_access_token)
-//   2. Token store fallback (Supabase procore_tokens table)
+// Auth helper for API routes: returns the caller's own Procore access token
+// from the browser session cookie (procore_access_token), or null.
 //
-// This lets routes work for both browser sessions AND server-side callers
-// (cron jobs, CLI testing, background workers) without code changes.
+// SECURITY: there is deliberately NO fallback to a stored/pinned user's token.
+// A request without a session cookie must be rejected — falling back let any
+// anonymous request act as the pinned user. Background jobs that need a stored
+// token (bulk queue, MCP tools) call getValidToken() directly with an explicit
+// user id, and pass the token on to internal routes as a cookie.
 //
 // Usage in a route:
 //   const token = await resolveAccessToken();
 //   if (!token) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
 import { cookies } from "next/headers";
-import { getValidToken } from "@/lib/token-store";
-
-const COMPANY_ID = process.env.FLEEK_COMPANY_ID ?? "";
-const PINNED_USER_ID = process.env.MCP_PROCORE_USER_ID ?? "";
 
 /**
- * Returns a valid Procore access token, or null if none is available.
- *
- * Path 1: cookie — the browser session set at OAuth callback.
- * Path 2: token store — the Supabase-backed refresh token for the pinned user.
+ * Returns the caller's Procore access token from the session cookie, or null.
  */
 export async function resolveAccessToken(): Promise<string | null> {
-  // Path 1: browser cookie
   try {
     const cookieStore = await cookies();
     const cookieToken = cookieStore.get("procore_access_token")?.value;
@@ -31,12 +25,5 @@ export async function resolveAccessToken(): Promise<string | null> {
   } catch {
     // cookies() throws outside of a request context — ignore
   }
-
-  // Path 2: token store (background / server-side)
-  if (COMPANY_ID && PINNED_USER_ID) {
-    const storeToken = await getValidToken(COMPANY_ID, PINNED_USER_ID);
-    if (storeToken) return storeToken;
-  }
-
   return null;
 }

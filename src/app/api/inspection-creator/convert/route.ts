@@ -3,6 +3,7 @@
 // structured inspection checklist via Claude, and returns the result.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { runInspectionConversion } from "@/lib/inspectionCreatorClaude";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
@@ -51,6 +52,9 @@ function xlsxToText(buffer: Buffer): string {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requirePermission(request, "inspection_creator", "edit");
+  if (auth.error) return auth.error;
+
   let fileRef: File | null = null;
   let fileTypeRef: "pdf" | "image" | "docx" | "xlsx" | "legacy_doc" | "legacy_xls" | null = null;
 

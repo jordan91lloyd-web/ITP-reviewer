@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAccessToken } from "@/lib/resolve-token";
 import { createClient } from "@supabase/supabase-js";
-import { getProcoreUser } from "@/lib/procore";
+import { verifiedEmailForToken } from "@/lib/verified-identity";
 import {
   getUserPermissions,
   checkPermission,
@@ -23,19 +23,10 @@ function getSupabase() {
   );
 }
 
-async function resolveEmail(accessToken: string, request: NextRequest): Promise<string | null> {
-  // Try cached cookie first
-  const cookieHeader = request.headers.get("cookie") ?? "";
-  const emailMatch = cookieHeader.match(/holdpoint_user_email=([^;]+)/);
-  if (emailMatch) return decodeURIComponent(emailMatch[1]).toLowerCase().trim();
-
-  // Fall back to Procore /me
-  try {
-    const user = await getProcoreUser(accessToken);
-    return user.login.toLowerCase().trim();
-  } catch {
-    return null;
-  }
+// SECURITY: identity always comes from Procore /me for the caller's own token,
+// never from the client-controlled holdpoint_user_email cookie.
+async function resolveEmail(accessToken: string, _request: NextRequest): Promise<string | null> {
+  return verifiedEmailForToken(accessToken);
 }
 
 // ── GET ─────────────────────────────────────────────────────────────────────

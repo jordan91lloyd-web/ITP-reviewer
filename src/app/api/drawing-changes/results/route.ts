@@ -5,6 +5,7 @@
 // Returns scan metadata + changes grouped by discipline.
 
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,9 @@ function getSupabase() {
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requirePermission(request, "drawing_changes", "view");
+  if (auth.error) return auth.error;
+
   const scanId = request.nextUrl.searchParams.get("scan_id");
   const companyId = request.nextUrl.searchParams.get("company_id");
   const projectId = request.nextUrl.searchParams.get("project_id");

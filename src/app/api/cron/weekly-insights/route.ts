@@ -7,6 +7,7 @@
 // by setting RESEND_API_KEY or SMTP_* env vars.
 
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -65,9 +66,9 @@ function buildEmailHtml(
 
 export async function GET(request: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const cronSecret = process.env.CRON_SECRET;
-  const provided   = request.headers.get("x-cron-secret");
-  if (!cronSecret || provided !== cronSecret) {
+  // Vercel Cron sends `Authorization: Bearer $CRON_SECRET` (the previous
+  // x-cron-secret check meant the scheduled run was always rejected).
+  if (!isAuthorizedCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

@@ -23,7 +23,7 @@ export async function GET() {
   });
 
   const authUrl = buildAuthorizationUrl(state);
-  console.log("[auth/login] Redirecting to Procore OAuth:", authUrl);
+  console.log("[auth/login] Redirecting to Procore OAuth");
 
   return NextResponse.redirect(authUrl);
 }

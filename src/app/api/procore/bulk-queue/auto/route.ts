@@ -5,6 +5,7 @@
 // Then queues them for background review without requiring manual selection.
 
 import { NextRequest, NextResponse } from "next/server";
+import { internalAuthHeaders } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
 import { getInspections } from "@/lib/procore";
 import { requirePermission } from "@/lib/route-auth";
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
   // Fire-and-forget processing
   void fetch(`${baseUrl}/api/procore/bulk-queue/process`, {
     method:  "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalAuthHeaders() },
     body:    JSON.stringify({ job_id: jobId, access_token: accessToken }),
   });
 

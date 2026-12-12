@@ -4,11 +4,15 @@
 
 import React from "react";
 import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { renderToBuffer } from "@react-pdf/renderer";
 import ActionReportPDF from "@/components/ActionReportPDF";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
 
 export async function POST(request: NextRequest) {
+  const auth = await requirePermission(request, "itp_reviews", "view");
+  if (auth.error) return auth.error;
+
   let body: {
     inspections?:   DashboardInspection[];
     project_name?:  string;
