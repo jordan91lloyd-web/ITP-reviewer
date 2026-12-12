@@ -13,7 +13,13 @@
 import { createMcpHandler } from "mcp-handler";
 import { NextRequest } from "next/server";
 import { logMcpRequest, hashToken, supabaseMcpClient } from "@/lib/mcp-oauth";
-import { registerHoldpointTools, type McpToolContext } from "@/lib/mcp-tools";
+import { registerAllTools } from "@/lib/mcp/registry";
+import { createToolContext, type ToolIdentity } from "@/lib/mcp/core/context";
+import { MCP_SERVER_VERSION } from "@/lib/mcp/tools/system";
+import { timingSafeEqual } from "crypto";
+
+// Tools can make several Procore calls (paging, read-back verification).
+export const maxDuration = 300;
 
 /**
  * Builds a handler bound to one request's Procore identity.
@@ -22,13 +28,14 @@ import { registerHoldpointTools, type McpToolContext } from "@/lib/mcp-tools";
  * tools close over `ctx` — the Procore user this call acts as changes between
  * the OAuth path and the static bearer path.
  */
-function buildHandler(ctx: McpToolContext) {
+function buildHandler(identity: ToolIdentity) {
+  const ctx = createToolContext(identity);
   return createMcpHandler(
     (server) => {
-      registerHoldpointTools(server, ctx);
+      registerAllTools(server, ctx);
     },
     {
-      serverInfo: { name: "holdpoint", version: "0.2.0" },
+      serverInfo: { name: "holdpoint", version: MCP_SERVER_VERSION },
     }
   );
 }
@@ -65,6 +72,12 @@ function unauthorized(message: string, request: Request) {
   );
 }
 
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
+}
+
 async function authedHandler(request: Request) {
   logMcpRequest("mcp", request);
 
@@ -78,7 +91,7 @@ async function authedHandler(request: Request) {
 
   // ── Path 1: static MCP_BEARER_TOKEN (Claude Code, curl) ─────────────────
   const expected = process.env.MCP_BEARER_TOKEN;
-  if (expected && token === expected) {
+  if (expected && safeEqual(token, expected)) {
     const pinned = process.env.MCP_PROCORE_USER_ID ?? null;
     console.log(
       `[mcp] Authenticated via static MCP_BEARER_TOKEN, acting as pinned user: ${pinned ?? "none set"}`

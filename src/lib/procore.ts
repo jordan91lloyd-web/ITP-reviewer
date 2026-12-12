@@ -25,7 +25,7 @@ const DEFAULT_LOGIN_BASE =
     ? "https://login.procore.com"
     : "https://login-sandbox.procore.com";
 
-const PROCORE_BASE_URL  = process.env.PROCORE_API_BASE_URL   ?? DEFAULT_API_BASE;
+export const PROCORE_BASE_URL  = process.env.PROCORE_API_BASE_URL   ?? DEFAULT_API_BASE;
 const PROCORE_LOGIN_URL = process.env.PROCORE_LOGIN_BASE_URL ?? DEFAULT_LOGIN_BASE;
 const PROCORE_AUTH_URL  = `${PROCORE_LOGIN_URL}/oauth/authorize`;
 const PROCORE_TOKEN_URL = `${PROCORE_LOGIN_URL}/oauth/token`;

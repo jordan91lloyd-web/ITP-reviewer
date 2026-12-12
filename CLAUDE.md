@@ -125,7 +125,11 @@ Never commit secrets and never edit `.env.local` — tell the user what to add.
 
 ## MCP Server
 
-`/api/mcp` exposes Procore tools to Claude. Built on `mcp-handler` v2. Tools are registered in `src/lib/mcp-tools.ts`.
+`/api/mcp` exposes Procore tools to Claude. Built on `mcp-handler` v2.
+
+**Read `docs/MCP-ARCHITECTURE.md` before adding or changing any MCP tool.** It defines the layers (`src/lib/mcp/core/*`), the tool contract (`defineReadTool` / `defineWriteTool`), the preview → confirm → verify → audit write framework, and the checklist for new tools. Tools live in `src/lib/mcp/tools/<domain>.ts` and are listed in `src/lib/mcp/registry.ts`.
+
+Testing: `npm test` (Vitest) and `npx tsx scripts/mcp-call.ts list | <tool> '<json>'` against the local dev server (uses `MCP_BEARER_TOKEN` from `.env.local`; set `MCP_URL` to target production).
 
 ### Auth paths
 1. **Static bearer token** — `MCP_BEARER_TOKEN`. Used by Claude Code and curl. Acts as `MCP_PROCORE_USER_ID`.
@@ -146,22 +150,26 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 
 ### Tools
 
-| Tool | Purpose |
-|------|---------|
-| `ping` | Health check + auth path info |
-| `list_projects` | Active projects with ids |
-| `list_inspections` | Inspection summaries (no items/attachments) |
-| `get_inspection_detail` | Sections, items, answers. Attachment/photo **counts only** |
-| `list_templates` | Project-level inspection templates |
-| `list_locations` | Location tree, flat with path and depth |
-| `create_inspections` | **WRITES.** One per location, capped at 25, read-back verified |
-| `set_inspection_descriptions` | **WRITES.** Sets descriptions on existing inspections, read-back verified |
+| Tool | Kind | Purpose |
+|------|------|---------|
+| `ping`, `whoami` | read | Health check; who the session acts as in Procore |
+| `search_procore_api` | read | Search all ~3,200 Procore API operations (index generated from `docs/procore-api`) |
+| `describe_procore_endpoint` | read | Parameters / filters / body fields for one operation |
+| `procore_get` | read | Call **any documented GET** endpoint (validated against the index), with paging, `fields` projection and caps |
+| `list_projects` | read | Projects with ids |
+| `list_templates`, `list_locations` | read | Project inspection templates; location tree |
+| `list_inspections`, `get_inspection_detail` | read | Inspection summaries; sections/items/answers (attachment **counts only**) |
+| `create_inspections` | WRITE | One inspection per location from a project template (max 25), preview → confirm, read-back verified |
+| `set_inspection_descriptions` | WRITE | Set descriptions on existing inspections (max 25), preview → confirm, read-back verified |
+
+Regenerate the API index after refreshing Procore docs: `npm run build:procore-index`.
 
 ### MCP rules
-1. **Tools never throw.** Catch and return `{ isError: true }` with a readable message.
-2. **Write tools** need a cap, read-back verification, a clear "WRITES TO LIVE PROCORE" description, and should be easy for Claude to confirm with the user first.
-3. **Cap every list result.** Default 50, hard max 200. Inspection detail caps items at 300.
-4. **Never return attachment or photo URLs.** Counts only — URLs are presigned and short-lived.
+1. **Tools never throw** — the `define-tool` wrapper converts errors to `{ isError: true }` with actionable hints. Don't bypass it.
+2. **Every Procore call goes through `ctx.procore()`** (`core/procore-client.ts`) — never raw `fetch`.
+3. **Writes only via `defineWriteTool`** (preview → confirm_token → apply → read-back → audit). No generic write tool.
+4. **Cap every list result.** Default 50, hard max 200. Inspection detail caps items at 300.
+5. **Never return attachment or photo URLs.** `toolOk()` strips them; don't work around it.
 
 ---
 
