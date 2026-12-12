@@ -11,6 +11,7 @@ import { templateTools } from "./tools/templates";
 import { inspectionTools } from "./tools/inspections";
 import { documentTools } from "./tools/documents";
 import { peopleTools } from "./tools/people";
+import { workTools } from "./tools/work";
 
 export const ALL_TOOLS: ToolDef[] = [
   ...systemTools,
@@ -20,6 +21,7 @@ export const ALL_TOOLS: ToolDef[] = [
   ...inspectionTools,
   ...documentTools,
   ...peopleTools,
+  ...workTools,
 ];
 
 export function registerAllTools(server: McpServerArg, ctx: ToolContext) {
