@@ -1,6 +1,6 @@
 // ─── Documents tools ─────────────────────────────────────────────────────────
 // Find any document in Procore and copy it anywhere in Procore's Documents
-// tools — built for evidence packs (ISO 9001 / 14001 / 45001 audits, handovers,
+// tools — general-purpose (handovers, audits, claims, tender packs,
 // claims) but general-purpose.
 //
 //   Reads:  search_documents      — project and/or company Documents
@@ -228,7 +228,7 @@ const sourceSchema = z.object({
   destination_path: z
     .string()
     .min(1)
-    .describe("Folder path below the destination root, e.g. '8. 2026 ISO Recertification/ISO 9001/10.2 Nonconformity'. Missing folders are created."),
+    .describe("Folder path below the destination root, e.g. 'Handover/Structural/Certificates'. Missing folders are created."),
   file_name: z
     .string()
     .optional()
@@ -396,7 +396,7 @@ export const documentTools = [
     description:
       "Searches Procore's Documents tools — every active project's, chosen projects', and/or the company-level Documents — using Procore's own document search (file names and indexed content). " +
       "Returns file ids, names, folder paths and sizes for copy_documents. " +
-      "Tip for evidence packs: run several focused searches (e.g. 'calibration', 'induction', 'SWMS', 'waste', 'toolbox', 'ITP') rather than one broad one. " +
+      "Tip: several focused searches (e.g. 'calibration', 'certificate', 'SWMS', 'warranty') work better than one broad one. " +
       "Documents attached to RFIs, submittals, inspections etc. are not in the Documents tool — find those with procore_get or search_correspondence.",
     input: z.object({
       query: z.string().min(2).describe("Search phrase, e.g. 'calibration certificate' or 'waste report'."),
@@ -405,7 +405,7 @@ export const documentTools = [
         .optional()
         .describe("Where to search: project Documents (default), company Documents, or both."),
       project_ids: projectIdsInput,
-      updated_after: z.string().optional().describe("ISO date. Only files updated on/after this date, e.g. '2025-12-01' for the audit period."),
+      updated_after: z.string().optional().describe("ISO date. Only files updated on/after this date, e.g. '2025-12-01'."),
       limit: z.number().int().min(1).max(200).optional().describe("Max files to return (default 50)."),
       include_paths: z.boolean().optional().describe("Look up each result's full folder path and size (one call per file, max 40). Default true."),
     }),
@@ -481,7 +481,7 @@ export const documentTools = [
     description:
       "Searches the Correspondence tool (all correspondence types: NCRs, Audits, Inspection Requests, Engineer Close outs, General Correspondence, EOTs, Variations…) across one, several or all active projects. " +
       "Filter by type name, text, status and date. Returns items with their attachments (ids and names) — copy attachments with copy_documents. " +
-      "Good ISO evidence sources: Non Conformance Report (9001 §10.2), Audit (§9.2), Inspection Request / Engineer Close out (§8.6).",
+      "Use 'types' to focus on one kind (e.g. NCRs, Audits, EOTs, Variations); the list of available types is returned if a name doesn't match.",
     input: z.object({
       types: z
         .array(z.string())
@@ -572,7 +572,7 @@ export const documentTools = [
     input: z.object({
       location: z.enum(["company", "project"]).optional().describe("'company' (default) or 'project'."),
       project_id: z.number().int().optional().describe("Required when location is 'project'."),
-      path: z.string().optional().describe("Folder path below the root, e.g. '8. 2026 ISO Recertification'. Omit for the top level."),
+      path: z.string().optional().describe("Folder path below the root, e.g. '1. Project Management'. Omit for the top level."),
       limit: z.number().int().min(1).max(200).optional().describe("Max files to list (default 50)."),
     }),
     handler: async ({ location, project_id, path, limit }, ctx) => {
@@ -603,7 +603,7 @@ export const documentTools = [
     name: "create_document_folders",
     title: "Create Documents folders",
     description:
-      "Creates folder structures in the company Documents tool (default) or a project's Documents tool, e.g. an audit evidence pack ('8. 2026 ISO Recertification/ISO 9001/7.2 Competence'). " +
+      "Creates folder structures in the company Documents tool (default) or a project's Documents tool, e.g. 'Handover/Fire/Certificates' for a handover, claim or audit pack. " +
       "Paths are created level by level; existing folders are reused, never duplicated. Does not move, rename or delete anything.",
     input: z.object({
       paths: z.array(z.string().min(1)).min(1).max(60).describe("Folder paths below the root. Parent folders are created automatically."),
