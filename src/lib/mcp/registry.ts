@@ -9,6 +9,7 @@ import { procoreApiTools } from "./tools/procore-api";
 import { projectTools } from "./tools/projects";
 import { templateTools } from "./tools/templates";
 import { inspectionTools } from "./tools/inspections";
+import { documentTools } from "./tools/documents";
 
 export const ALL_TOOLS: ToolDef[] = [
   ...systemTools,
@@ -16,6 +17,7 @@ export const ALL_TOOLS: ToolDef[] = [
   ...projectTools,
   ...templateTools,
   ...inspectionTools,
+  ...documentTools,
 ];
 
 export function registerAllTools(server: McpServerArg, ctx: ToolContext) {

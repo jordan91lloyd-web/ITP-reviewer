@@ -11,7 +11,23 @@
 //   • typed ProcoreApiError on failure
 
 import { PROCORE_BASE_URL } from "@/lib/procore";
-import { ProcoreApiError, extractProcoreDetail } from "./errors";
+import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
+import { ProcoreApiError, ToolError, extractProcoreDetail } from "./errors";
+
+/**
+ * Procore v2 endpoints wrap lists as { data: [...] } (sometimes with paging
+ * metadata). Returns the inner array, or null if `body` isn't that shape.
+ */
+export function unwrapList(body: unknown): unknown[] | null {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data)) {
+    return (body as { data: unknown[] }).data;
+  }
+  return null;
+}
+
+/** Default per-file download cap — keeps a copy inside Vercel's memory/time budget. */
+export const MAX_DOWNLOAD_BYTES = 60 * 1024 * 1024;
 
 export type QueryValue = string | number | boolean | Array<string | number> | null | undefined;
 export type Query = Record<string, QueryValue>;
@@ -133,15 +149,75 @@ export class ProcoreClient {
     const items: T[] = [];
 
     for (let page = 1; page <= maxPages; page++) {
-      const data = await this.get<unknown>(path, {
+      const body = await this.get<unknown>(path, {
         query: { ...opts.query, page, per_page: perPage },
       });
-      if (!Array.isArray(data)) {
-        return { items: data === undefined ? [] : [data as T], pagesFetched: page, mayHaveMore: false };
+      const rows = unwrapList(body);
+      if (!rows) {
+        return { items: body === undefined ? [] : [body as T], pagesFetched: page, mayHaveMore: false };
       }
-      items.push(...(data as T[]));
-      if (data.length < perPage) return { items, pagesFetched: page, mayHaveMore: false };
+      items.push(...(rows as T[]));
+      if (rows.length < perPage) return { items, pagesFetched: page, mayHaveMore: false };
     }
     return { items, pagesFetched: maxPages, mayHaveMore: true };
+  }
+
+  /**
+   * POSTs multipart/form-data (file uploads). Retries only on 429 — a 5xx may
+   * have created the record, and retrying could duplicate it.
+   */
+  async postMultipart<T = unknown>(path: string, form: FormData, opts: { query?: Query; timeoutMs?: number } = {}): Promise<T> {
+    const resolved = this.resolvePath(path);
+    const url = buildUrl(this.baseUrl, resolved, { company_id: this.companyId, ...opts.query });
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.accessToken}`,
+          "Procore-Company-Id": String(this.companyId),
+          Accept: "application/json",
+          // Content-Type (with boundary) is set by fetch from the FormData.
+        },
+        body: form,
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
+      });
+      if (res.ok) {
+        const text = await res.text();
+        return (text ? JSON.parse(text) : undefined) as T;
+      }
+      if (res.status === 429 && attempt < MAX_RETRIES) {
+        await res.body?.cancel().catch(() => {});
+        await sleep(Math.min(1000 * 2 ** attempt, 8_000));
+        continue;
+      }
+      const detail = extractProcoreDetail(await res.text().catch(() => ""));
+      throw new ProcoreApiError(res.status, "POST", resolved, detail);
+    }
+  }
+
+  /**
+   * Downloads a file URL that came from Procore (file versions, attachments)
+   * server-side. Sends the Procore token only to Procore hosts (never to S3),
+   * refuses unsafe URLs, and enforces a size cap. The URL itself never leaves
+   * the server.
+   */
+  async download(url: string, maxBytes = MAX_DOWNLOAD_BYTES): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string }> {
+    if (!isSafeFetchUrl(url)) throw new ToolError("Refusing to download from an unsafe URL.");
+    const res = await fetch(url, {
+      headers: shouldSendProcoreAuth(url) ? { Authorization: `Bearer ${this.accessToken}` } : {},
+      redirect: "follow",
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok) throw new ToolError(`Download failed (HTTP ${res.status}).`);
+    const declared = Number(res.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await res.body?.cancel().catch(() => {});
+      throw new ToolError(`File is ${(declared / 1048576).toFixed(1)} MB — over the ${Math.round(maxBytes / 1048576)} MB per-file limit.`);
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength > maxBytes) {
+      throw new ToolError(`File is ${(bytes.byteLength / 1048576).toFixed(1)} MB — over the ${Math.round(maxBytes / 1048576)} MB per-file limit.`);
+    }
+    return { bytes, contentType: res.headers.get("content-type") ?? "application/octet-stream" };
   }
 }

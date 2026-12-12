@@ -107,7 +107,7 @@ export const procoreApiTools = [
       });
 
       const cap = clampLimit(limit);
-      const isList = page.items.length !== 1 || /^(list|get .* list)/i.test(op.s);
+      const isList = page.items.length !== 1 || /^list|\bindex$|^get .* list/i.test(op.s);
       const shaped = fields?.length ? page.items.map((i) => pickFields(i, fields)) : page.items;
 
       return {
