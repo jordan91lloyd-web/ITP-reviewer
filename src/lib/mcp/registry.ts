@@ -12,6 +12,7 @@ import { inspectionTools } from "./tools/inspections";
 import { documentTools } from "./tools/documents";
 import { peopleTools } from "./tools/people";
 import { workTools } from "./tools/work";
+import { reviewTools } from "./tools/reviews";
 
 export const ALL_TOOLS: ToolDef[] = [
   ...systemTools,
@@ -22,6 +23,7 @@ export const ALL_TOOLS: ToolDef[] = [
   ...documentTools,
   ...peopleTools,
   ...workTools,
+  ...reviewTools,
 ];
 
 export function registerAllTools(server: McpServerArg, ctx: ToolContext) {
