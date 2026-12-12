@@ -29,6 +29,8 @@ Before committing, run `npx tsc --noEmit` and fix type errors — a broken type-
 | `npm run build` | Full production build — same as Vercel |
 | `npx tsx scripts/test-endpoints.ts` | Probe live **production** Procore REST endpoints (read-only GETs) using the stored token — for checking endpoint shapes |
 
+**Never run `npm run build` / `next build` while the dev server is running** — both use `.next/`, and the build corrupts the running dev server ("Cannot find module './NNNN.js'", unstyled pages). Stop the dev server first, or after building run `npm run fresh`.
+
 **Local dev uses the live Procore, Supabase and Claude accounts.** Anything done locally is real (reviews are saved, Claude is billed). Keep tests small.
 
 ---
