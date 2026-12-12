@@ -42,3 +42,40 @@ describe("shared helpers", () => {
     expect(plainText(null)).toBeNull();
   });
 });
+
+import { findAttachment } from "./documents";
+import { classifyAccount, companyKey, findDuplicateCompanies } from "./people";
+
+describe("findAttachment", () => {
+  it("finds a nested attachment by id with its url and name", () => {
+    const rfi = { id: 1, questions: [{ id: 2, attachments: [{ id: 99, name: "photo.jpg", url: "https://storage.procore.com/x" }] }] };
+    expect(findAttachment(rfi, 99)).toEqual({ name: "photo.jpg", url: "https://storage.procore.com/x", size: null });
+    expect(findAttachment(rfi, 2)).toBeNull(); // the question has no url/name
+    expect(findAttachment(rfi, 12345)).toBeNull();
+  });
+
+  it("reads prostore_file / file_versions urls", () => {
+    expect(findAttachment({ files: [{ id: 5, prostore_file: { url: "https://u", filename: "a.pdf" } }] }, 5)).toEqual({ name: "a.pdf", url: "https://u", size: null });
+  });
+});
+
+describe("directory heuristics", () => {
+  it("companyKey normalises legal suffixes and spacing", () => {
+    expect(companyKey("Energy Wise Pty Ltd")).toBe(companyKey("Energywise"));
+    expect(companyKey("GoldenHome Living Co, Ltd")).toBe(companyKey("GoldenHome Living Co"));
+    expect(companyKey("SRH Architecture")).not.toBe(companyKey("Centurion Project Management"));
+  });
+
+  it("classifies placeholder, system and shared-mailbox accounts", () => {
+    expect(classifyAccount({ name: "Information .", last_name: "." })?.kind).toBe("placeholder");
+    expect(classifyAccount({ name: "Office" })?.kind).toBe("placeholder");
+    expect(classifyAccount({ name: "1breadcrumb-dmsa-786bba23" })?.kind).toBe("system");
+    expect(classifyAccount({ name: "Jacki Huang", last_name: "Huang", email_address: "sales@focusalu.com.au" })?.kind).toBe("shared_mailbox");
+    expect(classifyAccount({ name: "Lance Bowden", last_name: "Bowden", email_address: "lance@fleekconstructions.au" })).toBeNull();
+  });
+
+  it("finds the same company under two names", () => {
+    const u = (id: number, vid: number, v: string) => ({ id, name: `P${id}`, email_address: null, job_title: null, is_active: true, vendor: { id: vid, name: v } });
+    expect(findDuplicateCompanies([u(1, 10, "Energywise"), u(2, 11, "Energy Wise Pty Ltd"), u(3, 12, "Other")])).toHaveLength(1);
+  });
+});

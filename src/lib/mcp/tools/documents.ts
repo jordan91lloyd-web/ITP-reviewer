@@ -1,13 +1,25 @@
-// ─── Documents & correspondence tools ────────────────────────────────────────
-// Built for compiling evidence packs (e.g. ISO 9001 / 14001 / 45001 audits):
-// find documents and correspondence across projects, then copy them into the
-// Company Documents tool in whatever folder structure the user wants.
+// ─── Documents tools ─────────────────────────────────────────────────────────
+// Find any document in Procore and copy it anywhere in Procore's Documents
+// tools — built for evidence packs (ISO 9001 / 14001 / 45001 audits, handovers,
+// claims) but general-purpose.
 //
-//   Reads:  search_documents, search_correspondence, list_company_folders
-//   Writes: create_company_folders, copy_to_company_documents
+//   Reads:  search_documents      — project and/or company Documents
+//           search_correspondence — all correspondence types, with attachments
+//           list_document_folders — browse company or project Documents
+//   Writes: create_document_folders — idempotent folder paths (company/project)
+//           copy_documents          — copy files from ANY source into a
+//                                     company or project Documents folder
+//
+// Sources for copy_documents:
+//   project_file              a file in a project's Documents tool
+//   company_file              a file in the company Documents tool
+//   correspondence_attachment an attachment on a correspondence item
+//   record_attachment         an attachment on ANY Procore record (RFI,
+//                             submittal, inspection, observation, punch item,
+//                             daily log…) — given the record's GET path
 //
 // Procore has no "copy file" endpoint, so a copy = download the latest version
-// server-side (URLs never leave the server) + create a company file with it.
+// server-side (URLs never leave the server) + create a new file with it.
 
 import { z } from "zod";
 import type { ToolContext } from "../core/context";
@@ -15,6 +27,7 @@ import type { ProcoreClient } from "../core/procore-client";
 import { defineReadTool, defineWriteTool } from "../core/define-tool";
 import { ToolError } from "../core/errors";
 import { capList } from "../core/result";
+import { matchOperation } from "../procore-api/api-index";
 import { errorMessage, mapLimit, norm, plainText, resolveProjects, sleep } from "./shared";
 
 // ── Limits ───────────────────────────────────────────────────────────────────
@@ -30,24 +43,22 @@ const SEARCH_CONCURRENCY = 4;
 interface V2DocItem {
   id: string;
   name: string;
-  document_type: "file" | "folder" | string;
+  document_type: string;
   parent_id: string;
   updated_at?: string;
   created_at?: string;
   is_deleted?: boolean;
   is_recycle_bin?: boolean;
-  file_type?: string;
-  size?: number;
 }
 
-interface ProjectFileDetail {
+interface FileDetail {
   id: number;
   name: string;
   size: number;
   name_with_path: string;
   updated_at: string;
   file_type?: string;
-  file_versions?: Array<{ url?: string; size?: number; prostore_file?: { url?: string; filename?: string } }>;
+  file_versions?: Array<{ url?: string; size?: number; prostore_file?: { url?: string } }>;
 }
 
 interface CorrespondenceItem {
@@ -55,34 +66,45 @@ interface CorrespondenceItem {
   title: string | null;
   position: number | string | null;
   status: string | null;
-  issued_at: string | null;
   created_at: string;
   closed_at: string | null;
-  due_date: string | null;
-  private: boolean;
   description: string | null;
   generic_tool: { id: number; title: string; abbreviation: string | null } | null;
-  created_by: { name: string; company?: { name: string } | null } | null;
+  created_by: { name: string } | null;
   received_from: { name: string; company?: { name: string } | null } | null;
   attachments: Array<{ id: number; name: string; url?: string }>;
 }
 
-interface GenericTool { id: number; title: string; abbreviation: string | null; active?: boolean }
+interface GenericTool { id: number; title: string; abbreviation: string | null }
 
-interface CompanyFolder {
+interface DocFolder {
   id: number;
   name: string;
   name_with_path: string;
-  folders?: CompanyFolder[];
+  folders?: DocFolder[];
   files?: Array<{ id: number; name: string; size?: number; updated_at?: string }>;
 }
 
-// ── Company folder paths ─────────────────────────────────────────────────────
+// ── Document locations: company Documents or a project's Documents ───────────
+
+export type DocScope = { kind: "company" } | { kind: "project"; projectId: number };
+
+function scopeLabel(scope: DocScope) {
+  return scope.kind === "company" ? "Company Documents" : `Project ${scope.projectId} Documents`;
+}
+
+const scopeApi = {
+  root: (s: DocScope) => (s.kind === "company" ? { path: "/rest/v1.0/companies/{company_id}/folders", query: {} } : { path: "/rest/v1.0/folders", query: { project_id: s.projectId } }),
+  folder: (s: DocScope, id: number) =>
+    s.kind === "company" ? { path: `/rest/v1.0/companies/{company_id}/folders/${id}`, query: {} } : { path: `/rest/v1.0/folders/${id}`, query: { project_id: s.projectId } },
+  createFolder: (s: DocScope) => (s.kind === "company" ? { path: "/rest/v1.0/companies/{company_id}/folders", query: {} } : { path: "/rest/v1.0/folders", query: { project_id: s.projectId } }),
+  createFile: (s: DocScope) => (s.kind === "company" ? { path: "/rest/v1.0/companies/{company_id}/files", query: {} } : { path: "/rest/v1.0/files", query: { project_id: s.projectId } }),
+};
 
 /**
  * Splits "8. 2026 ISO Recertification/ISO 9001/7.2 Competence" into segments.
- * A leading segment equal to the root folder name (the company name) is
- * dropped, so paths copied from Procore's name_with_path also work.
+ * A leading segment equal to the root folder name (company or project name)
+ * is dropped, so paths copied from Procore's name_with_path also work.
  */
 export function splitFolderPath(path: string, rootName?: string): string[] {
   const segs = path
@@ -96,77 +118,117 @@ export function splitFolderPath(path: string, rootName?: string): string[] {
   return segs;
 }
 
-class CompanyFolderTree {
-  private cache = new Map<number, CompanyFolder>();
-  private root: CompanyFolder | null = null;
+class FolderTree {
+  private cache = new Map<number, DocFolder>();
+  private root: DocFolder | null = null;
 
-  constructor(private readonly procore: ProcoreClient) {}
+  constructor(private readonly procore: ProcoreClient, readonly scope: DocScope) {}
 
-  async getRoot(): Promise<CompanyFolder> {
+  async getRoot(): Promise<DocFolder> {
     if (!this.root) {
-      this.root = await this.procore.get<CompanyFolder>("/rest/v1.0/companies/{company_id}/folders");
+      const { path, query } = scopeApi.root(this.scope);
+      this.root = await this.procore.get<DocFolder>(path, { query });
       this.cache.set(this.root.id, this.root);
     }
     return this.root;
   }
 
-  async getFolder(id: number, fresh = false): Promise<CompanyFolder> {
-    if (!fresh && this.cache.has(id) && this.cache.get(id)!.files) return this.cache.get(id)!;
-    const f = await this.procore.get<CompanyFolder>(`/rest/v1.0/companies/{company_id}/folders/${id}`);
+  async getFolder(id: number, fresh = false): Promise<DocFolder> {
+    const hit = this.cache.get(id);
+    if (!fresh && hit?.files) return hit;
+    const { path, query } = scopeApi.folder(this.scope, id);
+    const f = await this.procore.get<DocFolder>(path, { query });
     this.cache.set(id, f);
     return f;
   }
 
-  /**
-   * Walks a path. Returns the deepest existing folder and the segments still
-   * missing below it. Never writes.
-   */
-  async resolve(path: string): Promise<{ folder: CompanyFolder; missing: string[]; segments: string[] }> {
+  /** Walks a path; returns the deepest existing folder and the missing tail. Never writes. */
+  async resolve(path: string): Promise<{ folder: DocFolder; missing: string[] }> {
     const root = await this.getRoot();
     const segments = splitFolderPath(path, root.name);
     let current = root;
     for (let i = 0; i < segments.length; i++) {
       const detail = await this.getFolder(current.id);
       const child = (detail.folders ?? []).find((f) => norm(f.name) === norm(segments[i]));
-      if (!child) return { folder: current, missing: segments.slice(i), segments };
+      if (!child) return { folder: detail, missing: segments.slice(i) };
       current = child;
     }
-    return { folder: await this.getFolder(current.id), missing: [], segments };
+    return { folder: await this.getFolder(current.id), missing: [] };
   }
 
   /** Creates any missing folders along the path; returns the final folder. */
-  async ensure(path: string): Promise<{ folder: CompanyFolder; created: string[] }> {
+  async ensure(path: string): Promise<{ folder: DocFolder; created: string[] }> {
     const { folder, missing } = await this.resolve(path);
     let parent = folder;
     const created: string[] = [];
     for (const name of missing) {
-      const made = await this.procore.post<CompanyFolder>("/rest/v1.0/companies/{company_id}/folders", {
-        body: { folder: { name, parent_id: parent.id } },
-      });
+      const { path: p, query } = scopeApi.createFolder(this.scope);
+      const made = await this.procore.post<DocFolder>(p, { query, body: { folder: { name, parent_id: parent.id } } });
       if (!made?.id) throw new ToolError(`Procore did not return an id when creating folder "${name}".`);
       created.push(made.name_with_path ?? name);
-      this.cache.delete(parent.id); // parent's children changed
+      this.cache.delete(parent.id);
       parent = made;
       await sleep(300);
     }
     return { folder: await this.getFolder(parent.id, true), created };
   }
+
+  async createFile(folderId: number, name: string, bytes: Uint8Array<ArrayBuffer>, contentType: string, description: string) {
+    const form = new FormData();
+    form.append("file[parent_id]", String(folderId));
+    form.append("file[name]", name);
+    form.append("file[description]", description.slice(0, 250));
+    form.append("file[data]", new Blob([bytes], { type: contentType }), name);
+    const { path, query } = scopeApi.createFile(this.scope);
+    return this.procore.postMultipart<{ id: number; name: string }>(path, form, { query });
+  }
 }
 
-// ── Sources for copying ──────────────────────────────────────────────────────
+// ── Destinations ─────────────────────────────────────────────────────────────
+
+const destinationFields = {
+  destination: z
+    .enum(["company", "project"])
+    .optional()
+    .describe("Where to copy to: 'company' = the company Documents tool (default), 'project' = a project's Documents tool."),
+  destination_project_id: z.number().int().optional().describe("Required when destination is 'project'."),
+};
+
+function destScope(args: { destination?: "company" | "project"; destination_project_id?: number }): DocScope {
+  if (args.destination === "project") {
+    if (!args.destination_project_id) throw new ToolError("destination_project_id is required when destination is 'project'.");
+    return { kind: "project", projectId: args.destination_project_id };
+  }
+  return { kind: "company" };
+}
+
+// ── Sources ──────────────────────────────────────────────────────────────────
 
 const sourceSchema = z.object({
   source_type: z
-    .enum(["project_file", "correspondence_attachment"])
-    .describe("'project_file' = a file in a project's Documents tool; 'correspondence_attachment' = an attachment on a correspondence item."),
-  project_id: z.number().int().describe("Project the source belongs to."),
-  file_id: z.number().int().optional().describe("For project_file: the file id (from search_documents)."),
+    .enum(["project_file", "company_file", "correspondence_attachment", "record_attachment"])
+    .describe(
+      "project_file = a project Documents file; company_file = a company Documents file; correspondence_attachment = an attachment on a correspondence item; " +
+        "record_attachment = an attachment on ANY other Procore record (RFI, submittal, inspection, observation, punch item, daily log…).",
+    ),
+  project_id: z.number().int().optional().describe("Project of the source (required for project_file and correspondence_attachment)."),
+  file_id: z.number().int().optional().describe("For project_file / company_file: the file id (from search_documents)."),
   correspondence_item_id: z.number().int().optional().describe("For correspondence_attachment: the correspondence item id."),
-  attachment_id: z.number().int().optional().describe("For correspondence_attachment: the attachment id (from search_correspondence)."),
+  attachment_id: z.number().int().optional().describe("For correspondence_attachment / record_attachment: the attachment id."),
+  record_path: z
+    .string()
+    .optional()
+    .describe(
+      "For record_attachment: the documented GET path of the record that holds the attachment, ids filled in, e.g. '/rest/v1.0/projects/123/rfis/456' (find records with procore_get; attachment ids appear in its output).",
+    ),
+  record_query: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional()
+    .describe("For record_attachment: extra query params the record endpoint needs, e.g. {\"project_id\": 123, \"view\": \"extended\"}."),
   destination_path: z
     .string()
     .min(1)
-    .describe("Company Documents folder path, e.g. '8. 2026 ISO Recertification/ISO 9001/8.7 Nonconforming outputs'. Missing folders are created."),
+    .describe("Folder path below the destination root, e.g. '8. 2026 ISO Recertification/ISO 9001/10.2 Nonconformity'. Missing folders are created."),
   file_name: z
     .string()
     .optional()
@@ -174,11 +236,34 @@ const sourceSchema = z.object({
 });
 type CopyItem = z.infer<typeof sourceSchema>;
 
-interface ResolvedSource {
-  name: string;
-  size: number | null;
-  origin: string;
-  url: string | null;
+interface ResolvedSource { name: string; size: number | null; origin: string; url: string | null }
+
+/** Finds an attachment-like object with this id anywhere in a record's JSON. */
+export function findAttachment(record: unknown, attachmentId: number, depth = 0): { name: string; url: string | null; size: number | null } | null {
+  if (!record || typeof record !== "object" || depth > 12) return null;
+  if (Array.isArray(record)) {
+    for (const r of record) {
+      const hit = findAttachment(r, attachmentId, depth + 1);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const o = record as Record<string, unknown>;
+  if (Number(o.id) === attachmentId) {
+    const url =
+      (typeof o.url === "string" && o.url) ||
+      (typeof o.download_url === "string" && o.download_url) ||
+      (typeof o.file_url === "string" && o.file_url) ||
+      ((o.prostore_file as { url?: string } | undefined)?.url ?? null) ||
+      ((o.file_versions as Array<{ url?: string }> | undefined)?.[0]?.url ?? null);
+    const name = (o.name ?? o.filename ?? o.file_name ?? (o.prostore_file as { filename?: string } | undefined)?.filename) as string | undefined;
+    if (url || name) return { name: name ?? `attachment-${attachmentId}`, url: url || null, size: typeof o.size === "number" ? o.size : null };
+  }
+  for (const v of Object.values(o)) {
+    const hit = findAttachment(v, attachmentId, depth + 1);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 async function fetchCorrespondenceItem(procore: ProcoreClient, projectId: number, itemId: number) {
@@ -189,33 +274,48 @@ async function fetchCorrespondenceItem(procore: ProcoreClient, projectId: number
   return items.find((i) => i.id === itemId) ?? null;
 }
 
+function fromFileDetail(f: FileDetail, origin: string): ResolvedSource {
+  const v = f.file_versions?.[0];
+  return { name: f.name, size: v?.size ?? f.size ?? null, origin: `${origin}: ${f.name_with_path}`, url: v?.url ?? v?.prostore_file?.url ?? null };
+}
+
 async function resolveSource(procore: ProcoreClient, item: CopyItem): Promise<ResolvedSource> {
-  if (item.source_type === "project_file") {
-    if (!item.file_id) throw new ToolError("file_id is required for a project_file source.");
-    const f = await procore.get<ProjectFileDetail>(`/rest/v1.0/files/${item.file_id}`, {
-      query: { project_id: item.project_id, show_latest_version_only: true },
-    });
-    const v = f.file_versions?.[0];
-    return {
-      name: f.name,
-      size: v?.size ?? f.size ?? null,
-      origin: `Project ${item.project_id} Documents: ${f.name_with_path}`,
-      url: v?.url ?? v?.prostore_file?.url ?? null,
-    };
+  switch (item.source_type) {
+    case "project_file": {
+      if (!item.file_id || !item.project_id) throw new ToolError("project_file needs project_id and file_id.");
+      const f = await procore.get<FileDetail>(`/rest/v1.0/files/${item.file_id}`, { query: { project_id: item.project_id, show_latest_version_only: true } });
+      return fromFileDetail(f, `Project ${item.project_id} Documents`);
+    }
+    case "company_file": {
+      if (!item.file_id) throw new ToolError("company_file needs file_id.");
+      const f = await procore.get<FileDetail>(`/rest/v1.0/companies/{company_id}/files/${item.file_id}`, { query: { show_latest_version_only: true } });
+      return fromFileDetail(f, "Company Documents");
+    }
+    case "correspondence_attachment": {
+      if (!item.project_id || !item.correspondence_item_id || !item.attachment_id) {
+        throw new ToolError("correspondence_attachment needs project_id, correspondence_item_id and attachment_id.");
+      }
+      const ci = await fetchCorrespondenceItem(procore, item.project_id, item.correspondence_item_id);
+      if (!ci) throw new ToolError(`Correspondence item ${item.correspondence_item_id} not found on project ${item.project_id}.`);
+      const att = ci.attachments.find((a) => a.id === item.attachment_id);
+      if (!att) throw new ToolError(`Attachment ${item.attachment_id} is not on correspondence item ${item.correspondence_item_id}.`);
+      return {
+        name: att.name,
+        size: null,
+        origin: `Project ${item.project_id} ${ci.generic_tool?.title?.trim() ?? "Correspondence"} ${ci.position ?? ci.id}: ${ci.title ?? ""}`.trim(),
+        url: att.url ?? null,
+      };
+    }
+    case "record_attachment": {
+      if (!item.record_path || !item.attachment_id) throw new ToolError("record_attachment needs record_path and attachment_id.");
+      const op = matchOperation("GET", item.record_path);
+      if (!op) throw new ToolError(`"${item.record_path}" is not a documented Procore GET endpoint.`, "Find the record with search_procore_api / procore_get first.");
+      const record = await procore.get<unknown>(item.record_path, { query: item.record_query });
+      const att = findAttachment(record, item.attachment_id);
+      if (!att) throw new ToolError(`No attachment with id ${item.attachment_id} found on ${item.record_path}.`, "Some endpoints only include attachments with view=extended or on the detail (show) endpoint.");
+      return { name: att.name, size: att.size, origin: `${op.s} ${item.record_path}`, url: att.url };
+    }
   }
-  if (!item.correspondence_item_id || !item.attachment_id) {
-    throw new ToolError("correspondence_item_id and attachment_id are required for a correspondence_attachment source.");
-  }
-  const ci = await fetchCorrespondenceItem(procore, item.project_id, item.correspondence_item_id);
-  if (!ci) throw new ToolError(`Correspondence item ${item.correspondence_item_id} not found on project ${item.project_id}.`);
-  const att = ci.attachments.find((a) => a.id === item.attachment_id);
-  if (!att) throw new ToolError(`Attachment ${item.attachment_id} is not on correspondence item ${item.correspondence_item_id}.`);
-  return {
-    name: att.name,
-    size: null,
-    origin: `Project ${item.project_id} ${ci.generic_tool?.title ?? "Correspondence"} #${ci.position ?? ci.id}: ${ci.title ?? ""}`.trim(),
-    url: att.url ?? null,
-  };
 }
 
 // ── Copy planning (shared by preview and apply) ──────────────────────────────
@@ -226,15 +326,14 @@ interface PlannedCopy {
   source?: ResolvedSource;
   target_name: string;
   destination: string;
-  destination_exists: boolean;
   folders_to_create: string[];
   already_exists: boolean;
   error?: string;
 }
 
-async function planCopies(ctx: ToolContext, items: CopyItem[]) {
+async function planCopies(ctx: ToolContext, items: CopyItem[], scope: DocScope) {
   const procore = await ctx.procore();
-  const tree = new CompanyFolderTree(procore);
+  const tree = new FolderTree(procore, scope);
   const root = await tree.getRoot();
 
   const planned: PlannedCopy[] = await mapLimit(items, 3, async (item, index) => {
@@ -243,7 +342,6 @@ async function planCopies(ctx: ToolContext, items: CopyItem[]) {
       item,
       target_name: item.file_name?.trim() || "",
       destination: `${root.name}/${splitFolderPath(item.destination_path, root.name).join("/")}`,
-      destination_exists: false,
       folders_to_create: [],
       already_exists: false,
     };
@@ -252,22 +350,15 @@ async function planCopies(ctx: ToolContext, items: CopyItem[]) {
       const target = item.file_name?.trim() || source.name;
       const { folder, missing } = await tree.resolve(item.destination_path);
       const exists = missing.length === 0 && (folder.files ?? []).some((f) => norm(f.name) === norm(target));
-      return {
-        ...base,
-        source,
-        target_name: target,
-        destination_exists: missing.length === 0,
-        folders_to_create: missing,
-        already_exists: exists,
-        ...(source.url ? {} : { error: "Procore returned no download link for this file (it may be private or deleted)." }),
-        ...(source.size && source.size > MAX_FILE_BYTES ? { error: `File is ${(source.size / 1048576).toFixed(1)} MB — over the ${MAX_FILE_BYTES / 1048576} MB per-file limit.` } : {}),
-      };
+      let error: string | undefined;
+      if (!source.url) error = "Procore returned no download link for this file (it may be private or deleted).";
+      else if (source.size && source.size > MAX_FILE_BYTES) error = `File is ${mb(source.size)} — over the ${MAX_FILE_BYTES / 1048576} MB per-file limit.`;
+      return { ...base, source, target_name: target, folders_to_create: missing, already_exists: exists, ...(error ? { error } : {}) };
     } catch (err) {
       return { ...base, error: errorMessage(err) };
     }
   });
 
-  // Two items targeting the same folder + name would collide.
   const seen = new Map<string, number>();
   for (const p of planned) {
     const key = `${norm(p.destination)}|${norm(p.target_name)}`;
@@ -275,7 +366,7 @@ async function planCopies(ctx: ToolContext, items: CopyItem[]) {
     else seen.set(key, p.index);
   }
   const totalBytes = planned.reduce((n, p) => n + (p.source?.size ?? 0), 0);
-  return { planned, totalBytes, tree };
+  return { planned, totalBytes, tree, rootName: root.name };
 }
 
 function mb(bytes: number | null | undefined) {
@@ -301,70 +392,85 @@ const projectIdsInput = z
 export const documentTools = [
   defineReadTool({
     name: "search_documents",
-    title: "Search project Documents",
+    title: "Search Documents (projects and company)",
     description:
-      "Searches the Documents tool of one, several or all active projects for files matching a phrase (Procore's own document search: file names and indexed content). " +
-      "Returns file ids, names, folder paths and sizes — use the ids with copy_to_company_documents. " +
-      "Tip for evidence packs: run several focused searches (e.g. 'calibration', 'induction', 'SWMS', 'waste', 'NCR', 'ITP') rather than one broad one.",
+      "Searches Procore's Documents tools — every active project's, chosen projects', and/or the company-level Documents — using Procore's own document search (file names and indexed content). " +
+      "Returns file ids, names, folder paths and sizes for copy_documents. " +
+      "Tip for evidence packs: run several focused searches (e.g. 'calibration', 'induction', 'SWMS', 'waste', 'toolbox', 'ITP') rather than one broad one. " +
+      "Documents attached to RFIs, submittals, inspections etc. are not in the Documents tool — find those with procore_get or search_correspondence.",
     input: z.object({
       query: z.string().min(2).describe("Search phrase, e.g. 'calibration certificate' or 'waste report'."),
-      project_ids: projectIdsInput,
-      updated_after: z.string().optional().describe("ISO date. Only files updated on/after this date, e.g. '2025-12-01' for the last audit period."),
-      limit: z.number().int().min(1).max(200).optional().describe("Max files to return (default 50)."),
-      include_paths: z
-        .boolean()
+      scope: z
+        .enum(["projects", "company", "both"])
         .optional()
-        .describe("Look up each result's full folder path and size (one extra call per file, max 40). Default true."),
+        .describe("Where to search: project Documents (default), company Documents, or both."),
+      project_ids: projectIdsInput,
+      updated_after: z.string().optional().describe("ISO date. Only files updated on/after this date, e.g. '2025-12-01' for the audit period."),
+      limit: z.number().int().min(1).max(200).optional().describe("Max files to return (default 50)."),
+      include_paths: z.boolean().optional().describe("Look up each result's full folder path and size (one call per file, max 40). Default true."),
     }),
-    handler: async ({ query, project_ids, updated_after, limit, include_paths }, ctx) => {
+    handler: async ({ query, scope, project_ids, updated_after, limit, include_paths }, ctx) => {
       const procore = await ctx.procore();
-      const projects = await resolveProjects(ctx, project_ids);
+      const where = scope ?? "projects";
       const since = updated_after ? Date.parse(updated_after) : NaN;
-      const errors: Array<{ project: string; error: string }> = [];
+      const errors: Array<{ source: string; error: string }> = [];
+      type Hit = { source: "project" | "company"; project_id: number | null; project: string | null; file_id: number; name: string; updated_at: string | null };
 
-      const perProject = await mapLimit(projects, SEARCH_CONCURRENCY, async (p) => {
-        try {
-          const { items } = await procore.getAllPages<V2DocItem>(`/rest/v2.0/projects/${p.id}/documents`, {
-            query: { "filters[search]": query },
-            maxPages: 3,
-          });
-          return items
-            .filter((d) => d.document_type === "file" && !d.is_deleted && !d.is_recycle_bin)
-            .filter((d) => Number.isNaN(since) || Date.parse(d.updated_at ?? d.created_at ?? "") >= since)
-            .map((d) => ({ project_id: p.id, project: p.name, file_id: Number(d.id), name: d.name, updated_at: d.updated_at ?? null }));
-        } catch (err) {
-          errors.push({ project: p.name, error: errorMessage(err) });
-          return [];
-        }
-      });
+      const keep = (d: V2DocItem) =>
+        d.document_type === "file" && !d.is_deleted && !d.is_recycle_bin && (Number.isNaN(since) || Date.parse(d.updated_at ?? d.created_at ?? "") >= since);
 
-      const all = perProject.flat().sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
-      const list = capList(all, limit);
-
-      let items: Array<Record<string, unknown>> = list.items;
-      if (include_paths !== false) {
-        const withPaths = list.items.slice(0, 40);
-        const detailed = await mapLimit(withPaths, 4, async (r) => {
+      const hits: Hit[] = [];
+      let projectsSearched = 0;
+      if (where !== "company") {
+        const projects = await resolveProjects(ctx, project_ids);
+        projectsSearched = projects.length;
+        const per = await mapLimit(projects, SEARCH_CONCURRENCY, async (p) => {
           try {
-            const f = await procore.get<ProjectFileDetail>(`/rest/v1.0/files/${r.file_id}`, {
-              query: { project_id: r.project_id, show_latest_version_only: true },
-            });
+            const { items } = await procore.getAllPages<V2DocItem>(`/rest/v2.0/projects/${p.id}/documents`, { query: { "filters[search]": query }, maxPages: 3 });
+            return items.filter(keep).map((d): Hit => ({ source: "project", project_id: p.id, project: p.name, file_id: Number(d.id), name: d.name, updated_at: d.updated_at ?? null }));
+          } catch (err) {
+            errors.push({ source: p.name, error: errorMessage(err) });
+            return [];
+          }
+        });
+        hits.push(...per.flat());
+      }
+      if (where !== "projects") {
+        try {
+          const { items } = await procore.getAllPages<V2DocItem>("/rest/v2.0/companies/{company_id}/documents", { query: { "filters[search]": query }, maxPages: 3 });
+          hits.push(...items.filter(keep).map((d): Hit => ({ source: "company", project_id: null, project: null, file_id: Number(d.id), name: d.name, updated_at: d.updated_at ?? null })));
+        } catch (err) {
+          errors.push({ source: "Company Documents", error: errorMessage(err) });
+        }
+      }
+
+      hits.sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+      const list = capList(hits, limit);
+      let files: Array<Record<string, unknown>> = list.items;
+      if (include_paths !== false) {
+        const detailed = await mapLimit(list.items.slice(0, 40), 4, async (r) => {
+          try {
+            const f =
+              r.source === "company"
+                ? await procore.get<FileDetail>(`/rest/v1.0/companies/{company_id}/files/${r.file_id}`, { query: { show_latest_version_only: true } })
+                : await procore.get<FileDetail>(`/rest/v1.0/files/${r.file_id}`, { query: { project_id: r.project_id!, show_latest_version_only: true } });
             return { ...r, path: f.name_with_path, size: mb(f.file_versions?.[0]?.size ?? f.size), file_type: f.file_type ?? null };
           } catch {
             return { ...r, path: null };
           }
         });
-        items = [...detailed, ...list.items.slice(40)];
+        files = [...detailed, ...list.items.slice(40)];
       }
-
       return {
         query,
-        projects_searched: projects.length,
+        scope: where,
+        ...(where !== "company" ? { projects_searched: projectsSearched } : {}),
         total_found: list.total,
         returned: list.returned,
         truncated: list.truncated,
-        ...(errors.length ? { project_errors: errors } : {}),
-        files: items,
+        ...(errors.length ? { errors } : {}),
+        files,
+        copy_hint: "Copy with copy_documents using source_type 'project_file' (with project_id) or 'company_file'.",
       };
     },
   }),
@@ -374,13 +480,13 @@ export const documentTools = [
     title: "Search correspondence",
     description:
       "Searches the Correspondence tool (all correspondence types: NCRs, Audits, Inspection Requests, Engineer Close outs, General Correspondence, EOTs, Variations…) across one, several or all active projects. " +
-      "Filter by type name, text, status and date. Returns items with their attachments (ids and names) — copy attachments with copy_to_company_documents. " +
+      "Filter by type name, text, status and date. Returns items with their attachments (ids and names) — copy attachments with copy_documents. " +
       "Good ISO evidence sources: Non Conformance Report (9001 §10.2), Audit (§9.2), Inspection Request / Engineer Close out (§8.6).",
     input: z.object({
       types: z
         .array(z.string())
         .optional()
-        .describe("Correspondence type names or abbreviations to include, e.g. ['Non Conformance Report', 'Audit'] or ['NCR']. Omit for all types."),
+        .describe("Correspondence type names or abbreviations, e.g. ['Non Conformance Report', 'Audit'] or ['NCR']. Omit for all types."),
       query: z.string().optional().describe("Text to search for in titles/descriptions."),
       project_ids: projectIdsInput,
       status: z.string().optional().describe("Filter by status, e.g. 'Open' or 'Closed' (case-insensitive)."),
@@ -400,10 +506,7 @@ export const documentTools = [
         const wanted = args.types.map(norm);
         const matched = tools.filter((t) => wanted.some((w) => norm(t.title).includes(w) || norm(t.abbreviation) === w));
         if (!matched.length) {
-          throw new ToolError(
-            `No correspondence type matches ${args.types.join(", ")}.`,
-            `Available types: ${tools.map((t) => t.title.trim()).join(", ")}`,
-          );
+          throw new ToolError(`No correspondence type matches ${args.types.join(", ")}.`, `Available types: ${tools.map((t) => t.title.trim()).join(", ")}`);
         }
         typeIds = new Set(matched.map((t) => t.id));
         typeNames = matched.map((t) => t.title.trim());
@@ -419,10 +522,7 @@ export const documentTools = [
           const query: Record<string, string | number | Array<string | number>> = {};
           if (args.query) query["filters[query]"] = args.query;
           if (typeIds && typeIds.size === 1) query["filters[generic_tool_id]"] = [...typeIds][0];
-          const { items } = await procore.getAllPages<CorrespondenceItem>(`/rest/v1.0/projects/${p.id}/correspondence_type_items`, {
-            query,
-            maxPages: 10,
-          });
+          const { items } = await procore.getAllPages<CorrespondenceItem>(`/rest/v1.0/projects/${p.id}/correspondence_type_items`, { query, maxPages: 10 });
           return items
             .filter((i) => !typeIds || (i.generic_tool && typeIds.has(i.generic_tool.id)))
             .filter((i) => !wantStatus || norm(i.status) === wantStatus)
@@ -465,28 +565,30 @@ export const documentTools = [
   }),
 
   defineReadTool({
-    name: "list_company_folders",
-    title: "Browse Company Documents",
+    name: "list_document_folders",
+    title: "Browse Documents folders",
     description:
-      "Shows a folder in the company-level Documents tool: its subfolders and files. Omit path for the top level. Use it to see the existing structure before creating folders or copying evidence in.",
+      "Shows a folder in the company Documents tool or a project's Documents tool: its subfolders and files. Omit path for the top level. Use it to see the existing structure before creating folders or copying documents in.",
     input: z.object({
-      path: z.string().optional().describe("Folder path below the company root, e.g. '8. 2026 ISO Recertification'. Omit for the top level."),
+      location: z.enum(["company", "project"]).optional().describe("'company' (default) or 'project'."),
+      project_id: z.number().int().optional().describe("Required when location is 'project'."),
+      path: z.string().optional().describe("Folder path below the root, e.g. '8. 2026 ISO Recertification'. Omit for the top level."),
       limit: z.number().int().min(1).max(200).optional().describe("Max files to list (default 50)."),
     }),
-    handler: async ({ path, limit }, ctx) => {
-      const tree = new CompanyFolderTree(await ctx.procore());
-      const { folder, missing } = path ? await tree.resolve(path) : { folder: await tree.getFolder((await tree.getRoot()).id), missing: [] as string[] };
+    handler: async ({ location, project_id, path, limit }, ctx) => {
+      const scope = destScope({ destination: location, destination_project_id: project_id });
+      const tree = new FolderTree(await ctx.procore(), scope);
+      const root = await tree.getRoot();
+      const { folder, missing } = path ? await tree.resolve(path) : { folder: await tree.getFolder(root.id), missing: [] as string[] };
       if (missing.length) {
         throw new ToolError(
           `Folder not found: "${missing[0]}" does not exist inside "${folder.name_with_path}".`,
           `Existing subfolders there: ${(folder.folders ?? []).map((f) => f.name).join(", ") || "(none)"}`,
         );
       }
-      const files = capList(
-        (folder.files ?? []).map((f) => ({ id: f.id, name: f.name, size: mb(f.size), updated_at: f.updated_at ?? null })),
-        limit,
-      );
+      const files = capList((folder.files ?? []).map((f) => ({ id: f.id, name: f.name, size: mb(f.size), updated_at: f.updated_at ?? null })), limit);
       return {
+        location: scopeLabel(scope),
         path: folder.name_with_path,
         folder_id: folder.id,
         subfolders: (folder.folders ?? []).map((f) => f.name).sort(new Intl.Collator("en", { numeric: true }).compare),
@@ -498,26 +600,24 @@ export const documentTools = [
   }),
 
   defineWriteTool({
-    name: "create_company_folders",
-    title: "Create Company Documents folders",
+    name: "create_document_folders",
+    title: "Create Documents folders",
     description:
-      "Creates a folder structure in the company-level Documents tool, e.g. an audit evidence pack ('8. 2026 ISO Recertification/ISO 9001/7.2 Competence'). " +
-      "Each path is created level by level; folders that already exist are reused, never duplicated. Does not move, rename or delete anything.",
+      "Creates folder structures in the company Documents tool (default) or a project's Documents tool, e.g. an audit evidence pack ('8. 2026 ISO Recertification/ISO 9001/7.2 Competence'). " +
+      "Paths are created level by level; existing folders are reused, never duplicated. Does not move, rename or delete anything.",
     input: z.object({
-      paths: z
-        .array(z.string().min(1))
-        .min(1)
-        .max(60)
-        .describe("Folder paths below the company root. Parent folders are created automatically."),
+      paths: z.array(z.string().min(1)).min(1).max(60).describe("Folder paths below the root. Parent folders are created automatically."),
+      ...destinationFields,
     }),
     maxItems: MAX_FOLDERS_PER_CALL,
     destructive: false,
-    preview: async ({ paths }, ctx) => {
-      const tree = new CompanyFolderTree(await ctx.procore());
-      const root = await tree.getRoot();
+    preview: async (args, ctx) => {
+      const scope = destScope(args);
+      const tree = new FolderTree(await ctx.procore(), scope);
+      await tree.getRoot();
       const toCreate = new Set<string>();
       const existing: string[] = [];
-      for (const p of paths) {
+      for (const p of args.paths) {
         const { folder, missing } = await tree.resolve(p);
         if (!missing.length) existing.push(folder.name_with_path);
         let prefix = folder.name_with_path;
@@ -526,19 +626,20 @@ export const documentTools = [
           toCreate.add(prefix);
         }
       }
-      const blockers = toCreate.size > MAX_FOLDERS_PER_CALL ? [`That would create ${toCreate.size} folders; the cap is ${MAX_FOLDERS_PER_CALL} per call. Split it up.`] : [];
       return {
-        summary: `Create ${toCreate.size} new folder(s) in ${root.name} Documents.`,
-        changes: { folders_to_create: [...toCreate], already_exist: existing },
-        blockers,
+        summary: `Create ${toCreate.size} new folder(s) in ${scopeLabel(scope)}.`,
+        changes: { location: scopeLabel(scope), folders_to_create: [...toCreate], already_exist: existing },
+        blockers: toCreate.size > MAX_FOLDERS_PER_CALL ? [`That would create ${toCreate.size} folders; the cap is ${MAX_FOLDERS_PER_CALL} per call. Split it up.`] : [],
         warnings: toCreate.size === 0 ? ["Everything already exists — nothing would be created."] : [],
       };
     },
-    apply: async ({ paths }, ctx) => {
-      const tree = new CompanyFolderTree(await ctx.procore());
+    apply: async (args, ctx) => {
+      const scope = destScope(args);
+      const procore = await ctx.procore();
+      const tree = new FolderTree(procore, scope);
       const created: string[] = [];
       const results: Array<{ path: string; folder_id: number | null; error: string | null }> = [];
-      for (const p of paths) {
+      for (const p of args.paths) {
         try {
           const r = await tree.ensure(p);
           created.push(...r.created);
@@ -547,40 +648,41 @@ export const documentTools = [
           results.push({ path: p, folder_id: null, error: errorMessage(err) });
         }
       }
-      // Read back: every requested path must now resolve fully.
-      const verify = new CompanyFolderTree(await ctx.procore());
+      const verify = new FolderTree(procore, scope);
       let confirmed = 0;
-      for (const p of paths) if ((await verify.resolve(p)).missing.length === 0) confirmed++;
+      for (const p of args.paths) if ((await verify.resolve(p)).missing.length === 0) confirmed++;
       return {
-        summary: `Created ${created.length} folder(s); ${confirmed} of ${paths.length} requested path(s) confirmed.`,
-        fully_confirmed: confirmed === paths.length,
+        summary: `Created ${created.length} folder(s) in ${scopeLabel(scope)}; ${confirmed} of ${args.paths.length} requested path(s) confirmed.`,
+        fully_confirmed: confirmed === args.paths.length,
         results: { created, paths: results },
+        ...(scope.kind === "project" ? { audit: { project_id: String(scope.projectId), entity_type: "project" as const } } : {}),
       };
     },
   }),
 
   defineWriteTool({
-    name: "copy_to_company_documents",
-    title: "Copy files into Company Documents",
+    name: "copy_documents",
+    title: "Copy documents",
     description:
-      "Copies project Documents files and/or correspondence attachments into folders in the company-level Documents tool (the originals are untouched). " +
-      "Destination folders are created if missing. A file whose name already exists in the destination folder is skipped, so re-running is safe. " +
+      "Copies any Procore document — project Documents files, company Documents files, correspondence attachments, or attachments on ANY record (RFIs, submittals, inspections, observations, punch items, daily logs…) — " +
+      "into a folder in the company Documents tool (default) or a project's Documents tool. Originals are untouched. Missing destination folders are created. " +
+      "A file whose name already exists in the destination folder is skipped, so re-running is safe. " +
       `Per-file limit ${MAX_FILE_BYTES / 1048576} MB; total per call ${MAX_TOTAL_BYTES / 1048576} MB. Use file_name to give copies clear names (e.g. prefix the project number).`,
     input: z.object({
-      items: z.array(sourceSchema).min(1).max(MAX_COPY_PER_CALL).describe("Files to copy and where each one goes."),
+      items: z.array(sourceSchema).min(1).max(MAX_COPY_PER_CALL).describe("Files to copy and the folder each one goes into."),
+      ...destinationFields,
     }),
     maxItems: MAX_COPY_PER_CALL,
     destructive: false,
-    preview: async ({ items }, ctx) => {
-      const { planned, totalBytes } = await planCopies(ctx, items);
-      const blockers: string[] = [];
-      const errored = planned.filter((p) => p.error);
-      if (errored.length) blockers.push(...errored.map((p) => `Item ${p.index + 1}: ${p.error}`));
+    preview: async (args, ctx) => {
+      const scope = destScope(args);
+      const { planned, totalBytes } = await planCopies(ctx, args.items, scope);
+      const blockers = planned.filter((p) => p.error).map((p) => `Item ${p.index + 1}: ${p.error}`);
       if (totalBytes > MAX_TOTAL_BYTES) blockers.push(`Total size ${mb(totalBytes)} exceeds ${MAX_TOTAL_BYTES / 1048576} MB per call — split into smaller batches.`);
       const skipped = planned.filter((p) => p.already_exists);
-      const newFolders = [...new Set(planned.flatMap((p) => (p.folders_to_create.length ? [`${p.destination}`] : [])))];
+      const newFolders = [...new Set(planned.filter((p) => p.folders_to_create.length).map((p) => p.destination))];
       return {
-        summary: `Copy ${planned.length - skipped.length} file(s) (${mb(totalBytes) ?? "size unknown"}) into Company Documents.`,
+        summary: `Copy ${planned.length - skipped.length} file(s) (${mb(totalBytes) ?? "size unknown"}) into ${scopeLabel(scope)}.`,
         changes: planned.map((p) => ({
           item: p.index + 1,
           from: p.source?.origin ?? null,
@@ -597,9 +699,10 @@ export const documentTools = [
         ],
       };
     },
-    apply: async ({ items }, ctx) => {
+    apply: async (args, ctx) => {
+      const scope = destScope(args);
       const procore = await ctx.procore();
-      const { planned, totalBytes, tree } = await planCopies(ctx, items);
+      const { planned, totalBytes, tree } = await planCopies(ctx, args.items, scope);
       const problems = planned.filter((p) => p.error);
       if (problems.length) throw new ToolError(`Not applied — ${problems.map((p) => `item ${p.index + 1}: ${p.error}`).join("; ")}`);
       if (totalBytes > MAX_TOTAL_BYTES) throw new ToolError("Not applied — total size over the per-call limit.");
@@ -621,13 +724,7 @@ export const documentTools = [
           const { bytes, contentType } = await procore.download(p.source!.url!, MAX_FILE_BYTES);
           downloaded += bytes.byteLength;
           if (downloaded > MAX_TOTAL_BYTES) throw new ToolError("Stopped: total downloaded size exceeded the per-call limit.");
-
-          const form = new FormData();
-          form.append("file[parent_id]", String(folder.id));
-          form.append("file[name]", name);
-          form.append("file[description]", `Copied by Holdpoint from ${p.source!.origin}`.slice(0, 250));
-          form.append("file[data]", new Blob([bytes], { type: contentType }), name);
-          const created = await procore.postMultipart<{ id: number; name: string }>("/rest/v1.0/companies/{company_id}/files", form);
+          const created = await tree.createFile(folder.id, name, bytes, contentType, `Copied by Holdpoint from ${p.source!.origin}`);
           results.push({ item: p.index + 1, name, folder: folder.name_with_path, status: "copied", file_id: created?.id });
         } catch (err) {
           results.push({ item: p.index + 1, name, folder: p.destination, status: "failed", error: errorMessage(err) });
@@ -635,8 +732,7 @@ export const documentTools = [
         await sleep(400);
       }
 
-      // Read back each destination folder and confirm the copies are there.
-      const verify = new CompanyFolderTree(procore);
+      const verify = new FolderTree(procore, scope);
       for (const r of results.filter((x) => x.status === "copied")) {
         try {
           const { folder, missing } = await verify.resolve(r.folder);
@@ -647,9 +743,10 @@ export const documentTools = [
       }
       const ok = results.filter((r) => r.confirmed).length;
       return {
-        summary: `Copied ${results.filter((r) => r.status === "copied").length}, skipped ${results.filter((r) => r.status === "skipped").length}, failed ${results.filter((r) => r.status === "failed").length}. ${ok} of ${results.length} confirmed in Company Documents.`,
+        summary: `${scopeLabel(scope)}: copied ${results.filter((r) => r.status === "copied").length}, skipped ${results.filter((r) => r.status === "skipped").length}, failed ${results.filter((r) => r.status === "failed").length}. ${ok} of ${results.length} confirmed.`,
         fully_confirmed: ok === results.length,
         results,
+        ...(scope.kind === "project" ? { audit: { project_id: String(scope.projectId), entity_type: "project" as const } } : {}),
       };
     },
   }),
