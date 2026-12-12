@@ -15,6 +15,9 @@ import type { ProcessedFile } from "@/lib/types";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
 import { requirePermission } from "@/lib/route-auth";
 
+// Vercel function time limit: manual-upload Claude review.
+export const maxDuration = 300;
+
 export async function POST(request: NextRequest) {
   console.log("\n[review] ─────────────────────────────────────");
   console.log("[review] New review request received");

@@ -343,20 +343,34 @@ async function procoreGet<T>(
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   }
 
-  const response = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-      ...extraHeaders,
-    },
-  });
+  // GETs are safe to retry: back off on 429 (rate limit) and transient 5xx.
+  const MAX_RETRIES = 3;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url.toString(), {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        ...extraHeaders,
+      },
+    });
 
-  if (!response.ok) {
+    if (response.ok) return response.json() as Promise<T>;
+
+    const retryable = response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504;
+    if (retryable && attempt < MAX_RETRIES) {
+      const retryAfter = Number(response.headers.get("retry-after"));
+      const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 15_000)
+        : Math.min(1000 * 2 ** attempt, 8_000);
+      console.warn(`[procore] ${response.status} on ${path} — retry ${attempt + 1}/${MAX_RETRIES} in ${delayMs}ms`);
+      await response.body?.cancel().catch(() => {});
+      await new Promise((r) => setTimeout(r, delayMs));
+      continue;
+    }
+
     const error = await response.text();
     throw new Error(`Procore API error ${response.status} on ${path}: ${error}`);
   }
-
-  return response.json() as Promise<T>;
 }
 
 /**
@@ -380,9 +394,11 @@ export async function procoreGetAllPages<T>(
     const rows = await procoreGet<T[]>(accessToken, path, pageParams, extraHeaders);
     all.push(...rows);
     console.log(`[procore] ${path} page ${page}: ${rows.length} rows (cumulative ${all.length})`);
-    if (rows.length < perPage) break;
+    if (rows.length < perPage) return all;
   }
 
+  // Previously this stopped silently — make truncation visible in logs.
+  console.error(`[procore] ${path}: hit the ${hardCap}-page cap (${all.length} rows) — results may be incomplete`);
   return all;
 }
 
@@ -424,7 +440,8 @@ export async function getProcoreProjects(
     `endpoint=/rest/v1.0/projects?company_id=${companyId} ` +
     `header=Procore-Company-Id:${companyId}`
   );
-  return procoreGet<ProcoreProject[]>(
+  // Paginated: companies with more than 100 projects were silently truncated.
+  return procoreGetAllPages<ProcoreProject>(
     accessToken,
     "/rest/v1.0/projects",
     { per_page: "100", company_id: String(companyId) },   // ← query param required

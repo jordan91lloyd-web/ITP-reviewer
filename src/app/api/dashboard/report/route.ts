@@ -14,6 +14,7 @@
 //   • Insight regeneration: sequential, 1.5 s between projects, failures non-fatal.
 
 import { NextRequest, NextResponse } from "next/server";
+import { fetchAllRows } from "@/lib/supabase-paging";
 import { getProcoreProjects, getInspections, type ProcoreInspection } from "@/lib/procore";
 import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
@@ -221,18 +222,38 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: `Failed to fetch projects: ${msg}` }, { status: 502 });
   }
 
-  const { data: hiddenRows } = await supabase
-    .from("hidden_projects")
-    .select("project_id")
-    .eq("company_id", String(companyId));
-  const hiddenSet = new Set((hiddenRows ?? []).map(r => String(r.project_id)));
-  const visibleProjects = projects.filter(p => !hiddenSet.has(String(p.id)));
+  // Errors here used to be ignored, silently showing hidden projects and
+  // marking everything "not reviewed". Supabase also caps results at 1000
+  // rows, so review_records is paged.
+  let hiddenRows: { project_id: string | number }[];
+  let records: unknown[];
+  let rawSnapshots: Array<Record<string, unknown>>;
+  try {
+    hiddenRows = await fetchAllRows<{ project_id: string | number }>(() =>
+      supabase.from("hidden_projects").select("project_id").eq("company_id", String(companyId)).order("project_id"));
 
-  // ── 2. Fetch review_records from Supabase ────────────────────────────────
-  const { data: records } = await supabase
-    .from("review_records")
-    .select("procore_project_id, procore_inspection_id, score, score_band, reviewed_at")
-    .eq("company_id", String(companyId));
+    // ── 2. Fetch review_records from Supabase ────────────────────────────────
+    records = await fetchAllRows(() =>
+      supabase
+        .from("review_records")
+        .select("procore_project_id, procore_inspection_id, score, score_band, reviewed_at")
+        .eq("company_id", String(companyId))
+        .order("id"));
+
+    rawSnapshots = await fetchAllRows<Record<string, unknown>>(() =>
+      supabase
+        .from("project_financial_snapshots")
+        .select("procore_project_id, summary, itp_gaps, completion_pct, generated_at")
+        .eq("company_id", String(companyId))
+        .order("generated_at", { ascending: false })
+        .order("procore_project_id"));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[dashboard/report] Supabase query failed:", msg);
+    return NextResponse.json({ error: `Failed to load review data: ${msg}` }, { status: 502 });
+  }
+  const hiddenSet = new Set(hiddenRows.map(r => String(r.project_id)));
+  const visibleProjects = projects.filter(p => !hiddenSet.has(String(p.id)));
 
   type RecordRow = { procore_project_id: number; procore_inspection_id: number; score: number | null; score_band: string | null; reviewed_at: string };
   const latestRecordByInspection = new Map<string, RecordRow>();
@@ -261,13 +282,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // ── 3. Fetch AI snapshots from project_financial_snapshots ───────────────
-  const { data: rawSnapshots } = await supabase
-    .from("project_financial_snapshots")
-    .select("procore_project_id, summary, itp_gaps, completion_pct, generated_at")
-    .eq("company_id", String(companyId))
-    .order("generated_at", { ascending: false });
-
+  // ── 3. AI snapshots from project_financial_snapshots (fetched above) ─────
   const snapshotMap = new Map<number, SnapshotRecord>();
   for (const snap of rawSnapshots ?? []) {
     const pid = Number(snap.procore_project_id);

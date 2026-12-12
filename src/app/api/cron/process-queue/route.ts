@@ -21,6 +21,8 @@ const supabase = createClient(
 
 const STUCK_COMPLETE_MINUTES = 30;  // job with no queued items older than this → completed
 const STUCK_TIMEOUT_HOURS    = 2;   // job still running after this → failed
+const STALE_PROCESSING_MINUTES = 10; // item "processing" longer than this → abandoned
+const MAX_ATTEMPTS           = 2;   // abandoned items are retried once, then failed
 
 export async function GET(request: NextRequest) {
   // ── Auth check ─────────────────────────────────────────────────────────────
@@ -53,7 +55,34 @@ export async function GET(request: NextRequest) {
     const updatedAt   = new Date(job.updated_at as string).getTime();
     const ageMinutes  = (now - updatedAt) / 1000 / 60;
     const ageHours    = ageMinutes / 60;
-    const items       = (job.items ?? []) as Array<{ status: string }>;
+    let   items       = (job.items ?? []) as Array<{ status: string; started_at?: string; attempts?: number; error?: string }>;
+
+    // ── Recover items stuck in "processing" (run crashed or timed out) ───────
+    // An import can't outlive maxDuration (300s), so anything still marked
+    // processing after STALE_PROCESSING_MINUTES is abandoned. Retry it once,
+    // then fail it. Items without started_at predate this logic.
+    const staleCutoff = now - STALE_PROCESSING_MINUTES * 60 * 1000;
+    let recovered = false;
+    items = items.map(i => {
+      if (i.status !== "processing") return i;
+      const started = i.started_at ? new Date(i.started_at).getTime() : 0;
+      if (started > staleCutoff) return i;
+      recovered = true;
+      return (i.attempts ?? 1) < MAX_ATTEMPTS
+        ? { ...i, status: "queued", started_at: undefined }
+        : { ...i, status: "failed", started_at: undefined, error: "Review did not finish (timed out) — re-queue to retry" };
+    });
+    if (recovered) {
+      const { data: won } = await supabase
+        .from("bulk_queue_jobs")
+        .update({ items, updated_at: new Date().toISOString() })
+        .eq("id", job.id)
+        .eq("updated_at", job.updated_at)
+        .select("id");
+      if (!won?.length) continue; // job changed under us — handle next tick
+      console.warn(`[cron/process-queue] Job ${job.id}: recovered stuck processing item(s)`);
+    }
+
     const hasQueued   = items.some(i => i.status === "queued");
     const hasProcessing = items.some(i => i.status === "processing");
 

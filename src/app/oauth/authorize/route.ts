@@ -21,7 +21,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getProcoreUser } from "@/lib/procore";
-import { refreshAccessToken } from "@/lib/procore";
 import {
   validateClientId,
   checkEmailAllowlist,
@@ -107,18 +106,15 @@ export async function GET(request: NextRequest) {
   // ── Check Procore session ───────────────────────────────────────────────
   const cookieStore = await cookies();
   let accessToken = cookieStore.get("procore_access_token")?.value;
-  const refreshToken = cookieStore.get("procore_refresh_token")?.value;
   const expiresAt = Number(cookieStore.get("procore_token_expires_at")?.value ?? 0);
 
-  // Auto-refresh if within 5 minutes of expiry
-  if (accessToken && refreshToken && Date.now() > expiresAt - 5 * 60 * 1000) {
-    try {
-      const newTokens = await refreshAccessToken(refreshToken);
-      accessToken = newTokens.access_token;
-      console.log("[oauth/authorize] Procore token refreshed");
-    } catch {
-      accessToken = undefined;
-    }
+  // If the session is about to expire, send the user through the normal
+  // Procore login (which stores fresh cookies + token store) instead of
+  // refreshing here. Procore rotates refresh tokens, and this route used to
+  // refresh and then discard the new refresh token — leaving both the cookie
+  // and the token store holding a dead one.
+  if (accessToken && Date.now() > expiresAt - 5 * 60 * 1000) {
+    accessToken = undefined;
   }
 
   if (!accessToken) {

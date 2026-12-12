@@ -7,8 +7,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { internalAuthHeaders } from "@/lib/cron-auth";
 import { createClient } from "@supabase/supabase-js";
-import { getInspections } from "@/lib/procore";
+import { getInspections, getProcoreUser } from "@/lib/procore";
 import { requirePermission } from "@/lib/route-auth";
+
+// Vercel function time limit: lists inspections across a project before queueing.
+export const maxDuration = 120;
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -59,11 +62,18 @@ export async function POST(request: NextRequest) {
   }
 
   // ── Fetch review records from Supabase ─────────────────────────────────────
-  const { data: records } = await supabase
+  // On error, stop rather than treating every ITP as unreviewed and
+  // re-queuing (and re-paying for) the whole project.
+  const { data: records, error: recordsError } = await supabase
     .from("review_records")
     .select("procore_inspection_id, reviewed_at, procore_updated_at")
     .eq("company_id", company_id)
-    .eq("procore_project_id", Number(project_id));
+    .eq("procore_project_id", Number(project_id))
+    .range(0, 9999);
+  if (recordsError) {
+    console.error("[bulk-queue/auto] review_records lookup failed:", recordsError.message);
+    return NextResponse.json({ error: "Could not load existing reviews — try again." }, { status: 502 });
+  }
 
   // Build map: inspection_id → most recent reviewed_at
   const reviewedMap = new Map<number, string>();
@@ -90,6 +100,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ queued: 0, message: "All ITPs are up to date." });
   }
 
+  // Resolve user_id so the process route can fetch a fresh token per item
+  // (previously omitted, so every item failed with "Job missing user_id").
+  let user_id: string;
+  try {
+    const user = await getProcoreUser(accessToken);
+    user_id = String(user.id);
+  } catch (err) {
+    console.error("[bulk-queue/auto] Failed to resolve user identity:", err);
+    return NextResponse.json({ error: "Failed to verify identity." }, { status: 401 });
+  }
+
   // ── Create bulk_queue_jobs row ─────────────────────────────────────────────
   const items = needsReview.map(insp => ({
     inspection_id: insp.id,
@@ -99,7 +120,7 @@ export async function POST(request: NextRequest) {
 
   const { data: job, error: insertError } = await supabase
     .from("bulk_queue_jobs")
-    .insert({ company_id, project_id, status: "running", items })
+    .insert({ company_id, project_id, user_id, status: "running", items })
     .select("id")
     .single();
 

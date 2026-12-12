@@ -12,6 +12,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { ActionItem } from "@/lib/types";
 import { requirePermission } from "@/lib/route-auth";
 
+// Vercel function time limit: single short Claude call.
+export const maxDuration = 60;
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!

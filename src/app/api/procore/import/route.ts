@@ -42,6 +42,9 @@ const MsgReader = require("msgreader").default as new (buf: Buffer) => {
 };
 import mammoth from "mammoth";
 
+// Vercel function time limit: Claude review of up to 20 MB of evidence; kept under bulk-queue/process (300s), which waits on this route.
+export const maxDuration = 280;
+
 // Supported MIME types for direct processing.
 // Images under 4 MB are included — they can contain valuable evidence such
 // as document photos (test certificates, signed reports, compliance certs).
