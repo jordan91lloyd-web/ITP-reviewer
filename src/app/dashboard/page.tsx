@@ -4,23 +4,11 @@
 // Project → ITP overview with review history, score overrides, and side panel.
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Download, ArrowUpDown, ArrowDown, ArrowUp, Sparkles, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, Server, RefreshCw, RotateCcw, Brain, Shield } from "lucide-react";
+import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield } from "lucide-react";
 import type { ActionItem } from "@/lib/types";
 import Link from "next/link";
-import { useAttentionTracker } from "@/hooks/useAttentionTracker";
 import ReviewResults from "@/components/ReviewResults";
-import HoldPointTab from "@/components/HoldPointTab";
-import InsightsTab from "@/components/InsightsTab";
-import QueuePanel from "@/components/QueuePanel";
-import ReportTab from "@/components/ReportTab";
-import ActionPlansPage from "@/app/action-plans/page";
-import DrawingChangesTab from "@/components/DrawingChangesTab";
-import PhotoClassifierTab from "@/components/PhotoClassifierTab";
-import InspectionCreatorTab from "@/components/InspectionCreatorTab";
-import ProjectDigestTab from "@/components/ProjectDigestTab";
 import PermissionsTab from "@/components/PermissionsTab";
-import ResourcingTab from "@/components/ResourcingTab";
-import type { QueueJob } from "@/components/QueuePanel";
 import HoldpointLogo from "@/components/HoldpointLogo";
 import type { ReviewResult, CategoryScore } from "@/lib/types";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
@@ -29,15 +17,6 @@ import { getScoreBand, getBandLabel, getBandPillClasses, getScoreColor, getScore
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 type BulkItemStatus = "queued" | "processing" | "rate_limited" | "done" | "failed";
-
-interface BgJobStatus {
-  job_id:    string;
-  status:    "running" | "completed" | "failed";
-  total:     number;
-  completed: number;
-  failed:    number;
-  items:     Array<{ inspection_id: number; project_id: string; status: string; error?: string }>;
-}
 
 interface Company { id: number; name: string; is_active: boolean }
 
@@ -62,16 +41,6 @@ interface InspectionStats {
 }
 
 type StatusFilter = "closed" | "open" | "in_review";
-
-type DateRange = "all" | "30d" | "90d" | "ytd";
-
-interface CompanyProjectStat {
-  procore_project_id: number;
-  review_count: number;
-  avg_score: number | null;
-  last_reviewed_at: string | null;
-  last_closed_by: string | null;
-}
 
 // ── Score helpers — imported from @/lib/scoreBand (single source of truth) ─────
 // scoreBand, scoreBandLabel, scorePillClasses are replaced by the module imports.
@@ -423,103 +392,6 @@ ${autoPrint ? "<script>window.addEventListener('load',()=>{window.print();})</sc
 </html>`;
 }
 
-// ── Company tab helpers ────────────────────────────────────────────────────────
-
-function getDateParams(range: DateRange): string {
-  if (range === "all") return "";
-  const now  = new Date();
-  const from = new Date(now);
-  if (range === "30d")  from.setDate(now.getDate() - 30);
-  if (range === "90d")  from.setDate(now.getDate() - 90);
-  if (range === "ytd")  from.setMonth(0, 1);
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return `&date_from=${fmt(from)}&date_to=${fmt(now)}`;
-}
-
-function buildCompanyReportHtml(
-  projects: DashboardProject[],
-  stats: CompanyProjectStat[],
-  companyName: string,
-  dateRange: DateRange,
-  autoPrint = false
-): string {
-  const statsMap = new Map(stats.map(s => [s.procore_project_id, s]));
-  const visibleProjects = projects.filter(p => !p.is_hidden);
-
-  const totalReviewed = stats.reduce((s, x) => s + x.review_count, 0);
-  const reviewedWithScore = stats.filter(x => x.avg_score !== null);
-  const overallAvg = reviewedWithScore.length > 0
-    ? Math.round(reviewedWithScore.reduce((s, x) => s + (x.avg_score ?? 0), 0) / reviewedWithScore.length)
-    : null;
-
-  const dateRangeLabel = ({ all: "All time", "30d": "Last 30 days", "90d": "Last 90 days", ytd: "This year" } as Record<DateRange, string>)[dateRange];
-
-  const rows = visibleProjects.map(p => {
-    const s = statsMap.get(p.id);
-    const score = s?.avg_score ?? null;
-    const band = score !== null ? scoreBand(score) : null;
-    const bandColor = ({ compliant: "#16a34a", minor_gaps: "#d97706", significant_gaps: "#ea580c", critical_risk: "#dc2626" } as Record<string, string>)[band ?? ""] ?? "#6b7280";
-    return `<tr style="border-bottom:1px solid #f3f4f6">
-      <td style="padding:8px 10px;font-size:12px;font-weight:600;color:#1f2937">${esc(p.display_name || p.name)}</td>
-      <td style="padding:8px 10px;font-size:11px;color:#6b7280;white-space:nowrap">${p.project_number ? `#${p.project_number}` : "—"}</td>
-      <td style="padding:8px 10px;font-size:12px;text-align:center">${s?.review_count ?? 0}</td>
-      <td style="padding:8px 10px;font-size:13px;font-weight:700;color:${bandColor};text-align:center">${score ?? "—"}</td>
-      <td style="padding:8px 10px;font-size:11px;color:#6b7280;white-space:nowrap">${s?.last_reviewed_at ? fmtDate(s.last_reviewed_at) : "—"}</td>
-      <td style="padding:8px 10px;font-size:11px;text-align:center">
-        ${band ? `<span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:${({ compliant: "#f0fdf4", minor_gaps: "#fffbeb", significant_gaps: "#fff7ed", critical_risk: "#fef2f2" } as Record<string, string>)[band] ?? "#f9fafb"};color:${bandColor}">${scoreBandLabel(band)}</span>` : '<span style="color:#9ca3af">—</span>'}
-      </td>
-    </tr>`;
-  }).join("");
-
-  return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>${esc(companyName)} — Company Overview</title>
-<style>
-  @page { margin: 18mm 20mm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #1a1a1a; margin: 0; padding: 0; }
-  table { width: 100%; border-collapse: collapse; }
-</style>
-</head><body>
-<div style="border-bottom:2px solid #8C7258;padding-bottom:12px;margin-bottom:20px">
-  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8C7258;margin-bottom:4px">Holdpoint — Company Overview</div>
-  <h2 style="margin:0 0 4px 0;font-size:16px;font-weight:700">${esc(companyName)}</h2>
-  <div style="font-size:10px;color:#6b7280">Period: ${esc(dateRangeLabel)} · Generated ${new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "long", year: "numeric" })}</div>
-</div>
-
-<div style="display:flex;gap:16px;margin-bottom:20px">
-  <div style="flex:1;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;text-align:center">
-    <div style="font-size:10px;color:#6b7280;font-weight:700;text-transform:uppercase;margin-bottom:4px">Total Projects</div>
-    <div style="font-size:24px;font-weight:700;color:#1f2937">${visibleProjects.length}</div>
-  </div>
-  <div style="flex:1;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;text-align:center">
-    <div style="font-size:10px;color:#6b7280;font-weight:700;text-transform:uppercase;margin-bottom:4px">ITPs Reviewed</div>
-    <div style="font-size:24px;font-weight:700;color:#1f2937">${totalReviewed}</div>
-  </div>
-  <div style="flex:1;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;text-align:center">
-    <div style="font-size:10px;color:#6b7280;font-weight:700;text-transform:uppercase;margin-bottom:4px">Average Score</div>
-    <div style="font-size:24px;font-weight:700;color:${overallAvg !== null ? (overallAvg >= BAND_THRESHOLDS.compliant ? "#16a34a" : overallAvg >= BAND_THRESHOLDS.minor_gaps ? "#d97706" : overallAvg >= BAND_THRESHOLDS.significant_gaps ? "#ea580c" : "#dc2626") : "#9ca3af"}">${overallAvg ?? "—"}</div>
-  </div>
-</div>
-
-<h3 style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#6b7280;margin:0 0 10px 0">Project Breakdown</h3>
-<table>
-  <thead>
-    <tr style="background:#f3f4f6">
-      <th style="padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Project</th>
-      <th style="padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Number</th>
-      <th style="padding:8px 10px;text-align:center;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Reviewed</th>
-      <th style="padding:8px 10px;text-align:center;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Avg Score</th>
-      <th style="padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Last Reviewed</th>
-      <th style="padding:8px 10px;text-align:center;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase">Status</th>
-    </tr>
-  </thead>
-  <tbody>${rows}</tbody>
-</table>
-${autoPrint ? "<script>window.addEventListener('load',()=>{window.print();})</script>" : ""}
-</body></html>`;
-}
-
 // ── Main page ──────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
@@ -559,114 +431,6 @@ export default function DashboardPage() {
   const [bulkStatus, setBulkStatus]     = useState<Map<number, BulkItemStatus>>(new Map());
   const [bulkSummary, setBulkSummary]   = useState<{ completed: number; failed: number } | null>(null);
 
-  // Background queue — multi-project, keyed by job_id
-  const [queueJobs, setQueueJobs] = useState<QueueJob[]>([]);
-  const bgPollRef                 = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Map of job_id → Set of inspection_ids already refreshed in the list
-  const bgRefreshedIds            = useRef<Map<string, Set<number>>>(new Map());
-
-  // Refs to avoid stale closures inside the polling interval
-  const queueJobsRef      = useRef<QueueJob[]>([]);
-  const selectedProjRef   = useRef<DashboardProject | null>(null);
-  const selectedCoRef     = useRef<Company | null>(null);
-  useEffect(() => { queueJobsRef.current = queueJobs; }, [queueJobs]);
-  useEffect(() => { selectedProjRef.current = selectedProject; }, [selectedProject]);
-  useEffect(() => { selectedCoRef.current = selectedCompany; }, [selectedCompany]);
-
-  // Attention tracking — records active time on the selected project
-  useAttentionTracker({
-    project_id:   selectedProject ? String(selectedProject.id) : null,
-    project_name: selectedProject?.display_name || selectedProject?.name || "",
-    company_id:   selectedCompany ? String(selectedCompany.id) : null,
-    enabled:      !!selectedProject && !!selectedCompany,
-  });
-
-  // Start / stop the single polling interval based on whether any job is running
-  const hasRunningJobs = queueJobs.some(j => j.status === "running");
-  useEffect(() => {
-    if (!hasRunningJobs) {
-      if (bgPollRef.current) { clearInterval(bgPollRef.current); bgPollRef.current = null; }
-      return;
-    }
-    if (bgPollRef.current) return; // already polling
-
-    const poll = async () => {
-      const running = queueJobsRef.current.filter(j => j.status === "running");
-      for (const job of running) {
-        try {
-          const res = await fetch(
-            `/api/procore/bulk-queue/status?job_id=${job.job_id}&company_id=${job.company_id}`
-          );
-          if (!res.ok) continue;
-          const data: BgJobStatus = await res.json();
-
-          // Per-item refresh when viewing this project
-          if (!bgRefreshedIds.current.has(job.job_id)) bgRefreshedIds.current.set(job.job_id, new Set());
-          const refreshed  = bgRefreshedIds.current.get(job.job_id)!;
-          const curProject = selectedProjRef.current;
-
-          for (const item of data.items) {
-            if (
-              item.status === "done" &&
-              !refreshed.has(item.inspection_id) &&
-              curProject && String(curProject.id) === job.project_id
-            ) {
-              refreshed.add(item.inspection_id);
-              fetch(
-                `/api/dashboard/inspections?project_id=${job.project_id}&company_id=${job.company_id}&inspection_id=${item.inspection_id}`
-              )
-                .then(r => r.json())
-                .then((d: { inspections?: DashboardInspection[] }) => {
-                  if (d.inspections?.length) {
-                    setInspections(prev =>
-                      prev.map(i => i.id === item.inspection_id ? { ...i, ...d.inspections![0] } : i)
-                    );
-                  }
-                })
-                .catch(() => {});
-            }
-          }
-
-          // Update job record in state
-          setQueueJobs(prev => prev.map(j => {
-            if (j.job_id !== job.job_id) return j;
-            return {
-              ...j,
-              status:    data.status as QueueJob["status"],
-              total:     data.total,
-              completed: data.completed,
-              failed:    data.failed,
-              items: data.items.map(i => ({
-                inspection_id: i.inspection_id,
-                status:        i.status as "queued" | "processing" | "done" | "failed",
-                error:         i.error,
-              })),
-            };
-          }));
-
-          // Reload inspection list when the current project's job finishes
-          if (
-            (data.status === "completed" || data.status === "failed") &&
-            curProject && selectedCoRef.current &&
-            String(curProject.id) === job.project_id
-          ) {
-            void loadInspections(curProject, selectedCoRef.current);
-          }
-        } catch {
-          // non-fatal — retry next tick
-        }
-      }
-    };
-
-    void poll();
-    bgPollRef.current = setInterval(poll, 5000);
-
-    return () => {
-      if (bgPollRef.current) { clearInterval(bgPollRef.current); bgPollRef.current = null; }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasRunningJobs]);
-
   // Bulk export
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportRunning, setExportRunning]     = useState(false);
@@ -689,16 +453,9 @@ export default function DashboardPage() {
   const [reviewError, setReviewError]     = useState<string | null>(null);
 
   // Top-level tab
-  type DashboardView = "company" | "insights" | "itp_reviews" | "queue" | "hold_points" | "report" | "action_plans" | "drawing_changes" | "photo_classifier" | "inspection_creator" | "digest" | "resourcing" | "permissions";
+  type DashboardView = "itp_reviews" | "permissions";
   const [dashboardView, setDashboardView] = useState<DashboardView>("itp_reviews");
   const [visitedTabs, setVisitedTabs] = useState<Set<DashboardView>>(new Set(["itp_reviews"]));
-  const [insightsFetched, setInsightsFetched] = useState(false);
-
-  // Company tab
-  const [companyStats, setCompanyStats]           = useState<CompanyProjectStat[]>([]);
-  const [companyStatsLoading, setCompanyStatsLoading] = useState(false);
-  const [companyDateRange, setCompanyDateRange]   = useState<DateRange>("all");
-  const [companyStatsFetched, setCompanyStatsFetched] = useState(false);
 
   // Admin status (used by score overrides)
   const [isAdmin, setIsAdmin] = useState(false);
@@ -789,21 +546,6 @@ export default function DashboardPage() {
       setInspections([]);
     } finally {
       setInspectionsLoading(false);
-    }
-  }, []);
-
-  const fetchCompanyStats = useCallback(async (company: Company, range: DateRange) => {
-    setCompanyStatsLoading(true);
-    try {
-      const url = `/api/dashboard/company-stats?company_id=${company.id}${getDateParams(range)}`;
-      const res  = await fetch(url);
-      const data = await res.json();
-      setCompanyStats(data.stats ?? []);
-      setCompanyStatsFetched(true);
-    } catch {
-      setCompanyStats([]);
-    } finally {
-      setCompanyStatsLoading(false);
     }
   }, []);
 
@@ -1162,93 +904,26 @@ export default function DashboardPage() {
     i => selectedIds.has(i.id) && i.review_data != null
   );
 
-  // ── Background queue helpers ────────────────────────────────────────────────
-
-  /** Registers a new job in the queue state and switches to the Queue tab. */
-  function addQueueJob(
-    jobId:   string,
-    project: DashboardProject,
-    company: Company,
-    total = 0,
-  ) {
-    const job: QueueJob = {
-      job_id:       jobId,
-      project_id:   String(project.id),
-      project_name: project.display_name || project.name,
-      company_id:   String(company.id),
-      status:       "running",
-      total,
-      completed:    0,
-      failed:       0,
-      items:        [],
-      started_at:   new Date().toISOString(),
-    };
-    // Replace any existing job for this project; keep all others
-    setQueueJobs(prev => [...prev.filter(j => j.project_id !== String(project.id)), job]);
-  }
-
-  async function handleRunInBackground() {
-    if (!selectedProject || !selectedCompany) return;
-    const allSelected = [...selectedUnreviewed, ...selectedReviewed];
-    if (allSelected.length === 0) return;
-    try {
-      const res = await fetch("/api/procore/bulk-queue/start", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({
-          company_id:     String(selectedCompany.id),
-          project_id:     String(selectedProject.id),
-          inspection_ids: allSelected.map(i => i.id),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to start background job");
-      addQueueJob(data.job_id, selectedProject, selectedCompany, allSelected.length);
-      setDashboardView("queue");
-      setSelectedIds(new Set());
-    } catch (err) {
-      console.error("[bg-queue] start failed:", err);
-    }
-  }
-
+  // ── Auto-update: review every closed ITP that is new or changed ───────────
+  // Runs the same in-browser bulk review as "Run Reviews" (the background
+  // queue + cron scheduler was removed in Dec 2026).
   async function handleAutoUpdate() {
-    if (!selectedProject || !selectedCompany) return;
-    try {
-      const res = await fetch("/api/procore/bulk-queue/auto", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({
-          company_id: String(selectedCompany.id),
-          project_id: String(selectedProject.id),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed");
-      if (data.queued === 0) {
-        // Nothing to queue — show an immediate "Done" card in Queue tab
-        const upToDate: QueueJob = {
-          job_id:       `auto-uptodate-${Date.now()}`,
-          project_id:   String(selectedProject.id),
-          project_name: selectedProject.display_name || selectedProject.name,
-          company_id:   String(selectedCompany.id),
-          status:       "completed",
-          total: 0, completed: 0, failed: 0, items: [],
-          started_at: new Date().toISOString(),
-        };
-        setQueueJobs(prev => [...prev.filter(j => j.project_id !== String(selectedProject.id)), upToDate]);
-        setDashboardView("queue");
-        return;
-      }
-      addQueueJob(data.job_id, selectedProject, selectedCompany, data.queued as number);
-      setDashboardView("queue");
-    } catch (err) {
-      console.error("[bg-queue] auto failed:", err);
+    if (!selectedProject || !selectedCompany || bulkRunning) return;
+    const targets = inspections.filter(i =>
+      i.status?.toLowerCase() === "closed" &&
+      i.name?.trim().toLowerCase().startsWith("itp") &&
+      i.review_status !== "reviewed"
+    );
+    if (targets.length === 0) {
+      setBulkSummary({ completed: 0, failed: 0 });
+      return;
     }
+    await handleBulkReview(targets);
   }
 
-  async function handleBulkReview() {
+  async function handleBulkReview(override?: DashboardInspection[]) {
     if (!selectedProject || !selectedCompany || bulkRunning) return;
-    const allSelected = [...selectedUnreviewed, ...selectedReviewed];
+    const allSelected = override ?? [...selectedUnreviewed, ...selectedReviewed];
     if (allSelected.length === 0) return;
 
     setBulkRunning(true);
@@ -1597,9 +1272,6 @@ export default function DashboardPage() {
   // ── Dashboard layout ────────────────────────────────────────────────────────
 
   const selectedCount = selectedIds.size;
-  const currentProjectQueueJob = selectedProject
-    ? queueJobs.find(j => j.project_id === String(selectedProject.id))
-    : undefined;
 
   return (
     <div className="flex h-full flex-col overflow-hidden" style={{ backgroundColor: "var(--hp-bg)" }}>
@@ -1610,23 +1282,12 @@ export default function DashboardPage() {
         style={{ backgroundColor: "var(--hp-surface)", borderBottom: "1px solid var(--hp-border)", height: 44 }}
       >
         {([
-          ["company",         "Company",         null],
-          ["insights",        "Insights",        "sparkles"],
           ["itp_reviews",     "ITP Reviews",     null],
-          ["hold_points",     "Hold Points",     null],
-          ["report",          "Report",          null],
-          ["queue",           "Queue",           null],
-          ["action_plans",   "Action Plans",    null],
-          ["inspection_creator", "Inspections",  null],
-          // ── Hidden tabs (code retained, re-enable by uncommenting) ──
-          // Hidden 31 Oct 2026 — not actively used, keeping code for future use.
-          // Components: DrawingChangesTab, PhotoClassifierTab, ProjectDigestTab
-          // API routes: /api/drawing-changes/*, /api/photo-classifier/*, /api/digest
-          // ["drawing_changes", "Drawing Changes", null],
-          // ["photo_classifier", "Photo Classifier", null],
-          // ["digest",          "Digest",          "brain"],
-          ["resourcing",      "Resourcing",      null],
           ["permissions",     "Permissions",     "shield"],
+          // Other features (Company, Insights, Hold Points, Report, Queue,
+          // Action Plans, Inspections, Resourcing, Digest, Drawing Changes,
+          // Photo Classifier) were removed in Dec 2026 to focus Holdpoint on
+          // ITP review + the Procore MCP. Restore from git tag full-version-2026-12.
         ] as [DashboardView, string, string | null][])
         .filter(([view]) => {
           // If permissions haven't loaded yet, show all tabs (loading state)
@@ -1638,13 +1299,7 @@ export default function DashboardPage() {
           const level = userPerms[moduleKey] ?? "none";
           return level !== "none";
         })
-        .map(([view, baseLabel, icon]) => {
-          const runningCount = view === "queue"
-            ? queueJobs.filter(j => j.status === "running").length
-            : 0;
-          const label = view === "queue" && runningCount > 0
-            ? `Queue (${runningCount})`
-            : baseLabel;
+        .map(([view, label, icon]) => {
           return (
             <button
               key={view}
@@ -1652,10 +1307,6 @@ export default function DashboardPage() {
               onClick={() => {
                 setDashboardView(view);
                 setVisitedTabs(prev => new Set(prev).add(view));
-                if (view === "company" && !companyStatsFetched && selectedCompany) {
-                  fetchCompanyStats(selectedCompany, companyDateRange);
-                }
-                if (view === "insights") setInsightsFetched(true);
               }}
               className="flex items-center gap-1.5 transition-all"
               style={{
@@ -1669,8 +1320,6 @@ export default function DashboardPage() {
                 color: dashboardView === view ? "var(--hp-warm-800)" : "var(--hp-text-secondary)",
               }}
             >
-              {icon === "sparkles" && <Sparkles className="h-3 w-3" />}
-              {icon === "brain" && <Brain className="h-3 w-3" />}
               {icon === "shield" && <Shield className="h-3 w-3" />}
               {label}
             </button>
@@ -1692,89 +1341,6 @@ export default function DashboardPage() {
       )}
 
       {/* ── Tabs: mount on first visit, hide with display:none to preserve state ── */}
-
-      {visitedTabs.has("company") && <div style={{ display: dashboardView === "company" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <CompanyTab
-          companies={companies}
-          selectedCompany={selectedCompany}
-          onSelectCompany={setSelectedCompany}
-          projects={projects}
-          projectsLoading={projectsLoading}
-          companyStats={companyStats}
-          companyStatsLoading={companyStatsLoading}
-          companyDateRange={companyDateRange}
-          selectedProject={selectedProject}
-          inspections={inspections}
-          onDateRangeChange={(range) => {
-            setCompanyDateRange(range);
-            if (selectedCompany) fetchCompanyStats(selectedCompany, range);
-          }}
-          onRefresh={() => {
-            if (selectedCompany) fetchCompanyStats(selectedCompany, companyDateRange);
-          }}
-          onViewProject={(project) => {
-            setDashboardView("itp_reviews");
-            setVisitedTabs(prev => new Set(prev).add("itp_reviews"));
-            handleSelectProject(project);
-          }}
-        />
-      </div>}
-
-      {visitedTabs.has("insights") && <div style={{ display: dashboardView === "insights" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <InsightsTab
-          companyId={selectedCompany?.id ?? null}
-          projects={projects}
-          projectsLoading={projectsLoading}
-          inspections={inspections}
-          selectedProject={selectedProject}
-          onViewProject={(project) => {
-            setDashboardView("itp_reviews");
-            setVisitedTabs(prev => new Set(prev).add("itp_reviews"));
-            setStatusFilter("open");
-            handleSelectProject(project);
-          }}
-        />
-      </div>}
-
-      {visitedTabs.has("digest") && <div style={{ display: dashboardView === "digest" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <ProjectDigestTab
-          companyId={selectedCompany?.id ?? null}
-          projects={projects}
-          projectsLoading={projectsLoading}
-        />
-      </div>}
-
-      {visitedTabs.has("hold_points") && <div style={{ display: dashboardView === "hold_points" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <HoldPointTab company_id={String(selectedCompany?.id ?? "")} projects={projects} />
-      </div>}
-
-      {visitedTabs.has("report") && <div style={{ display: dashboardView === "report" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <ReportTab companyId={selectedCompany?.id ?? null} companyName={selectedCompany?.name} />
-      </div>}
-
-      {visitedTabs.has("queue") && <div style={{ display: dashboardView === "queue" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <QueuePanel jobs={queueJobs} onDismiss={(job_id) => setQueueJobs(prev => prev.filter(j => j.job_id !== job_id))} />
-      </div>}
-
-      {visitedTabs.has("action_plans") && <div style={{ display: dashboardView === "action_plans" ? undefined : "none", flex: 1, overflow: "auto" }}>
-        <ActionPlansPage />
-      </div>}
-
-      {selectedCompany && visitedTabs.has("inspection_creator") && <div style={{ display: dashboardView === "inspection_creator" ? undefined : "none", flex: 1, overflow: "auto" }}>
-        <InspectionCreatorTab company_id={String(selectedCompany.id)} />
-      </div>}
-
-      {selectedCompany && visitedTabs.has("drawing_changes") && <div style={{ display: dashboardView === "drawing_changes" ? undefined : "none", flex: 1, overflow: "auto" }}>
-        <DrawingChangesTab company_id={String(selectedCompany.id)} projects={projects} />
-      </div>}
-
-      {selectedCompany && visitedTabs.has("photo_classifier") && <div style={{ display: dashboardView === "photo_classifier" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <PhotoClassifierTab company_id={String(selectedCompany.id)} projects={projects} />
-      </div>}
-
-      {visitedTabs.has("resourcing") && <div style={{ display: dashboardView === "resourcing" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <ResourcingTab companyId={selectedCompany?.id ?? null} />
-      </div>}
 
       {visitedTabs.has("permissions") && <div style={{ display: dashboardView === "permissions" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
         <PermissionsTab />
@@ -1919,7 +1485,9 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={handleAutoUpdate}
-                    className="flex items-center gap-1 transition-colors"
+                    disabled={bulkRunning}
+                    title="Review every closed ITP that hasn't been reviewed or has changed since its last review"
+                    className="flex items-center gap-1 transition-colors disabled:opacity-40"
                     style={{ fontSize: 12, color: "var(--hp-text-secondary)", cursor: "pointer" }}
                   >
                     <RefreshCw size={13} />
@@ -1937,34 +1505,6 @@ export default function DashboardPage() {
                     Bulk review complete — {bulkSummary.completed} succeeded{bulkSummary.failed > 0 ? `, ${bulkSummary.failed} failed` : ""}
                   </span>
                   <button onClick={() => setBulkSummary(null)} className="text-xs text-gray-400 hover:text-gray-600 ml-4">✕</button>
-                </div>
-              )}
-
-              {/* Background job status banner — current project only */}
-              {currentProjectQueueJob && (
-                <div className="mx-4 mt-3 rounded-lg border px-4 py-2.5 flex items-center justify-between" style={{ backgroundColor: "var(--hp-warm-100)", borderColor: "var(--hp-warm-200)" }}>
-                  <span className="text-xs font-semibold" style={{ color: "var(--hp-text-secondary)" }}>
-                    {currentProjectQueueJob.status === "running"
-                      ? `Background review running — ${currentProjectQueueJob.completed} of ${currentProjectQueueJob.total} complete`
-                      : currentProjectQueueJob.failed > 0
-                      ? `Background review complete — ${currentProjectQueueJob.completed} succeeded, ${currentProjectQueueJob.failed} failed`
-                      : `Background review complete — ${currentProjectQueueJob.completed} reviewed`}
-                  </span>
-                  <div className="flex items-center gap-3 ml-4">
-                    <button
-                      onClick={() => setDashboardView("queue")}
-                      className="text-xs font-medium hover:underline"
-                      style={{ color: "var(--hp-warm-800)" }}
-                    >
-                      View Queue
-                    </button>
-                    {currentProjectQueueJob.status !== "running" && (
-                      <button
-                        onClick={() => setQueueJobs(prev => prev.filter(j => j.job_id !== currentProjectQueueJob.job_id))}
-                        className="text-xs text-gray-400 hover:text-gray-600"
-                      >✕</button>
-                    )}
-                  </div>
                 </div>
               )}
 
@@ -2134,11 +1674,7 @@ export default function DashboardPage() {
               unreviewedCount={selectedUnreviewed.length}
               reviewedCount={selectedReviewed.length}
               bulkRunning={bulkRunning}
-              bgJobRunningForProject={queueJobs.some(
-                j => j.project_id === String(selectedProject?.id) && j.status === "running"
-              )}
-              onRunReviews={handleBulkReview}
-              onRunInBackground={handleRunInBackground}
+              onRunReviews={() => handleBulkReview()}
               onExportPdfs={() => setExportModalOpen(true)}
               onClearSelection={() => { setSelectedIds(new Set()); setBulkStatus(new Map()); setBulkSummary(null); }}
             />
@@ -2203,9 +1739,7 @@ function BulkActionBar({
   unreviewedCount,
   reviewedCount,
   bulkRunning,
-  bgJobRunningForProject,
   onRunReviews,
-  onRunInBackground,
   onExportPdfs,
   onClearSelection,
 }: {
@@ -2213,9 +1747,7 @@ function BulkActionBar({
   unreviewedCount: number;
   reviewedCount: number;
   bulkRunning: boolean;
-  bgJobRunningForProject: boolean;  // true if this project already has a running bg job
   onRunReviews: () => void;
-  onRunInBackground: () => void;
   onExportPdfs: () => void;
   onClearSelection: () => void;
 }) {
@@ -2238,15 +1770,6 @@ function BulkActionBar({
             : unreviewedCount === 0 && reviewedCount > 0
             ? `Re-run Reviews (${reviewedCount})`
             : `Run/Re-run Reviews (${total})`}
-        </button>
-        <button
-          type="button"
-          onClick={onRunInBackground}
-          disabled={bulkRunning}
-          className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
-        >
-          {bgJobRunningForProject ? <Spinner className="h-3 w-3 text-white" /> : <Server size={14} />}
-          {bgJobRunningForProject ? `Update Queue (${total})` : `Run in Background (${total})`}
         </button>
         <button
           type="button"
@@ -2467,406 +1990,6 @@ function ProjectRow({
     </div>
   );
 }
-
-// ── CompanyTab ─────────────────────────────────────────────────────────────────
-
-type ProjectCountResult = { open: number; in_review: number; closed: number; total: number };
-type ProjectCountState  = ProjectCountResult | "loading" | "error";
-
-function CompanyTab({
-  companies,
-  selectedCompany,
-  onSelectCompany,
-  projects,
-  projectsLoading,
-  companyStats,
-  companyStatsLoading,
-  companyDateRange,
-  selectedProject,
-  inspections,
-  onDateRangeChange,
-  onRefresh,
-  onViewProject,
-}: {
-  companies: Company[];
-  selectedCompany: Company | null;
-  onSelectCompany: (c: Company) => void;
-  projects: DashboardProject[];
-  projectsLoading: boolean;
-  companyStats: CompanyProjectStat[];
-  companyStatsLoading: boolean;
-  companyDateRange: DateRange;
-  selectedProject: DashboardProject | null;
-  inspections: DashboardInspection[];
-  onDateRangeChange: (r: DateRange) => void;
-  onRefresh: () => void;
-  onViewProject: (p: DashboardProject) => void;
-}) {
-  const statsMap = new Map(companyStats.map(s => [s.procore_project_id, s]));
-  const visibleProjects = projects.filter(p => !p.is_hidden);
-
-  // Accordion state — only one row expanded at a time
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-
-  // Progressive Procore counts, keyed by project id
-  const [projectCounts, setProjectCounts] = useState<Map<number, ProjectCountState>>(new Map());
-
-  // Start background fetch loop whenever companyStats arrives or company changes
-  useEffect(() => {
-    if (!selectedCompany || companyStats.length === 0) return;
-    const companyId = selectedCompany.id;
-    let cancelled = false;
-    setProjectCounts(new Map()); // reset on new data
-
-    const prjs = projects.filter(p => !p.is_hidden);
-
-    async function fetchAll() {
-      for (let i = 0; i < prjs.length; i++) {
-        if (cancelled) break;
-        const p = prjs[i];
-        setProjectCounts(prev => new Map(prev).set(p.id, "loading"));
-        try {
-          const res  = await fetch(
-            `/api/dashboard/project-counts?project_id=${p.id}&company_id=${companyId}`
-          );
-          if (cancelled) break;
-          if (!res.ok) throw new Error("Failed");
-          const data: ProjectCountResult = await res.json();
-          if (!cancelled) setProjectCounts(prev => new Map(prev).set(p.id, data));
-        } catch {
-          if (!cancelled) setProjectCounts(prev => new Map(prev).set(p.id, "error"));
-        }
-        if (i < prjs.length - 1 && !cancelled) {
-          await new Promise(r => setTimeout(r, 200));
-        }
-      }
-    }
-
-    fetchAll();
-    return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyStats, selectedCompany]);
-
-  // Collapse expanded row when company-stats refreshes
-  useEffect(() => { setExpandedId(null); }, [companyStats]);
-
-  const totalReviewed = companyStats.reduce((s, x) => s + x.review_count, 0);
-  const reviewedWithScore = companyStats.filter(x => x.avg_score !== null);
-  const overallAvg = reviewedWithScore.length > 0
-    ? Math.round(reviewedWithScore.reduce((s, x) => s + (x.avg_score ?? 0), 0) / reviewedWithScore.length)
-    : null;
-
-  const worstProject = reviewedWithScore.length > 0
-    ? reviewedWithScore.reduce((worst, x) =>
-        (x.avg_score ?? 999) < (worst.avg_score ?? 999) ? x : worst
-      )
-    : null;
-  const worstProjectName = worstProject
-    ? (projects.find(p => p.id === worstProject.procore_project_id)?.display_name ?? "—")
-    : "—";
-
-  const DATE_RANGE_LABELS: Record<DateRange, string> = {
-    all: "All time", "30d": "Last 30 days", "90d": "Last 90 days", ytd: "This year",
-  };
-
-  function companyStatusPill(score: number | null) {
-    if (score === null) return <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--hp-warm-100)", color: "var(--hp-text-muted)" }}>No reviews</span>;
-    if (score >= 75)    return <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--hp-compliant-bg)", color: "var(--hp-compliant)" }}>On track</span>;
-    if (score >= 60)    return <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--hp-minor-bg)", color: "var(--hp-minor)" }}>Attention</span>;
-    return              <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: "var(--hp-significant-bg)", color: "var(--hp-significant)" }}>Action needed</span>;
-  }
-
-  function scoreColor(score: number | null): string {
-    if (score === null) return "var(--hp-text-muted)";
-    if (score >= 75) return "var(--hp-compliant)";
-    if (score >= 60) return "var(--hp-significant)";
-    return "var(--hp-critical)";
-  }
-
-  // Tiny inline count cell — shows spinner / dash / number
-  function CountCell({ state }: { state: ProjectCountState | undefined }) {
-    if (!state)              return <span className="text-xs text-gray-300">—</span>;
-    if (state === "error")   return <span className="text-xs text-gray-300">—</span>;
-    if (state === "loading") return <Spinner className="h-3 w-3 text-gray-300 mx-auto" />;
-    return null; // caller renders the value
-  }
-
-  function handleExportPdf() {
-    if (!selectedCompany) return;
-    const html = buildCompanyReportHtml(projects, companyStats, selectedCompany.name, companyDateRange, true);
-    const win  = window.open("", "_blank");
-    if (!win) { alert("Popup blocked — please allow popups and try again."); return; }
-    win.document.write(html);
-    win.document.close();
-  }
-
-  const loading = projectsLoading || companyStatsLoading;
-
-  return (
-    <div className="flex-1 overflow-y-auto" style={{ backgroundColor: "var(--hp-bg)" }}>
-      <div className="max-w-6xl mx-auto px-6 py-6 space-y-6">
-
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Company Overview</h2>
-            {selectedCompany && <p className="text-xs text-gray-400 mt-0.5">{selectedCompany.name}</p>}
-          </div>
-          <div className="flex items-center gap-2">
-            {companies.length > 1 && (
-              <select
-                value={selectedCompany?.id ?? ""}
-                onChange={e => {
-                  const c = companies.find(x => x.id === Number(e.target.value));
-                  if (c) onSelectCompany(c);
-                }}
-                className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-400"
-              >
-                <option value="">— Select company —</option>
-                {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            )}
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors"
-            >
-              {loading
-                ? <Spinner className="h-3 w-3 text-gray-400" />
-                : <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M4 9a8 8 0 0114.93-2.69M20 15a8 8 0 01-14.93 2.69" /></svg>
-              }
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={handleExportPdf}
-              disabled={loading || visibleProjects.length === 0}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40 transition-colors"
-              style={{ backgroundColor: "var(--hp-warm-800)" }}
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export PDF
-            </button>
-          </div>
-        </div>
-
-        {/* Date range filter */}
-        <div className="inline-flex rounded-lg p-0.5 gap-0.5 shadow-sm" style={{ border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)" }}>
-          {(["all", "30d", "90d", "ytd"] as DateRange[]).map(range => (
-            <button
-              key={range}
-              type="button"
-              onClick={() => onDateRangeChange(range)}
-              className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
-              style={companyDateRange === range
-                ? { backgroundColor: "var(--hp-warm-800)", color: "#fff" }
-                : { color: "var(--hp-text-muted)" }
-              }
-            >
-              {DATE_RANGE_LABELS[range]}
-            </button>
-          ))}
-        </div>
-
-        {/* Summary cards */}
-        <div className="grid grid-cols-4 gap-4">
-          <div className="rounded-xl shadow-sm px-5 py-4" style={{ backgroundColor: "var(--hp-surface)", border: "1px solid var(--hp-border-light)" }}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest mb-1" style={{ color: "var(--hp-text-muted)" }}>Total Projects</p>
-            <p className="text-3xl font-bold" style={{ color: "var(--hp-text-primary)" }}>{visibleProjects.length}</p>
-          </div>
-          <div className="rounded-xl shadow-sm px-5 py-4" style={{ backgroundColor: "var(--hp-surface)", border: "1px solid var(--hp-border-light)" }}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest mb-1" style={{ color: "var(--hp-text-muted)" }}>ITPs Reviewed</p>
-            <p className="text-3xl font-bold" style={{ color: "var(--hp-text-primary)" }}>{totalReviewed}</p>
-          </div>
-          <div className="rounded-xl shadow-sm px-5 py-4" style={{ backgroundColor: "var(--hp-surface)", border: "1px solid var(--hp-border-light)" }}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest mb-1" style={{ color: "var(--hp-text-muted)" }}>Average Score</p>
-            <p className="text-3xl font-bold" style={{ color: scoreColor(overallAvg) }}>{overallAvg ?? "—"}</p>
-          </div>
-          <div className="rounded-xl shadow-sm px-5 py-4" style={{ backgroundColor: "var(--hp-surface)", border: "1px solid var(--hp-border-light)" }}>
-            <p className="text-[10px] font-semibold uppercase tracking-widest mb-1" style={{ color: "var(--hp-text-muted)" }}>Worst Performing</p>
-            <p className="text-3xl font-bold" style={{ color: scoreColor(worstProject?.avg_score ?? null) }}>
-              {worstProject?.avg_score ?? "—"}
-            </p>
-            {worstProject && <p className="text-[10px] text-gray-400 mt-1 truncate">{worstProjectName}</p>}
-          </div>
-        </div>
-
-        {/* Project breakdown table */}
-        {!selectedCompany ? (
-          <div className="rounded-xl bg-white border border-gray-200 px-6 py-10 text-center text-sm text-gray-400">
-            Select a company to load project data.
-          </div>
-        ) : loading ? (
-          <div className="flex items-center gap-2 px-4 py-8 text-sm text-gray-400">
-            <Spinner className="h-4 w-4 text-[var(--hp-text-muted)]" /> Loading…
-          </div>
-        ) : visibleProjects.length === 0 ? (
-          <div className="rounded-xl bg-white border border-gray-200 px-6 py-10 text-center text-sm text-gray-400">
-            No projects found.
-          </div>
-        ) : (
-          <div className="rounded-xl bg-white border border-gray-200 shadow-sm overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-200">
-                  <th className="text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-4 py-3">Project</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-20">Open</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-24">In Review</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-20">Closed</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-24">Reviewed</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-28">Avg Score</th>
-                  <th className="text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-28">Last Reviewed</th>
-                  <th className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 py-3 w-32">Status</th>
-                  <th className="w-8" />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleProjects.map(p => {
-                  const s        = statsMap.get(p.id);
-                  const score    = s?.avg_score ?? null;
-                  const counts   = projectCounts.get(p.id);
-                  const isExpanded = expandedId === p.id;
-
-                  // Ready-to-close only available for the project whose inspections are loaded
-                  const isLoadedProject = selectedProject?.id === p.id && inspections.length > 0;
-                  const loadedOpen   = isLoadedProject ? inspections.filter(i => { const st = i.status?.toLowerCase(); return st !== "closed" && st !== "in_review"; }) : null;
-                  const unreviewedOpen = loadedOpen?.filter(i => i.review_status === "not_reviewed") ?? null;
-                  const readyToClose   = loadedOpen?.filter(i => i.review_status !== "not_reviewed" && (i.override_score ?? i.last_score ?? 0) >= 75) ?? null;
-
-                  const countsReady = counts && counts !== "loading" && counts !== "error" ? counts : null;
-
-                  return [
-                    // ── Main row ──
-                    <tr
-                      key={`row-${p.id}`}
-                      onClick={() => setExpandedId(prev => prev === p.id ? null : p.id)}
-                      className={`cursor-pointer transition-colors border-b border-gray-100 ${
-                        isExpanded ? "bg-amber-50 border-b-0" : "hover:bg-gray-50"
-                      }`}
-                    >
-                      {/* Project name */}
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-semibold text-[var(--hp-text-primary)]">{p.display_name || p.name}</p>
-                        {p.project_number && <p className="text-[10px] text-gray-400">#{p.project_number}</p>}
-                      </td>
-
-                      {/* Open */}
-                      <td className="px-3 py-3 text-center">
-                        {countsReady
-                          ? <span className="text-sm font-medium text-gray-700">{countsReady.open}</span>
-                          : <CountCell state={counts} />
-                        }
-                      </td>
-
-                      {/* In Review */}
-                      <td className="px-3 py-3 text-center">
-                        {countsReady
-                          ? <span className="text-sm font-medium text-gray-700">{countsReady.in_review}</span>
-                          : <CountCell state={counts} />
-                        }
-                      </td>
-
-                      {/* Closed */}
-                      <td className="px-3 py-3 text-center">
-                        {countsReady
-                          ? <span className="text-sm font-medium text-gray-700">{countsReady.closed}</span>
-                          : <CountCell state={counts} />
-                        }
-                      </td>
-
-                      {/* Reviewed (from Supabase) */}
-                      <td className="px-3 py-3 text-center text-sm font-medium text-gray-700">
-                        {s?.review_count ?? 0}
-                      </td>
-
-                      {/* Avg Score */}
-                      <td className="px-3 py-3 text-center">
-                        <span className="text-base font-bold" style={{ color: scoreColor(score) }}>{score ?? "—"}</span>
-                      </td>
-
-                      {/* Last Reviewed */}
-                      <td className="px-3 py-3 text-xs text-gray-400 whitespace-nowrap">
-                        {s?.last_reviewed_at ? fmtDate(s.last_reviewed_at) : "—"}
-                      </td>
-
-                      {/* Status pill */}
-                      <td className="px-3 py-3 text-center">{companyStatusPill(score)}</td>
-
-                      {/* Chevron */}
-                      <td className="px-2 py-3 text-center text-gray-400">
-                        <svg
-                          className={`h-4 w-4 mx-auto transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-                          fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </td>
-                    </tr>,
-
-                    // ── Expanded detail panel ──
-                    ...(isExpanded ? [
-                      <tr key={`expand-${p.id}`} className="border-b border-gray-200">
-                        <td colSpan={9} className="px-4 pb-4 pt-0 bg-amber-50">
-                          <div className="rounded-xl border border-amber-100 bg-white px-5 py-4 shadow-sm">
-                            {/* Count grid */}
-                            <div className="grid grid-cols-5 gap-4 mb-4">
-                              {([
-                                { label: "Open",      value: countsReady?.open      ?? null, loading: counts === "loading", color: "text-gray-800" },
-                                { label: "In Review", value: countsReady?.in_review ?? null, loading: counts === "loading", color: "text-amber-700" },
-                                { label: "Closed",    value: countsReady?.closed    ?? null, loading: counts === "loading", color: "text-gray-800" },
-                                { label: "Reviewed",  value: s?.review_count ?? 0,           loading: false,               color: "text-gray-800" },
-                                {
-                                  label: "Unreviewed",
-                                  value: unreviewedOpen !== null ? unreviewedOpen.length : null,
-                                  loading: false,
-                                  color: (unreviewedOpen?.length ?? 0) > 0 ? "text-amber-600" : "text-gray-400",
-                                  sub: unreviewedOpen === null ? "select in ITP tab" : undefined,
-                                },
-                              ] as { label: string; value: number | null; loading: boolean; color: string; sub?: string }[]).map(card => (
-                                <div key={card.label} className="text-center">
-                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">{card.label}</p>
-                                  {card.loading
-                                    ? <Spinner className="h-4 w-4 text-gray-300 mx-auto" />
-                                    : <p className={`text-2xl font-bold ${card.color}`}>{card.value ?? "—"}</p>
-                                  }
-                                  {card.sub && <p className="text-[9px] text-gray-300 mt-0.5">{card.sub}</p>}
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Ready to close — only when ITP data loaded */}
-                            {readyToClose !== null && readyToClose.length > 0 && (
-                              <p className="text-xs text-green-600 font-semibold mb-3">
-                                ✓ {readyToClose.length} open ITP{readyToClose.length !== 1 ? "s" : ""} ready to close (score ≥ 75)
-                              </p>
-                            )}
-
-                            {/* View ITPs button */}
-                            <button
-                              type="button"
-                              onClick={e => { e.stopPropagation(); onViewProject(p); }}
-                              className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors"
-                              style={{ backgroundColor: "var(--hp-warm-800)" }}
-                            >
-                              View ITPs →
-                            </button>
-                          </div>
-                        </td>
-                      </tr>,
-                    ] : []),
-                  ];
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── InspectionRow ──────────────────────────────────────────────────────────────
 
 function InspectionRow({
   insp,

@@ -8,7 +8,7 @@ import { getCompanies } from "@/lib/procore";
 import { requirePermission } from "@/lib/route-auth";
 
 export async function GET(request: NextRequest) {
-  const auth = await requirePermission(request, "company", "view");
+  const auth = await requirePermission(request, "itp_reviews", "view");
   if (auth.error) return auth.error;
   const accessToken = auth.token;
 

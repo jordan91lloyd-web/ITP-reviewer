@@ -86,18 +86,7 @@ export interface ModuleDef {
 }
 
 export const MODULES: ModuleDef[] = [
-  { key: "company",            label: "Company",          description: "Company financial summary and stats",         tabKey: "company" },
-  { key: "insights",           label: "Insights",         description: "AI insight cards per project",                tabKey: "insights" },
-  { key: "digest",             label: "Digest",           description: "AI weekly project intelligence",              tabKey: "digest" },
   { key: "itp_reviews",        label: "ITP Reviews",      description: "ITP scoring, review, and score overrides",   tabKey: "itp_reviews" },
-  { key: "hold_points",        label: "Hold Points",      description: "Hold point register extraction",              tabKey: "hold_points" },
-  { key: "report",             label: "Report",           description: "Cross-project ITP status report",             tabKey: "report" },
-  { key: "queue",              label: "Queue",            description: "Bulk review job monitor",                     tabKey: "queue" },
-  { key: "action_plans",       label: "Action Plans",     description: "Report to Action Plan converter",             tabKey: "action_plans" },
-  { key: "inspection_creator", label: "Inspections",      description: "Inspection creation tool",                    tabKey: "inspection_creator" },
-  { key: "drawing_changes",    label: "Drawing Changes",  description: "Drawing revision tracker",                    tabKey: "drawing_changes" },
-  { key: "photo_classifier",   label: "Photo Classifier", description: "Photo classification and location tagging",   tabKey: "photo_classifier" },
-  { key: "resourcing",         label: "Resourcing",       description: "Staff resourcing across projects",             tabKey: "resourcing" },
   { key: "admin",              label: "Admin",            description: "User and document management",                tabKey: null },
   { key: "permissions",        label: "Permissions",      description: "Manage user permissions",                     tabKey: null },
   { key: "audit",              label: "Audit Log",        description: "System audit trail",                          tabKey: null },

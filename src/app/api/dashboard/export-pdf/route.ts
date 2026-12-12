@@ -10,7 +10,7 @@ import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
 import { requirePermission } from "@/lib/route-auth";
 
 export async function POST(request: NextRequest) {
-  const auth = await requirePermission(request, "report", "view");
+  const auth = await requirePermission(request, "itp_reviews", "view");
   if (auth.error) return auth.error;
   const accessToken = auth.token;
 
