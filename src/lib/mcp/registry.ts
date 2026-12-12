@@ -13,12 +13,14 @@ import { documentTools } from "./tools/documents";
 import { peopleTools } from "./tools/people";
 import { workTools } from "./tools/work";
 import { reviewTools } from "./tools/reviews";
+import { templateCompareTools } from "./tools/template-compare";
 
 export const ALL_TOOLS: ToolDef[] = [
   ...systemTools,
   ...procoreApiTools,
   ...projectTools,
   ...templateTools,
+  ...templateCompareTools,
   ...inspectionTools,
   ...documentTools,
   ...peopleTools,

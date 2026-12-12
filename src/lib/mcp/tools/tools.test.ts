@@ -79,3 +79,35 @@ describe("directory heuristics", () => {
     expect(findDuplicateCompanies([u(1, 10, "Energywise"), u(2, 11, "Energy Wise Pty Ltd"), u(3, 12, "Other")])).toHaveLength(1);
   });
 });
+
+import { diffTemplates } from "./template-compare";
+import { daysOverdue } from "./work";
+
+describe("diffTemplates", () => {
+  const sec = (name: string, items: string[]) => ({ id: 0, name, position: 0, items: items.map((n, i) => ({ id: i, name: n, position: i })) });
+
+  it("reports identical templates", () => {
+    const a = [sec("Pre-pour", ["Reo checked", "Formwork checked"])];
+    expect(diffTemplates(a, [sec("pre-pour ", ["reo checked", "Formwork checked"])]).identical).toBe(true);
+  });
+
+  it("reports missing/extra items and sections", () => {
+    const company = [sec("Pre-pour", ["Reo checked", "Engineer sign-off"]), sec("Post-pour", ["Cure"])];
+    const project = [sec("Pre-pour", ["Reo checked", "Site photo"]), sec("Photo Evidence", ["Photos"])];
+    const d = diffTemplates(company, project);
+    expect(d.identical).toBe(false);
+    expect(d.sections_only_in_company).toEqual(["Post-pour"]);
+    expect(d.sections_only_in_project).toEqual(["Photo Evidence"]);
+    expect(d.item_differences).toEqual([{ section: "Pre-pour", missing_from_project: ["Engineer sign-off"], extra_in_project: ["Site photo"] }]);
+  });
+});
+
+describe("daysOverdue", () => {
+  const today = new Date("2026-12-13T09:00:00Z");
+  it("counts whole days past due and handles missing dates", () => {
+    expect(daysOverdue("2026-12-07", today)).toBe(6);
+    expect(daysOverdue("2026-12-13T23:00:00Z", today)).toBe(0);
+    expect(daysOverdue("2026-12-20", today)).toBe(-7);
+    expect(daysOverdue(null, today)).toBeNull();
+  });
+});
