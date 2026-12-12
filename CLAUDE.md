@@ -10,11 +10,25 @@ bash save.sh "Brief description of what changed"
 
 This commits all changes and pushes to GitHub (`jordan91lloyd-web/itp-reviewer`). Always do this as the final step, even if the task felt small.
 
+Before saving, run `npx tsc --noEmit` and fix any type errors — a broken type-check fails the Vercel build.
+
 ---
 
-## Two AI engines — do not cross them
+## Commands
 
-This app has two completely separate Claude-powered engines. They share nothing. Never import one engine's prompt or client into the other's route. Never consolidate them.
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Dev server on port 3010 |
+| `npm run fresh` | Delete `.next` and restart dev (use when the dev server serves stale code) |
+| `npx tsc --noEmit` | Type-check the whole project (run before every save) |
+| `npm run build` | Full production build — same as Vercel |
+| `npx tsx scripts/test-endpoints.ts` | Probe live **production** Procore REST endpoints (read-only GETs) using the stored token — for checking endpoint shapes |
+
+---
+
+## Separate AI engines — do not cross them
+
+This app has three completely separate Claude-powered engines. They share nothing. Never import one engine's prompt or client into another's route. Never consolidate them.
 
 **Engine 1: ITP QA Reviewer**
 - Files: `src/lib/prompt.ts`, `src/lib/claude.ts`, `src/lib/scoring.ts`, `src/lib/types.ts`
@@ -25,6 +39,26 @@ This app has two completely separate Claude-powered engines. They share nothing.
 - Files: `src/lib/actionPlanPrompt.ts`, `src/lib/actionPlanClaude.ts`, `src/lib/actionPlanTypes.ts`
 - Converts a consultant report into a structured Procore Action Plan.
 - Used by: `/api/action-plan/convert` and `/api/action-plan/upload`.
+
+**Engine 3: Inspection Creator**
+- Files: `src/lib/inspectionCreatorPrompt.ts`, `src/lib/inspectionCreatorClaude.ts`, `src/lib/inspectionCreatorTypes.ts`
+- Used by: `/api/inspection-creator/convert` and `/api/inspection-creator/upload` (UI: `InspectionCreatorTab.tsx`).
+
+---
+
+## Auth and permissions for API routes
+
+New API routes should gate access with `requirePermission` from `src/lib/route-auth.ts` (most existing routes do; some older ones only resolve a token — don't copy those):
+
+```ts
+const auth = await requirePermission(request, "itp_reviews", "view");
+if (auth.error) return auth.error;
+// auth.token, auth.email are available
+```
+
+Levels are `none < view < edit < admin`, default `none` (fail closed). The module registry lives in `src/lib/permissions.ts` — add new modules there.
+
+Database schema changes: add a new timestamped `.sql` file in `supabase/migrations/` rather than editing an existing one, and tell the user to run it in the Supabase SQL Editor. (Some older tables, e.g. the permissions tables in `permissions.ts`, were created directly in the SQL Editor and have no migration.)
 
 ---
 
