@@ -324,15 +324,25 @@ export const inspectionTools = [
             location: insp.location?.name ?? null,
             description_before: insp.description ?? null,
             description_after: u.description,
+            status: insp.status ?? null,
             unchanged: (insp.description ?? "").trim() === u.description.trim(),
           };
         });
       const unchanged = changes.filter((c) => c.unchanged).length;
+      const closed = changes.filter((c) => !c.unchanged && (c.status ?? "").toLowerCase() === "closed");
+      const warnings: string[] = [];
+      if (unchanged) warnings.push(`${unchanged} already have this description and will be left as is.`);
+      if (closed.length) {
+        warnings.push(
+          `${closed.length} of these inspections are CLOSED (${closed.map((c) => c.name).slice(0, 5).join("; ")}${closed.length > 5 ? "…" : ""}). ` +
+            "Editing a closed QA record changes the signed-off register — confirm with the user that this is intended.",
+        );
+      }
       return {
         summary: `Set the description on ${changes.length - unchanged} inspection(s) on project ${args.project_id}.`,
         changes,
         blockers,
-        warnings: unchanged ? [`${unchanged} already have this description and will be left as is.`] : [],
+        warnings,
       };
     },
     apply: async (args, ctx) => {
