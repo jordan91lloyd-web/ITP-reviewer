@@ -227,7 +227,7 @@ export async function GET(request: NextRequest) {
   // rows, so review_records is paged.
   let hiddenRows: { project_id: string | number }[];
   let records: unknown[];
-  let rawSnapshots: Array<Record<string, unknown>>;
+  let rawSnapshots: Array<Record<string, unknown>> = [];
   try {
     hiddenRows = await fetchAllRows<{ project_id: string | number }>(() =>
       supabase.from("hidden_projects").select("project_id").eq("company_id", String(companyId)).order("project_id"));
@@ -239,7 +239,16 @@ export async function GET(request: NextRequest) {
         .select("procore_project_id, procore_inspection_id, score, score_band, reviewed_at")
         .eq("company_id", String(companyId))
         .order("id"));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[dashboard/report] Supabase query failed:", msg);
+    return NextResponse.json({ error: `Failed to load review data: ${msg}` }, { status: 502 });
+  }
 
+  // AI snapshots are optional extras on the report — if they can't be loaded
+  // (e.g. the project_financial_snapshots table doesn't exist), carry on
+  // without them rather than failing the whole report.
+  try {
     rawSnapshots = await fetchAllRows<Record<string, unknown>>(() =>
       supabase
         .from("project_financial_snapshots")
@@ -248,9 +257,7 @@ export async function GET(request: NextRequest) {
         .order("generated_at", { ascending: false })
         .order("procore_project_id"));
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[dashboard/report] Supabase query failed:", msg);
-    return NextResponse.json({ error: `Failed to load review data: ${msg}` }, { status: 502 });
+    console.warn("[dashboard/report] AI snapshots unavailable — continuing without them:", err instanceof Error ? err.message : String(err));
   }
   const hiddenSet = new Set(hiddenRows.map(r => String(r.project_id)));
   const visibleProjects = projects.filter(p => !hiddenSet.has(String(p.id)));
