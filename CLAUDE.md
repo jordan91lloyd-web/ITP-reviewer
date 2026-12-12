@@ -155,14 +155,17 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 | Tool | Kind | Purpose |
 |------|------|---------|
 | `ping`, `whoami` | read | Health check; who the session acts as in Procore |
-| `search_procore_api` | read | Search all ~3,200 Procore API operations (index generated from `docs/procore-api`) |
-| `describe_procore_endpoint` | read | Parameters / filters / body fields for one operation |
-| `procore_get` | read | Call **any documented GET** endpoint (validated against the index), with paging, `fields` projection and caps |
-| `list_projects` | read | Projects with ids |
-| `list_templates`, `list_locations` | read | Project inspection templates; location tree |
+| `search_procore_api`, `describe_procore_endpoint`, `procore_get` | read | Generic layer: find, describe and call **any documented GET** endpoint (~3,200 operations indexed from `docs/procore-api`) |
+| `list_projects`, `list_locations`, `list_templates` | read | Projects; location tree; project inspection templates |
 | `list_inspections`, `get_inspection_detail` | read | Inspection summaries; sections/items/answers (attachment **counts only**) |
-| `create_inspections` | WRITE | One inspection per location from a project template (max 25), preview → confirm, read-back verified |
-| `set_inspection_descriptions` | WRITE | Set descriptions on existing inspections (max 25), preview → confirm, read-back verified |
+| `list_company_templates`, `get_template_detail`, `compare_project_templates` | read | Company template library; template sections/items; project vs company master diff (via `synced_to`) |
+| `get_project_team`, `search_people`, `directory_health` | read | Project roles + contacts; directory lookup; duplicate/placeholder/stale-role checks |
+| `get_outstanding_items` | read | Open/overdue RFIs, submittals, observations, correspondence with ball in court and "person left the project" flags |
+| `get_itp_review_status`, `get_itp_review` | read | Closed ITPs vs Holdpoint reviews (reviewed / changed / not reviewed, scores); one review's detail (Supabase `review_records`) |
+| `search_documents`, `search_correspondence`, `list_document_folders` | read | Project/company Documents search; correspondence (NCR, Audit…) with attachments; browse folders |
+| `create_inspections`, `set_inspection_descriptions` | WRITE | Inspections from a project template (max 25); set descriptions (warns on closed) |
+| `create_document_folders` | WRITE | Idempotent folder paths in company or project Documents (max 30 new) |
+| `copy_documents` | WRITE | Copy any document (project/company file, correspondence or any record attachment) into company or project Documents (max 15 files / 150 MB), skip-if-exists, read-back |
 
 Regenerate the API index after refreshing Procore docs: `npm run build:procore-index`.
 

@@ -55,7 +55,14 @@ src/lib/mcp/
                                    create_inspections, set_inspection_descriptions
     templates.ts                   list_templates
     locations.ts                   list_locations
-    <domain>.ts                    future: people, templates, action-plans, files, reviews
+    documents.ts                   search_documents, search_correspondence, list_document_folders,
+                                   create_document_folders, copy_documents
+    people.ts                      get_project_team, search_people, directory_health
+    work.ts                        get_outstanding_items
+    reviews.ts                     get_itp_review_status, get_itp_review
+    template-compare.ts            list_company_templates, get_template_detail, compare_project_templates
+    shared.ts                      mapLimit, resolveProjects, norm, plainText…
+    <domain>.ts                    future: action-plans, uploads
 scripts/build-procore-api-index.ts regenerates procore-api/index.json from docs/procore-api
 ```
 
@@ -159,6 +166,10 @@ by `npx tsx scripts/build-procore-api-index.ts` and committed as
 `src/lib/mcp/procore-api/index.json`. Re-run it when the Procore docs are
 refreshed.
 
+## Rate limits
+
+Procore limits requests per user per hour, and every tool call spends the *user's* quota. Cross-project tools run with low concurrency (2–4) and batch large jobs (e.g. compare_project_templates does 25 templates per call). When adding a tool that fans out across projects, keep concurrency low and offer filters (project_ids, contains) so Claude can narrow the request.
+
 ## Adding a tool — checklist
 
 1. Can `procore_get` already do it well? If yes, stop — or improve its docs.
@@ -177,5 +188,5 @@ refreshed.
 | Phase | Tools |
 |---|---|
 | 1 — Foundation (done) | core layers, generic read layer, existing tools migrated |
-| 2 — Workflows | people & directory (search_people, get_project_team, list_company_users), templates (company/project template detail, copy company → project, edit company template items), action plans (create from outline), ITP reviews (list/get Holdpoint results) |
-| 3 — Files & reviews | upload link + attach to inspection / action-plan items, run_itp_review |
+| 2 — Workflows (done Dec 2026) | documents (search, folders, copy any document), people & directory, outstanding items / ball in court, ITP review status, template library + project-vs-company comparison |
+| 3 — Next | action plans from an outline, upload from Claude Code (local files / OneDrive-synced SharePoint), evidence register export, run_itp_review, company-template item editing |
