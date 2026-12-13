@@ -34,6 +34,7 @@ import {
 } from "@/lib/procore";
 import { runBundleReview } from "@/lib/claude";
 import { prepareImageForClaude } from "@/lib/image-prep";
+import { selectPhotos } from "@/lib/photo-selection";
 import { appendRecord } from "@/lib/history";
 import type { ProcessedFile, SkippedFile } from "@/lib/types";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
@@ -226,7 +227,9 @@ async function runImport(
   const skippedFiles: SkippedFile[] = [];
 
   // ── 4. Collect all attachment references from every location ───────────────
-  type AttachmentRef = { filename: string; url: string; content_type: string | null; source: string };
+  type ItemInfo = { itemKey: string; itemPosition: number | null; itemText: string };
+  const TOP_LEVEL: ItemInfo = { itemKey: "inspection", itemPosition: null, itemText: "" };
+  type AttachmentRef = { filename: string; url: string; content_type: string | null; source: string } & ItemInfo;
   const attachmentRefs: AttachmentRef[] = [];
 
   // Diagnostic: track attachments we found but couldn't get a URL for, so the
@@ -273,7 +276,7 @@ async function runImport(
     );
   };
 
-  const pushAttachment = (att: ProcoreAttachment | undefined | null, source: string) => {
+  const pushAttachment = (att: ProcoreAttachment | undefined | null, source: string, item: ItemInfo = TOP_LEVEL) => {
     if (!att) return;
     if (firstRawAttachment === null) firstRawAttachment = att;
     const url = resolveAttachmentUrl(att);
@@ -286,13 +289,14 @@ async function runImport(
       url,
       content_type: resolveAttachmentContentType(att),
       source,
+      ...item,
     });
   };
 
   // Photos in Procore come back with slightly different shapes — normalise
   // them to the same AttachmentRef shape so we can download them alongside
   // regular attachments.
-  const pushPhoto = (photo: ProcorePhoto | undefined | null, source: string) => {
+  const pushPhoto = (photo: ProcorePhoto | undefined | null, source: string, item: ItemInfo = TOP_LEVEL) => {
     if (!photo) return;
     const url =
       photo.url ??
@@ -309,7 +313,7 @@ async function runImport(
       photo.image?.content_type ??
       photo.attachment?.content_type ??
       "image/jpeg";
-    attachmentRefs.push({ filename, url, content_type, source });
+    attachmentRefs.push({ filename, url, content_type, source, ...item });
   };
 
   // Top-level inspection attachments
@@ -323,25 +327,26 @@ async function runImport(
   // Extended `items` structure — attachments + photos may live in many places
   for (const it of allItems) {
     const label = `item ${it.position ?? "?"}`;
+    const item: ItemInfo = { itemKey: `item-${it.id}`, itemPosition: it.position ?? null, itemText: [it.name, it.description].filter(Boolean).join(" — ") };
 
     // Direct attachments on the item
-    for (const att of it.attachments ?? []) pushAttachment(att, `${label} attachments`);
+    for (const att of it.attachments ?? []) pushAttachment(att, `${label} attachments`, item);
     // Direct photos on the item (Procore separates photos from attachments)
-    for (const p of it.photos ?? []) pushPhoto(p, `${label} photos`);
+    for (const p of it.photos ?? []) pushPhoto(p, `${label} photos`, item);
 
     // Response sub-object
-    for (const att of it.response?.attachments ?? []) pushAttachment(att, `${label} response.attachments`);
-    for (const p of it.response?.photos ?? []) pushPhoto(p, `${label} response.photos`);
+    for (const att of it.response?.attachments ?? []) pushAttachment(att, `${label} response.attachments`, item);
+    for (const p of it.response?.photos ?? []) pushPhoto(p, `${label} response.photos`, item);
 
     // list_item_responses array (newer API)
     for (const r of it.list_item_responses ?? []) {
-      for (const att of r.attachments ?? []) pushAttachment(att, `${label} list_item_responses.attachments`);
-      for (const p of r.photos ?? []) pushPhoto(p, `${label} list_item_responses.photos`);
+      for (const att of r.attachments ?? []) pushAttachment(att, `${label} list_item_responses.attachments`, item);
+      for (const p of r.photos ?? []) pushPhoto(p, `${label} list_item_responses.photos`, item);
     }
 
     // Linked observations — their own attachments
     for (const obs of it.observations ?? []) {
-      for (const att of obs.attachments ?? []) pushAttachment(att, `${label} observation_${obs.id}`);
+      for (const att of obs.attachments ?? []) pushAttachment(att, `${label} observation_${obs.id}`, item);
     }
   }
 
@@ -364,9 +369,8 @@ async function runImport(
   // overhead (~33% bigger than raw bytes). We cap raw attachment bytes at
   // 20 MB so the whole request (text + ~27 MB of base64) stays under the
   // limit with comfortable headroom. PDFs are processed first (critical
-  // evidence). Images are downloaded separately, sorted smallest-first
-  // (small files are more likely to be document photos than site photos),
-  // and capped at 10 per review.
+  // evidence). Photos are chosen per inspection item (sign-off items first,
+  // then spread across the ITP — see photo-selection.ts) and capped at 10.
   const MAX_ATTACHMENT_BYTES_TOTAL = 20 * 1024 * 1024; // 20 MB combined
   // Photos are resized before sending (image-prep.ts), so large phone photos
   // are no longer skipped — this only guards against absurd downloads.
@@ -441,89 +445,92 @@ async function runImport(
     }
   }
 
-  // ── Phase 2: Images — download all eligible, sort smallest-first, cap at 10 ──
-  // Smaller images are more likely to be document photos (test certificates,
-  // signed reports, compliance certs) than large site photos. We download all
-  // images under 4 MB, sort by actual byte size ascending, then include only
-  // the 10 smallest — maximising the chance of capturing certificate scans
-  // over bulk construction progress photos.
-  type DownloadedImage = { filename: string; buffer: Buffer; effectiveMime: string; sizeMb: number };
-  const downloadedImages: DownloadedImage[] = [];
+  // ── Phase 2: Images — choose which photos to send BEFORE downloading ──────
+  // Some ITPs carry hundreds of photos; downloading them all made imports slow
+  // and memory-hungry. selectPhotos() orders them: sign-off/test/hold-point
+  // items first, then one photo from each item spread across the whole ITP,
+  // then a second per item, and so on. We download in that order, a few at a
+  // time, and stop once MAX_IMAGES are in (spares cover failed downloads).
+  const MAX_IMAGE_ATTEMPTS = MAX_IMAGES * 2;
+  const DOWNLOAD_CONCURRENCY = 4;
+  const photoQueue = selectPhotos(
+    imageRefs.map((ref) => ({ itemKey: ref.itemKey, position: ref.itemPosition, itemText: ref.itemText, ref })),
+    imageRefs.length,
+  ).map((c) => c.ref);
 
-  for (const ref of imageRefs) {
-    try {
-      const { buffer, filename, contentType } = await downloadFile(ref.url, accessToken);
-      const mime = normaliseMime(ref.content_type, ref.filename);
-      const effectiveMime = normaliseMime(contentType || mime, filename);
+  let imageCount = 0;
+  let imageAttempts = 0;
+  let imageOvershoot = 0; // downloaded in the last batch but not needed
+  while (imageCount < MAX_IMAGES && imageAttempts < photoQueue.length && imageAttempts < MAX_IMAGE_ATTEMPTS) {
+    const batch = photoQueue.slice(imageAttempts, imageAttempts + Math.min(DOWNLOAD_CONCURRENCY, MAX_IMAGE_ATTEMPTS - imageAttempts));
+    imageAttempts += batch.length;
+    const results = await Promise.allSettled(batch.map((ref) => downloadFile(ref.url, accessToken)));
+
+    for (let i = 0; i < batch.length; i++) {
+      const ref = batch[i];
+      const res = results[i];
+      if (res.status === "rejected") {
+        const msg = res.reason instanceof Error ? res.reason.message : String(res.reason);
+        console.warn(`[procore/import] Download failed for "${ref.filename}": ${msg}`);
+        skippedFiles.push({ filename: ref.filename, reason: `Download failed: ${msg}` });
+        continue;
+      }
+      if (imageCount >= MAX_IMAGES) { imageOvershoot = batch.length - i; break; }
+
+      let { buffer } = res.value;
+      const label = ref.itemPosition != null ? `item ${ref.itemPosition} - ${res.value.filename}` : res.value.filename;
+      let effectiveMime = normaliseMime(res.value.contentType || normaliseMime(ref.content_type, ref.filename), res.value.filename);
       const sizeMb = parseFloat((buffer.length / 1024 / 1024).toFixed(1));
 
       if (buffer.length > MAX_IMAGE_BYTES) {
-        const reason = `Image too large to process (${sizeMb}MB)`;
-        console.log(`[procore/import] Skipping "${filename}" — ${reason}`);
-        skippedFiles.push({ filename, reason, size_mb: sizeMb });
+        skippedFiles.push({ filename: label, reason: `Image too large to process (${sizeMb}MB)`, size_mb: sizeMb });
         droppedForSize++;
         continue;
       }
-      downloadedImages.push({ filename, buffer, effectiveMime, sizeMb });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[procore/import] Download failed for "${ref.filename}": ${msg}`);
-      skippedFiles.push({ filename: ref.filename, reason: `Download failed: ${msg}` });
-    }
-  }
-
-  // Sort by ORIGINAL file size ascending — smallest (most likely document
-  // photos) first. Resizing happens after selection, below.
-  downloadedImages.sort((a, b) => a.buffer.length - b.buffer.length);
-
-  let imageCount = 0;
-  for (const img of downloadedImages) {
-    if (imageCount < MAX_IMAGES) {
       try {
-        const prepared = await prepareImageForClaude(img.buffer, img.effectiveMime);
+        const prepared = await prepareImageForClaude(buffer, effectiveMime);
         if (prepared.resized) {
-          console.log(`[procore/import] Resized "${img.filename}" ${(img.buffer.length / 1024).toFixed(0)} KB → ${(prepared.buffer.length / 1024).toFixed(0)} KB`);
+          console.log(`[procore/import] Resized "${label}" ${(buffer.length / 1024).toFixed(0)} KB → ${(prepared.buffer.length / 1024).toFixed(0)} KB`);
         }
-        img.buffer = prepared.buffer;
-        img.effectiveMime = prepared.mediaType;
+        buffer = prepared.buffer;
+        effectiveMime = prepared.mediaType;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        if (img.buffer.length > 4 * 1024 * 1024) {
-          skippedFiles.push({ filename: img.filename, reason: `Image could not be processed (${msg})`, size_mb: img.sizeMb });
+        if (buffer.length > 4 * 1024 * 1024) {
+          skippedFiles.push({ filename: label, reason: `Image could not be processed (${msg})`, size_mb: sizeMb });
           droppedForSize++;
           continue;
         }
-        console.warn(`[procore/import] Could not resize "${img.filename}" (${msg}) — sending original`);
+        console.warn(`[procore/import] Could not resize "${label}" (${msg}) — sending original`);
       }
-    }
-    if (imageCount >= MAX_IMAGES) {
-      skippedFiles.push({
-        filename: img.filename,
-        reason: "Image limit reached — only the 10 smallest images are included to prioritise document photos over site photos",
-        size_mb: img.sizeMb,
-      });
-      droppedForSize++;
-      continue;
-    }
-    if (totalBytes + img.buffer.length > MAX_ATTACHMENT_BYTES_TOTAL) {
-      console.log(`[procore/import] Skipping image "${img.filename}" — total budget reached`);
-      skippedFiles.push({ filename: img.filename, reason: "Total attachment budget reached", size_mb: img.sizeMb });
-      droppedForSize++;
-      continue;
-    }
+      if (totalBytes + buffer.length > MAX_ATTACHMENT_BYTES_TOTAL) {
+        console.log(`[procore/import] Skipping image "${label}" — total budget reached`);
+        skippedFiles.push({ filename: label, reason: "Total attachment budget reached", size_mb: sizeMb });
+        droppedForSize++;
+        continue;
+      }
 
-    // Image — constrained to image/jpeg or image/png. For other variants we
-    // label as jpeg so they still reach the vision model.
-    const mediaType: "image/jpeg" | "image/png" =
-      img.effectiveMime === "image/png" ? "image/png" : "image/jpeg";
-    processedFiles.push({ kind: "image", filename: img.filename, base64: img.buffer.toString("base64"), mediaType });
-    totalBytes += img.buffer.length;
-    imageCount++;
-    importedFiles.push(img.filename);
-    console.log(
-      `[procore/import] Image ${imageCount}/${MAX_IMAGES}: ${img.filename} ` +
-      `(${(img.buffer.length / 1024).toFixed(0)} KB, total ${(totalBytes / 1024 / 1024).toFixed(1)} MB)`
-    );
+      // Image — constrained to image/jpeg or image/png. For other variants we
+      // label as jpeg so they still reach the vision model.
+      const mediaType: "image/jpeg" | "image/png" = effectiveMime === "image/png" ? "image/png" : "image/jpeg";
+      processedFiles.push({ kind: "image", filename: label, base64: buffer.toString("base64"), mediaType });
+      totalBytes += buffer.length;
+      imageCount++;
+      importedFiles.push(label);
+      console.log(
+        `[procore/import] Image ${imageCount}/${MAX_IMAGES}: ${label} ` +
+        `(${(buffer.length / 1024).toFixed(0)} KB, total ${(totalBytes / 1024 / 1024).toFixed(1)} MB)`
+      );
+    }
+  }
+
+  // One summary line instead of a row per photo (some ITPs have hundreds).
+  const photosNotSent = imageRefs.length - imageAttempts + imageOvershoot;
+  if (photosNotSent > 0) {
+    skippedFiles.push({
+      filename: `${photosNotSent} more photo${photosNotSent === 1 ? "" : "s"}`,
+      reason: `Photo limit — ${MAX_IMAGES} photos are sent per review, chosen from sign-off/test items first and then spread across the ITP`,
+    });
   }
 
   // ── Phase 3: Text-convertible files (.msg, .docx) ─────────────────────────
