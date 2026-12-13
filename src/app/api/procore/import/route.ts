@@ -110,7 +110,9 @@ export async function POST(request: NextRequest) {
   }
 
   // ── Parse body ─────────────────────────────────────────────────────────────
-  let body: { project_id: number; inspection_id: number; company_id: number };
+  // dry_run: run the full review and return the result WITHOUT saving it to
+  // review history or the audit log — used to calibrate scoring changes.
+  let body: { project_id: number; inspection_id: number; company_id: number; dry_run?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -130,7 +132,7 @@ export async function POST(request: NextRequest) {
   // is caught here so Next.js always returns a JSON body instead of an empty
   // response that causes "Unexpected end of JSON input" in the browser.
   try {
-    return await runImport(request, accessToken, project_id, inspection_id, company_id);
+    return await runImport(request, accessToken, project_id, inspection_id, company_id, body.dry_run === true);
   } catch (err: unknown) {
     const msg   = err instanceof Error ? err.message : String(err);
     const stack = err instanceof Error ? (err.stack ?? "") : "";
@@ -147,7 +149,8 @@ async function runImport(
   accessToken: string,
   project_id: number,
   inspection_id: number,
-  company_id: number
+  company_id: number,
+  dryRun = false,
 ): Promise<NextResponse> {
   // Resolve audit user identity once — reused at every log point below
   console.log("[procore/import] Step 1: resolving audit user");
@@ -625,6 +628,11 @@ async function runImport(
   // It is stored inside review_data JSONB so the report footer can display it
   // without requiring an ALTER TABLE migration. A dedicated column can be added
   // later: ALTER TABLE review_records ADD COLUMN discipline_guide_used TEXT;
+
+  if (dryRun) {
+    console.log(`[procore/import] DRY RUN — not saved. Score: ${reviewResult.total_score} (${reviewResult.score_band})`);
+    return NextResponse.json({ success: true, dry_run: true, result: reviewResult, import_summary: { inspection_title: inspection.name, total_files: processedFiles.length, skipped_files: skippedFiles, not_retrieved_images: notRetrievedImages } });
+  }
 
   await appendRecord({
     source: "procore",
