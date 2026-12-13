@@ -1,16 +1,17 @@
 ---
 name: fleek-cost-report
-description: Fleek Constructions monthly cost report for a Procore project, built from live Procore data through the HoldPoint connector. Produces the run sheet (where the job is at, every cost code grouped by cause, things to sort out), draft answers for the "Monthly Cost Report, Forecast & Program Review" sections, the Annex A Monthly Project Status Report figures and the top overruns and movements annexures, then runs Fleek's checks. Also checks a cost report pack someone else prepared against Procore. Use whenever Jordy asks to run, prepare, draft, update, check or explain a cost report, CR, month-end report, forecast to complete, cost to complete, EAC, margin, profit or loss, cash position, or "where is this project at financially", including "do the Bowey cost report", "how did Federation move this month" or "check this CR". Needs the HoldPoint connector (get_cost_report, get_cost_code_detail). Read only: never changes Procore.
+description: Fleek Constructions monthly cost report for a Procore project, built from live Procore data through the HoldPoint connector. Produces the run sheet (where the job is at, every cost code grouped by cause, things to sort out), draft answers for the "Monthly Cost Report, Forecast & Program Review" sections, the Annex A Monthly Project Status Report figures and the top overruns and movements annexures, then runs Fleek's checks, including automatic checks on whether the forecast itself can be trusted, the margin trend, spend rate against forecast and the cost of a month's delay. Also checks a cost report pack someone else prepared against Procore, and gives a one-page position across every live job. Use whenever Jordy asks to run, prepare, draft, update, check or explain a cost report, CR, month-end report, forecast to complete, cost to complete, EAC, margin, profit or loss, cash position, cost of delay, or "where is this project at financially", including "do the Bowey cost report", "how did Federation move this month", "check this CR" or "how are all the jobs tracking". Needs the HoldPoint connector (get_cost_report, get_cost_code_detail, get_cost_trend, get_cost_portfolio). Read only: never changes Procore.
 ---
 
 # Fleek monthly cost report
 
 The job: tell the PM, CM and directors where a project is at financially, what moved since last month and why, and what needs chasing. Every figure is traceable to Procore or clearly marked as the PM's input.
 
-Two modes:
+Three modes:
 
 - **Prepare**: build the report from Procore (the usual request).
 - **Check**: the user supplies a pack (PDF, Word, Excel). Compare every figure in it with Procore and run the checks in step 5. Report what does not tie, figure by figure.
+- **Portfolio**: "how are the jobs tracking", a directors' overview. See "Portfolio" below.
 
 ## Ground rules
 
@@ -18,7 +19,7 @@ Two modes:
 - **Ex GST.** Prose uses rounded figures ($1.61M, $353k). Annex A and tables use exact figures. In tables, losses and overruns go in brackets: (1,609,236).
 - **State the basis every time:** which budget view, which snapshot you compared to, and when the data was pulled ("All figures from Procore as at 18 Nov, ex GST").
 - **Read only.** Never create, edit or approve anything in Procore. If a fix is needed in Procore (a missing snapshot, an unapproved recovery), say who should do it.
-- **Procore rate limit is per user per hour.** One get_cost_report and up to about 15 get_cost_code_detail calls is plenty for one report.
+- **Procore rate limit is per user per hour.** One get_cost_report, one get_cost_trend and up to about 15 get_cost_code_detail calls is plenty for one report. get_cost_portfolio is about 6 calls per project: run it once, not per question.
 - Write in plain Australian English, the way the run sheet in `references/report-format.md` reads. If the fleek-document-style skill is available, follow it for anything issued. No em dashes.
 
 **If `get_cost_report` is not in your tool list**, stop and tell the user: "The HoldPoint connector here doesn't have the cost report tools yet. Start a new chat (or disconnect and reconnect HoldPoint in Settings, Connectors) and ask again." Do not rebuild the report from raw `procore_get` calls. It takes many calls, responses get cut off, and snapshot columns are easy to misread.
@@ -38,8 +39,9 @@ Two modes:
 
 1. `get_cost_report` with `project_id`, `compare_to` (the snapshot from step 1), `as_of` if reproducing, `top: 20`. If the result says `cost_codes_omitted`, call again with `sections: []` and `top: 5` to get the full code table.
 2. `get_cost_code_detail` for each code you need to explain and the top-overrun notes do not already cover: usually the top 10 overruns, the biggest movements, and anything flagged. Give it `compare_to` too, so it shows last month's notes.
-3. For the open RFI count in Annex A or the older status form, use `get_outstanding_items`.
-4. Monthly cashflow (only if asked, or for the older form's cashflow annex): see "Monthly cashflow" in `references/procore-sources.md`.
+3. `get_cost_trend` with `project_id` (and `completion_date` if the PM or the EOT register gives one). It returns the over/(under) and margin at every snapshot, codes that have got worse at 3 or more snapshots, actual monthly spend on time-related codes against their forecast to complete, and `cost_of_one_month_delay`. Skip it only when reproducing an old month.
+4. For the open RFI count in Annex A or the older status form, use `get_outstanding_items`.
+5. Monthly cashflow (only if asked, or for the older form's cashflow annex): see "Monthly cashflow" in `references/procore-sources.md`.
 
 `references/procore-sources.md` says which tool field feeds each report figure.
 
@@ -48,10 +50,12 @@ Two modes:
 Follow `references/analysis-method.md`. In short:
 
 1. **Where we're at.** Forecast final cost against budget, over or under, last month's figure, and the movement.
-2. **True position.** Add back the held and released budget (margin, contingency, insurance, GSW, PT, project charges and similar) and say what the result would be without it.
-3. **What's driving it.** Put every cost code into one group by cause, not just the top 20. Each group gets a net figure, the codes in it, and a plain reason taken from the forecast notes and line items. The groups must add to the total over or under to the dollar.
-4. **New or known.** For each group, say how much is new this month (movement against the snapshot) and how much was already in last month's numbers.
-5. **How it lines up with the report.** If the report narrative uses the top 20 and the run sheet uses every code, show both and why they differ.
+2. **Is the movement real?** Read `checks.forecast` before writing anything. A `double_count_corrected`, `held_budget_released`, `forecast_removed` or `pending_cost_change_dropped` finding means part of the movement is a correction or a released allowance, not a saving. Say so in "Where we're at", with the amount ("$486k better, but $352k of that is October's double count coming out"). `cost_above_forecast_final` and `possible_double_count` mean the current figure is wrong by at least that amount.
+3. **True position.** `checks.held_budget` gives the held budget codes, their amount and `position_without_it`. Confirm the code list with the PM (add PT or a released allowance if they count it) and say what the result would be without it.
+4. **What's driving it.** Put every cost code into one group by cause, not just the top 20. Each group gets a net figure, the codes in it, and a plain reason taken from the forecast notes and line items. The groups must add to the total over or under to the dollar.
+5. **New or known.** For each group, say how much is new this month (movement against the snapshot) and how much was already in last month's numbers.
+6. **How it lines up with the report.** If the report narrative uses the top 20 and the run sheet uses every code, show both and why they differ.
+7. **Where it is heading.** From `get_cost_trend`: one sentence on the margin trend across the snapshots ("10.6% at tender, 3.7% now, worst -1.5% in October"), the codes that keep getting worse (they are being under-forecast; expect them to move again), and any `under_forecast` codes whose forecast to complete will not cover the current spend rate to completion.
 
 ## Step 4. Write it up
 
@@ -61,6 +65,8 @@ Use the layouts in `references/report-format.md`:
 2. **Cost report sections 1 to 5** (draft answers). Section 1 comes mostly from Procore. Sections 2 to 5 take what Procore holds (unsigned commitments, variations, EOTs and NODs, forecast notes about program) and leave the rest as `[PM to confirm]`.
 3. **Annex A figures** with this month, last month and the difference, using the formulas in `references/report-format.md`.
 4. **Annexures**: top 20 overruns with a reason for each, and a movements summary (every code that moved, last month against now, and why).
+5. **Money to chase**: the `checks.money_to_chase` rows as a short list in the run sheet, each with its figure (work done but not claimed, old variations, cost on unbudgeted lines, change events with no revenue, notes that mention a backcharge). Unclaimed work is cash, not profit: say so.
+6. **Questions for the PM**: one line per open point, specific and answerable ("12-01.S: October had $352k forecast on top of the Alpha Z commitment. Was that a double count?"). Take them from the forecast checks, `under_forecast`, the contract sum gap and every `[PM to confirm]`. Put the questions in the chat. If the user asks to send them, use the fleek-outlook-drafts skill to put them in an Outlook draft to the PM: a draft only, never sent.
 
 Show the headline and run sheet in the chat first. Produce Word or Excel files only when the user asks: use the docx skill for the report and run sheet and the xlsx skill for the annexures. If the user supplies their own template, fill that.
 
@@ -72,18 +78,29 @@ Report each failed check under "Things to sort out" with the figure, why it matt
 2. **Contract sum.** The head contract's revised contract sum (Prime Contract) equals the budget's revised budget. If not, find the gap before quoting margin. It is usually provisional sum adjustments or approved variations not yet pushed into the budget.
 3. **Pending variations.** If the budget has pending VARs, Procore's projected over/under includes them. Quote profit on approved figures and show the "including pending" figure separately, labelled.
 4. **Unapproved recoveries.** List every negative forecast line (`unapproved_recoveries_in_forecast`) with its amount and status. "If these don't come through, the loss goes up by $X."
-5. **Unexplained overruns.** Over-budget codes with no forecast notes or line items.
-6. **Uncoded costs.** Costs sitting on a code that is not in the budget.
+5. **Unexplained overruns.** Over-budget codes with no forecast notes or line items (`flags`), and codes that moved $10k or more with no note (`moved_without_note`).
+6. **Uncoded costs.** Costs sitting on a code that is not in the budget (`cost_without_budget`).
 7. **Old variations.** Head contract variations not approved and older than 30 days: count and value.
 8. **Unsigned commitments.** Subcontracts and purchase orders not executed.
 9. **Client claims.** The latest client claim is for last month. If the newest claim in Procore is older than about 45 days, say claims are not being entered in Procore and the cash figures are stale.
-10. **Forecast to the forecast completion date.** Prelims, staff and site-running codes are forecast out to the current forecast PC date (from the EOT register, forecast notes or the PM). Flag any that stop earlier.
+10. **Forecast to the forecast completion date.** Prelims, staff and site-running codes are forecast out to the current forecast PC date (from the EOT register, forecast notes or the PM). Flag any that stop earlier, and every `get_cost_trend` `under_forecast` row (actual spend rate × months left is more than the forecast to complete). Check that the completion date the trend tool used is the current one.
 11. **Original contract sum unchanged.** It should not move month to month. Variations go in the variations line.
 12. **Copy errors.** A figure repeated where it should not be (contingency equal to profit, this month equal to last month on a line that must have moved). A typed figure that differs from Procore by a transposed digit.
 13. **Wording against numbers.** Every dollar figure in the narrative matches the tables. Gross and net are not mixed: if a figure can be quoted three ways (gross overrun on the codes that went over, net across all the codes involved, true extra over the original contract), pick one and say which.
 14. **Totals tie.** The top 20 sheet, the movements summary, the run sheet groups and Annex A all reach the same total over/under.
 15. **Pack contents (check mode).** Every attachment is for this project (project number and name on it) and this month. A pack once went out with another project's safety inspection, progress claim, budget and variations in it.
 16. **Row cap.** If the tool warns that the budget hit 1,000 rows, say totals may be incomplete.
+17. **Forecast checks.** Every row of `checks.forecast`, with its amount. Each is a question for the PM, not a conclusion: give the check's reason and leave the answer open until the PM confirms.
+
+## Portfolio
+
+When the user asks about several jobs or all of them, call `get_cost_portfolio` once (narrow it with `project_ids` or `contains` if they name some). Show a table, worst margin first: project, over/(under), margin, movement and the snapshot it is since, position without held budget, and the largest check. Then a few lines on what a director needs to know:
+
+- jobs whose result depends on held budget (positive over/(under) but negative without it)
+- jobs whose movement includes `held_budget_released` or a large correction
+- jobs with no snapshot, or a snapshot older than 45 days (their movement isn't "this month")
+
+Offer to run the full cost report on any one of them. Do not run get_cost_report for every job.
 
 **Status is today's, not month end's.** Procore gives the current status of variations, commitments and claims. When reproducing a past month, work out "at month end" from approval and execution dates where the tool gives them, and say where you could not. Items approved after month end but before the report was written still count as open for that month: say so, so they are not counted twice next month.
 

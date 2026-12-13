@@ -165,6 +165,10 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 | `get_itp_review_status`, `get_itp_review` | read | Closed ITPs vs Holdpoint reviews (reviewed / changed / not reviewed, scores); one review's detail (Supabase `review_records`) |
 | `get_cost_report` | read | Month-end cost report for one project: headline (contract sum, variations, cost at completion, profit/(loss), margin, movement vs a monthly budget snapshot), every cost code vs last month, top overruns/movements with forecast line items + notes, unapproved recoveries in forecast, client claims & cash position, variations, change events, commitments, sub invoices, EOTs/NODs, flags. `as_of` reproduces a past month |
 | `get_cost_code_detail` | read | One budget code: figures vs snapshot, forecast notes + every forecast line, direct cost lines, change-event lines |
+| `get_cost_trend` | read | One project over its snapshots: over/(under) and margin trend, codes that keep getting worse, actual monthly spend on time-related codes vs forecast to complete (completion date from notes or `completion_date`), cost of one month's delay |
+| `get_cost_portfolio` | read | Every live job on one line: result, margin, movement since latest snapshot, held budget and position without it, forecast checks. ~6 calls per project |
+
+`get_cost_report` also returns `checks`: forecast checks (double counts, spend above forecast final cost, pending changes dropped, unbudgeted cost, negative forecasts, held budget released…), held budget and money to chase. The pure logic is in `tools/cost-checks.ts` (unit-tested); the two extra tools are in `tools/cost-analysis.ts`.
 | `search_documents`, `search_correspondence`, `list_document_folders` | read | Project/company Documents search; correspondence (NCR, Audit…) with attachments; browse folders |
 | `create_inspections`, `set_inspection_descriptions` | WRITE | Inspections from a project template (max 25); set descriptions (warns on closed) |
 | `create_document_folders` | WRITE | Idempotent folder paths in company or project Documents (max 30 new) |

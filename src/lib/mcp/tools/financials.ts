@@ -25,6 +25,7 @@ import { describeError, ProcoreApiError, ToolError } from "../core/errors";
 import { capList } from "../core/result";
 import { daysOverdue } from "./work";
 import { norm, plainText } from "./shared";
+import { buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -277,9 +278,9 @@ export function forecastLine(i: Row): string {
 
 // ─── Procore fetchers ────────────────────────────────────────────────────────
 
-interface BudgetView { id: number; name: string; role?: string | null }
+export interface BudgetView { id: number; name: string; role?: string | null }
 
-async function resolveBudgetView(ctx: ToolContext, projectId: number, wanted?: string): Promise<{ view: BudgetView; all: BudgetView[] }> {
+export async function resolveBudgetView(ctx: ToolContext, projectId: number, wanted?: string): Promise<{ view: BudgetView; all: BudgetView[] }> {
   const procore = await ctx.procore();
   const views = await procore.get<BudgetView[]>("/rest/v1.0/budget_views", { query: { project_id: projectId, per_page: 100 } }).catch((err) => {
     if (err instanceof ProcoreApiError && err.status === 403) {
@@ -307,14 +308,14 @@ async function resolveBudgetView(ctx: ToolContext, projectId: number, wanted?: s
 }
 
 /** One page, per_page 1000, de-duplicated — see the quirk note at the top. */
-async function fetchBudgetRows(ctx: ToolContext, path: string, projectId: number, extra: Record<string, string | number | Array<string | number>> = {}) {
+export async function fetchBudgetRows(ctx: ToolContext, path: string, projectId: number, extra: Record<string, string | number | Array<string | number>> = {}) {
   const procore = await ctx.procore();
   const body = await procore.get<unknown>(path, { query: { project_id: projectId, per_page: 1000, page: 1, budget_row_type: "all", ...extra } });
   const rows = (Array.isArray(body) ? body : ((body as { data?: unknown[] })?.data ?? [])) as Row[];
   return { lines: toBudgetLines(rows), possiblyTruncated: rows.length >= 1000 };
 }
 
-async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number): Promise<SnapshotRef[]> {
+export async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number): Promise<SnapshotRef[]> {
   const procore = await ctx.procore();
   const { items } = await procore.getAllPages<Row>("/rest/v1.0/budget_view_snapshots", { query: { project_id: projectId }, maxPages: 5 });
   const unique = new Map<number, SnapshotRef>();
@@ -337,7 +338,7 @@ async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number
   return forView;
 }
 
-async function fetchForecastLineItems(ctx: ToolContext, projectId: number) {
+export async function fetchForecastLineItems(ctx: ToolContext, projectId: number) {
   const procore = await ctx.procore();
   const { items, mayHaveMore } = await procore.getAllPages<Row>(`/rest/v1.0/projects/${projectId}/manual_forecast_line_items`, { maxPages: 10 });
   const unique = new Map<number, Row>();
@@ -457,6 +458,7 @@ async function variationsSection(ctx: ToolContext, projectId: number, limit: num
       total: list.total,
       value: round2(open.reduce((s2, v) => s2 + v.amount, 0)),
       over_30_days: open.filter((v) => (v.age_days ?? 0) > 30).length,
+      over_30_days_value: round2(open.filter((v) => (v.age_days ?? 0) > 30).reduce((s2, v) => s2 + v.amount, 0)),
       format: "number | title | status | amount | created | age days",
       rows: list.items.map((v) => [v.number, v.title, v.status, d(v.amount), v.created, v.age_days].join(" | ")),
     },
@@ -822,6 +824,43 @@ export const financialTools = [
       if (commitments?.not_executed.total) flags.push(`${commitments.not_executed.total} commitments are not executed (unsigned).`);
       if (currentRows.possiblyTruncated || previousRows?.possiblyTruncated) flags.push("Budget has 1,000+ rows — totals may be incomplete.");
 
+      // Checks: figures that can't be right or need a reason, held budget, money to chase.
+      const findings = forecastChecks(lines, (code) => {
+        const l = lineByCode.get(code);
+        return {
+          notes: l?.forecast_notes ?? null,
+          forecastLines: asOf ? null : l?.budget_line_item_id ? (itemsByLine.get(l.budget_line_item_id)?.length ?? 0) : 0,
+        };
+      });
+      if (findings.length) {
+        flags.unshift(`${findings.length} forecast checks need a look before quoting the result (largest: ${findings[0].code} ${fmt(findings[0].amount)}, ${findings[0].check.replace(/_/g, " ")}). See checks.forecast.`);
+      }
+      const held = heldBudget(lines);
+      const moneyToChase = buildMoneyToChase({
+        findings,
+        costWithoutRevenue: changeEvents?.cost_without_revenue ?? null,
+        oldVariations: variations ? { count: variations.not_yet_approved.over_30_days, value: variations.not_yet_approved.over_30_days_value } : null,
+        claimed: claims?.claimed_to_date_incl_retention ?? null,
+        cur,
+        recoveryCodes: recoveryMentions(currentRows.lines.map((l) => ({ code: l.code, notes: l.forecast_notes }))),
+      });
+      const checks = {
+        forecast: {
+          count: findings.length,
+          format: "check | code | amount | detail",
+          rows: findings.slice(0, Math.max(listLimit, 15)).map((f) => [f.check, f.code, d(f.amount), f.detail].join(" | ")),
+          note: "Automatic checks on the budget figures. Each is a question for the PM, not a conclusion.",
+        },
+        held_budget: {
+          codes: held.codes,
+          under_budget: held.amount,
+          ...(held.previous !== null ? { previous: held.previous } : {}),
+          position_without_it: round2(cur.over_under - held.amount),
+          note: "Margin, contingency, insurance and similar codes are not trade savings. Confirm the code list with the PM.",
+        },
+        money_to_chase: moneyToChase,
+      };
+
       const otherSnapshots = snapshots
         .filter((s) => s.id !== compare?.id && s.id !== asOf?.id)
         .slice(0, 8)
@@ -849,6 +888,7 @@ export const financialTools = [
           net: round2(cur.over_under),
         },
         flags,
+        checks,
         line_format: previousRows ? TABLE_COLUMNS_COMPARED : TABLE_COLUMNS,
         top_overruns: over.slice(0, top).map(explain),
         ...(previousRows
@@ -1001,7 +1041,7 @@ export const financialTools = [
   }),
 ];
 
-function fmt(n: number): string {
+export function fmt(n: number): string {
   const abs = Math.abs(n);
   const s = abs >= 1_000_000 ? `$${(abs / 1_000_000).toFixed(2)}M` : abs >= 1000 ? `$${Math.round(abs / 1000).toLocaleString("en-AU")}k` : `$${abs.toFixed(0)}`;
   return n < 0 ? `-${s}` : s;

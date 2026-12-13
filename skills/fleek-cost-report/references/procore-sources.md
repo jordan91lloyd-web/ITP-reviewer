@@ -33,6 +33,9 @@ All tools are on the HoldPoint connector. Figures are ex GST.
 | EOTs and NODs (client and subcontract) | `eots_and_delay_notices` |
 | Ready-made warnings | `flags` |
 | Sections that failed (usually permissions) | `section_errors` |
+| Forecast checks (double counts, spend above forecast final cost, pending changes dropped, cost with no budget, negative forecasts, forecasts removed, held budget released, moves with no note) | `checks.forecast` |
+| Held budget codes, amount, position without it | `checks.held_budget` |
+| Money to chase (unclaimed work, old variations, unbudgeted cost, change events with no revenue, notes mentioning backcharges) | `checks.money_to_chase` |
 
 ## get_cost_code_detail
 
@@ -54,3 +57,18 @@ If every row has empty `periods`, the project is not spreading its forecast. Say
 - A snapshot's summary rows do not tie to its own totals. Use get_cost_report, which adds up the rows.
 - Snapshots record whatever was in the budget when they were taken, including later "Rev" snapshots of the same month. Always name the one you used.
 - A 403 error means the connected Procore user lacks access to the Budget, Prime Contracts or Commitments tool on that project. Pass the hint on to the user. Do not work around it.
+
+## get_cost_trend
+
+| Figure | Field |
+|---|---|
+| Over/(under), margin, forecast final cost and spent to date at each snapshot, and live | `trend.rows` |
+| Codes that got worse at 3 or more snapshots (approved variations excluded) | `creeping_codes` |
+| Cost of one month's delay, by code | `cost_of_one_month_delay` |
+| Actual monthly spend per time-related code, and the window it was measured over | `spend_rate.actual_spend`, `spend_rate.window` |
+| Forecast completion date used and months left | `spend_rate.completion`, `spend_rate.months_left` |
+| Codes whose forecast to complete won't cover the spend rate to completion | `spend_rate.under_forecast` |
+
+## get_cost_portfolio
+
+One line per live job: revised budget, forecast final cost, over/(under), margin, movement since the latest snapshot, held budget, position without it, number of forecast checks and the largest. `flags` lists stale or missing snapshots and jobs with large checks. Month-on-month checks are skipped where the snapshot is more than 45 days old.

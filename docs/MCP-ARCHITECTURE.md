@@ -62,6 +62,8 @@ src/lib/mcp/
     reviews.ts                     get_itp_review_status, get_itp_review
     template-compare.ts            list_company_templates, get_template_detail, compare_project_templates
     financials.ts                  get_cost_report, get_cost_code_detail (read-only cost reporting)
+    cost-analysis.ts               get_cost_trend, get_cost_portfolio
+    cost-checks.ts                 pure forecast checks, held budget, run rates (unit-tested)
     shared.ts                      mapLimit, resolveProjects, norm, plainText…
     <domain>.ts                    future: action-plans, uploads
 scripts/build-procore-api-index.ts regenerates procore-api/index.json from docs/procore-api
@@ -177,6 +179,7 @@ Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word 
 - **Other sections** (each fails on its own with a hint, never the whole report): prime contract + summary, client claims (`payment_applications` g702), prime change orders, change events (cost with no revenue), commitments (v2 extended), subcontractor invoices (`requisitions`), EOT / NOD correspondence.
 - **Quirks:** `detail_rows` ignore `page` (fetch one page of 1000, de-duplicate). Snapshot `summary_rows` do not tie to the snapshot — always sum detail rows. Results use one pipe-delimited line per cost code to fit the 60k cap; if still too big the full table is dropped with instructions to re-call with `sections: []`.
 - Verified 13 Dec 2026: `as_of: "October 2026 Rev 1", compare_to: "Sept 2026 Forecast"` on Bondi reproduces the October report to the cent (EAC $25,994,928.29, over/(under) –$1,609,235.91, movement –$1,758,806.44).
+- **Checks and analysis** (`cost-checks.ts`, pure): forecast checks run on the figures already fetched (no extra calls) and are questions for the PM, not conclusions. Double count = forecast to complete ≥ max($5k, 20% of committed) on a line whose commitment is ≥ 95% of its budget. Creep counts over/(under) getting worse, not forecast final cost rising, so approved variations don't count. Run rate = job-to-date increase between the snapshot nearest 90 days ago (at least 28 days) and live; cost of delay takes the higher of that and the per-month / per-week forecast line rates (staff costs are posted in lumps). The portfolio skips month-on-month checks where the latest snapshot is more than 45 days old.
 
 ## Rate limits
 
@@ -201,5 +204,5 @@ Procore limits requests per user per hour, and every tool call spends the *user'
 |---|---|
 | 1 — Foundation (done) | core layers, generic read layer, existing tools migrated |
 | 2 — Workflows (done Dec 2026) | documents (search, folders, copy any document), people & directory, outstanding items / ball in court, ITP review status, template library + project-vs-company comparison |
-| 2b — Financials (Dec 2026) | get_cost_report, get_cost_code_detail (read-only) |
+| 2b — Financials (Dec 2026) | get_cost_report (+ checks), get_cost_code_detail, get_cost_trend, get_cost_portfolio (read-only) |
 | 3 — Next | action plans from an outline, upload from Claude Code (local files / OneDrive-synced SharePoint), evidence register export, run_itp_review, company-template item editing |

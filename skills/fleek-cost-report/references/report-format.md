@@ -58,7 +58,7 @@ Answer each prompt under its heading. Mark anything Procore does not hold as `[P
 ### 5. Program cost impact
 
 - "Does the current cost forecast reflect the forecast completion date?" Check prelims and staff forecast lines run to the forecast PC date (check 10) and answer from that.
-- "Have extended preliminaries and site costs been allowed for, and what does each month of delay cost?" Work out the monthly burn: add up the per-week or per-month rates in the time-related forecast lines. Show the working. Staff codes usually carry no rate: ask the PM for the monthly staff cost rather than dividing totals.
+- "Have extended preliminaries and site costs been allowed for, and what does each month of delay cost?" Use `get_cost_trend` `cost_of_one_month_delay`: each time-related code at the higher of its actual monthly spend and the monthly rate in its forecast lines. Show the top codes. It is a floor: staff with no forecast rate and nothing posted recently are missing, so ask the PM for those.
 - "Are overtime, acceleration or additional labour costs expected?" From forecast notes, else `[PM to confirm]`.
 - "Are there delay costs that can be recovered from the client or subcontractors?" Open EOTs and NODs with delay costs, and subcontract NODs.
 
