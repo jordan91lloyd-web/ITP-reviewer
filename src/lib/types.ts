@@ -88,6 +88,17 @@ export interface ReviewResult {
   // Name of the discipline-specific guide injected into the review prompt, e.g.
   // "Concrete Pour". Null/absent means only the base scoring guidelines were used.
   discipline_guide_used?: string | null;
+  // ── Framework v2 (Dec 2026) ──
+  // Claude's judgement per dimension; points/total/band are computed in code
+  // from these (scoring-engine.ts). Absent on reviews made before v2.
+  dimension_assessment?: Record<string, { state: string; reason: string }>;
+  // Scoring framework version used (e.g. "v2.0") and the Claude model.
+  scoring_framework?: string;
+  model?: string;
+  // The total Claude itself reported, when it did — kept for diagnostics only.
+  model_reported_total?: number | null;
+  // Set when the critical-dimension cap applied (Tier 1/2, D1 or D2 incomplete).
+  score_cap_note?: string;
 }
 
 export type ReviewResponse =

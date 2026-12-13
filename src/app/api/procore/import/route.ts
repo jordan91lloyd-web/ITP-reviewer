@@ -579,7 +579,12 @@ async function runImport(
     // files removed — PDFs and the inspection text are sufficient for a
     // valid review. Only surface the error to the user if the retry also fails.
     const imageFiles = processedFiles.filter(f => f.kind === "image");
-    if (imageFiles.length > 0) {
+    // Only retry without images when the images could plausibly be the cause
+    // (a rejected/invalid request, or output too long for the file count).
+    // Rate limits / overload are NOT image problems — retrying without photos
+    // would just produce a worse review.
+    const imageRelated = /\b400\b|invalid_request|image|truncat|could not be parsed/i.test(msg) && !/\b(429|529)\b|rate.?limit|overloaded/i.test(msg);
+    if (imageFiles.length > 0 && imageRelated) {
       console.warn(
         `[procore/import] Review failed (${msg}), retrying without ` +
         `${imageFiles.length} image file(s)`
@@ -589,7 +594,9 @@ async function runImport(
         skippedFiles.push({ filename: img.filename, reason: "Skipped on retry: Claude API rejected the initial request" });
       }
       try {
-        reviewResult = await runBundleReview(filesWithoutImages, String(company_id), inspection.name);
+        // The photos exist in Procore — tell the reviewer, so D5 is
+        // not_retrieved rather than scored as missing photos.
+        reviewResult = await runBundleReview(filesWithoutImages, String(company_id), inspection.name, notRetrievedImages + imageFiles.length);
       } catch (err2) {
         const msg2 = err2 instanceof Error ? err2.message : String(err2);
         console.error("[procore/import] Retry without images also failed:", msg2);

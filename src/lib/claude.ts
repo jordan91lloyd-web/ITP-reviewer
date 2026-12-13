@@ -4,7 +4,18 @@
 // The review is always an ITP package review — no user-supplied metadata.
 
 import Anthropic from "@anthropic-ai/sdk";
-import { buildSystemPrompt, buildPreamble, buildInstructions } from "./prompt";
+import { buildSystemPrompt, buildPreamble, buildInstructions, SCORING_FRAMEWORK_VERSION } from "./prompt";
+import {
+  DIMENSIONS,
+  computeScore,
+  normalizeState,
+  normalizeTier,
+  totalFromCategoryScores,
+  type ComputedScore,
+  type DimensionKey,
+  type DimensionState,
+  type Tier,
+} from "./scoring-engine";
 import { getCompanyScoringContent, getDisciplineGuideContent } from "./scoring";
 export type { ScoringSource } from "./scoring";
 import type {
@@ -69,11 +80,15 @@ export async function runBundleReview(
     await getCompanyScoringContent(company_id);
   console.log(`[claude] Scoring source for company "${company_id}": ${scoringSource} (${scoringVersionLabel})`);
 
-  // ── Append discipline-specific guide if ITP name was provided ────────────
+  // ── Supplementary guidance: company guide + discipline guide ─────────────
+  // Framework v2 is always in the system prompt; these are added after it as
+  // context/examples. The hardcoded fallback is the old v1 framework text, so
+  // it is NOT added (v2 replaces it).
   const disciplineGuide = itp_name ? getDisciplineGuideContent(itp_name) : null;
-  const fullScoringContent = disciplineGuide
-    ? `${scoringContent}\n\n${disciplineGuide.content}`
-    : scoringContent;
+  const supplementary = [
+    scoringSource !== "hardcoded" ? scoringContent : "",
+    disciplineGuide?.content ?? "",
+  ].filter((s) => s.trim()).join("\n\n");
   if (disciplineGuide) {
     console.log(`[claude] Discipline guide injected: "${disciplineGuide.disciplineName}"`);
   }
@@ -142,19 +157,22 @@ export async function runBundleReview(
     const message = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: buildSystemPrompt(fullScoringContent),
+      system: buildSystemPrompt(supplementary),
       messages: [
         { role: "user", content: contentBlocks },
       ],
     });
 
-    const block = message.content[0];
-    if (block.type !== "text") {
-      throw new Error("Unexpected response format from Claude (expected a text block).");
-    }
-
-    rawResponse = block.text;
     stopReason = message.stop_reason;
+    if ((stopReason as string) === "refusal") {
+      throw new Error("Claude declined to review this package (safety refusal). Try again, or review it manually.");
+    }
+    // Newer models can return thinking/other blocks before the text — take the text.
+    const textBlocks = message.content.filter((b): b is Anthropic.TextBlock => b.type === "text");
+    if (!textBlocks.length) {
+      throw new Error("Unexpected response format from Claude (no text in the response).");
+    }
+    rawResponse = textBlocks.map((b) => b.text).join("");
 
     // Always log these — essential for diagnosing truncation vs malformed JSON
     console.log(`[claude] stop_reason=${stopReason} | response_length=${rawResponse.length} chars | max_tokens=${MAX_TOKENS}`);
@@ -200,8 +218,13 @@ export async function runBundleReview(
   }
 
   const validated = validateResult(normalizeEnums(parsed));
+  if (validated.model_reported_total != null && Math.abs(validated.model_reported_total - validated.total_score) > 2) {
+    console.log(`[claude] Model-reported total ${validated.model_reported_total} differs from computed ${validated.total_score} — using computed.`);
+  }
   return {
     ...validated,
+    scoring_framework:     SCORING_FRAMEWORK_VERSION,
+    model:                 MODEL,
     scoring_source:        scoringSource,
     scoring_version_id:    scoringVersionId,
     scoring_version_label: scoringVersionLabel,
@@ -398,27 +421,11 @@ function validateResult(raw: unknown): ReviewResult {
   };
 
   // ── Core fields ───────────────────────────────────────────────────────────
-  const total_score = need("total_score", isNum, "number");
-  const validBands = ["compliant", "minor_gaps", "significant_gaps", "critical_risk"] as const;
-  const score_band = need(
-    "score_band",
-    (v): v is ScoreBand => validBands.includes(v as ScoreBand),
-    "compliant | minor_gaps | significant_gaps | critical_risk"
-  );
-  const confidence = need(
-    "confidence",
-    (v): v is "high" | "medium" | "low" => v === "high" || v === "medium" || v === "low",
-    "high | medium | low"
-  );
-  const package_assessment = need(
-    "package_assessment",
-    (v): v is "compliant" | "minor_gaps" | "significant_gaps" | "critical_risk" =>
-      v === "compliant" || v === "minor_gaps" || v === "significant_gaps" || v === "critical_risk",
-    "compliant | minor_gaps | significant_gaps | critical_risk"
-  );
+  // total_score / band / points are COMPUTED below from the dimension states
+  // (framework v2). Claude no longer does the arithmetic.
+  const confidence: "high" | "medium" | "low" =
+    r.confidence === "high" || r.confidence === "medium" || r.confidence === "low" ? r.confidence : "medium";
   const executive_summary = need("executive_summary", isStr, "string");
-  const applicable_points = need("applicable_points", isNum, "number");
-  const achieved_points = need("achieved_points", isNum, "number");
   const next_actions = need("next_actions", isStrArr, "string[]");
 
   // ── score_breakdown ───────────────────────────────────────────────────────
@@ -433,28 +440,39 @@ function validateResult(raw: unknown): ReviewResult {
   if (!isStrArr(sb.score_reductions)) throw new Error("score_breakdown.score_reductions must be a string[].");
   if (!isStrArr(sb.genuinely_missing)) throw new Error("score_breakdown.genuinely_missing must be a string[].");
 
-  if (typeof sb.category_scores !== "object" || sb.category_scores === null) {
-    throw new Error("score_breakdown.category_scores must be an object.");
+  // ── Dimension states → computed score (framework v2) ──────────────────────
+  let computed: ComputedScore | (ReturnType<typeof totalFromCategoryScores> & { category_scores: Record<DimensionKey, CategoryScore>; tier: Tier | null });
+  let dimension_assessment: Record<string, { state: string; reason: string }> | undefined;
+  const da = (r.dimension_assessment ?? null) as Record<string, unknown> | null;
+  if (da && typeof da === "object") {
+    const states = {} as Record<DimensionKey, DimensionState>;
+    dimension_assessment = {};
+    for (const d of DIMENSIONS) {
+      const entry = (da[d] ?? {}) as Record<string, unknown>;
+      const state = normalizeState(entry.state);
+      if (!state) throw new Error(`dimension_assessment.${d}.state is missing or invalid (got ${JSON.stringify(entry.state)}).`);
+      states[d] = state;
+      dimension_assessment[d] = { state, reason: isStr(entry.reason) ? entry.reason : "" };
+    }
+    computed = computeScore(normalizeTier(h.tier), states);
+  } else if (typeof sb.category_scores === "object" && sb.category_scores !== null) {
+    // Older response shape (points per dimension) — keep it but recompute the
+    // total in code so it always matches its own breakdown.
+    const cs = sb.category_scores as Record<string, Record<string, unknown>>;
+    const category_scores = {} as Record<DimensionKey, CategoryScore>;
+    for (const d of DIMENSIONS) {
+      const c = cs[d] ?? {};
+      category_scores[d] = { applicable_points: isNum(c.applicable_points) ? c.applicable_points : 0, achieved_points: isNum(c.achieved_points) ? c.achieved_points : 0 };
+    }
+    computed = { ...totalFromCategoryScores(category_scores), category_scores, tier: normalizeTier(h.tier) };
+  } else {
+    throw new Error('Response is missing "dimension_assessment".');
   }
-  const cs = sb.category_scores as Record<string, unknown>;
-  function validateCat(key: string): CategoryScore {
-    const c = cs[key];
-    if (typeof c !== "object" || c === null) throw new Error(`score_breakdown.category_scores.${key} must be an object.`);
-    const cat = c as Record<string, unknown>;
-    if (!isNum(cat.applicable_points)) throw new Error(`score_breakdown.category_scores.${key}.applicable_points must be a number.`);
-    if (!isNum(cat.achieved_points)) throw new Error(`score_breakdown.category_scores.${key}.achieved_points must be a number.`);
-    return { applicable_points: cat.applicable_points, achieved_points: cat.achieved_points };
-  }
+  const model_reported_total = isNum(r.total_score) ? r.total_score : null;
 
   const score_breakdown: ScoreBreakdown = {
     excluded_as_not_applicable: sb.excluded_as_not_applicable as string[],
-    category_scores: {
-      D1_engineer_verification: validateCat("D1_engineer_verification"),
-      D2_technical_testing: validateCat("D2_technical_testing"),
-      D3_itp_form_completeness: validateCat("D3_itp_form_completeness"),
-      D4_material_traceability: validateCat("D4_material_traceability"),
-      D5_physical_evidence: validateCat("D5_physical_evidence"),
-    },
+    category_scores: computed.category_scores,
     scoring_explanation: sb.scoring_explanation as string,
     strong_contributors: sb.strong_contributors as string[],
     score_reductions: sb.score_reductions as string[],
@@ -514,15 +532,18 @@ function validateResult(raw: unknown): ReviewResult {
   }
 
   return {
-    inspection_header,
-    total_score,
-    score_band,
+    inspection_header: { ...inspection_header, tier: inspection_header.tier ?? computed.tier },
+    total_score: computed.total_score,
+    score_band: computed.score_band,
     confidence,
-    package_assessment,
+    package_assessment: computed.score_band,
     executive_summary,
-    applicable_points,
-    achieved_points,
+    applicable_points: computed.applicable_points,
+    achieved_points: computed.achieved_points,
     score_breakdown,
+    ...(dimension_assessment ? { dimension_assessment } : {}),
+    ...("capped_reason" in computed && computed.capped_reason ? { score_cap_note: computed.capped_reason } : {}),
+    model_reported_total,
     missing_evidence,
     key_issues,
     next_actions,

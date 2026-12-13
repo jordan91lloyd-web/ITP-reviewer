@@ -1,5 +1,91 @@
 // ─── Claude prompt builder ────────────────────────────────────────────────
 
+// ─── Scoring framework v2 (Dec 2026) ──────────────────────────────────────
+// The CORE framework. Always included in the prompt — the company's uploaded
+// scoring guide (Word doc) and the discipline guide are added AFTER it as
+// supplementary guidance and never replace it.
+//
+// Division of labour:
+//   • Claude interprets the package and picks a STATE for each dimension
+//     (with a reason) — the human-like judgement.
+//   • The code (scoring-engine.ts) turns states into points with the tier
+//     weights, totals them and assigns the band — consistent arithmetic.
+//
+// Calibrated against 747 reviews (Dec 2026): under v1 no ITP ever exceeded 89
+// and defensible structural packages sat ~80. v2 aims for defensible
+// packages at 85–100 and keeps genuinely weak packages low.
+
+export const SCORING_FRAMEWORK_VERSION = "v2.0";
+
+export const SCORING_FRAMEWORK_V2 = `SCORING FRAMEWORK v2 — the core rules. Always apply these.
+
+PURPOSE
+You are judging whether this completed ITP package would stand up if the work were ever challenged (defect claim, dispute, certifier, client, insurer, audit). You judge the EVIDENCE, not the workmanship. A package that would clearly stand up deserves full marks. Do not mark down for imperfections that would not matter in a dispute.
+
+STEP 1 — CLASSIFY THE TIER (by the nature of the work, not the ITP number)
+  Tier 1 — Structural: reinforcement, formwork, concrete pours (slabs, footings, walls, columns, transfer slabs), pre-cast, shotcrete, backpropping and temporary structural works, piling, anchoring, excavation and shoring, underpinning, load-bearing masonry, structural steel.
+  Tier 2 — Waterproofing: basement/tank, wet areas, balconies, roofs, planters, waterstops.
+  Tier 3 — Standard: everything else. Sub-groups: 3A licensed services (electrical, hydraulic, gas, fire, lifts); 3B envelope (roofing, cladding, windows, glazing); 3C mechanical; 3D finishes and general.
+
+STEP 2 — READ THE WHOLE BUNDLE FIRST
+Evidence attached anywhere can satisfy any dimension. One document can satisfy several dimensions. Each ITP stands alone — do not penalise for evidence held on an earlier ITP in a series.
+
+STEP 3 — CHOOSE ONE STATE FOR EACH DIMENSION (you do NOT calculate points — the system does)
+  full          — the CORE evidence for this dimension (below) is present, in any format. Cosmetic or admin imperfections do NOT prevent full.
+  minor_gap     — core evidence is present but has a real (not cosmetic) weakness, e.g. the engineer listed defects and their close-out is implied but not documented; test results cover most but not all pours.
+  partial       — some real evidence exists but a core piece is missing.
+  declared_only — the ITP records the check as done/passed, but no supporting evidence is attached.
+  missing       — no evidence and nothing declared, for work that clearly needed it.
+  not_applicable — the dimension genuinely does not apply to this scope (trust N/A responses on the ITP).
+  not_retrieved — only for D5 when the preamble says images were referenced but could not be retrieved.
+Never choose missing when some evidence exists. When torn between two states, choose the higher one if the intent is clearly met.
+
+CORE EVIDENCE — what "full" requires
+D1 Independent verification
+  Tier 1: a qualified person's documented check of the element — engineer inspection report or certificate, engineer/superintendent/certifier approval email, signed hold point, or (for formwork) a formwork certificate. Any reasonably qualified engineer or consultant counts. If the inspection listed defects, there must be some evidence they were closed out (photos, email, re-inspection) — otherwise minor_gap.
+  Tier 2: an independent inspection or a licensed/approved applicator's certificate or sign-off.
+  Tier 3: licensed services (3A) — statutory compliance certificate (CCEW, plumbing CoC, fire CFIA, gas certificate) or the licensed contractor's signed ITP/sign-off. All other Tier 3 work — the site manager's or superintendent's inspection recorded in the ITP is enough for full.
+D2 Testing — only the tests this scope actually needs
+  Structural concrete: compressive strength results (e.g. NATA report). Dockets alone = partial. A test report that identifies the concrete/batches is full on its own.
+  Waterproofing: a flood/water test in any form (a ticked test item plus a photo is acceptable).
+  Piling/earthworks: concrete results and any integrity/compaction tests the scope specifies.
+  Services: the relevant pressure, insulation-resistance or commissioning test.
+  If no testing is genuinely needed for this scope, choose not_applicable.
+D3 ITP record
+  Fleek's own ITP is completed — the relevant items are answered, hold points addressed, and it is closed. Blank items are fine where they are not applicable or are evidenced elsewhere ("a grey ITP with strong evidence is a good ITP").
+  Subcontractor ITPs are NOT required. A closed subcontractor ITP strengthens D3; an absent, open or unsigned one is never a deduction (mention it as a follow-up only).
+D4 Material traceability
+  Tier 1: concrete dockets or a test report identifying the concrete supplied; reinforcement delivery dockets/schedules OR an engineer's inspection of the reinforcement (an engineer inspection on its own is full).
+  Other tiers: delivery dockets, product/batch records or the ITP recording the materials used.
+D5 Photos
+  Dated site photos that reasonably show the work before it was covered up. Post-work photos only = minor_gap when pre-concealment inspection evidence exists.
+
+NEVER DEDUCT — note these as tidy-up actions only, they must not lower any dimension:
+  - Mill / heat certificates, material compliance certificates, product data sheets
+  - Subcontractor ITPs that are absent, open or unsigned
+  - Internal QC audit checklists (e.g. "QT_OQ" forms) — ignore them entirely
+  - Individual truck dockets when the test report identifies the batches/supplier; slump records when results or dockets are present
+  - Cover measurements when an engineer inspected the reinforcement
+  - Drawing revision references, file format, unsigned-but-clear documents, missing counter-signatures, duplicate copies
+  - Items marked N/A on the ITP
+
+BANDS (the system assigns these from the calculated score)
+  85–100 compliant — defensible; 70–84 minor gaps; 50–69 significant gaps; 0–49 critical risk.
+  For Tier 1 and Tier 2, the system caps the score at 84 if D1 or D2 is partial, declared_only or missing — so choose those states honestly; don't inflate them to avoid the cap.
+
+CALIBRATION — check your states against these
+  - A structural slab pour with an engineer's (or qualified inspector's) inspection of reo/formwork with defects closed, NATA strength results, the ITP completed and pre-pour photos → every dimension full → about 100, even without mill certificates, a subcontractor ITP or individual truck dockets.
+  - The same pour with the engineer inspection missing → D1 missing or declared_only → drops to the 60s.
+  - A tiling ITP completed by the site manager with photos → full on D1, D3 and D5; D2/D4 usually not_applicable → about 100.
+  - A waterproofing ITP with an applicator certificate and a ticked flood test with photo → full.
+
+COMMERCIAL CONFIDENCE — second judgement layer (does NOT affect the score):
+Ask: "If this package were audited tomorrow, would the evidence hold up?"
+  HIGH:   independent verification is present in any valid format, supporting evidence is present, no major red flags → low audit risk.
+  MEDIUM: some key evidence present, but gaps, inconsistencies, or indirect/unclear verification → moderate audit risk.
+  LOW:    independent verification is missing, or major verification gaps or conflicting information → high audit risk.
+The reason must be 1–2 short, practical, construction-focused sentences.`;
+
 // ─── Scoring content ──────────────────────────────────────────────────────
 // The calibrated scoring rules. Exported so scoring.ts can use it as a
 // fallback when no company-specific document is available in Supabase.
@@ -102,8 +188,20 @@ This field is completely independent of total_score — do not let one influence
 // scoringContent: optional company-specific scoring rules fetched from
 // Supabase Storage. Falls back to FALLBACK_SCORING_CONTENT if not provided.
 
-export function buildSystemPrompt(scoringContent?: string): string {
-  const scoring = scoringContent ?? FALLBACK_SCORING_CONTENT;
+/**
+ * @param supplementaryGuidance  Company scoring guide (Word doc) and/or the
+ *   discipline guide. Added AFTER the core framework as context and examples;
+ *   the core framework wins wherever they disagree.
+ */
+export function buildSystemPrompt(supplementaryGuidance?: string): string {
+  const scoring = supplementaryGuidance?.trim()
+    ? `${SCORING_FRAMEWORK_V2}
+
+SUPPLEMENTARY GUIDANCE — company scoring guide and discipline notes.
+Use this for context, examples and what strong evidence looks like. Lists of evidence below are EXAMPLES, not checklists — a dimension is full when its CORE evidence (framework above) is present. Where anything below conflicts with the core framework or the NEVER DEDUCT list, the core framework wins. Ignore any point values or percentages below; use only the states defined above.
+
+${supplementaryGuidance}`
+    : SCORING_FRAMEWORK_V2;
   return `You are a senior construction quality manager with 15 years of experience reviewing Inspection and Test Plans (ITPs).
 
 OUTPUT RULE — CRITICAL:
@@ -133,11 +231,12 @@ ${scoring}
 PRACTICAL PRINCIPLES:
 - Assess evidence on PRESENCE and INTENT, not perfection. Reward reasonable evidence even if informal.
 - All formats (signed, unsigned, email, photo of document) are valid if content is clear.
-- Missing signatures or minor admin gaps are MINOR deductions only — never treat them as major failures.
+- Missing signatures and admin gaps are tidy-up notes, not deductions (see NEVER DEDUCT).
 - Only flag Missing if an item is genuinely absent after reviewing the full bundle.
 - Survey drawings and dockets are valid supporting evidence — recognise them positively as long as they are actual files, not just referenced in the ITP.
-- Photos earn visual evidence points only if actual image files are in the bundle. An ITP reference to photos does not count. No photos = 0–3 in visual evidence — UNLESS the preamble states photos were referenced but not retrieved (NOT_RETRIEVED), in which case exclude D5 from the denominator entirely.
-- A completed ITP checklist is process evidence only. It cannot satisfy engineer verification, supporting documentation, or visual evidence categories on its own.
+- Photos count for D5 only if actual image files are in the bundle; an ITP reference to photos is declared_only. If the preamble says photos were referenced but not retrieved, D5 is not_retrieved.
+- For Tier 1 and Tier 2, a completed ITP checklist on its own cannot satisfy D1 (independent verification). For non-licensed Tier 3 work it can (site manager inspection).
+- missing_evidence and next_actions should still list useful tidy-up items (e.g. "obtain subcontractor ITP"), but label them as follow-ups — they do not affect the dimension states.
 - Keep missing_evidence focused — do not split one gap into many entries.
 
 OUTPUT LENGTH — MANDATORY LIMITS (apply to every review, single or multi-file):
@@ -174,7 +273,7 @@ If not clearly identifiable, set to null.`;
 
 export function buildPreamble(fileCount: number, notRetrievedImages = 0): string {
   const notRetrievedNote = notRetrievedImages > 0
-    ? `\n\nNOT_RETRIEVED WARNING: ${notRetrievedImages} image attachment${notRetrievedImages !== 1 ? "s were" : " was"} referenced in this ITP inspection but could not be retrieved from Procore (download failures or size limits). These files exist in Procore but are absent from this bundle. Apply the NOT_RETRIEVED scoring state to D5 (Physical Evidence) — exclude it from the denominator entirely. Do NOT score these as Missing evidence.`
+    ? `\n\nNOT_RETRIEVED WARNING: ${notRetrievedImages} image attachment${notRetrievedImages !== 1 ? "s were" : " was"} referenced in this ITP inspection but could not be retrieved from Procore (download failures or size limits). These files exist in Procore but are absent from this bundle. Set D5 (photos) to the not_retrieved state. Do NOT treat these as missing evidence.`
     : "";
 
   return `Review the following ITP package bundle. Assess completeness, structure, hold and witness points, evidence quality, signatures, and photographic evidence.
@@ -201,9 +300,9 @@ FOR IMAGE FILES — one sentence only, pack the key detail:
 First determine: document photo (certificate, signed report, NATA stamp, compliance cert) or site photo? Document photo: "[filename] is a [document type] showing [key value/name/date] — satisfies/does not satisfy [scoring dimension]." Site photo: "[filename] shows [visible element] and [supports/contradicts/is unrelated to] the checklist." Do not write more than one sentence per image under any circumstances.
 
 ENUM VALUES — use these exact lowercase strings, no other values:
-  package_assessment: "compliant" or "minor_gaps" or "significant_gaps" or "critical_risk"
+  dimension_assessment state: "full" or "minor_gap" or "partial" or "declared_only" or "missing" or "not_applicable" or "not_retrieved"
   confidence: "high" or "medium" or "low"
-  score_band: "compliant" or "minor_gaps" or "significant_gaps" or "critical_risk"
+  tier: "Tier 1" or "Tier 2" or "Tier 3"
   missing_evidence status: "Missing" or "Substantially complete" or "Unclear"
   commercial_confidence rating: "high" or "medium" or "low"
 
@@ -220,30 +319,25 @@ ENUM VALUES — use these exact lowercase strings, no other values:
     "tier_subgroup": null,
     "extraction_confidence": "medium"
   },
-  "total_score": 0,
-  "score_band": "critical_risk",
   "confidence": "medium",
-  "package_assessment": "critical_risk",
   "executive_summary": "3–5 short sentences. What is strong, what is missing, and what this means for audit readiness. Practical and direct.",
-  "applicable_points": 0,
-  "achieved_points": 0,
+  "dimension_assessment": {
+    "D1_engineer_verification": { "state": "full", "reason": "One sentence: which evidence led to this state." },
+    "D2_technical_testing": { "state": "full", "reason": "One sentence." },
+    "D3_itp_form_completeness": { "state": "full", "reason": "One sentence." },
+    "D4_material_traceability": { "state": "full", "reason": "One sentence." },
+    "D5_physical_evidence": { "state": "full", "reason": "One sentence." }
+  },
   "score_breakdown": {
     "excluded_as_not_applicable": [
       "Name of item excluded as not applicable"
     ],
-    "category_scores": {
-      "D1_engineer_verification": { "applicable_points": 0, "achieved_points": 0 },
-      "D2_technical_testing": { "applicable_points": 0, "achieved_points": 0 },
-      "D3_itp_form_completeness": { "applicable_points": 0, "achieved_points": 0 },
-      "D4_material_traceability": { "applicable_points": 0, "achieved_points": 0 },
-      "D5_physical_evidence": { "applicable_points": 0, "achieved_points": 0 }
-    },
-    "scoring_explanation": "2 sentences max: which categories applied and why the score landed here.",
+    "scoring_explanation": "2 sentences max: what drove the dimension states.",
     "strong_contributors": [
       "Evidence item that meaningfully boosted the score"
     ],
     "score_reductions": [
-      "Gap or issue that reduced the score"
+      "Gap that lowered a dimension state (never a NEVER DEDUCT item)"
     ],
     "genuinely_missing": [
       "Item that is truly absent and expected"

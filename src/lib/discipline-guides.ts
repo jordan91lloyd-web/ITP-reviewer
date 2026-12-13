@@ -51,14 +51,14 @@ export const DISCIPLINE_GUIDES: DisciplineGuide[] = [
 ## Discipline-Specific Scoring Guide: Concrete & Structural (Tier 1)
 Applies to: formwork, reinforcement installation, concrete pours, pre-cast elements, backpropping.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Formwork design certificate or temporary works engineer approval for suspended formwork and backpropping layouts
 - Structural engineer or accredited inspector sign-off on reinforcement layout — covering bar size, spacing, cover, laps, and anchorage — before each pour
 - Pre-pour inspection release signed by the certifying structural engineer (or their nominated representative) for every pour
 - Where pre-cast: factory production quality certificate and site installation sign-off
 
-### Critical evidence for full D2 (Technical Testing)
-- Reinforcement mill certificates (heat/batch numbers, grade 500N or specified) cross-referenced to delivery dockets and bar schedule quantities
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
+- Reinforcement delivery dockets / bar schedules (mill certificates are optional and never required)
 - Signed bending and bar schedules from the responsible structural engineer
 - Concrete mix design / mix approval certificates for the specific grade (e.g., 32 MPa, 40 MPa, 50 MPa)
 - Slump test records at point of discharge — every truck or every 50 m³ minimum
@@ -66,19 +66,19 @@ Applies to: formwork, reinforcement installation, concrete pours, pre-cast eleme
 - Formwork stripping criteria referencing minimum concrete strength (cylinder break result at time of strip)
 - Temperature records where early-strength or cold-weather conditions apply
 
-### Critical evidence for full D3 (Form Completeness)
-- Completed ITP checklist for each stage: formwork/backpropping, reinforcement, and concrete pour — all rows answered (no blanks)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
+- Completed ITP checklist for each stage: formwork/backpropping, reinforcement, and concrete pour (blank items are fine where not applicable or evidenced elsewhere)
 - Reference to approved structural drawings with drawing numbers and revision noted
 - Cover measurement records or spacer block/chair confirmation
 - Pour sequence documentation where multiple lifts or elements are involved
 - Admixture or additive details if used
 
-### Critical evidence for full D4 (Material Traceability)
-- Mill certificate heat numbers cross-referenced to delivery docket numbers and bar mark/location
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
+- Reinforcement delivery dockets or schedules referenced to the pour (or an engineer's reinforcement inspection)
 - Concrete batch delivery dockets for every truck (batch number, w/c ratio, actual slump at batch plant)
 - Mix design approval from the certifying engineer referenced in the ITP
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Dated photographs of completed reinforcement from at least two angles (plan and elevation) showing cover blocks/chairs in place, laps, starters, and coupler locations
 - Photos of erected formwork from multiple angles before concrete placement
 - Photos of concrete placement in progress (truck discharge, vibration, screeding)
@@ -86,11 +86,11 @@ Applies to: formwork, reinforcement installation, concrete pours, pre-cast eleme
 - Finished surface or stripped element photos
 
 ### Common scoring triggers
-- MISSING mill certificates → apply "Missing" to D2 — mill certs are non-negotiable for Tier 1 structural elements
+- Mill certificates are not required and never lower a score (note as an optional tidy-up only)
 - No pre-pour sign-off at all → D1 Missing for Tier 1 — critical gap
-- Engineer inspection present but cover measurements absent → D3 Partial
+- Cover measurements absent → no deduction when an engineer inspected the reinforcement
 - 28-day break results not yet available → acceptable if 7-day results present and pour date is recent; note it, do not penalise
-- Slump test records missing → D2 Partial (significant deduction)
+- Slump records missing → no deduction when strength results or delivery dockets are present
 - Photos taken after pour → note but do not penalise if pre-pour certificate is present
 - Standard company-approved formwork system with site engineer inspection sign-off → D1 Full for formwork element
 - No temporary works engineer approval for suspended backpropping → D1 Partial
@@ -112,14 +112,14 @@ Applies to: formwork, reinforcement installation, concrete pours, pre-cast eleme
 ## Discipline-Specific Scoring Guide: Piling & Earthworks (Tier 1)
 Applies to: bored/driven/CFA/screw piles, excavation, fill, compaction, retaining systems, dewatering.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Geotechnical report or bore log confirming founding conditions match design assumptions (same stratum as design)
 - Structural engineer sign-off on pile layout, founding depth, set criteria (driven) or socket length (bored)
 - Third-party geotechnical inspector attendance and written report for each pile or pile group
 - For retaining / tieback systems: temporary works engineer or geotechnical engineer approval at each stage (install, stress, lock-off)
 - Dewatering plan approved by geotechnical engineer where required
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Pile integrity test (PIT) or pile driving analysis (PDA/CAPWAP) for nominated test piles
 - Static load test results where specified
 - Concrete mix design and cylinder break results for cast-in-situ piles
@@ -127,18 +127,18 @@ Applies to: bored/driven/CFA/screw piles, excavation, fill, compaction, retainin
 - Compaction test results (Modified Proctor, field density tests) at specified intervals and lift heights
 - Settlement monitoring records where required by specification
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Pile schedule: ID, location RL, design length, actual founding depth, set/refusal, concrete volume
-- Completed ITP per pile or pile group (all rows answered)
+- Completed ITP per pile or pile group (blank items fine where not applicable)
 - Reinforcement cage inspection sign-off before concrete placement
 - Fill placement and compaction log showing lift thickness, passes, and test frequency
 
-### Critical evidence for full D4 (Material Traceability)
-- Mill certificates for reinforcement cages and structural steel tube piles
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
+- Delivery records for reinforcement cages and steel tube piles (mill certificates optional, never required)
 - Concrete batch delivery dockets referenced to pile ID
 - Fill source documentation and material conformance (particle size, plasticity index)
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of cage inspection, concrete placement, rig setup, and founding stratum at base of excavation
 - Survey setout record and as-built pile head levels
 - Compaction test location plan or marked-up drawing
@@ -163,28 +163,28 @@ Applies to: bored/driven/CFA/screw piles, excavation, fill, compaction, retainin
 ## Discipline-Specific Scoring Guide: Shotcrete (Tier 1)
 Applies to: wet-mix and dry-mix sprayed concrete for retaining walls, tunnel linings, slope stabilisation.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Structural or geotechnical engineer approval of nozzleman qualifications (ACI 506 or equivalent)
 - Pre-application test panel approval — thickness, strength, bond, and surface quality verified by engineer
 - Engineer or accredited inspector attendance during application for critical elements
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Mix design approval and pre-construction trial panel core results (minimum 3 cores per panel)
 - In-place core samples taken at specified frequency — typically one set per 50 m² or as specified
 - Core compressive strength results at 7-day and 28-day (minimum 25 MPa at 28 days or as specified)
 - Fibre dosage records where steel or polypropylene fibre reinforcement is specified
 - Thickness verification records (pins or probes at specified grid spacing)
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP checklist: substrate preparation, reinforcement/mesh, application, curing
 - Reference to approved drawings showing zone, thickness, and reinforcement requirements
 - Nozzleman certification attached or referenced
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Cement and admixture batch certificates
 - Fibre product data sheet and batch certificate if used
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of substrate prepared, mesh/reinforcement in place, application in progress, and finished surface
 - Photos of core samples being taken with location marked on drawing
 
@@ -210,35 +210,35 @@ Applies to: wet-mix and dry-mix sprayed concrete for retaining walls, tunnel lin
 ## Discipline-Specific Scoring Guide: Inground Services (Tier 1 / Tier 3A)
 Applies to: underground drainage, water mains, gas mains, electrical and communications conduit, pit installation.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Services authority approval or dial-before-you-dig (DBYD) clearance prior to excavation
 - Licensed tradesperson (plumber, gas fitter, or electrician) supervision of installation
 - Certifying engineer or authority inspector sign-off on pressure main connections and pit installations
 - Council or water authority inspection for sewer and stormwater connections
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Pressure test results for pressurised mains (water, gas, pressure sewer) — test pressure, duration, and pass/fail
 - CCTV inspection report for gravity drainage (sewer and stormwater) — defects noted and resolved
 - Mandrel/deflection test for flexible pipelines where specified
 - Electrical continuity and insulation test for underground HV or LV conduit runs
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering: bedding, pipe laying, jointing, backfill, compaction, and surface reinstatement
 - Reference to approved services drawings and specifications
 - Depth of cover measurement records (minimum cover confirmed at inspection)
 - Warning tape or marker tape installation confirmed
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Pipe material conformance certificates (AS/NZS standards for pipe class and grade)
 - Pit product data sheets and structural certification where precast pits are used
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of excavation, pipe bedding, laid pipe, jointing, and backfill stages
 - As-constructed survey or mark-up drawing showing final pipe invert levels and alignment
 - CCTV report screen captures for drainage
 
 ### Common scoring triggers
-- DBYD clearance absent → D1 Missing (safety-critical prerequisite)
+- DBYD (Dial Before You Dig) clearance absent → note as a safety follow-up; not a QA evidence deduction
 - Pressure test absent for pressurised mains → D2 Missing
 - CCTV absent for gravity drainage → D2 Partial if visual inspection sign-off is present
 - Depth of cover not recorded → D3 Partial
@@ -261,13 +261,13 @@ Applies to: underground drainage, water mains, gas mains, electrical and communi
 ## Discipline-Specific Scoring Guide: Waterproofing (Tier 2)
 Applies to: basement/below-grade membranes, wet area membranes (bathrooms, showers, balconies), podium/planter box waterproofing.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Licensed waterproofer certificate (state waterproofing licence) on file
 - Manufacturer-approved or ACRA-certified applicator record for specialist systems
 - Building surveyor or certifying inspector sign-off at substrate approval, membrane application, and protection stages
 - Pre-start meeting record and approved method statement submitted and accepted
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 FLOOD/PONDING TESTS — mandatory for all wet areas and podium/planter decks:
 - Wet area flood test: 25 mm depth for 24 hours minimum (AS 3740 or authority equivalent)
 - Below-grade/podium: flood test or hose test with documented duration and result
@@ -275,18 +275,18 @@ FLOOD/PONDING TESTS — mandatory for all wet areas and podium/planter decks:
 - Primer adhesion pull-off test records where epoxy or cementitious coating applied
 - Material test certificates: membrane DPC thickness, tensile strength per AS 4858 or AS 3740
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP per apartment/room/level (not one ITP for an entire building or floor — granularity matters)
 - Reference to approved drawings showing extent of waterproofing and upstand heights
 - All substrate, primer, membrane, and protection-layer rows answered
 - Hold point releases for each stage: substrate, primer, membrane, protection board
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Product batch numbers on installation report or delivery dockets
 - Certificate of compliance from manufacturer or certified applicator
 - Warranty certificate and warranty registration details
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of substrate prepared, primer applied, membrane applied (including upstands to height), and protection board installed
 - Flood test photos showing water level and date
 - Photos at each stage before next layer is applied (substrate visible, then primer, then membrane)
@@ -314,32 +314,32 @@ FLOOD/PONDING TESTS — mandatory for all wet areas and podium/planter decks:
 ## Discipline-Specific Scoring Guide: Structural Steel (Tier 1)
 Applies to: structural steel fabrication, erection, bolted and welded connections.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Structural engineer inspection of connections (bolting / welding) before grouting or covering
 - Third-party NDT/weld inspection report for full-penetration butt welds (UT or RT)
 - Survey of installed steel for verticality and level (plumb and level mark-up)
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Weld visual inspection reports and NDT results (UT/MT/PT as specified)
 - High-strength bolt torque inspection records (friction grip or direct tension indicator results)
-- Mill certificates for all structural steel members (grade 350/350L0 or as specified)
+- Delivery records / fabricator documentation for structural steel members (mill certificates optional, never required)
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP referencing steel mark list and approved erection drawings
 - Shop drawing approval record (submitted and approved revisions noted)
 - Hold point release for pre-grouting and pre-fireproofing stages
 
-### Critical evidence for full D4 (Material Traceability)
-- Mill certificates referenced to member marks or delivery batches
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
+- Member marks or delivery batches referenced to the installed steel
 - Bolt batch and lot certificates (grade 8.8 or as specified)
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photographs of completed connections, welds, and bolt installations
 - Survey mark-up or plumb/level check record
 
 ### Common scoring triggers
 - Weld inspection by tradesperson only (no third-party) → D2 Partial for full-pen welds
-- All mill certs present and cross-referenced → D4 Full
+- Fabricator delivery records or member marks traceable to the installation → D4 full (mill certificates are not required)
 - Fireproofing applied before engineer inspection → D1 Partial; flag
 `,
   },
@@ -359,27 +359,27 @@ Applies to: structural steel fabrication, erection, bolted and welded connection
 ## Discipline-Specific Scoring Guide: Facade & Enclosure (Tier 3B Envelope)
 Applies to: curtain wall, unitised cladding, aluminium composite panels, glazing, external wall enclosure.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Façade engineer or structural engineer approval for bracket/anchor design and installation
 - Independent third-party façade inspection for fire-resistant material substitutions (NCC Spec C1.13 or similar)
 - Certifying authority sign-off for non-standard or innovative façade systems
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Water penetration test results for representative panel sections (AS 4284 or equivalent)
 - Pull-out test results for anchors/fixings (minimum 3 per system or as per engineer spec)
 - Fire test certificates for cladding composite material (AS 1530.3, ISO 9705, or codemark/PSW)
 - Where ACM/ACP used: product fire test certificates AND engineer sign-off confirming acceptable use (post-Grenfell requirements)
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP per level or section (not one ITP for the entire façade)
 - Reference to approved shop drawings, façade drawings, and engineering calculations
 - Sealant inspection and sealant type recorded (manufacturer recommendation noted)
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Panel product and fire test certificate reference numbers recorded
 - Extrusion or panel batch numbers where traceable
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of bracket installation, panel installation, and sealed joints
 - Water penetration test setup photos with date
 
@@ -405,27 +405,27 @@ Applies to: curtain wall, unitised cladding, aluminium composite panels, glazing
 ## Discipline-Specific Scoring Guide: Pre-Sheet & Services (Tier 3)
 Applies to: wall/ceiling framing inspection, services rough-in (electrical, hydraulic, mechanical, fire) before lining/sheeting.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Building surveyor or private certifier inspection of framing before sheeting where required by permit conditions
 - For load-bearing or bracing walls: structural engineer sign-off confirming compliance with framing drawings
 - Services coordinator or BCA consultant sign-off on services penetrations through fire-rated elements before sealing
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Straightness and plumb check records for framing (max deflection per AS 3623 or specification)
 - Acoustic performance check — confirm resilient mounts or isolation strips installed per acoustic spec before sheeting
 - Fire stopping product certificates and installer sign-off for all penetrations through fire-rated walls/floors
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP checklist covering: framing, noggins, blocking, services rough-in, penetration sealing, insulation batts, and pre-sheet inspection sign-off
 - Reference to approved drawings (architectural, structural, and services coordination drawings)
 - Check that all services (electrical, hydraulic, HVAC, fire) have been signed off before lining goes up
 - Defect list from pre-sheet inspection with all items resolved
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Stud and track product specification and gauge confirmed
 - Fire stopping product data sheet and codemark number for rated penetrations
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of framing completed (before sheeting) from representative areas
 - Photos of services installed within framing (electrical conduit, hydraulic pipe, HVAC ducts)
 - Photos of fire stopping at penetrations with product label visible
@@ -451,28 +451,28 @@ Applies to: wall/ceiling framing inspection, services rough-in (electrical, hydr
 ## Discipline-Specific Scoring Guide: Hydraulics (Tier 3A Licensed Services)
 Applies to: internal hydraulic services — cold water, hot water, sanitary drainage, stormwater, gas, pump rooms.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Licensed plumber's Certificate of Compliance (CoC) from the relevant authority — the primary sign-off for all hydraulic work
 - Hydraulic engineer or consultant sign-off for commercial-scale systems
 - Water authority approval/connection notice for mains connection
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Hydrostatic pressure test results for domestic water supply (1.5× working pressure for 30 min minimum per AS/NZS 3500)
 - Air or water pressure test for sanitary drainage
 - CCTV drain inspection report for below-slab drainage (defects noted and resolved)
 - Backflow prevention device test certificates (annual or commissioning)
 - Tempering valve set point test record where required
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering all systems: cold water, hot water, sanitary drainage, stormwater, and gas (if applicable)
 - Reference to approved hydraulic drawings and specifications
 - Insulation, supports, and penetration sealing checklist items answered
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Pipe materials and fittings listed and conformance noted (AS/NZS 3500 compliance)
 - Backflow prevention device model and serial numbers recorded
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Pressure test gauge photos (gauge reading visible, date visible)
 - CCTV report or photos of drainage inspection
 
@@ -497,27 +497,27 @@ Applies to: internal hydraulic services — cold water, hot water, sanitary drai
 ## Discipline-Specific Scoring Guide: Electrical (Tier 3A Licensed Services)
 Applies to: LV/HV cable installation, switchboards, distribution boards, earthing, generators.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Licensed electrical inspector (ASP/2 or equivalent) Certificate of Compliance — primary sign-off for all electrical work
 - Electrical services engineer sign-off on protection settings and switchboard testing
 - Utility company (DNSP) approval/acceptance for mains connection
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Insulation resistance (IR) test results for all circuits (megger testing records)
 - Earth loop impedance and RCD trip time test results
 - Hi-pot test results for HV cables where applicable
 - Protection relay coordination settings sheet signed off by protection engineer
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP per system or floor (not one ITP for the entire building)
 - Reference to approved single-line diagram (SLD) revision
 - As-built drawings submitted or in progress
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Cable test certificates from manufacturer
 - Switchboard factory test certificates (FAT)
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of cable installation, terminated switchboard, and earth bar connections
 - Photo of RCD test certificate physically attached to board
 
@@ -544,36 +544,36 @@ Applies to: LV/HV cable installation, switchboards, distribution boards, earthin
 ## Discipline-Specific Scoring Guide: Fire Services (Tier 3A Licensed Services)
 Applies to: active fire suppression (sprinklers, FM200), detection/alarm, fire hydrant/hose reel, passive fire stopping.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - AFSS-relevant installation certificate from licensed fire protection contractor
 - Fire engineer or certifying authority (FCC/FCA/FSC) sign-off on any deviation from standard or performance solution
 - Authority Having Jurisdiction (AHJ) / fire brigade acceptance for hydrant/sprinkler commissioning
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Hydraulic acceptance test for sprinkler systems: trip test and flow test per AS 2118
 - Hydrostatic pressure test results for pipework (1200 kPa or 1.5× working pressure)
 - Fire pump performance test results (flow vs head curve)
 - Alarm simulation and zone test records for detection systems
 - Smoke and heat detector sensitivity test records
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP per system: sprinklers, hydrants, hose reels, detection, FM200/gaseous, passive fire stopping
 - Reference to approved fire protection drawings (FHR drawing, sprinkler layout, fire stop schedule)
 - Defect/punch list completed and closed out
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Sprinkler head product data sheet and listing certificate (UL or FM listed)
 - Pipe material certification (galvanised steel pipe conformance)
 - Fire stopping product certificates (hourly FRL rating matching specification)
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of pressure test gauge, trip test in progress, head installation
 - Fire stopping photos per penetration location (slab, wall, service shaft) with product label visible
 
 ### Common scoring triggers
 - Hydraulic acceptance test present → D2 Full for active suppression systems
 - Fire stopping photos present but no schedule/register → D3 Partial
-- AHJ sign-off absent but contractor certificate present → D1 Partial (AHJ is the gold standard)
+- Contractor's fire compliance certificate (e.g. CFIA) present → D1 full; separate authority sign-off is not expected in the ITP
 - Detection/alarm test records in a separate companion ITP → acceptable; reference the companion ITP
 `,
   },
@@ -591,27 +591,27 @@ Applies to: active fire suppression (sprinklers, FM200), detection/alarm, fire h
 ## Discipline-Specific Scoring Guide: Mechanical (Tier 3C)
 Applies to: HVAC, ductwork, air handling units, chillers, boilers, ventilation systems.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Mechanical services engineer or building services consultant commissioning sign-off
 - Third-party TAB (Testing, Adjusting, and Balancing) report for air systems
 - Certifying engineer sign-off on pressure test for refrigerant piping
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Duct pressure test results per AS 4254 (leakage class achieved)
 - Refrigerant leak test / pressure test records
 - TAB report showing achieved air flows vs design for all zones
 - Thermal performance test or BMS integration test report
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering all mechanical systems: supply, return, exhaust, OA, refrigerant, and controls
 - Reference to approved mechanical services drawings and specifications
 - Defect/punch list record and close-out confirmation
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Equipment data sheets and model numbers matching approved submittal
 - Refrigerant type and charge weight recorded
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of duct pressure test setup, equipment installation, and hanger/support inspections
 - TAB report with instrument calibration certificate attached
 
@@ -635,26 +635,26 @@ Applies to: HVAC, ductwork, air handling units, chillers, boilers, ventilation s
 ## Discipline-Specific Scoring Guide: Roofing (Tier 3B Envelope)
 Applies to: metal roofing, membrane roofing, torch-on, liquid applied membrane, flashings, gutters.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Licensed roof plumber certificate of compliance (for metal roofing with plumbing elements)
 - Structural engineer sign-off for penetrations in structural deck
 - Building surveyor inspection at waterproof membrane installation (if over occupied space)
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Water/hose test result for completed roof sections before handover
 - Membrane manufacturer's installation verification for torch-on or liquid membrane systems
 - Pull-out or uplift test for roof sheet fasteners (cyclonic or high-wind zones)
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering: substrate, membrane/sheeting, flashings, penetrations, gutters, downpipes, and overflow relief
 - Reference to approved roof drawings and specifications
 - Warranty registration or certificate of installation noted
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Material batch or product certificates for membrane
 - Fastener specification and pattern confirmed
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of completed roof sections, flashings, and penetration details
 - Water test photos with date
 
@@ -678,29 +678,29 @@ Applies to: metal roofing, membrane roofing, torch-on, liquid applied membrane, 
 ## Discipline-Specific Scoring Guide: Masonry (Tier 1 / Tier 3)
 Applies to: structural masonry walls, brick veneer, blockwork, AAC panel/block, rendered masonry.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - Structural engineer inspection sign-off for load-bearing masonry (bond pattern, mortar bed, lintels, wall ties)
 - For non-loadbearing partitions: foreman/supervisor sign-off is generally sufficient
 - Building surveyor inspection where masonry forms part of a fire-rated assembly
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Mortar cube/prism test results (ASTM C270 or AS 3700 — minimum 7-day and 28-day compressive strength)
 - Wall tie type and spacing confirmation against structural drawings
 - Acoustic test result post-construction where acoustic-rated masonry assembly is specified
 - Render pull-off test (adhesion) for applied render systems
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering: substrate, bed joint, perpend joint, wall ties, lintels, control joints, and damp proof course
 - Reference to approved structural drawings showing wall type, bond, and tie pattern
 - Lintel bearing length and bedding confirmed
 - Control/expansion joint location confirmed against drawing
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Brick/block supplier delivery dockets and product conformance certificates
 - Mortar mix design and/or pre-bagged mortar batch certificates
 - Wall tie product specification and corrosion class confirmed
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of masonry in progress showing tie installation, joint filling, and coursing
 - Photos of lintels bearing and DPC/flashing installation
 - Photos of completed wall(s) at key stages
@@ -726,29 +726,29 @@ Applies to: structural masonry walls, brick veneer, blockwork, AAC panel/block, 
 ## Discipline-Specific Scoring Guide: Lift & Elevator (Tier 3A Licensed Services)
 Applies to: passenger lifts, goods lifts, hydraulic lifts, escalators, dumbwaiters.
 
-### Critical evidence for full D1 (Engineer Verification)
+### What strong D1 (Engineer Verification) evidence can include — examples, not all required
 - WorkSafe / SafeWork (state authority) registration of the lift as a plant item before commissioning
 - Licensed lift mechanic or elevator contractor commissioning sign-off
 - Third-party inspection report from an accredited lift inspector (required before public use in most states)
 - Structural engineer sign-off on lift pit and shaft structure if designed as part of the main contract
 
-### Critical evidence for full D2 (Technical Testing)
+### What strong D2 (Technical Testing) evidence can include — examples, not all required
 - Full load test results (125% rated capacity) with documented test weights and pass criteria
 - Safety gear test (governor trip, buffer test) records
 - Levelling accuracy test records (door zone tolerance at each level)
 - Electrical safety inspection: earthing, RCD protection, emergency lighting in machine room
 - Hydraulic system pressure test for hydraulic lifts
 
-### Critical evidence for full D3 (Form Completeness)
+### What strong D3 (Form Completeness) evidence can include — examples, not all required
 - Completed ITP covering: shaft installation, guide rails, car frame, doors, controls, machine room, and commissioning
 - Reference to approved lift specification and manufacturer documentation
 - Final inspection punch list resolved and closed out before handover
 
-### Critical evidence for full D4 (Material Traceability)
+### What strong D4 (Material Traceability) evidence can include — examples, not all required
 - Manufacturer's data sheets and serial numbers for all major components (drive, controller, safety gear)
 - Hydraulic fluid type and volume recorded for hydraulic systems
 
-### Critical evidence for full D5 (Physical Evidence)
+### What strong D5 (Physical Evidence) evidence can include — examples, not all required
 - Photos of pit installation, guide rail erection, car installation, and machine room
 - Load test photos (weights on car, test date visible)
 - Authority registration certificate copy
