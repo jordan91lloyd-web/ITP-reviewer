@@ -163,10 +163,14 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 | `get_project_team`, `search_people`, `directory_health` | read | Project roles + contacts; directory lookup; duplicate/placeholder/stale-role checks |
 | `get_outstanding_items` | read | Open/overdue RFIs, submittals, observations, correspondence with ball in court and "person left the project" flags |
 | `get_itp_review_status`, `get_itp_review` | read | Closed ITPs vs Holdpoint reviews (reviewed / changed / not reviewed, scores); one review's detail (Supabase `review_records`) |
+| `get_cost_report` | read | Month-end cost report for one project: headline (contract sum, variations, cost at completion, profit/(loss), margin, movement vs a monthly budget snapshot), every cost code vs last month, top overruns/movements with forecast line items + notes, unapproved recoveries in forecast, client claims & cash position, variations, change events, commitments, sub invoices, EOTs/NODs, flags. `as_of` reproduces a past month |
+| `get_cost_code_detail` | read | One budget code: figures vs snapshot, forecast notes + every forecast line, direct cost lines, change-event lines |
 | `search_documents`, `search_correspondence`, `list_document_folders` | read | Project/company Documents search; correspondence (NCR, Audit…) with attachments; browse folders |
 | `create_inspections`, `set_inspection_descriptions` | WRITE | Inspections from a project template (max 25); set descriptions (warns on closed) |
 | `create_document_folders` | WRITE | Idempotent folder paths in company or project Documents (max 30 new) |
 | `copy_documents` | WRITE | Copy any document (project/company file, correspondence or any record attachment) into company or project Documents (max 15 files / 150 MB), skip-if-exists, read-back |
+
+Financials are **read-only** by design — never add a financial write tool. Budget quirk: `budget_views/{id}/detail_rows` and `budget_view_snapshots/{id}/detail_rows` ignore `page` (every page returns every row) — fetch one page with `per_page=1000` and de-duplicate; snapshot `summary_rows` do not tie to the snapshot, so sum detail rows (see `tools/financials.ts`).
 
 Regenerate the API index after refreshing Procore docs: `npm run build:procore-index`.
 
