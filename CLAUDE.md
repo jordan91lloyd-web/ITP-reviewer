@@ -35,40 +35,41 @@ Before committing, run `npx tsc --noEmit` and fix type errors — a broken type-
 
 ---
 
-## The ITP review engine
+## The ITP review engine (scoring framework v2)
 
-Files: `src/lib/prompt.ts`, `src/lib/claude.ts`, `src/lib/scoring.ts`, `src/lib/types.ts`.
+Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (points/total/band), `src/lib/claude.ts` (Claude call + validation), `src/lib/scoring.ts` (company guide), `src/lib/discipline-guides.ts`, `src/lib/image-prep.ts`, `src/lib/types.ts`.
 
-- Used by `/api/procore/import` (Procore pipeline) and `/api/review` (manual upload on `/`).
-- **Run Reviews** and **Auto-update closed ITPs** on the ITP Reviews tab run reviews one after another **from the browser** (there is no background queue/cron any more). Closing the tab stops the run.
-- After each review, `/api/procore/generate-action-items` adds action items to the result.
-- The scoring content comes from `scoring.ts`: Supabase scoring docx → local `public/documents/ITP-QA-Scoring-Guidelines-v1.0.docx` → `FALLBACK_SCORING_CONTENT` in `prompt.ts`. **Whichever docx loads replaces the fallback entirely.** The local docx (Dec 2026) lacks NOT_RETRIEVED, "Declared No Evidence", score-band thresholds and the commercial-confidence rubric — so the "calibrated v1.0" framework below only fully applies when the fallback is used. Fixing this is planned work.
-- The model computes tier, weights, dimension scores and total itself; code only normalises enums and type-checks (`validateResult`). Arithmetic is not verified yet (planned).
-- Model: `claude-sonnet-4-6`, `MAX_TOKENS = 16000`, non-streaming, Anthropic SDK 0.39 (very old — upgrade planned before changing models).
+- Used by `/api/procore/import` (Procore pipeline; `dry_run: true` reviews without saving) and `/api/review` (manual upload on `/`).
+- **Run Reviews** / **Auto-update closed ITPs** run reviews one after another **from the browser** (no background queue). After each review, `/api/procore/generate-action-items` adds action items.
+- **Claude judges, code calculates.** Claude reads the package and returns a STATE + reason per dimension (`dimension_assessment`). `scoring-engine.ts` converts states to points with the tier weights, totals and bands. Claude's own total (if any) is kept only as `model_reported_total`.
+- **`SCORING_FRAMEWORK_V2` is always the core** of the prompt. The company Word guide (Supabase) and the discipline guide are supplementary context added after it; the framework wins on conflicts. The hardcoded v1 fallback text is no longer injected.
+- Each review stores `scoring_framework` ("v2.0"), `model`, `dimension_assessment` and `score_cap_note` in `review_data`.
+- Photos are auto-rotated and resized to 1600 px (JPEG q80) before sending — large phone photos are no longer skipped. Selection still takes the 10 smallest ORIGINALS first (document photos).
+- Prompt caching: system prompt (framework + company guide) and discipline notes are cached blocks.
+- Model `claude-sonnet-4-6`, `MAX_TOKENS = 16000`, non-streaming, `@anthropic-ai/sdk` 1.x (API version 2026-10-21: no temperature/top_p/top_k).
+- Calibration: `npx tsx scripts/calibrate-scoring.ts [--list | project:inspection …]` re-scores reviewed ITPs via dry_run and prints old vs new (results in `calibration/`, git-ignored). Each run costs real Claude usage.
 
-### Scoring framework (calibrated v1.0)
-
-Defined in `buildSystemPrompt()` / `FALLBACK_SCORING_CONTENT` in `src/lib/prompt.ts`.
+### Framework v2 in brief
 
 | Dimension | Tier 1 (Structural) | Tier 2 (Waterproofing) | Tier 3 (Standard) |
 |-----------|--------|--------|--------|
-| D1 Engineer verification | 35 | 30 | 20 |
+| D1 Independent verification | 35 | 30 | 20 |
 | D2 Technical testing | 25 | 30 | 10 |
-| D3 ITP form completeness | 25 | 25 | 45 |
+| D3 ITP record | 25 | 25 | 45 |
 | D4 Material traceability | 10 | 5 | 15 |
-| D5 Physical evidence | 5 | 10 | 10 |
+| D5 Photos / physical evidence | 5 | 10 | 10 |
 
-- States: Full (100%), Declared No Evidence (70%), Partial (40–75%), Missing (0%), N/A (excluded from denominator)
-- Bands: compliant (85–100), minor_gaps (70–84), significant_gaps (50–69), critical_risk (0–49)
-- Commercial confidence: HIGH / MEDIUM / LOW — independent of total_score.
-
----
+- States → share of points: full 100%, minor_gap 85%, partial 60%, declared_only 50%, missing 0%, not_applicable / not_retrieved excluded.
+- Bands: compliant 85–100 (defensible), minor_gaps 70–84, significant_gaps 50–69, critical_risk 0–49.
+- **Critical-dimension cap:** Tier 1/2 capped at 84 if D1 or D2 is partial / declared_only / missing.
+- **"Full" = core evidence present** (see the framework text). **NEVER DEDUCT:** mill/material certificates, subcontractor ITPs (absent/open/unsigned), internal QC audit checklists (QT_OQ forms), individual truck dockets / slump when results or dockets exist, cover measurements when an engineer inspected the reo, drawing revision refs, file format, counter-signatures, duplicates, N/A items.
+- Commercial confidence (HIGH/MEDIUM/LOW) is a separate judgement and does not affect the score.
 
 ## Tech stack
 
 - **Next.js 15** (App Router, TypeScript), **React 19**, Node.js runtime everywhere (never `runtime = "edge"` — mammoth/msgreader need Node)
 - **Tailwind CSS 3** + **HP CSS custom properties** (`--hp-*` in `globals.css`) applied via inline `style={{}}`
-- **Anthropic SDK** (`@anthropic-ai/sdk` 0.39)
+- **Anthropic SDK** (`@anthropic-ai/sdk` 1.x) + **sharp** (photo resizing)
 - **Procore REST API** (OAuth 2.0)
 - **Supabase** — database + Storage
 - **mammoth** (`.docx` → text), **msgreader** (`.msg` → text), **jszip** (bulk PDF zip), **@react-pdf/renderer** (PDFs), **lucide-react** (icons)
@@ -192,7 +193,7 @@ Regenerate the API index after refreshing Procore docs: `npm run build:procore-i
 
 ## ITP engine rules that must never be broken
 
-1. **Never change scoring weights** without updating `buildSystemPrompt()` / `FALLBACK_SCORING_CONTENT` and the scoring docx together.
+1. **Never change weights, state values or the cap** without updating `scoring-engine.ts` and `SCORING_FRAMEWORK_V2` together, bumping `SCORING_FRAMEWORK_VERSION`, and re-running the calibration script.
 2. **`MAX_TOKENS` ≥ 16000** in `claude.ts` (was truncating at 4096).
 3. **Output length limits in the prompt are mandatory.** Exceeding them causes truncation.
 4. **Never apply `Missing` when partial evidence exists.** Use `Partial`. Missing = 0 points.
@@ -200,7 +201,7 @@ Regenerate the API index after refreshing Procore docs: `npm run build:procore-i
 6. **`commercial_confidence` is independent of `total_score`.**
 7. **All evidence formats are equivalent** when content is clear. Never penalise format.
 8. **PDFs are passed natively to Claude**, not parsed to text. `.msg`/`.docx` are converted to text; `.doc` is rejected.
-9. **Procore evidence order:** PDFs first, then max 10 images (smallest first, each under 4 MB), then `.msg`/`.docx` text. Total budget 20 MB.
+9. **Procore evidence order:** PDFs first, then max 10 images (smallest originals first, resized via `image-prep.ts`), then `.msg`/`.docx` text. Total budget 20 MB.
 10. **No assistant prefill** — Sonnet 4.6 and newer reject it. Shape JSON with the prompt (or structured outputs after the SDK upgrade).
 11. **Review history lives in Supabase** (`review_records`), never the filesystem. Vercel has no writable filesystem.
 12. **Manual import UI** lists inspections with `status === "closed"` AND `name.startsWith("itp")`; the dashboard endpoint shows all statuses.
