@@ -168,7 +168,7 @@ export async function runBundleReview(
     });
 
     stopReason = message.stop_reason;
-    if ((stopReason as string) === "refusal") {
+    if (stopReason === "refusal") {
       throw new Error("Claude declined to review this package (safety refusal). Try again, or review it manually.");
     }
     // Newer models can return thinking/other blocks before the text — take the text.
