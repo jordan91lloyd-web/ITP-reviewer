@@ -635,6 +635,11 @@ const REPORT_CHAR_BUDGET = 57_000;
 const SECTIONS = ["head_contract", "client_claims", "variations", "change_events", "commitments", "subcontractor_invoices", "eots"] as const;
 type SectionName = (typeof SECTIONS)[number];
 
+/** Omitted → every section; an explicit list (even []) → exactly those. */
+export function selectedSections(sections?: readonly SectionName[]): Set<SectionName> {
+  return new Set<SectionName>(sections ?? SECTIONS);
+}
+
 export const financialTools = [
   defineReadTool({
     name: "get_cost_report",
@@ -665,14 +670,14 @@ export const financialTools = [
       sections: z
         .array(z.enum(SECTIONS))
         .optional()
-        .describe("Extra sections to include (default all): head_contract, client_claims, variations, change_events, commitments, subcontractor_invoices, eots."),
+        .describe("Extra sections to include (omit for all; [] for none): head_contract, client_claims, variations, change_events, commitments, subcontractor_invoices, eots."),
       limit: z.number().int().min(1).max(200).optional().describe("Max rows in each list section (default 15)."),
     }),
     handler: async (args, ctx) => {
       const projectId = args.project_id;
       const top = args.top ?? 20;
       const listLimit = args.limit ?? 15;
-      const wantSections = new Set<SectionName>(args.sections?.length ? args.sections : SECTIONS);
+      const wantSections = selectedSections(args.sections);
       const errors: Array<{ section: string; error: string }> = [];
       const procore = await ctx.procore();
 

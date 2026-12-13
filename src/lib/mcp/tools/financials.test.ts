@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareLines, figures, forecastLine, isActiveLine, pct, pickSnapshot, sumColumns, tableRow, toBudgetLines, type SnapshotRef } from "./financials";
+import { compareLines, figures, forecastLine, isActiveLine, pct, pickSnapshot, selectedSections, sumColumns, tableRow, toBudgetLines, type SnapshotRef } from "./financials";
 
 // Shapes as returned by /budget_views/{id}/detail_rows and /budget_view_snapshots/{id}/detail_rows.
 function row(code: string, desc: string, o: { budget: number; committed: number; jtd: number; ftc: number; eac: number; ou: number; hcv?: number }, extra: Record<string, unknown> = {}) {
@@ -142,5 +142,13 @@ describe("compact output", () => {
   it("pct", () => {
     expect(pct(-1609235.91, 24385692.38)).toBe(-6.6);
     expect(pct(1, 0)).toBeNull();
+  });
+});
+
+describe("selectedSections", () => {
+  it("returns every section when omitted, none for an empty list", () => {
+    expect(selectedSections(undefined).size).toBe(7);
+    expect(selectedSections([]).size).toBe(0);
+    expect([...selectedSections(["eots"])]).toEqual(["eots"]);
   });
 });
