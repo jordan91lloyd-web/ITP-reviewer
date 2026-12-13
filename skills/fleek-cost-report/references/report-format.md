@@ -64,6 +64,8 @@ Answer each prompt under its heading. Mark anything Procore does not hold as `[P
 
 ## Annex A: Monthly Project Status Report
 
+The generated workbook lays this out on one consistent basis (see `output-files.md`, "Annex A, fixed"). The fields below are what the form asks for.
+
 Header: project name, description, address, CM, PM, CA, site manager, report month, prepared by, date. Contract dates: commencement, original PC, current forecast PC.
 
 Fill this month, last month and the difference. Last month comes from the comparison snapshot, or from last month's issued Annex A when there is no snapshot.

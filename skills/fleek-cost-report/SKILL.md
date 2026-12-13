@@ -1,6 +1,6 @@
 ---
 name: fleek-cost-report
-description: Fleek Constructions monthly cost report for a Procore project, built from live Procore data through the HoldPoint connector. Produces the run sheet (where the job is at, every cost code grouped by cause, things to sort out), draft answers for the "Monthly Cost Report, Forecast & Program Review" sections, the Annex A Monthly Project Status Report figures and the top overruns and movements annexures, then runs Fleek's checks, including automatic checks on whether the forecast itself can be trusted, the margin trend, spend rate against forecast and the cost of a month's delay. Also checks a cost report pack someone else prepared against Procore, and gives a one-page position across every live job. Use whenever Jordy asks to run, prepare, draft, update, check or explain a cost report, CR, month-end report, forecast to complete, cost to complete, EAC, margin, profit or loss, cash position, cost of delay, or "where is this project at financially", including "do the Bowey cost report", "how did Federation move this month", "check this CR" or "how are all the jobs tracking". Needs the HoldPoint connector (get_cost_report, get_cost_code_detail, get_cost_trend, get_cost_portfolio). Read only: never changes Procore.
+description: Fleek Constructions monthly cost report for a Procore project, built from live Procore data through the HoldPoint connector. Produces the run sheet (where the job is at, every cost code grouped by cause, things to sort out), draft answers for the "Monthly Cost Report, Forecast & Program Review" sections, the Annex A Monthly Project Status Report figures and the top overruns and movements annexures, laid out the same way every month as an Excel workbook (with a To confirm sheet the PM fills in, carried forward month to month) and a Word report, then runs Fleek's checks, including automatic checks on whether the forecast itself can be trusted, the margin trend, spend rate against forecast and the cost of a month's delay. Also checks a cost report pack someone else prepared against Procore, and gives a one-page position across every live job. Use whenever Jordy asks to run, prepare, draft, update, check or explain a cost report, CR, month-end report, forecast to complete, cost to complete, EAC, margin, profit or loss, cash position, cost of delay, or "where is this project at financially", including "do the Bowey cost report", "how did Federation move this month", "check this CR" or "how are all the jobs tracking". Needs the HoldPoint connector (get_cost_report, get_cost_code_detail, get_cost_trend, get_cost_portfolio). Read only: never changes Procore.
 ---
 
 # Fleek monthly cost report
@@ -37,7 +37,7 @@ Three modes:
 
 ## Step 2. Pull the data
 
-1. `get_cost_report` with `project_id`, `compare_to` (the snapshot from step 1), `as_of` if reproducing, `top: 20`. If the result says `cost_codes_omitted`, call again with `sections: []` and `top: 5` to get the full code table.
+1. `get_cost_report` with `project_id`, `compare_to` (the snapshot from step 1), `as_of` if reproducing, `top: 20`, `code_columns: "full"`. The full columns (original budget, approved budget changes, approved variations, pending variations and pending cost changes, to the cent) feed the workbook. If the result says `cost_codes_omitted`, call again with `sections: []`, `top: 5` and `code_columns: "full"` to get the full code table.
 2. `get_cost_code_detail` for each code you need to explain and the top-overrun notes do not already cover: usually the top 10 overruns, the biggest movements, and anything flagged. Give it `compare_to` too, so it shows last month's notes.
 3. `get_cost_trend` with `project_id` (and `completion_date` if the PM or the EOT register gives one). It returns the over/(under) and margin at every snapshot, codes that have got worse at 3 or more snapshots, actual monthly spend on time-related codes against their forecast to complete, and `cost_of_one_month_delay`. Skip it only when reproducing an old month.
 4. For the open RFI count in Annex A or the older status form, use `get_outstanding_items`.
@@ -68,7 +68,26 @@ Use the layouts in `references/report-format.md`:
 5. **Money to chase**: the `checks.money_to_chase` rows as a short list in the run sheet, each with its figure (work done but not claimed, old variations, cost on unbudgeted lines, change events with no revenue, notes that mention a backcharge). Unclaimed work is cash, not profit: say so.
 6. **Questions for the PM**: one line per open point, specific and answerable ("12-01.S: October had $352k forecast on top of the Alpha Z commitment. Was that a double count?"). Take them from the forecast checks, `under_forecast`, the contract sum gap and every `[PM to confirm]`. Put the questions in the chat. If the user asks to send them, use the fleek-outlook-drafts skill to put them in an Outlook draft to the PM: a draft only, never sent.
 
-Show the headline and run sheet in the chat first. Produce Word or Excel files only when the user asks: use the docx skill for the report and run sheet and the xlsx skill for the annexures. If the user supplies their own template, fill that.
+Show the headline and run sheet in the chat first, then build the files (step 4a).
+
+## Step 4a. Build the files (every month, same layout)
+
+The pack is laid out by `scripts/build-report.mjs`, not by hand, so it looks the same every month and every total is an Excel formula. You write the figures and words into one `report.json`; the script does the layout and the arithmetic. `references/output-files.md` gives the report.json fields and what each file contains.
+
+1. Write `report.json`. Copy the tool output fields across as they are (`headline`, `budget_totals`, `cost_codes` from the full-column call, `checks.*`, the registers, `get_cost_trend`), then add the groups, a reason per code for the top 20 and the movements, the PM questions and the section answers. Anything Procore does not hold is `[PM to confirm: what is needed]` in the text: the script turns each one into a line on the To confirm sheet.
+2. Find last month's Fleek workbook (the PM's filled copy, usually in the project's `4. Contract Administration/4.2 Cost Reports` folder on SharePoint). Download it and pass it with `--previous`: the PM's answers and last month's Annex A figures carry forward.
+3. Run it. The first time on a machine, run `npm install` in `scripts/`.
+
+   ```
+   node scripts/build-report.mjs report.json --out <folder> [--previous <last month.xlsx>] [--layout fleek|current|both]
+   ```
+
+   `both` (the default for now, so the two can be compared) writes four files: the Fleek layout (`<no> <job> CR <Mon YY>.xlsx` and `.docx`) and the current template (`… - current template.docx` and `… Annex A <Mon YY> - current template.xlsx`).
+4. Read the script's output before handing anything over. `ties` must be true and `not_grouped` empty. If not, fix the groups in report.json and run it again. Never hand over a pack that does not tie.
+5. If Excel is on the machine, open the workbook, recalculate and confirm the Summary sheet's checks all say "Yes" (except the contract sum check, which is answered by the CA).
+6. Give the user the file paths. Saving to SharePoint or Procore is the user's call: ask first, and use the fleek-file-path-length skill for the name.
+
+If Node is not available (Claude.ai), build the same sheets and sections with the xlsx and docx skills, following `references/output-files.md`. If the user supplies their own template, fill that.
 
 ## Step 5. Checks (run every time, report every failure)
 
@@ -119,3 +138,5 @@ Ask the PM for these, or leave them marked. Never fill them in yourself:
 - `references/analysis-method.md`: grouping by cause, held budget, reconciliation, the run sheet's voice.
 - `references/report-format.md`: run sheet layout, cost report sections 1 to 5 with their prompts, Annex A fields and formulas, annexures, and the older status form.
 - `references/procore-sources.md`: which HoldPoint tool and field gives each figure, monthly cashflow, and known Procore quirks.
+- `references/output-files.md`: the report.json fields, the sheets and sections in each file, and how the To confirm sheet carries forward.
+- `scripts/build-report.mjs`: lays out the Excel and Word files from report.json.

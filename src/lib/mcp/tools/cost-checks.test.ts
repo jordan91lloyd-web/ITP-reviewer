@@ -18,6 +18,7 @@ import type { LineComparison, LineFigures } from "./financials";
 function f(o: Partial<LineFigures>): LineFigures {
   return {
     original_budget: 0,
+    approved_budget_changes: 0,
     approved_variations: 0,
     revised_budget: 0,
     pending_variations: 0,

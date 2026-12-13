@@ -52,6 +52,7 @@ export interface BudgetLine {
 /** Standard roles, resolved from the view's column names (views can rename columns). */
 export interface LineFigures {
   original_budget: number;
+  approved_budget_changes: number;
   approved_variations: number;
   revised_budget: number;
   pending_variations: number;
@@ -65,6 +66,7 @@ export interface LineFigures {
 }
 
 const ROLE_PATTERNS: Array<[keyof LineFigures, RegExp]> = [
+  ["approved_budget_changes", /^approved budget change/i],
   ["approved_variations", /^approved.*(head contract|prime|owner|client|variation|change order)/i],
   ["revised_budget", /^revised budget$/i],
   ["pending_variations", /^pending.*(var|head contract|prime|owner|client|budget change)/i],
@@ -133,6 +135,7 @@ export function toBudgetLines(rows: Row[]): BudgetLine[] {
 export function figures(columns: Record<string, number>, ftc: number): LineFigures {
   const out: LineFigures = {
     original_budget: columns["Original budget"] ?? 0,
+    approved_budget_changes: 0,
     approved_variations: 0,
     revised_budget: 0,
     pending_variations: 0,
@@ -264,7 +267,25 @@ export function tableRow(c: LineComparison): string {
   return cells.join(" | ");
 }
 
-export function table(rows: LineComparison[], compared: boolean) {
+/** Every budget column to the cent, for building spreadsheets (the "full" cost-code table). */
+export const FULL_TABLE_COLUMNS =
+  "code | description | original budget | approved budget changes | approved head contract variations | revised budget | pending variations | committed | direct costs | pending cost changes | job to date | forecast to complete | est. cost at completion | over/(under)";
+export const FULL_TABLE_COLUMNS_COMPARED = `${FULL_TABLE_COLUMNS} | prev over/(under) | movement | FTC movement`;
+
+export function fullTableRow(c: LineComparison): string {
+  const f = c.current;
+  const v = (n: number) => String(round2(n));
+  const cells = [
+    c.code, c.description, v(f.original_budget), v(f.approved_budget_changes), v(f.approved_variations), v(f.revised_budget),
+    v(f.pending_variations), v(f.committed), v(f.direct_costs), v(f.pending_cost_changes), v(f.job_to_date),
+    v(f.forecast_to_complete), v(f.estimated_cost_at_completion), v(f.over_under),
+  ];
+  if (c.previous && c.movement) cells.push(v(c.previous.over_under), v(c.movement.over_under), v(c.movement.forecast_to_complete));
+  return cells.join(" | ");
+}
+
+export function table(rows: LineComparison[], compared: boolean, full = false) {
+  if (full) return { columns: compared ? FULL_TABLE_COLUMNS_COMPARED : FULL_TABLE_COLUMNS, rows: rows.map(fullTableRow) };
   return { columns: compared ? TABLE_COLUMNS_COMPARED : TABLE_COLUMNS, rows: rows.map(tableRow) };
 }
 
@@ -669,6 +690,10 @@ export const financialTools = [
       budget_view: z.string().optional().describe("Budget view id or name. Default: the project's standard budgeting view."),
       top: z.number().int().min(5).max(50).optional().describe("How many top overruns / movements to detail with forecast line items (default 20)."),
       include_all_codes: z.boolean().optional().describe("Include the full cost-code table (default true). Set false for a shorter result."),
+      code_columns: z
+        .enum(["standard", "full"])
+        .optional()
+        .describe("Columns in the cost-code table. 'full' adds original budget, approved budget changes, approved head contract variations, pending variations and pending cost changes, to the cent, for building the Excel workbook. Use with sections: [] and top: 5 to keep the result small."),
       sections: z
         .array(z.enum(SECTIONS))
         .optional()
@@ -913,7 +938,7 @@ export const financialTools = [
         ...(subInvoices !== undefined ? { subcontractor_invoices: subInvoices } : {}),
         ...(eots !== undefined ? { eots_and_delay_notices: eots } : {}),
         ...(args.include_all_codes !== false
-          ? { cost_codes: table(lines.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })), !!previousRows) }
+          ? { cost_codes: table(lines.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })), !!previousRows, args.code_columns === "full") }
           : {}),
         ...(errors.length ? { section_errors: errors } : {}),
       };

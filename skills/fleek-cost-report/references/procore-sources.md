@@ -4,6 +4,8 @@ All tools are on the HoldPoint connector. Figures are ex GST.
 
 ## get_cost_report
 
+With `code_columns: "full"`, `cost_codes` carries every budget column to the cent: original budget, approved budget changes, approved head contract variations, revised budget, pending variations, committed, direct costs, pending cost changes, job to date, forecast to complete, EAC and over/(under), plus last month's over/(under) and the movement. The workbook needs these. Approved budget changes are the "provisional sum and other budget adjustments" line of Annex A.
+
 | Report figure | Field |
 |---|---|
 | Original contract sum | `head_contract[].original_contract_sum` (the main head contract, not an empty "Major Works" one) |

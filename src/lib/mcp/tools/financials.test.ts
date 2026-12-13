@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareLines, figures, forecastLine, isActiveLine, pct, pickSnapshot, selectedSections, sumColumns, tableRow, toBudgetLines, type SnapshotRef } from "./financials";
+import { compareLines, figures, forecastLine, fullTableRow, isActiveLine, pct, pickSnapshot, selectedSections, sumColumns, tableRow, toBudgetLines, type SnapshotRef } from "./financials";
 
 // Shapes as returned by /budget_views/{id}/detail_rows and /budget_view_snapshots/{id}/detail_rows.
 function row(code: string, desc: string, o: { budget: number; committed: number; jtd: number; ftc: number; eac: number; ou: number; hcv?: number }, extra: Record<string, unknown> = {}) {
@@ -129,11 +129,20 @@ describe("pickSnapshot", () => {
 });
 
 describe("compact output", () => {
+  it("maps approved budget changes separately from head contract variations", () => {
+    const f = figures({ "Original budget": 100, "Approved budget changes": 20, "Approved Head Contract Variations": 30, "Revised budget": 150 }, 0);
+    expect(f.approved_budget_changes).toBe(20);
+    expect(f.approved_variations).toBe(30);
+  });
+
   it("formats a cost-code line and a forecast line", () => {
     const prev = toBudgetLines([row("1-42.OC", "Scaffold", { budget: 289100, committed: 389988.33, jtd: 345166.89, ftc: 54400, eac: 445568.33, ou: -156468.33 })]);
     const cur = toBudgetLines([row("1-42.OC", "Scaffold", { budget: 289100, committed: 488058.33, jtd: 453736.89, ftc: 97350, eac: 588488.33, ou: -145843.23, hcv: 153545.1 })]);
     const [c] = compareLines(cur, prev);
     expect(tableRow(c)).toBe("1-42.OC | Scaffold | 442645 | 488058 | 0 | 453737 | 97350 | 588488 | -145843 | -156468 | 10625 | 42950");
+    expect(fullTableRow(c)).toBe(
+      "1-42.OC | Scaffold | 289100 | 0 | 153545.1 | 442645.1 | 0 | 488058.33 | 0 | 0 | 453736.89 | 97350 | 588488.33 | -145843.23 | -156468.33 | 10625.1 | 42950",
+    );
     expect(forecastLine({ amount: "31500.0", quantity: 21, unit_cost: "1500.0", uom: "weeks", description: "Main scaffold Wellington", updated_at: "2026-11-13T00:00:00Z" })).toBe(
       "31500 | Main scaffold Wellington [21 weeks @ 1500] (2026-11-13)",
     );
