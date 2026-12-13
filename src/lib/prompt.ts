@@ -15,7 +15,7 @@
 // and defensible structural packages sat ~80. v2 aims for defensible
 // packages at 85–100 and keeps genuinely weak packages low.
 
-export const SCORING_FRAMEWORK_VERSION = "v2.0";
+export const SCORING_FRAMEWORK_VERSION = "v2.1";
 
 export const SCORING_FRAMEWORK_V2 = `SCORING FRAMEWORK v2 — the core rules. Always apply these.
 
@@ -37,17 +37,21 @@ STEP 3 — CHOOSE ONE STATE FOR EACH DIMENSION (you do NOT calculate points — 
   declared_only — the ITP records the check as done/passed, but no supporting evidence is attached.
   missing       — no evidence and nothing declared, for work that clearly needed it.
   not_applicable — the dimension genuinely does not apply to this scope (trust N/A responses on the ITP).
-  not_retrieved — only for D5 when the preamble says images were referenced but could not be retrieved.
+  not_retrieved — only for D5, and only when the preamble says NO photos could be included in the bundle.
 Never choose missing when some evidence exists. When torn between two states, choose the higher one if the intent is clearly met.
 
 CORE EVIDENCE — what "full" requires
 D1 Independent verification
   Tier 1: a qualified person's documented check of the element — engineer inspection report or certificate, engineer/superintendent/certifier approval email, signed hold point, or (for formwork) a formwork certificate. Any reasonably qualified engineer or consultant counts. If the inspection listed defects, there must be some evidence they were closed out (photos, email, re-inspection) — otherwise minor_gap.
+  The engineer's OWN record must be in the bundle (their report, certificate, signed form or email). A tick on any checklist — Fleek's or a subcontractor's (e.g. a formworker's pre-pour checklist ticking "Engineer inspected" or "Certificate provided") — only declares that the inspection happened: that is declared_only, however many boxes are ticked.
   Tier 2: an independent inspection or a licensed/approved applicator's certificate or sign-off.
   Tier 3: licensed services (3A) — statutory compliance certificate (CCEW, plumbing CoC, fire CFIA, gas certificate) or the licensed contractor's signed ITP/sign-off. All other Tier 3 work — the site manager's or superintendent's inspection recorded in the ITP is enough for full.
 D2 Testing — only the tests this scope actually needs
   Structural concrete: compressive strength results (e.g. NATA report). Dockets alone = partial. A test report that identifies the concrete/batches is full on its own.
-  Waterproofing: a flood/water test in any form (a ticked test item plus a photo is acceptable).
+  Waterproofing: a flood/water test in any form (a ticked test item plus a photo is acceptable). A sample is enough — not every bathroom, balcony or wet area needs its own flood test. When there is no flood-test record:
+    - flood test ticked on the ITP but no record or photo → minor_gap if an independent inspection or membrane-thickness (DFT) test report is in the bundle; otherwise declared_only.
+    - no flood test at all, but independent membrane-thickness (DFT) testing or an independent inspection report covers the areas → minor_gap.
+    - no flood test and no independent testing or inspection → partial (or declared_only / missing under the states above).
   Piling/earthworks: concrete results and any integrity/compaction tests the scope specifies.
   Services: the relevant pressure, insulation-resistance or commissioning test.
   If no testing is genuinely needed for this scope, choose not_applicable.
@@ -68,6 +72,7 @@ NEVER DEDUCT — note these as tidy-up actions only, they must not lower any dim
   - Cover measurements when an engineer inspected the reinforcement
   - Drawing revision references, file format, unsigned-but-clear documents, missing counter-signatures, duplicate copies
   - Items marked N/A on the ITP
+  - Flood tests not done on every wet area, when a sample was tested
 
 BANDS (the system assigns these from the calculated score)
   85–100 compliant — defensible; 70–84 minor gaps; 50–69 significant gaps; 0–49 critical risk.
@@ -75,9 +80,12 @@ BANDS (the system assigns these from the calculated score)
 
 CALIBRATION — check your states against these
   - A structural slab pour with an engineer's (or qualified inspector's) inspection of reo/formwork with defects closed, NATA strength results, the ITP completed and pre-pour photos → every dimension full → about 100, even without mill certificates, a subcontractor ITP or individual truck dockets.
-  - The same pour with the engineer inspection missing → D1 missing or declared_only → drops to the 60s.
+  - The same pour where a checklist ticks "engineer inspected" but the engineer's own report/certificate/email is not in the bundle → D1 declared_only → about 80 (minor gaps).
+  - The same pour with no sign of any engineer inspection → D1 missing → about 65.
   - A tiling ITP completed by the site manager with photos → full on D1, D3 and D5; D2/D4 usually not_applicable → about 100.
   - A waterproofing ITP with an applicator certificate and a ticked flood test with photo → full.
+  - A waterproofing ITP with an independent inspector's DFT/thickness reports but no flood test → D1 full, D2 minor_gap → about 95.
+  - A waterproofing ITP with only the ITP ticked — no inspector, no test record → D2 declared_only → capped at 84 or lower.
 
 COMMERCIAL CONFIDENCE — second judgement layer (does NOT affect the score):
 Ask: "If this package were audited tomorrow, would the evidence hold up?"
@@ -234,7 +242,7 @@ PRACTICAL PRINCIPLES:
 - Missing signatures and admin gaps are tidy-up notes, not deductions (see NEVER DEDUCT).
 - Only flag Missing if an item is genuinely absent after reviewing the full bundle.
 - Survey drawings and dockets are valid supporting evidence — recognise them positively as long as they are actual files, not just referenced in the ITP.
-- Photos count for D5 only if actual image files are in the bundle; an ITP reference to photos is declared_only. If the preamble says photos were referenced but not retrieved, D5 is not_retrieved.
+- Photos count for D5 only if actual image files are in the bundle; an ITP reference to photos is declared_only. If the preamble says some photos were included and more exist in Procore, judge D5 on the included photos (the extra ones exist — don't mark down for not seeing them). Only if the preamble says NO photos could be included is D5 not_retrieved.
 - For Tier 1 and Tier 2, a completed ITP checklist on its own cannot satisfy D1 (independent verification). For non-licensed Tier 3 work it can (site manager inspection).
 - missing_evidence and next_actions should still list useful tidy-up items (e.g. "obtain subcontractor ITP"), but label them as follow-ups — they do not affect the dimension states.
 - Keep missing_evidence focused — do not split one gap into many entries.
@@ -271,10 +279,15 @@ If not clearly identifiable, set to null.`;
 
 // ─── Preamble ─────────────────────────────────────────────────────────────
 
-export function buildPreamble(fileCount: number, notRetrievedImages = 0): string {
-  const notRetrievedNote = notRetrievedImages > 0
-    ? `\n\nNOT_RETRIEVED WARNING: ${notRetrievedImages} image attachment${notRetrievedImages !== 1 ? "s were" : " was"} referenced in this ITP inspection but could not be retrieved from Procore (download failures or size limits). These files exist in Procore but are absent from this bundle. Set D5 (photos) to the not_retrieved state. Do NOT treat these as missing evidence.`
-    : "";
+export function buildPreamble(fileCount: number, notRetrievedImages = 0, includedImages = 0): string {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  let notRetrievedNote = "";
+  if (notRetrievedImages > 0 && includedImages > 0) {
+    // Usually the 10-photo cap, not a failure: judge D5 on the photos we did send.
+    notRetrievedNote = `\n\nPHOTOS NOTE: ${plural(includedImages, "photo is", "photos are")} included in this bundle. A further ${plural(notRetrievedImages, "image attachment exists", "image attachments exist")} in Procore but ${notRetrievedImages === 1 ? "was" : "were"} not included (photo limit, size or download failure). Judge D5 on the included photos; the extra ones exist, so do not mark D5 down for not seeing them. Do NOT use not_retrieved for D5.`;
+  } else if (notRetrievedImages > 0) {
+    notRetrievedNote = `\n\nNOT_RETRIEVED WARNING: ${plural(notRetrievedImages, "image attachment was", "image attachments were")} referenced in this ITP inspection but none could be included in this bundle (download failures or size limits). These files exist in Procore. Set D5 (photos) to the not_retrieved state. Do NOT treat these as missing evidence.`;
+  }
 
   return `Review the following ITP package bundle. Assess completeness, structure, hold and witness points, evidence quality, signatures, and photographic evidence.
 

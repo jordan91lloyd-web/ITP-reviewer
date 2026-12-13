@@ -100,7 +100,11 @@ export async function runBundleReview(
   // Opening context
   contentBlocks.push({
     type: "text",
-    text: buildPreamble(files.length, notRetrievedImages),
+    text: buildPreamble(
+      files.length,
+      notRetrievedImages + (filesRaw.length - files.length), // + images dropped by the pre-flight size check
+      files.filter((f) => f.kind === "image").length,
+    ),
   });
 
   // One block (or block pair) per file
