@@ -107,7 +107,7 @@ async function procoreToken(): Promise<string> {
         method: "POST",
         headers: { "Content-Type": "application/json", Cookie: `procore_access_token=${token}` },
         body: JSON.stringify({ project_id: r.procore_project_id, inspection_id: r.procore_inspection_id, company_id: Number(COMPANY), dry_run: true }),
-        signal: AbortSignal.timeout(300_000),
+        signal: AbortSignal.timeout(600_000),
       });
       const j = await res.json();
       if (!res.ok || !j.success) throw new Error(j.error ?? `HTTP ${res.status}`);
