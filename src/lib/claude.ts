@@ -84,14 +84,29 @@ export async function runBundleReview(
   // Framework v2 is always in the system prompt; these are added after it as
   // context/examples. The hardcoded fallback is the old v1 framework text, so
   // it is NOT added (v2 replaces it).
+  //
+  // Prompt caching: the system prompt (framework + company guide) is identical
+  // for every review in the company, so it is one cached block. The discipline
+  // guide varies by ITP type, so it follows as a second block (cached per
+  // discipline). Documents vary every time and come after, in the user turn.
   const disciplineGuide = itp_name ? getDisciplineGuideContent(itp_name) : null;
-  const supplementary = [
-    scoringSource !== "hardcoded" ? scoringContent : "",
-    disciplineGuide?.content ?? "",
-  ].filter((s) => s.trim()).join("\n\n");
+  const companyGuidance = scoringSource !== "hardcoded" ? scoringContent : "";
   if (disciplineGuide) {
     console.log(`[claude] Discipline guide injected: "${disciplineGuide.disciplineName}"`);
   }
+  const systemBlocks: Anthropic.TextBlockParam[] = [
+    { type: "text", text: buildSystemPrompt(companyGuidance), cache_control: { type: "ephemeral" } },
+    ...(disciplineGuide
+      ? [{
+          type: "text" as const,
+          text:
+            "DISCIPLINE NOTES (supplementary — what strong evidence can look like for this trade; examples, not checklists. " +
+            "The core framework and the NEVER DEDUCT list win wherever these differ.)\n\n" +
+            disciplineGuide.content,
+          cache_control: { type: "ephemeral" as const },
+        }]
+      : []),
+  ];
 
   const client = new Anthropic();
 
@@ -161,13 +176,18 @@ export async function runBundleReview(
     const message = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: buildSystemPrompt(supplementary),
+      system: systemBlocks,
       messages: [
         { role: "user", content: contentBlocks },
       ],
     });
 
     stopReason = message.stop_reason;
+    const u = message.usage;
+    console.log(
+      `[claude] usage: input=${u.input_tokens} cache_read=${u.cache_read_input_tokens ?? 0} ` +
+      `cache_write=${u.cache_creation_input_tokens ?? 0} output=${u.output_tokens}`,
+    );
     if (stopReason === "refusal") {
       throw new Error("Claude declined to review this package (safety refusal). Try again, or review it manually.");
     }
