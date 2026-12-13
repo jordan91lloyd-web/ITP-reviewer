@@ -71,6 +71,19 @@ If every row has empty `periods`, the project is not spreading its forecast. Say
 | Forecast completion date used and months left | `spend_rate.completion`, `spend_rate.months_left` |
 | Codes whose forecast to complete won't cover the spend rate to completion | `spend_rate.under_forecast` |
 
+## get_program_dates
+
+| Figure | Field |
+|---|---|
+| Contract PC and where it came from | `contract_pc` |
+| Revised contract PC (approved variation time) | `revised_contract_pc`, `sources.variations_with_time` |
+| Forecast PC and where it came from | `forecast_pc` |
+| Delay (days, months) | `delay_days`, `delay_months` |
+| Dates that disagree with the forecast PC | `disagreements` |
+| EOT and NOD register | `sources.eot_register` |
+
+Most jobs keep the program outside Procore. When the contract PC comes from project settings rather than the head contract, or the sources disagree, put the dates in the report as `[PM to confirm]` rather than quoting the delay as fact. `get_cost_trend` returns the same picture under `program`.
+
 ## get_cost_portfolio
 
 One line per live job: revised budget, forecast final cost, over/(under), margin, movement since the latest snapshot, held budget, position without it, number of forecast checks and the largest. `flags` lists stale or missing snapshots and jobs with large checks. Month-on-month checks are skipped where the snapshot is more than 45 days old.

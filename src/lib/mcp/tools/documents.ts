@@ -23,7 +23,7 @@
 
 import { z } from "zod";
 import type { ToolContext } from "../core/context";
-import type { ProcoreClient } from "../core/procore-client";
+import { RateLimitError, type ProcoreClient } from "../core/procore-client";
 import { defineReadTool, defineWriteTool } from "../core/define-tool";
 import { ToolError } from "../core/errors";
 import { capList } from "../core/result";
@@ -421,26 +421,30 @@ export const documentTools = [
 
       const hits: Hit[] = [];
       let projectsSearched = 0;
+      let stoppedEarly: string | null = null;
       if (where !== "company") {
         const projects = await resolveProjects(ctx, project_ids);
-        projectsSearched = projects.length;
         const per = await mapLimit(projects, SEARCH_CONCURRENCY, async (p) => {
+          if (stoppedEarly) return [];
           try {
             const { items } = await procore.getAllPages<V2DocItem>(`/rest/v2.0/projects/${p.id}/documents`, { query: { "filters[search]": query }, maxPages: 3 });
+            projectsSearched++;
             return items.filter(keep).map((d): Hit => ({ source: "project", project_id: p.id, project: p.name, file_id: Number(d.id), name: d.name, updated_at: d.updated_at ?? null }));
           } catch (err) {
+            if (err instanceof RateLimitError) { stoppedEarly ??= err.message; return []; }
             errors.push({ source: p.name, error: errorMessage(err) });
             return [];
           }
         });
         hits.push(...per.flat());
       }
-      if (where !== "projects") {
+      if (where !== "projects" && !stoppedEarly) {
         try {
           const { items } = await procore.getAllPages<V2DocItem>("/rest/v2.0/companies/{company_id}/documents", { query: { "filters[search]": query }, maxPages: 3 });
           hits.push(...items.filter(keep).map((d): Hit => ({ source: "company", project_id: null, project: null, file_id: Number(d.id), name: d.name, updated_at: d.updated_at ?? null })));
         } catch (err) {
-          errors.push({ source: "Company Documents", error: errorMessage(err) });
+          if (err instanceof RateLimitError) stoppedEarly ??= err.message;
+          else errors.push({ source: "Company Documents", error: errorMessage(err) });
         }
       }
 
@@ -465,6 +469,7 @@ export const documentTools = [
         query,
         scope: where,
         ...(where !== "company" ? { projects_searched: projectsSearched } : {}),
+        ...(stoppedEarly ? { stopped_early: `${stoppedEarly} Results cover only what was searched before that.` } : {}),
         total_found: list.total,
         returned: list.returned,
         truncated: list.truncated,
@@ -516,13 +521,17 @@ export const documentTools = [
       const before = args.created_before ? Date.parse(args.created_before) : NaN;
       const wantStatus = args.status ? norm(args.status) : null;
       const errors: Array<{ project: string; error: string }> = [];
+      let stoppedEarly: string | null = null;
+      let searched = 0;
 
       const perProject = await mapLimit(projects, SEARCH_CONCURRENCY, async (p) => {
+        if (stoppedEarly) return [];
         try {
           const query: Record<string, string | number | Array<string | number>> = {};
           if (args.query) query["filters[query]"] = args.query;
           if (typeIds && typeIds.size === 1) query["filters[generic_tool_id]"] = [...typeIds][0];
           const { items } = await procore.getAllPages<CorrespondenceItem>(`/rest/v1.0/projects/${p.id}/correspondence_type_items`, { query, maxPages: 10 });
+          searched++;
           return items
             .filter((i) => !typeIds || (i.generic_tool && typeIds.has(i.generic_tool.id)))
             .filter((i) => !wantStatus || norm(i.status) === wantStatus)
@@ -545,6 +554,7 @@ export const documentTools = [
               attachments: i.attachments.map((a) => ({ attachment_id: a.id, name: a.name })),
             }));
         } catch (err) {
+          if (err instanceof RateLimitError) { stoppedEarly ??= err.message; return []; }
           errors.push({ project: p.name, error: errorMessage(err) });
           return [];
         }
@@ -554,7 +564,8 @@ export const documentTools = [
       const list = capList(all, args.limit);
       return {
         types: typeNames.length ? typeNames : "all",
-        projects_searched: projects.length,
+        projects_searched: searched,
+        ...(stoppedEarly ? { stopped_early: `${stoppedEarly} Results cover only the ${searched} projects searched before that.` } : {}),
         total_found: list.total,
         returned: list.returned,
         truncated: list.truncated,

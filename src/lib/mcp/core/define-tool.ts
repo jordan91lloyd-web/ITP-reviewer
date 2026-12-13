@@ -86,8 +86,10 @@ const WRITE_PROTOCOL =
   "Never invent or reuse a confirm_token; it is tied to these exact arguments and expires after 15 minutes.";
 
 function log(tool: string, ctx: ToolContext, phase: string, startedAt: number, extra = "") {
+  const s = ctx.procoreStats?.();
+  const usage = s ? ` procore=${s.calls} cached=${s.cacheHits}` : "";
   console.log(
-    `[mcp:${tool}] ${phase} user=${ctx.procoreUserId ?? "none"} auth=${ctx.authPath} ${Date.now() - startedAt}ms${extra ? " " + extra : ""}`,
+    `[mcp:${tool}] ${phase} user=${ctx.procoreUserId ?? "none"} auth=${ctx.authPath} ${Date.now() - startedAt}ms${usage}${extra ? " " + extra : ""}`,
   );
 }
 

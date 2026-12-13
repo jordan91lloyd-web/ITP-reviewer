@@ -9,10 +9,12 @@
 //   • per-request timeout
 //   • pagination (getAllPages) with explicit caps
 //   • typed ProcoreApiError on failure
+//   • a per-user GET cache and Procore rate-limit tracking (procore-cache.ts)
 
 import { PROCORE_BASE_URL } from "@/lib/procore";
 import { isSafeFetchUrl, shouldSendProcoreAuth } from "@/lib/safe-url";
 import { ProcoreApiError, ToolError, extractProcoreDetail } from "./errors";
+import { describeReset, gate, parseRateLimit, rateLimits, responseCache, tokenKey, ttlFor, type RateLimitState, MAX_WAIT_MS } from "./procore-cache";
 
 /**
  * Procore v2 endpoints wrap lists as { data: [...] } (sometimes with paging
@@ -37,6 +39,19 @@ export interface RequestOptions {
   body?: unknown;
   /** Override the default per-request timeout (ms). */
   timeoutMs?: number;
+  /** GET only: set false to skip the response cache. */
+  cache?: boolean;
+}
+
+/** Thrown when Procore's hourly limit for this account is used up. */
+export class RateLimitError extends ToolError {
+  constructor(resetAt: number) {
+    super(
+      `Procore's request limit for this account is used up until ${describeReset(resetAt)}.`,
+      "Wait until then, or narrow the request (fewer projects, one code). Calls already made this hour are cached, so repeating them is free.",
+    );
+    this.name = "RateLimitError";
+  }
 }
 
 export interface PageOptions {
@@ -76,11 +91,34 @@ export function buildUrl(base: string, path: string, query: Query = {}): URL {
 }
 
 export class ProcoreClient {
+  private readonly key: string;
+  /** Procore requests sent, and GETs answered from the cache, by this client. */
+  readonly stats = { calls: 0, cacheHits: 0 };
+
   constructor(
     private readonly accessToken: string,
     readonly companyId: number,
     private readonly baseUrl: string = PROCORE_BASE_URL,
-  ) {}
+  ) {
+    this.key = tokenKey(accessToken);
+  }
+
+  /** The last rate-limit headers Procore sent for this user, if any. */
+  rateLimit(): RateLimitState | null {
+    return rateLimits.get(this.key) ?? null;
+  }
+
+  /** True when Procore is reporting the hourly limit with fewer than `n` calls left. */
+  hourlyLow(n: number): boolean {
+    const s = this.rateLimit();
+    return !!s && s.window === "hourly" && s.resetAt > Date.now() && s.remaining < n;
+  }
+
+  private async waitForLimit() {
+    const g = gate(rateLimits.get(this.key));
+    if (g.action === "wait") await sleep(g.ms);
+    else if (g.action === "stop") throw new RateLimitError(g.resetAt);
+  }
 
   /** Replaces {company_id} and rejects unfilled placeholders. */
   resolvePath(path: string): string {
@@ -97,8 +135,21 @@ export class ProcoreClient {
     const resolved = this.resolvePath(path);
     const url = buildUrl(this.baseUrl, resolved, { company_id: this.companyId, ...opts.query });
     const isGet = method === "GET";
+    const cacheKey = `${this.key}|${url.toString()}`;
+    const useCache = isGet && opts.cache !== false;
+    if (useCache) {
+      const hit = responseCache.get(cacheKey);
+      if (hit !== undefined) {
+        this.stats.cacheHits++;
+        return (hit ? JSON.parse(hit) : undefined) as T;
+      }
+    }
+    // A write may change anything this user has cached.
+    if (!isGet) responseCache.clear(`${this.key}|`);
 
     for (let attempt = 0; ; attempt++) {
+      await this.waitForLimit();
+      this.stats.calls++;
       const res = await fetch(url, {
         method,
         headers: {
@@ -111,10 +162,23 @@ export class ProcoreClient {
         signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
       });
 
+      const limit = parseRateLimit(res.headers);
+      if (limit) rateLimits.set(this.key, limit);
+
       if (res.ok) {
         if (res.status === 204) return undefined as T;
         const text = await res.text();
+        if (useCache) responseCache.set(cacheKey, text, ttlFor(resolved));
         return (text ? JSON.parse(text) : undefined) as T;
+      }
+
+      // A 429 with a long reset is the hourly limit: retrying cannot help.
+      if (res.status === 429) {
+        const resetAt = limit?.resetAt ?? 0;
+        if (resetAt - Date.now() > MAX_WAIT_MS) {
+          await res.body?.cancel().catch(() => {});
+          throw new RateLimitError(resetAt);
+        }
       }
 
       const retryable = isGet ? RETRYABLE_GET.has(res.status) : res.status === 429;
@@ -169,7 +233,10 @@ export class ProcoreClient {
   async postMultipart<T = unknown>(path: string, form: FormData, opts: { query?: Query; timeoutMs?: number } = {}): Promise<T> {
     const resolved = this.resolvePath(path);
     const url = buildUrl(this.baseUrl, resolved, { company_id: this.companyId, ...opts.query });
+    responseCache.clear(`${this.key}|`);
     for (let attempt = 0; ; attempt++) {
+      await this.waitForLimit();
+      this.stats.calls++;
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -181,6 +248,8 @@ export class ProcoreClient {
         body: form,
         signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
       });
+      const limit = parseRateLimit(res.headers);
+      if (limit) rateLimits.set(this.key, limit);
       if (res.ok) {
         const text = await res.text();
         return (text ? JSON.parse(text) : undefined) as T;

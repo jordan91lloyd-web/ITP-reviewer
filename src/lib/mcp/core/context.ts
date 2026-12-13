@@ -18,6 +18,8 @@ export interface ToolContext extends ToolIdentity {
   companyId: number;
   /** Procore client for the acting user (token fetched + refreshed on first use). */
   procore(): Promise<ProcoreClient>;
+  /** Procore calls made and cache hits so far in this request (null if no client was created). */
+  procoreStats?(): { calls: number; cacheHits: number } | null;
 }
 
 export function companyIdFromEnv(): number {
@@ -30,11 +32,15 @@ export function companyIdFromEnv(): number {
 
 export function createToolContext(identity: ToolIdentity): ToolContext {
   let client: Promise<ProcoreClient> | null = null;
+  let created: ProcoreClient | null = null;
   const companyId = companyIdFromEnv();
 
   return {
     ...identity,
     companyId,
+    procoreStats() {
+      return created ? { ...created.stats } : null;
+    },
     procore() {
       if (!client) {
         client = (async () => {
@@ -55,7 +61,8 @@ export function createToolContext(identity: ToolIdentity): ToolContext {
               "Log in to Holdpoint (itp-reviewer.vercel.app) with that Procore account, then retry.",
             );
           }
-          return new ProcoreClient(token, companyId);
+          created = new ProcoreClient(token, companyId);
+          return created;
         })();
         // Don't cache a failure — let the next call try again.
         client.catch(() => { client = null; });

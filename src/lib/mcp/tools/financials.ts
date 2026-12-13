@@ -611,7 +611,7 @@ async function subInvoicesSection(ctx: ToolContext, projectId: number, limit: nu
   };
 }
 
-async function eotSection(ctx: ToolContext, projectId: number) {
+export async function eotSection(ctx: ToolContext, projectId: number) {
   const procore = await ctx.procore();
   const { items: tools } = await procore.getAllPages<Row>("/rest/v1.0/companies/{company_id}/generic_tools", { maxPages: 5 });
   const wanted = tools.filter((t) => /extension of time|\beot\b|notice of delay|delay notice|\bnod\b/i.test(`${t.title} ${t.abbreviation ?? ""}`));
@@ -958,11 +958,12 @@ export const financialTools = [
     description:
       "Drill-down into one budget/cost code on one project: current figures vs a snapshot, the forecast-to-complete notes and every forecast line item, " +
       "recent direct cost lines, and open change-event lines against the code. Use after get_cost_report to explain why a code is over budget or moved. " +
-      "Match by budget code ('1-42', '1-42.OC') or description ('scaffold'). Read-only.",
+      "Match by budget code ('1-42', '1-42.OC') or description ('scaffold'). as_of shows the code as it stood in a past snapshot (to reproduce last month). Read-only.",
     input: z.object({
       project_id: z.number().int().describe("Procore project id."),
       cost_code: z.string().min(1).describe("Budget code or part of it ('4-07', '12-04.S') or words from its description ('formwork')."),
-      compare_to: z.string().optional().describe("Snapshot id or name to compare against (default: the latest). 'none' for no comparison."),
+      compare_to: z.string().optional().describe("Snapshot id or name to compare against (default: the latest, or with as_of the one before it). 'none' for no comparison."),
+      as_of: z.string().optional().describe("Show the code as at a snapshot (id or name, e.g. 'November') instead of live figures. Same as get_cost_report's as_of."),
       budget_view: z.string().optional().describe("Budget view id or name (default: the standard budgeting view)."),
       limit: z.number().int().min(1).max(200).optional().describe("Max direct cost / change event lines (default 30)."),
     }),
@@ -972,13 +973,31 @@ export const financialTools = [
       const procore = await ctx.procore();
       const errors: Array<{ section: string; error: string }> = [];
       const { view } = await resolveBudgetView(ctx, projectId, args.budget_view);
-      const current = await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+      const snaps = args.as_of || norm(args.compare_to) !== "none" ? await listSnapshots(ctx, projectId, view.id) : [];
+      let asOf: SnapshotRef | null = null;
+      if (args.as_of) {
+        asOf = pickSnapshot(snaps, args.as_of);
+        if (!asOf) throw new ToolError(`No snapshot of "${view.name}" matches "${args.as_of}".`, `Snapshots: ${snaps.slice(0, 30).map((sn) => sn.name).join(", ")}`);
+      }
+      const current = asOf
+        ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${asOf.id}/detail_rows`, projectId)
+        : await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+      // Direct costs entered after the snapshot did not exist at the time.
+      const cutoff = asOf ? asOf.created_at : null;
 
       const q = norm(args.cost_code);
       const byCode = current.lines.filter((l) => norm(l.code) === q || norm(l.code).startsWith(q + ".") || norm(l.code).startsWith(q));
       const matched = byCode.length ? byCode : current.lines.filter((l) => norm(l.description).includes(q));
       if (!matched.length) {
-        throw new ToolError(`No budget line matches "${args.cost_code}".`, "Use the code exactly as in get_cost_report (e.g. '1-42.OC') or a word from the description.");
+        // Suggest lines sharing a word stem ("preliminaries" → "Prelims").
+        const stems = q.split(/\s+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5));
+        const near = current.lines.filter((l) => stems.some((st) => norm(l.description).includes(st))).slice(0, 10);
+        throw new ToolError(
+          `No budget line matches "${args.cost_code}".`,
+          near.length
+            ? `Close matches: ${near.map((l) => `${l.code} ${l.description}`).join("; ")}`
+            : "Use the code exactly as in get_cost_report (e.g. '1-42.OC') or a word from the description.",
+        );
       }
       if (matched.length > 8) {
         throw new ToolError(`"${args.cost_code}" matches ${matched.length} budget lines.`, `Be more specific, e.g. ${matched.slice(0, 8).map((l) => l.code).join(", ")}`);
@@ -986,13 +1005,17 @@ export const financialTools = [
 
       let compare: SnapshotRef | null = null;
       if (norm(args.compare_to) !== "none") {
-        const snaps = await listSnapshots(ctx, projectId, view.id);
-        compare = pickSnapshot(snaps, args.compare_to);
+        compare = pickSnapshot(snaps, args.compare_to, asOf?.created_at ?? null);
+        if (args.compare_to && !compare) {
+          throw new ToolError(`No snapshot of "${view.name}" matches "${args.compare_to}".`, `Snapshots: ${snaps.slice(0, 30).map((sn) => sn.name).join(", ")}`);
+        }
+        if (compare && asOf && compare.id === asOf.id) compare = null;
       }
       const previous = compare ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${compare.id}/detail_rows`, projectId) : null;
       const prevByKey = new Map((previous?.lines ?? []).map((l) => [l.key, l]));
 
-      const forecast = await section("forecast_line_items", errors, () => fetchForecastLineItems(ctx, projectId));
+      // Forecast line items exist only for the live budget; a snapshot keeps the notes and totals.
+      const forecast = asOf ? null : await section("forecast_line_items", errors, () => fetchForecastLineItems(ctx, projectId));
       const changeEvents = await section("change_events", errors, async () => {
         const { items } = await procore.getAllPages<Row>("/rest/v1.1/change_events", { query: { project_id: projectId }, maxPages: 5 });
         return [...new Map(items.map((e) => [e.id, e])).values()];
@@ -1010,7 +1033,7 @@ export const financialTools = [
                 maxPages: 5,
               });
               const unique = [...new Map(dc.map((d) => [d.id, d])).values()].filter(
-                (d) => !d.wbs_code?.flat_code || d.wbs_code.flat_code === l.code,
+                (d) => (!d.wbs_code?.flat_code || d.wbs_code.flat_code === l.code) && (!cutoff || String(d.created_at ?? "") <= cutoff),
               );
               const sorted = unique.sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
               return {
@@ -1046,6 +1069,7 @@ export const financialTools = [
           forecast: {
             strategy: l.forecast_strategy,
             notes: l.forecast_notes,
+            ...(asOf ? { line_items_note: "Forecast line items are kept only for the live budget, so none are shown as at a snapshot. The notes above are the snapshot's." } : {}),
             line_items: items.sort((a, b) => Math.abs(num(b.amount)) - Math.abs(num(a.amount))).map(shortItem),
             line_items_total: round2(items.reduce((s, i) => s + num(i.amount), 0)),
           },
@@ -1058,7 +1082,9 @@ export const financialTools = [
       return {
         project_id: projectId,
         budget_view: view.name,
+        as_of: asOf ? { snapshot: { id: asOf.id, name: asOf.name, created: asOf.created_at.slice(0, 10) } } : { live: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" },
         compared_to: compare ? { id: compare.id, name: compare.name, created: compare.created_at.slice(0, 10) } : null,
+        ...(asOf ? { as_of_note: "Direct costs are those entered by the snapshot date. Change event statuses are today's." } : {}),
         lines: result,
         ...(errors.length ? { section_errors: errors } : {}),
       };

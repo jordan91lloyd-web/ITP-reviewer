@@ -39,6 +39,8 @@ src/lib/mcp/
     context.ts                     ToolContext: identity, company, lazy Procore client
     procore-client.ts              ProcoreClient: auth, company scoping, retries,
                                    timeouts, pagination, typed ProcoreApiError
+    procore-cache.ts               per-user GET cache (TTL per endpoint) and
+                                   X-Rate-Limit-* tracking / gate
     define-tool.ts                 defineReadTool / defineWriteTool → registration,
                                    annotations, error capture, logging, audit
     write-guard.ts                 preview/confirm tokens (HMAC over the exact args)
@@ -91,6 +93,17 @@ scripts/build-procore-api-index.ts regenerates procore-api/index.json from docs/
   `Retry-After`). Writes retry **only** 429 (the request was not processed) —
   never on 5xx, which may have partially applied.
 - 30s timeout per request.
+- **Cache** (`core/procore-cache.ts`): every GET is cached in module memory,
+  keyed by a hash of the user's token + the full URL, so users never share data.
+  TTL by endpoint (`ttlFor`): budget snapshot rows 6 h (frozen), live budget
+  rows 2 min, budget views / projects 10 min, everything else 45 s. Any write
+  by that user clears their cache. Pass `{ cache: false }` to force a fresh read.
+- **Rate limit**: each response's `X-Rate-Limit-Limit/Remaining/Reset` is kept per
+  user. At 0 remaining the client waits out a short (spike) window and throws
+  `RateLimitError` (a ToolError with the reset time) for a long (hourly) one,
+  instead of retrying into the wall. `procore.rateLimit()` / `hourlyLow(n)` let a
+  tool check before fanning out; `whoami` shows the current figures.
+- Every tool log line ends `procore=<calls> cached=<hits>`.
 - Failures throw `ProcoreApiError { status, method, path, detail }`; the tool
   wrapper turns these into actionable messages (401 → reconnect, 403 →
   Procore permission, 404 → check ids, 422 → validation detail, 429 → wait).
@@ -183,7 +196,7 @@ Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word 
 
 ## Rate limits
 
-Procore limits requests per user per hour, and every tool call spends the *user's* quota. Cross-project tools run with low concurrency (2–4) and batch large jobs (e.g. compare_project_templates does 25 templates per call). When adding a tool that fans out across projects, keep concurrency low and offer filters (project_ids, contains) so Claude can narrow the request.
+Procore limits requests per user per hour, and every tool call spends the *user's* quota. Cross-project tools run with low concurrency (2–4) and batch large jobs (e.g. compare_project_templates does 25 templates per call). When adding a tool that fans out across projects, keep concurrency low and offer filters (project_ids, contains) so Claude can narrow the request. Catch `RateLimitError` in the per-project loop, stop starting new projects, and return what you have with `stopped_early` (see `search_documents`, `search_correspondence`, `get_cost_portfolio`).
 
 ## Adding a tool — checklist
 

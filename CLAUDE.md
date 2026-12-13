@@ -130,7 +130,7 @@ Never commit secrets and never edit `.env.local` — tell the user what to add.
 
 `/api/mcp` exposes Procore tools to Claude. Built on `mcp-handler` v2.
 
-**Read `docs/MCP-ARCHITECTURE.md` before adding or changing any MCP tool.** It defines the layers (`src/lib/mcp/core/*`), the tool contract (`defineReadTool` / `defineWriteTool`), the preview → confirm → verify → audit write framework, and the checklist for new tools. Tools live in `src/lib/mcp/tools/<domain>.ts` and are listed in `src/lib/mcp/registry.ts`.
+**Read `docs/MCP-ARCHITECTURE.md` before adding or changing any MCP tool.** Procore GETs are cached per user (`core/procore-cache.ts`) and the client tracks Procore's rate-limit headers; see the architecture doc. It defines the layers (`src/lib/mcp/core/*`), the tool contract (`defineReadTool` / `defineWriteTool`), the preview → confirm → verify → audit write framework, and the checklist for new tools. Tools live in `src/lib/mcp/tools/<domain>.ts` and are listed in `src/lib/mcp/registry.ts`.
 
 Testing: `npm test` (Vitest) and `npx tsx scripts/mcp-call.ts list | <tool> '<json>'` against the local dev server (uses `MCP_BEARER_TOKEN` from `.env.local`; set `MCP_URL` to target production).
 
@@ -155,18 +155,19 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 
 | Tool | Kind | Purpose |
 |------|------|---------|
-| `ping`, `whoami` | read | Health check; who the session acts as in Procore |
+| `ping`, `whoami` | read | Health check; who the session acts as in Procore, and Procore request limit left |
 | `search_procore_api`, `describe_procore_endpoint`, `procore_get` | read | Generic layer: find, describe and call **any documented GET** endpoint (~3,200 operations indexed from `docs/procore-api`) |
 | `list_projects`, `list_locations`, `list_templates` | read | Projects; location tree; project inspection templates |
 | `list_inspections`, `get_inspection_detail` | read | Inspection summaries; sections/items/answers (attachment **counts only**) |
 | `list_company_templates`, `get_template_detail`, `compare_project_templates` | read | Company template library; template sections/items; project vs company master diff (via `synced_to`) |
 | `get_project_team`, `search_people`, `directory_health` | read | Project roles + contacts; directory lookup; duplicate/placeholder/stale-role checks |
 | `get_outstanding_items` | read | Open/overdue RFIs, submittals, observations, correspondence with ball in court and "person left the project" flags |
-| `get_itp_review_status`, `get_itp_review` | read | Closed ITPs vs Holdpoint reviews (reviewed / changed / not reviewed, scores); one review's detail (Supabase `review_records`) |
+| `get_itp_review_status`, `get_itp_review` | read | Closed ITPs vs Holdpoint reviews (reviewed / changed / not reviewed, scores, how many scored on an older framework); one review's detail (Supabase `review_records`) incl. dimension states, whether the ITP changed in Procore since, and whether a re-review is due |
 | `get_cost_report` | read | Month-end cost report for one project: headline (contract sum, variations, cost at completion, profit/(loss), margin, movement vs a monthly budget snapshot), every cost code vs last month, top overruns/movements with forecast line items + notes, unapproved recoveries in forecast, client claims & cash position, variations, change events, commitments, sub invoices, EOTs/NODs, flags. `as_of` reproduces a past month `code_columns: "full"` adds every budget column to the cent (for the skill's Excel workbook) |
-| `get_cost_code_detail` | read | One budget code: figures vs snapshot, forecast notes + every forecast line, direct cost lines, change-event lines |
+| `get_cost_code_detail` | read | One budget code: figures vs snapshot, forecast notes + every forecast line, direct cost lines, change-event lines. `as_of` shows it as at a past snapshot |
 | `get_cost_trend` | read | One project over its snapshots: over/(under) and margin trend, codes that keep getting worse, actual monthly spend on time-related codes vs forecast to complete (completion date from notes or `completion_date`), cost of one month's delay |
 | `get_cost_portfolio` | read | Every live job on one line: result, margin, movement since latest snapshot, held budget and position without it, forecast checks. ~6 calls per project |
+| `get_program_dates` | read | Contract PC, revised PC (approved variation days), forecast PC and delay, with every source side by side: project dates, head contract, variation schedule impact, Procore Schedule (if imported), forecast notes, EOT/NOD register. `get_cost_trend` uses it for the completion date |
 
 `get_cost_report` also returns `checks`: forecast checks (double counts, spend above forecast final cost, pending changes dropped, unbudgeted cost, negative forecasts, held budget released…), held budget and money to chase. The pure logic is in `tools/cost-checks.ts` (unit-tested); the two extra tools are in `tools/cost-analysis.ts`.
 | `search_documents`, `search_correspondence`, `list_document_folders` | read | Project/company Documents search; correspondence (NCR, Audit…) with attachments; browse folders |

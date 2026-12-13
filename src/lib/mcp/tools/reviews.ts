@@ -14,6 +14,7 @@ import { defineReadTool } from "../core/define-tool";
 import { ToolError } from "../core/errors";
 import { capList } from "../core/result";
 import { errorMessage, mapLimit, resolveProjects } from "./shared";
+import { SCORING_FRAMEWORK_VERSION } from "@/lib/prompt";
 
 interface ReviewRow {
   id: string;
@@ -24,6 +25,8 @@ interface ReviewRow {
   score: number;
   score_band: string;
   procore_updated_at: string | null;
+  /** review_data.scoring_framework ("v2.0", "v2.1"); null for v1 reviews. */
+  framework: string | null;
 }
 
 function supabase() {
@@ -37,7 +40,7 @@ async function latestReviews(companyId: number, projectIds: number[]) {
   for (let from = 0; from < 50_000; from += 1000) {
     const { data, error } = await db
       .from("review_records")
-      .select("id, procore_project_id, procore_inspection_id, inspection_title, reviewed_at, score, score_band, procore_updated_at")
+      .select("id, procore_project_id, procore_inspection_id, inspection_title, reviewed_at, score, score_band, procore_updated_at, framework:review_data->>scoring_framework")
       .eq("company_id", String(companyId))
       .in("procore_project_id", projectIds)
       .order("id")
@@ -99,6 +102,7 @@ export const reviewTools = [
       type Row = {
         project_id: number; project: string; inspection_id: number; name: string; number: string | number | null; closed_at: string | null;
         status: "reviewed" | "changed_since_review" | "not_reviewed"; score: number | null; band: string | null; override_score: number | null; reviewed_at: string | null;
+        framework: string | null;
       };
 
       const perProject = await mapLimit(projects, 3, async (p) => {
@@ -122,6 +126,7 @@ export const reviewTools = [
               band: r?.score_band ?? null,
               override_score: ov?.override_score ?? null,
               reviewed_at: r?.reviewed_at ?? null,
+              framework: r ? (r.framework ?? "v1") : null,
             };
           });
         } catch (err) {
@@ -145,6 +150,7 @@ export const reviewTools = [
             changed_since_review: mine.filter((r) => r.status === "changed_since_review").length,
             not_reviewed: mine.filter((r) => r.status === "not_reviewed").length,
             average_score: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+            scored_on_older_framework: mine.filter((r) => r.framework && r.framework !== SCORING_FRAMEWORK_VERSION).length,
             bands,
           };
         })
@@ -165,7 +171,9 @@ export const reviewTools = [
           reviewed: rows.filter((r) => r.status === "reviewed").length,
           changed_since_review: rows.filter((r) => r.status === "changed_since_review").length,
           not_reviewed: rows.filter((r) => r.status === "not_reviewed").length,
+          scored_on_older_framework: rows.filter((r) => r.framework && r.framework !== SCORING_FRAMEWORK_VERSION).length,
         },
+        current_framework: SCORING_FRAMEWORK_VERSION,
         by_project: summary,
         ...(mode !== "none" ? { list: mode, returned: capped.returned, truncated: capped.truncated, itps: capped.items } : {}),
         ...(errors.length ? { project_errors: errors } : {}),
@@ -178,6 +186,7 @@ export const reviewTools = [
     title: "Get an ITP's Holdpoint review",
     description:
       "Returns the latest Holdpoint QA review of one ITP inspection: score and band (and any admin override), commercial confidence, executive summary, D1–D5 dimension scores, missing evidence, key issues, next actions and action items. " +
+      "Also says whether the ITP has changed in Procore since the review and which scoring framework was used (so you know if a re-review is due). " +
       "Use it to explain why an ITP scored as it did or what's needed to close the gaps.",
     input: z.object({
       project_id: z.number().int().describe("Procore project id."),
@@ -204,6 +213,26 @@ export const reviewTools = [
       const ov = (await latestOverrides([latest.id])).get(latest.id) ?? null;
       const r = latest.review_data as ReviewResult | null;
       const dims = r?.score_breakdown?.category_scores;
+
+      // Has the ITP changed in Procore since this review? (one Procore call, best effort)
+      let procoreNow: { updated_at: string | null; status: string | null } | null = null;
+      try {
+        const procore = await ctx.procore();
+        const insp = await procore.get<ProcoreInspection>(`/rest/v1.0/checklist/lists/${inspection_id}`, { query: { project_id } });
+        procoreNow = { updated_at: insp.updated_at ?? null, status: (insp.status as string) ?? null };
+      } catch {
+        procoreNow = null;
+      }
+      const reviewedVersion = latest.procore_updated_at as string | null;
+      const changed =
+        procoreNow?.updated_at && reviewedVersion ? Date.parse(procoreNow.updated_at) > Date.parse(reviewedVersion) : null;
+      const framework = r?.scoring_framework ?? null;
+      const reReview: string[] = [];
+      if (changed) reReview.push(`The ITP was updated in Procore (${procoreNow!.updated_at!.slice(0, 10)}) after this review, so the score may be out of date.`);
+      if (procoreNow?.status && procoreNow.status.toLowerCase() !== "closed") reReview.push(`The ITP is now "${procoreNow.status}" in Procore, not closed.`);
+      if (r && framework !== SCORING_FRAMEWORK_VERSION) {
+        reReview.push(`Scored under framework ${framework ?? "v1"}; current is ${SCORING_FRAMEWORK_VERSION}. Re-running the review would score it on the current framework.`);
+      }
       return {
         inspection_id,
         title: latest.inspection_title,
@@ -213,6 +242,11 @@ export const reviewTools = [
         score: latest.score,
         band: latest.score_band,
         override: ov,
+        scoring_framework: framework ?? "v1 (before framework v2)",
+        procore: procoreNow
+          ? { status: procoreNow.status, updated_at: procoreNow.updated_at, changed_since_review: changed }
+          : "Could not check the ITP in Procore.",
+        ...(reReview.length ? { re_review: reReview } : {}),
         ...(r
           ? {
               commercial_confidence: r.commercial_confidence ?? null,
@@ -222,6 +256,8 @@ export const reviewTools = [
                     Object.entries(dims).map(([k, v]) => [k, `${v.achieved_points}/${v.applicable_points}`]),
                   )
                 : null,
+              ...(r.dimension_assessment ? { dimension_states: r.dimension_assessment } : {}),
+              ...(r.score_cap_note ? { score_cap: r.score_cap_note } : {}),
               not_applicable: r.score_breakdown?.excluded_as_not_applicable ?? [],
               missing_evidence: r.missing_evidence,
               key_issues: r.key_issues,

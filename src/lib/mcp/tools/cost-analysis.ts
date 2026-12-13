@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { ToolContext } from "../core/context";
 import { defineReadTool } from "../core/define-tool";
 import { describeError, ToolError } from "../core/errors";
+import { RateLimitError } from "../core/procore-client";
 import {
   compareLines,
   fetchBudgetRows,
@@ -41,6 +42,7 @@ import {
   type TrendPoint,
 } from "./cost-checks";
 import { mapLimit, norm, resolveProjects } from "./shared";
+import { daysBetween, programDates } from "./program";
 
 const d = (n: number) => String(Math.round(n));
 const STALE_SNAPSHOT_DAYS = 45;
@@ -107,10 +109,15 @@ export const costAnalysisTools = [
         const iso = parseUserDate(args.completion_date);
         if (!iso) throw new ToolError(`Can't read the date "${args.completion_date}".`, "Use YYYY-MM-DD or DD/MM/YYYY.");
         completion = { date: iso, source: "given" };
-      } else {
+      }
+      // Program dates: an imported Procore program, then forecast notes, then the project's projected finish.
+      const program = await programDates(ctx, projectId, { eots: false }).catch(() => null);
+      if (!completion && program?.forecast_pc && !program.actual_completion) completion = program.forecast_pc;
+      if (!completion) {
         const fromNotes = completionDateFromNotes(live.lines.map((l) => l.forecast_notes), today);
         if (fromNotes) completion = { date: fromNotes.date, source: `forecast notes (quoted on ${fromNotes.mentions} code${fromNotes.mentions === 1 ? "" : "s"})` };
       }
+      if (completion && completion.date <= today) completion = { ...completion, source: `${completion.source}; this date has passed, so ask the PM for the current forecast PC` };
       const monthsLeft = completion ? Math.max(0, Math.round(monthsBetween(today, completion.date) * 10) / 10) : null;
 
       // Run rates and shortfalls.
@@ -145,6 +152,20 @@ export const costAnalysisTools = [
       return {
         project: { id: projectId, name: (project?.display_name as string) ?? (project?.name as string) ?? null },
         budget_view: view.name,
+        program: program
+          ? {
+              contract_pc: program.contract_pc,
+              revised_contract_pc: program.revised_contract_pc,
+              forecast_pc: completion ?? program.forecast_pc,
+              delay_days: (() => {
+                const base = program.revised_contract_pc ?? program.contract_pc;
+                const end = program.actual_completion ?? completion?.date ?? null;
+                return base && end ? daysBetween(base.date, end) : null;
+              })(),
+              ...(program.disagreements.length ? { other_dates_seen: program.disagreements } : {}),
+              note: "From get_program_dates. Pass completion_date to use the PM's date.",
+            }
+          : null,
         cost_of_one_month_delay: delay,
         trend: {
           format: "snapshot | taken | revised budget | forecast final cost | spent to date | over/(under) | margin % | pending variations",
@@ -193,7 +214,12 @@ export const costAnalysisTools = [
 
       const deadline = Date.now() + 240_000;
       const skipped: string[] = [];
+      let stoppedEarly: string | null = null;
       const results = await mapLimit(projects, 2, async (p) => {
+        if (stoppedEarly) {
+          skipped.push(`${p.name}: not reached (Procore request limit)`);
+          return null;
+        }
         if (Date.now() > deadline) {
           skipped.push(`${p.name}: not reached (time limit)`);
           return null;
@@ -236,6 +262,11 @@ export const costAnalysisTools = [
             findings,
           };
         } catch (err) {
+          if (err instanceof RateLimitError) {
+            stoppedEarly ??= err.message;
+            skipped.push(`${p.name}: not reached (Procore request limit)`);
+            return null;
+          }
           skipped.push(`${p.name}: ${describeError(err)}`);
           return null;
         }
@@ -269,6 +300,7 @@ export const costAnalysisTools = [
           ].join(" | "),
         ),
         flags,
+        ...(stoppedEarly ? { stopped_early: stoppedEarly } : {}),
         ...(skipped.length ? { skipped } : {}),
         note: "Live figures against each project's latest snapshot, ex GST. Over/(under) is Procore's projected over/under (includes pending variations). Held budget = margin, contingency, insurance and similar codes. Worst margin first.",
       };
