@@ -33,6 +33,7 @@ import {
   type ProcoreProject,
 } from "@/lib/procore";
 import { runBundleReview } from "@/lib/claude";
+import { prepareImageForClaude } from "@/lib/image-prep";
 import { appendRecord } from "@/lib/history";
 import type { ProcessedFile, SkippedFile } from "@/lib/types";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
@@ -367,7 +368,9 @@ async function runImport(
   // (small files are more likely to be document photos than site photos),
   // and capped at 10 per review.
   const MAX_ATTACHMENT_BYTES_TOTAL = 20 * 1024 * 1024; // 20 MB combined
-  const MAX_IMAGE_BYTES  = 4 * 1024 * 1024;  //  4 MB — size filter for Procore images
+  // Photos are resized before sending (image-prep.ts), so large phone photos
+  // are no longer skipped — this only guards against absurd downloads.
+  const MAX_IMAGE_BYTES  = 25 * 1024 * 1024; // 25 MB — max original image download
   const MAX_PDF_BYTES    = 15 * 1024 * 1024; // 15 MB — generous PDF cap
   const MAX_IMAGES       = 10;               // max images per review
 
@@ -455,7 +458,7 @@ async function runImport(
       const sizeMb = parseFloat((buffer.length / 1024 / 1024).toFixed(1));
 
       if (buffer.length > MAX_IMAGE_BYTES) {
-        const reason = `Image too large (${sizeMb}MB) — download and attach as PDF for best results`;
+        const reason = `Image too large to process (${sizeMb}MB)`;
         console.log(`[procore/import] Skipping "${filename}" — ${reason}`);
         skippedFiles.push({ filename, reason, size_mb: sizeMb });
         droppedForSize++;
@@ -469,11 +472,30 @@ async function runImport(
     }
   }
 
-  // Sort by actual file size ascending — smallest (most likely document photos) first
+  // Sort by ORIGINAL file size ascending — smallest (most likely document
+  // photos) first. Resizing happens after selection, below.
   downloadedImages.sort((a, b) => a.buffer.length - b.buffer.length);
 
   let imageCount = 0;
   for (const img of downloadedImages) {
+    if (imageCount < MAX_IMAGES) {
+      try {
+        const prepared = await prepareImageForClaude(img.buffer, img.effectiveMime);
+        if (prepared.resized) {
+          console.log(`[procore/import] Resized "${img.filename}" ${(img.buffer.length / 1024).toFixed(0)} KB → ${(prepared.buffer.length / 1024).toFixed(0)} KB`);
+        }
+        img.buffer = prepared.buffer;
+        img.effectiveMime = prepared.mediaType;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (img.buffer.length > 4 * 1024 * 1024) {
+          skippedFiles.push({ filename: img.filename, reason: `Image could not be processed (${msg})`, size_mb: img.sizeMb });
+          droppedForSize++;
+          continue;
+        }
+        console.warn(`[procore/import] Could not resize "${img.filename}" (${msg}) — sending original`);
+      }
+    }
     if (imageCount >= MAX_IMAGES) {
       skippedFiles.push({
         filename: img.filename,
