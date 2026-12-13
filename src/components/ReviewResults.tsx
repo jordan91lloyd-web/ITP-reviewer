@@ -16,6 +16,7 @@
 import { useState, useEffect } from "react";
 import type { ReviewResult, ScoreBreakdown, CategoryScore, CommercialConfidence, SkippedFile } from "@/lib/types";
 import { BAND_THRESHOLDS, getBandLabel } from "@/lib/scoreBand";
+import { DIMENSION_LABELS, STATE_LABELS, statePillClasses } from "@/lib/dimension-labels";
 
 // ── Section keys ─────────────────────────────────────────────────────────
 
@@ -383,6 +384,9 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
         {/* ── Score breakdown ── */}
         <ScoreBreakdownCard
           breakdown={result.score_breakdown}
+          assessment={result.dimension_assessment}
+          capNote={result.score_cap_note}
+          framework={result.scoring_framework}
           open={sections.score_breakdown}
           onToggle={() => toggle("score_breakdown")}
           forced={forced}
@@ -633,19 +637,26 @@ function CommercialConfidenceCard({ cc }: { cc: CommercialConfidence | undefined
 
 // ─── ScoreBreakdownCard ───────────────────────────────────────────────────
 
-function CategoryBar({ label, cat, bordered }: { label: string; cat: CategoryScore; bordered?: boolean }) {
+function CategoryBar({ label, cat, bordered, assessment }: { label: string; cat: CategoryScore; bordered?: boolean; assessment?: { state: string; reason: string } }) {
   const pct = cat.applicable_points > 0
     ? Math.round((cat.achieved_points / cat.applicable_points) * 100)
     : null;
   return (
     <div className={bordered ? "pb-4 border-b border-gray-100" : ""}>
-      <div className="flex justify-between items-baseline mb-1.5">
-        <span className="text-xs font-semibold text-gray-700">{label}</span>
-        <span className="text-xs text-gray-400 tabular-nums">
-          {cat.achieved_points}/{cat.applicable_points} pts
-          {pct !== null ? ` · ${pct}%` : " · N/A"}
+      <div className="flex justify-between items-baseline mb-1.5 gap-2">
+        <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
+          {label}
+          {assessment && (
+            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${statePillClasses(assessment.state)}`}>
+              {STATE_LABELS[assessment.state] ?? assessment.state}
+            </span>
+          )}
+        </span>
+        <span className="text-xs text-gray-400 tabular-nums shrink-0">
+          {pct !== null ? `${cat.achieved_points}/${cat.applicable_points} pts · ${pct}%` : "Excluded"}
         </span>
       </div>
+      {assessment?.reason && <p className="text-xs text-gray-500 mb-1.5 leading-snug">{assessment.reason}</p>}
       <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
         {pct !== null && (
           <div
@@ -660,11 +671,17 @@ function CategoryBar({ label, cat, bordered }: { label: string; cat: CategorySco
 
 function ScoreBreakdownCard({
   breakdown,
+  assessment,
+  capNote,
+  framework,
   open,
   onToggle,
   forced,
 }: {
   breakdown: ScoreBreakdown;
+  assessment?: Record<string, { state: string; reason: string }>;
+  capNote?: string;
+  framework?: string;
   open: boolean;
   onToggle: () => void;
   forced?: boolean;
@@ -695,15 +712,24 @@ function ScoreBreakdownCard({
 
       {/* Category bars */}
       <div className="space-y-4 mb-5">
-        <CategoryBar label="D1 — Engineer and inspector verification" cat={breakdown.category_scores.D1_engineer_verification} bordered />
-        <CategoryBar label="D2 — Technical testing evidence" cat={breakdown.category_scores.D2_technical_testing} bordered />
-        <CategoryBar label="D3 — ITP form and subcontractor ITP completeness" cat={breakdown.category_scores.D3_itp_form_completeness} bordered />
-        <CategoryBar label="D4 — Material traceability" cat={breakdown.category_scores.D4_material_traceability} bordered />
-        <CategoryBar label="D5 — Physical evidence record" cat={breakdown.category_scores.D5_physical_evidence} />
+        {(["D1_engineer_verification", "D2_technical_testing", "D3_itp_form_completeness", "D4_material_traceability", "D5_physical_evidence"] as const).map((d, i) => (
+          <CategoryBar
+            key={d}
+            label={`D${i + 1} — ${DIMENSION_LABELS[d]}`}
+            cat={breakdown.category_scores[d]}
+            assessment={assessment?.[d]}
+            bordered={i < 4}
+          />
+        ))}
       </div>
+
+      {capNote && (
+        <p className="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-3 py-2 mb-3">{capNote}</p>
+      )}
 
       {/* Scoring explanation */}
       <p className="text-sm text-gray-700 leading-relaxed mb-4">{breakdown.scoring_explanation}</p>
+      {framework && <p className="text-[11px] text-gray-400 -mt-2 mb-4">Scoring framework {framework}</p>}
 
       {/* Three columns: boosted / reduced / missing */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

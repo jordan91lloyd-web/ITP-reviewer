@@ -13,6 +13,7 @@ import HoldpointLogo from "@/components/HoldpointLogo";
 import type { ReviewResult, CategoryScore } from "@/lib/types";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
 import { getScoreBand, getBandLabel, getBandPillClasses, getScoreColor, getScoreDotColor, BANDS, BAND_THRESHOLDS } from "@/lib/scoreBand";
+import { DIMENSION_LABELS, STATE_LABELS } from "@/lib/dimension-labels";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -187,13 +188,13 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
   const cc   = rd.commercial_confidence;
   const ccColor = cc?.rating === "high" ? "#16a34a" : cc?.rating === "medium" ? "#d97706" : "#dc2626";
 
-  const dims: [string, string, CategoryScore | undefined][] = [
-    ["D1", "Engineer & Inspector Verification", rd.score_breakdown?.category_scores?.D1_engineer_verification],
-    ["D2", "Technical Testing Evidence",        rd.score_breakdown?.category_scores?.D2_technical_testing],
-    ["D3", "ITP Form Completeness",             rd.score_breakdown?.category_scores?.D3_itp_form_completeness],
-    ["D4", "Material Traceability",             rd.score_breakdown?.category_scores?.D4_material_traceability],
-    ["D5", "Physical Evidence Record",          rd.score_breakdown?.category_scores?.D5_physical_evidence],
-  ];
+  const dimKeys = ["D1_engineer_verification", "D2_technical_testing", "D3_itp_form_completeness", "D4_material_traceability", "D5_physical_evidence"] as const;
+  const dims: [string, string, CategoryScore | undefined, { state: string; reason: string } | undefined][] = dimKeys.map((k, i) => [
+    `D${i + 1}`,
+    DIMENSION_LABELS[k],
+    rd.score_breakdown?.category_scores?.[k],
+    rd.dimension_assessment?.[k],
+  ]);
 
   const missingRows = (rd.missing_evidence ?? []).slice(0, 6).map(m =>
     `<tr><td style="padding:6px 8px;border-bottom:1px solid #fee2e2;color:#b91c1c;font-weight:600">${esc(m.evidence_type)}</td><td style="padding:6px 8px;border-bottom:1px solid #fee2e2;color:#dc2626">${esc(m.reason)}</td></tr>`
@@ -213,18 +214,20 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
     </div>`
   ).join("");
 
-  const dimBars = dims.map(([code, label, cat]) => {
+  const dimBars = dims.map(([code, label, cat, assess]) => {
     if (!cat) return "";
     const pct = cat.applicable_points > 0
       ? Math.round((cat.achieved_points / cat.applicable_points) * 100)
       : null;
     const barColor = pct == null ? "#e5e7eb" : pct >= 80 ? "#4ade80" : pct >= 55 ? "#fbbf24" : "#f87171";
+    const stateText = assess ? `${STATE_LABELS[assess.state] ?? assess.state} · ` : "";
     return `
       <div style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
           <span style="font-size:11px;font-weight:600;color:#374151">${esc(code)} — ${esc(label)}</span>
-          <span style="font-size:11px;color:#6b7280">${pct != null ? pct + "%" : "N/A"} (${cat.achieved_points}/${cat.applicable_points} pts)</span>
+          <span style="font-size:11px;color:#6b7280">${esc(stateText)}${pct != null ? `${pct}% (${cat.achieved_points}/${cat.applicable_points} pts)` : "Excluded"}</span>
         </div>
+        ${assess?.reason ? `<div style="font-size:10px;color:#6b7280;margin-bottom:3px">${esc(assess.reason)}</div>` : ""}
         <div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden">
           ${pct != null ? `<div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px"></div>` : ""}
         </div>
@@ -2496,22 +2499,20 @@ function InspectionPanel({
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--hp-text-primary)] mb-3">Score breakdown</p>
             <div className="space-y-3">
-              {([
-                ["D1", "Engineer & inspector verification", rd.score_breakdown.category_scores.D1_engineer_verification],
-                ["D2", "Technical testing evidence",        rd.score_breakdown.category_scores.D2_technical_testing],
-                ["D3", "ITP form completeness",            rd.score_breakdown.category_scores.D3_itp_form_completeness],
-                ["D4", "Material traceability",             rd.score_breakdown.category_scores.D4_material_traceability],
-                ["D5", "Physical evidence",                 rd.score_breakdown.category_scores.D5_physical_evidence],
-              ] as [string, string, CategoryScore][]).map(([code, label, cat]) => {
+              {(["D1_engineer_verification", "D2_technical_testing", "D3_itp_form_completeness", "D4_material_traceability", "D5_physical_evidence"] as const).map((key, idx) => {
+                const code = `D${idx + 1}`;
+                const label = DIMENSION_LABELS[key];
+                const cat: CategoryScore = rd.score_breakdown.category_scores[key];
+                const assess = rd.dimension_assessment?.[key];
                 const pct = cat.applicable_points > 0
                   ? Math.round((cat.achieved_points / cat.applicable_points) * 100)
                   : null;
                 return (
-                  <div key={code}>
-                    <div className="flex justify-between items-baseline mb-1">
+                  <div key={code} title={assess?.reason ?? undefined}>
+                    <div className="flex justify-between items-baseline mb-1 gap-2">
                       <span className="text-xs font-semibold text-gray-700">{code} — {label}</span>
-                      <span className="text-xs text-gray-400 tabular-nums">
-                        {pct !== null ? `${pct}%` : "N/A"}
+                      <span className="text-xs text-gray-400 tabular-nums shrink-0">
+                        {assess ? `${STATE_LABELS[assess.state] ?? assess.state}${pct !== null ? ` · ${pct}%` : ""}` : pct !== null ? `${pct}%` : "N/A"}
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
