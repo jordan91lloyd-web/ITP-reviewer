@@ -13,9 +13,9 @@ Everything else (Company, Insights, Report, Queue, Hold Points, Action Plans, In
 
 ## Saving work
 
-`save.sh` commits **everything** (`git add -A`) and pushes **`main`** regardless of the current branch. Prefer normal git on a feature branch: commit only the files you changed, and only push or merge when the user asks. If the user asks you to run `save.sh`, check `git status` first and warn about anything unexpected (e.g. `.claude/worktrees/*`).
+`bash save.sh "message"` commits all changes (except `.claude/worktrees` and anything secret-looking) and pushes the **current branch**. Prefer normal git on a feature branch: commit only the files you changed, and only push or merge when the user asks.
 
-Before committing, run `npx tsc --noEmit` and fix type errors — a broken type-check fails the Vercel build.
+Before committing, run `npm run check` (type-check + tests) and fix failures — a broken type-check fails the Vercel build.
 
 ---
 

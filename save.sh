@@ -1,41 +1,38 @@
 #!/usr/bin/env bash
-# ─── Auto-save: commit and push all changes to GitHub ─────────────────────────
-# Usage: bash save.sh [optional description]
-# Example: bash save.sh "Add Procore import feature"
-# Run with no arguments for a plain timestamp commit.
+# ─── Save: commit and push the CURRENT branch ────────────────────────────────
+# Usage: bash save.sh "Description of what changed"
+#
+# - Commits tracked + new files, but never .claude/worktrees (leftover agent
+#   worktrees) or anything that looks like a secret.
+# - Pushes the branch you are on (previously it always pushed main).
+# - Exits cleanly when there is nothing to commit.
 
-set -e
+set -euo pipefail
 
 DESCRIPTION="${1:-}"
 TIMESTAMP=$(date +"%Y-%m-%d %H:%M")
+MESSAGE="${DESCRIPTION:-Save} [${TIMESTAMP}]"
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
-if [ -n "$DESCRIPTION" ]; then
-  MESSAGE="${DESCRIPTION} [${TIMESTAMP}]"
-else
-  MESSAGE="Auto-save: ${TIMESTAMP}"
+echo "[save] Branch: ${BRANCH}"
+git add -A -- . ':(exclude).claude/worktrees'
+
+# Safety: never commit secrets.
+SENSITIVE=$(git diff --cached --name-only | grep -iE '(^|/)\.env($|\.)|secret|credential|\.pem$|\.key$' | grep -v '\.env\.example$' || true)
+if [ -n "$SENSITIVE" ]; then
+  echo "[save] Refusing to commit potentially sensitive files:"
+  printf '  %s\n' $SENSITIVE
+  printf '%s\n' "$SENSITIVE" | while IFS= read -r f; do git reset -q HEAD -- "$f"; done
 fi
 
-echo "[save] Staging all changes..."
-git add -A
-
-# Safety check: abort if staging secrets or sensitive files
-SENSITIVE=$(git diff --cached --name-only | grep -iE '\.env|secret|credential|\.pem|\.key$' || true)
-if [ -n "$SENSITIVE" ]; then
-  echo "[save] ERROR: Refusing to commit potentially sensitive files:"
-  echo "$SENSITIVE"
-  echo "[save] Unstaging those files. Add them explicitly if intentional."
-  echo "$SENSITIVE" | xargs git reset HEAD --
-  # Re-check if anything remains staged
-  if git diff --cached --quiet; then
-    echo "[save] Nothing left to commit after removing sensitive files."
-    exit 1
-  fi
+if git diff --cached --quiet; then
+  echo "[save] Nothing to commit."
+  exit 0
 fi
 
 echo "[save] Committing: \"${MESSAGE}\""
-git commit -m "${MESSAGE}"
+git commit -q -m "${MESSAGE}"
 
-echo "[save] Pushing to origin/main..."
-git push origin main
-
-echo "[save] Done. All changes saved to GitHub."
+echo "[save] Pushing ${BRANCH} to origin…"
+git push -u origin "${BRANCH}"
+echo "[save] Done."
