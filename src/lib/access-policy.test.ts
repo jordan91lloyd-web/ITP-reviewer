@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getCompanies = vi.fn();
 vi.mock("@/lib/procore", () => ({ getCompanies: (t: string) => getCompanies(t) }));
 
-import { emailAllowed, isCompanyMember, stillAllowed, _resetAccessPolicyCache } from "./access-policy";
+const getValidToken = vi.fn();
+vi.mock("@/lib/token-store", () => ({ getValidToken: () => getValidToken() }));
+vi.mock("@/lib/verified-identity", () => ({ verifiedEmailForToken: async () => "a@b.com" }));
+
+import { emailAllowed, isCompanyMember, stillAllowed, userAccessCheck, _resetAccessPolicyCache } from "./access-policy";
 
 const env = { ...process.env };
 beforeEach(() => {
@@ -57,5 +61,25 @@ describe("company membership", () => {
     process.env.ALLOWED_EMAILS = "someone@else.com";
     expect(await stillAllowed("t", "a@b.com")).toBe(false);
     expect(getCompanies).not.toHaveBeenCalled();
+  });
+});
+
+describe("userAccessCheck (connector token endpoint)", () => {
+  it("denied only on a definite no", async () => {
+    getValidToken.mockResolvedValue("t");
+    getCompanies.mockResolvedValue([{ id: 1 }]);
+    expect(await userAccessCheck("42")).toBe("denied");
+  });
+  it("unknown without a stored token", async () => {
+    getValidToken.mockResolvedValue(null);
+    expect(await userAccessCheck("42")).toBe("unknown");
+  });
+  it("gives up after the time limit instead of holding up the refresh", async () => {
+    vi.useFakeTimers();
+    getValidToken.mockReturnValue(new Promise(() => {}));
+    const p = userAccessCheck("42", 3000);
+    await vi.advanceTimersByTimeAsync(3001);
+    expect(await p).toBe("unknown");
+    vi.useRealTimers();
   });
 });

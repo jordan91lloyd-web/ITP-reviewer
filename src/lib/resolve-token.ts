@@ -26,7 +26,7 @@ import { sessionNotRevoked } from "@/lib/session-revocation";
 
 /**
  * The caller's verified session, or null: signature, age, company, and not
- * revoked (holdpoint_user_sessions, cached ~60 s). No Procore call.
+ * revoked (lib/session-revocation.ts, cached ~60 s). No Procore call.
  */
 export async function readSession(): Promise<Session | null> {
   let s: Session | null;

@@ -3,10 +3,11 @@
 // ALLOWED_EMAIL_DOMAINS) and membership of the Fleek company in Procore
 // (FLEEK_COMPANY_ID).
 //
-// Login (/api/auth/callback) and connector approval (/oauth/authorize) check
-// this once. Sessions and connector tokens now last indefinitely, so it is
-// re-checked afterwards too: on every API request (requirePermission /
-// requireAuth, /api/auth/me) and on every connector token refresh. Someone
+// Checked at login (/api/auth/callback), connector approval (/oauth/authorize
+// GET + POST) and connector code exchange. Sessions and connector tokens last
+// indefinitely, so it is re-checked afterwards too: on every API request
+// (requirePermission / requireAuth, /api/auth/me, /api/permissions) and on
+// every connector token refresh. Someone
 // taken off the allowlist or out of the company loses access within
 // MEMBERSHIP_TTL_MS at most (the allowlist part is immediate on redeploy).
 //
@@ -15,6 +16,9 @@
 
 import { createHash } from "crypto";
 import { getCompanies } from "@/lib/procore";
+import { getValidToken } from "@/lib/token-store";
+import { verifiedEmailForToken } from "@/lib/verified-identity";
+import { tokenStoreCompanyId } from "@/lib/session";
 
 export type EmailRule = "no_allowlist" | "email_allowlist" | "domain_allowlist";
 
@@ -74,6 +78,33 @@ export async function isCompanyMember(token: string, userKey?: string): Promise<
 export async function stillAllowed(token: string, email: string): Promise<boolean> {
   if (!emailAllowed(email).allowed) return false;
   return (await isCompanyMember(token, email)) !== false;
+}
+
+/**
+ * Access check for a Procore user by id (connector token endpoint), using
+ * their stored Procore token. "denied" only on a definite no; "unknown" when
+ * there's no stored token, Procore can't be reached, or it takes longer than
+ * timeoutMs — so a slow Procore never holds up or breaks a Claude refresh.
+ */
+export async function userAccessCheck(procoreUserId: string, timeoutMs = 3000): Promise<"allowed" | "denied" | "unknown"> {
+  const check = (async (): Promise<"allowed" | "denied" | "unknown"> => {
+    const token = await getValidToken(tokenStoreCompanyId(), procoreUserId);
+    if (!token) return "unknown";
+    const email = await verifiedEmailForToken(token);
+    if (!email) return "unknown";
+    if (!emailAllowed(email).allowed) return "denied";
+    const member = await isCompanyMember(token, email);
+    return member === false ? "denied" : member === true ? "allowed" : "unknown";
+  })().catch(() => "unknown" as const);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<"unknown">((resolve) => {
+    timer = setTimeout(() => resolve("unknown"), timeoutMs);
+  });
+  try {
+    return await Promise.race([check, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Test hook. */

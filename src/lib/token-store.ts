@@ -128,6 +128,9 @@ async function saveDurably(company_id: string, user_id: string, pair: TokenRow):
 async function loadOrRefresh(company_id: string, user_id: string, key: string): Promise<string | null> {
   const pending = unsaved.get(key);
   let row: TokenRow | null = null;
+  // The refresh token the Supabase row holds (spent, if we're running on an
+  // unsaved pair). Used to recognise our own chain on later calls.
+  let storeHeld: string | null = null;
   try {
     row = await readRow(company_id, user_id);
   } catch (err) {
@@ -136,6 +139,7 @@ async function loadOrRefresh(company_id: string, user_id: string, key: string): 
 
   if (pending) {
     // A newer chain in the store (e.g. the user signed in again) wins.
+    // pending.spent is what the row held when the pair was first left unsaved.
     const storeMovedOn = row && row.refresh_token !== pending.spent && row.refresh_token !== pending.pair.refresh_token;
     if (storeMovedOn) {
       unsaved.delete(key);
@@ -144,6 +148,7 @@ async function loadOrRefresh(company_id: string, user_id: string, key: string): 
         unsaved.delete(key);
         console.log(`[token-store] getValidToken: saved previously unsaved tokens for user=${user_id}`);
       }
+      storeHeld = unsaved.has(key) ? pending.spent : null;
       row = pending.pair;
     }
   }
@@ -171,7 +176,7 @@ async function loadOrRefresh(company_id: string, user_id: string, key: string): 
       // The old refresh token is already spent. Keep the new pair in memory
       // and retry the save on the next call; if this instance goes away
       // before then, the user has to sign in again.
-      unsaved.set(key, { pair: saved, spent: row.refresh_token });
+      unsaved.set(key, { pair: saved, spent: storeHeld ?? row.refresh_token });
       console.error(`[token-store] getValidToken: REFRESHED BUT NOT SAVED for company=${company_id} user=${user_id} (kept in memory, will retry)`);
     }
     return remember(key, saved);

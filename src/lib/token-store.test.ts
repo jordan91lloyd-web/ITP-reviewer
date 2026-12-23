@@ -128,6 +128,31 @@ describe("getValidToken", () => {
     expect(db.get("598:1")!.refresh_token).toBe("R3");
   });
 
+  it("keeps the chain through two refreshes in a row whose saves both fail", async () => {
+    vi.useFakeTimers();
+    db.set("598:1", { access_token: "A0", refresh_token: "R0", expires_at: Date.now() - 1 });
+    failWrites = true;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A1", refresh_token: "R1", expires_in: 300 });
+    let p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A1");
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A2", refresh_token: "R2", expires_in: 300 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A2");
+    expect(refreshAccessToken).toHaveBeenLastCalledWith("R1");
+    // Third call: still on our chain (R2), never the spent R0 in the store.
+    failWrites = false;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A3", refresh_token: "R3", expires_in: 5400 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A3");
+    expect(refreshAccessToken).toHaveBeenLastCalledWith("R2");
+    expect(db.get("598:1")!.refresh_token).toBe("R3");
+  });
+
   it("drops an unsaved pair when the store has a newer chain (user signed in again)", async () => {
     vi.useFakeTimers();
     db.set("598:1", { access_token: "A1", refresh_token: "R1", expires_at: Date.now() - 1 });

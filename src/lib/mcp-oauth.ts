@@ -8,7 +8,7 @@
 import { createHash, randomBytes } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getProcoreUser } from "@/lib/procore";
-import { emailAllowed } from "@/lib/access-policy";
+import { emailAllowed, isCompanyMember } from "@/lib/access-policy";
 
 // ── Canonical URLs ────────────────────────────────────────────────────────────
 
@@ -103,13 +103,13 @@ export function generateAuthCode(): string {
   return randomBytes(24).toString("base64url");
 }
 
-// ── Email allowlist check ─────────────────────────────────────────────────────
-// Replicates the logic from src/app/api/auth/callback/route.ts lines 92-148.
+// ── Access check for connector approval ───────────────────────────────────────
+// Email allowlist + Fleek company membership (lib/access-policy.ts).
 
 export interface AllowlistResult {
   allowed: boolean;
   email: string;
-  rule: string; // "email_allowlist" | "domain_allowlist" | "no_allowlist"
+  rule: string; // "email_allowlist" | "domain_allowlist" | "no_allowlist" | "not_company_member" | "fetch_failed"
 }
 
 /**
@@ -130,9 +130,14 @@ export async function checkEmailAllowlist(
     return { allowed: false, email: "", rule: "fetch_failed" };
   }
 
-  // Same rule as login and every API request (lib/access-policy.ts).
+  // Same policy as login and every API request (lib/access-policy.ts):
+  // the email allowlist, then Fleek company membership in Procore.
   const { allowed, rule } = emailAllowed(userEmail);
-  return { allowed, email: userEmail, rule };
+  if (!allowed) return { allowed, email: userEmail, rule };
+  if ((await isCompanyMember(procoreAccessToken, userEmail)) === false) {
+    return { allowed: false, email: userEmail, rule: "not_company_member" };
+  }
+  return { allowed: true, email: userEmail, rule };
 }
 
 // ── Request logging helper ────────────────────────────────────────────────────

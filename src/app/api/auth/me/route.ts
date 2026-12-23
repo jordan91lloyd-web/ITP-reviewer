@@ -39,9 +39,9 @@ export async function GET() {
 
   const res = NextResponse.json({ authenticated: true, user });
 
-  // Slide the session. The original login time (authAt) is kept, so a
-  // revocation ("signed out before X") still applies to renewed cookies.
-  if (session && sessionNeedsRefresh(session)) writeSessionCookie(res.cookies, session.userId, session.authAt);
+  // Slide the session. Its id and sign-in time are kept, so a revocation
+  // still applies to renewed cookies.
+  if (session && sessionNeedsRefresh(session)) writeSessionCookie(res.cookies, session.userId, session);
 
   return res;
 }

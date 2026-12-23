@@ -15,7 +15,7 @@ beforeAll(() => {
 });
 
 const now = 1_800_000_000;
-const s = { userId: "12345", companyId: "598", iat: now, authAt: now * 1000 - 5000 };
+const s = { userId: "12345", companyId: "598", iat: now, authAt: now * 1000 - 5000, sid: "abcdefghijklmnopqrstuvwx" };
 
 describe("session cookie", () => {
   it("round-trips", () => {
@@ -50,13 +50,22 @@ describe("session cookie", () => {
     expect(decodeSession(encodeSession({ ...s, iat: now + 3600 }), now)).toBeNull();
   });
 
-  it("requires a sign-in time and keeps it when the cookie is renewed", () => {
+  it("a fresh login gets a new session id; renewing keeps id and sign-in time", () => {
     const set = new Map<string, string>();
     const store = { set: (n: string, v: string) => set.set(n, v), delete: () => {} };
-    writeSessionCookie(store, "12345", 1_700_000_000_000);
-    expect(decodeSession(set.get(SESSION_COOKIE))?.authAt).toBe(1_700_000_000_000);
-    const noAuthAt = Buffer.from(JSON.stringify({ u: "1", c: "598", i: now })).toString("base64url");
-    expect(decodeSession(`${noAuthAt}.x`, now)).toBeNull();
+    writeSessionCookie(store, "12345");
+    const first = decodeSession(set.get(SESSION_COOKIE))!;
+    writeSessionCookie(store, "12345");
+    const second = decodeSession(set.get(SESSION_COOKIE))!;
+    expect(second.sid).not.toBe(first.sid);
+    writeSessionCookie(store, "12345", { authAt: 1_700_000_000_000, sid: first.sid });
+    const slid = decodeSession(set.get(SESSION_COOKIE))!;
+    expect(slid).toMatchObject({ authAt: 1_700_000_000_000, sid: first.sid });
+  });
+
+  it("rejects cookies without a sign-in time or session id", () => {
+    const noSid = encodeSession({ ...s, sid: "" });
+    expect(decodeSession(noSid, now)).toBeNull();
   });
 
   it("rejects non-numeric user ids", () => {

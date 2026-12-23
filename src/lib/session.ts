@@ -9,15 +9,16 @@
 // connector). With one owner, the web app and the MCP connector share the
 // same chain and both stay signed in indefinitely.
 //
-// The cookie is an HMAC over { user, company, issued-at, signed-in-at },
-// keyed from an existing server secret (no new env var). It is re-issued on
-// use (sliding), so it only lapses after SESSION_MAX_AGE_S without a visit.
-// The signed-in-at time (authAt) survives re-issue, which is what makes
-// server-side revocation work: holdpoint_user_sessions.valid_after (see
-// session-revocation.ts) signs out every session that started before it.
-// Disconnect sets it; admins can set it to force a user to sign in again.
+// The cookie is an HMAC over { user, company, issued-at, signed-in-at,
+// session id }, keyed from an existing server secret (no new env var). It is
+// re-issued on use (sliding), so it only lapses after SESSION_MAX_AGE_S
+// without a visit. The session id (sid) and signed-in time (authAt) survive
+// re-issue, which is what makes server-side revocation work (see
+// session-revocation.ts): Disconnect revokes this sid (this browser, and any
+// copy of its cookie); an admin can sign a user out everywhere with
+// holdpoint_user_sessions.valid_after.
 
-import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 export const SESSION_COOKIE = "holdpoint_session";
 /** 400 days — the longest cookie lifetime Chrome allows. Sliding. */
@@ -37,6 +38,8 @@ export interface Session {
   iat: number;
   /** When the user signed in with Procore, unix ms (kept across re-issue) */
   authAt: number;
+  /** Random id of this browser session (kept across re-issue) */
+  sid: string;
 }
 
 /** Company key for procore_tokens rows — the same one the MCP server uses. */
@@ -56,7 +59,7 @@ function sign(payload: string): string {
 }
 
 export function encodeSession(s: Session): string {
-  const payload = Buffer.from(JSON.stringify({ u: s.userId, c: s.companyId, i: s.iat, a: s.authAt })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ u: s.userId, c: s.companyId, i: s.iat, a: s.authAt, s: s.sid })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -79,20 +82,32 @@ export function decodeSession(value: string | undefined | null, nowS = Math.floo
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
 
   try {
-    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { u?: unknown; c?: unknown; i?: unknown; a?: unknown };
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { u?: unknown; c?: unknown; i?: unknown; a?: unknown; s?: unknown };
     if (typeof p.u !== "string" || !/^\d+$/.test(p.u)) return null;
     if (typeof p.c !== "string" || !p.c) return null;
     if (typeof p.i !== "number" || !Number.isFinite(p.i)) return null;
     if (p.i > nowS + 300 || nowS - p.i > SESSION_MAX_AGE_S) return null;
     if (typeof p.a !== "number" || !Number.isFinite(p.a) || p.a > (nowS + 300) * 1000) return null;
-    return { userId: p.u, companyId: p.c, iat: p.i, authAt: p.a };
+    if (typeof p.s !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(p.s)) return null;
+    return { userId: p.u, companyId: p.c, iat: p.i, authAt: p.a, sid: p.s };
   } catch {
     return null;
   }
 }
 
-export function newSession(userId: string, authAt = Date.now(), nowS = Math.floor(Date.now() / 1000)): Session {
-  return { userId, companyId: tokenStoreCompanyId(), iat: nowS, authAt };
+/** A session for this user. Pass the existing session as `from` to slide it (keeps authAt and sid). */
+export function newSession(
+  userId: string,
+  from?: { authAt: number; sid: string },
+  nowS = Math.floor(Date.now() / 1000),
+): Session {
+  return {
+    userId,
+    companyId: tokenStoreCompanyId(),
+    iat: nowS,
+    authAt: from?.authAt ?? Date.now(),
+    sid: from?.sid ?? randomBytes(18).toString("base64url"),
+  };
 }
 
 /** True when the cookie should be re-issued to extend it. */
@@ -118,11 +133,11 @@ interface CookieWriter {
 
 /**
  * Set a session cookie for this Procore user and clear the legacy token
- * cookies. authAt: when they signed in (default now — a fresh login); pass
- * the existing session's authAt when sliding it.
+ * cookies. Without `from` it's a fresh login (new sid, authAt now); pass the
+ * existing session to slide it.
  */
-export function writeSessionCookie(store: CookieWriter, userId: string, authAt = Date.now()): void {
-  store.set(SESSION_COOKIE, encodeSession(newSession(userId, authAt)), sessionCookieOptions());
+export function writeSessionCookie(store: CookieWriter, userId: string, from?: { authAt: number; sid: string }): void {
+  store.set(SESSION_COOKIE, encodeSession(newSession(userId, from)), sessionCookieOptions());
   for (const name of LEGACY_AUTH_COOKIES) store.delete(name);
 }
 

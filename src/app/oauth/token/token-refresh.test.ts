@@ -5,6 +5,8 @@ import { createHash } from "crypto";
 type Row = Record<string, unknown>;
 let rows: Row[] = [];
 let rotatedAtColumnExists = true;
+let insertFails = false;
+let updateFails = false;
 
 function query(table: string) {
   let op: "select" | "update" | "delete" | "insert" = "select";
@@ -14,6 +16,7 @@ function query(table: string) {
   const q: Record<string, unknown> = {};
   const run = () => {
     if (table !== "mcp_oauth_tokens") return { data: null, error: null };
+    if (op === "update" && updateFails) return { data: null, error: { message: "timeout", code: "57014" } };
     if (op === "update" && "rotated_at" in patch && !rotatedAtColumnExists) {
       return { data: null, error: { message: "column rotated_at does not exist", code: "PGRST204" } };
     }
@@ -28,6 +31,7 @@ function query(table: string) {
       return q;
     },
     insert: async (row: Row) => {
+      if (insertFails) return { error: { message: "insert failed" } };
       rows.push({ rotated_at: null, ...row });
       return { error: null };
     },
@@ -59,13 +63,8 @@ vi.mock("@/lib/mcp-oauth", () => ({
   logMcpRequest: () => {},
 }));
 
-let accessVerdict: "allowed" | "denied" = "allowed";
-vi.mock("@/lib/token-store", () => ({ getValidToken: async () => "procore-token" }));
-vi.mock("@/lib/procore", () => ({ getProcoreUser: async () => ({ login: "jordy@fleek.com.au" }) }));
-vi.mock("@/lib/access-policy", () => ({
-  emailAllowed: () => ({ allowed: accessVerdict === "allowed", rule: "email_allowlist" }),
-  isCompanyMember: async () => true,
-}));
+let accessVerdict: "allowed" | "denied" | "unknown" = "allowed";
+vi.mock("@/lib/access-policy", () => ({ userAccessCheck: async () => accessVerdict }));
 
 import { POST } from "./route";
 
@@ -84,6 +83,8 @@ function refresh(token: string) {
 
 beforeEach(() => {
   rotatedAtColumnExists = true;
+  insertFails = false;
+  updateFails = false;
   accessVerdict = "allowed";
   rows = [
     {
@@ -131,6 +132,29 @@ describe("connector refresh rotation", () => {
     expect(res.status).toBe(200);
     const old = rows.find((r) => r.refresh_token_hash === hash("R0"))!;
     expect(new Date(old.refresh_expires_at as string).getTime() - Date.now()).toBeLessThanOrEqual(61_000);
+  });
+
+  it("a failed insert on the one allowed reuse keeps the old token usable", async () => {
+    expect((await refresh("R0")).status).toBe(200);
+    insertFails = true;
+    expect((await refresh("R0")).status).toBe(500);
+    insertFails = false;
+    expect((await refresh("R0")).status).toBe(200); // the retry still gets its one reuse
+    expect((await refresh("R0")).status).toBe(400);
+  });
+
+  it("a transient rotation failure changes nothing and asks the client to retry", async () => {
+    updateFails = true;
+    const res = await refresh("R0");
+    expect(res.status).toBe(503);
+    updateFails = false;
+    expect(rows.find((r) => r.refresh_token_hash === hash("R0"))!.rotated_at).toBeNull();
+    expect((await refresh("R0")).status).toBe(200);
+  });
+
+  it("an unknown access answer (slow Procore) doesn't break the refresh", async () => {
+    accessVerdict = "unknown";
+    expect((await refresh("R0")).status).toBe(200);
   });
 
   it("ends the chain when the user has been removed from the allowlist", async () => {
