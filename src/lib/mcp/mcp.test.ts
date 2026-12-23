@@ -11,6 +11,7 @@ import { logAuditEvent } from "@/lib/audit";
 import { defineReadTool, defineWriteTool, registerTools, type McpServerArg } from "./core/define-tool";
 import type { ToolContext } from "./core/context";
 import { ALL_TOOLS } from "./registry";
+import { buildToolCatalog, typeLabel } from "./catalog";
 import { matchOperation, searchOperations } from "./procore-api/api-index";
 
 process.env.MCP_CONFIRM_SECRET = "test-secret";
@@ -56,6 +57,31 @@ describe("registry", () => {
     expect((tools.get("procore_get")!.config.annotations as Record<string, unknown>).readOnlyHint).toBe(true);
     expect((tools.get("create_inspections")!.config.annotations as Record<string, unknown>).readOnlyHint).toBe(false);
     expect(String(tools.get("create_inspections")!.config.description)).toContain("WRITES TO LIVE PROCORE");
+  });
+});
+
+describe("tool catalog (Claude Tools tab)", () => {
+  it("lists every registered tool once, with inputs and write limits", () => {
+    const groups = buildToolCatalog();
+    const tools = groups.flatMap((g) => g.tools);
+    expect(tools.map((t) => t.name).sort()).toEqual(ALL_TOOLS.map((t) => t.name).sort());
+
+    const create = tools.find((t) => t.name === "create_inspections")!;
+    expect(create.kind).toBe("write");
+    expect(create.max_items).toBeGreaterThan(0);
+    expect(create.inputs.length).toBeGreaterThan(0);
+    expect(create.inputs.every((i) => i.description && i.type)).toBe(true);
+    expect(create.inputs.some((i) => i.required)).toBe(true);
+
+    expect(tools.find((t) => t.name === "ping")!.inputs).toEqual([]);
+    expect(JSON.parse(JSON.stringify(groups))).toEqual(groups); // plain JSON
+  });
+
+  it("labels types readably", () => {
+    expect(typeLabel({ type: "integer" })).toBe("number");
+    expect(typeLabel({ type: "array", items: { type: "string" } })).toBe("string[]");
+    expect(typeLabel({ enum: ["a", "b"] })).toBe("a | b");
+    expect(typeLabel({ anyOf: [{ type: "string" }, { type: "null" }] })).toBe("string");
   });
 });
 

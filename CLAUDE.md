@@ -179,6 +179,8 @@ Financials are **read-only** by design — never add a financial write tool. Bud
 
 Regenerate the API index after refreshing Procore docs: `npm run build:procore-index`.
 
+The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/api/mcp-tools` → `lib/mcp/catalog.ts`) lists every tool straight from the registry, grouped by `TOOL_GROUPS` in `registry.ts`, with a "Connect Claude" box. When you add a tool module, put it in a group there. The tab is visible to anyone with `itp_reviews` view.
+
 ### MCP rules
 1. **Tools never throw** — the `define-tool` wrapper converts errors to `{ isError: true }` with actionable hints. Don't bypass it.
 2. **Every Procore call goes through `ctx.procore()`** (`core/procore-client.ts`) — never raw `fetch`.
