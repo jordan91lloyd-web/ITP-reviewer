@@ -6,7 +6,7 @@
 // GET    ?company_id=X                             — list hidden project_ids
 
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { resolveAccessToken } from "@/lib/resolve-token";
 import { createClient } from "@supabase/supabase-js";
 import { resolveAuditUser, logAuditEvent, AUDIT_ACTIONS } from "@/lib/audit";
 
@@ -18,8 +18,7 @@ function getServiceSupabase() {
 }
 
 async function getAccessToken(): Promise<string | undefined> {
-  const cookieStore = await cookies();
-  return cookieStore.get("procore_access_token")?.value;
+  return (await resolveAccessToken()) ?? undefined;
 }
 
 // ── GET — list hidden project_ids for a company ────────────────────────────────

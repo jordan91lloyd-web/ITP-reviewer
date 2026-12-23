@@ -22,7 +22,11 @@ import {
 // ── Token lifetimes ───────────────────────────────────────────────────────────
 
 const ACCESS_TOKEN_TTL_SECONDS = 3600;        // 1 hour
-const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 3600; // 30 days
+// Sliding: every refresh issues a new pair with a fresh 90 days, so the
+// connector only lapses after 90 days without Claude using it.
+const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 3600; // 90 days idle
+/** How long a rotated-out refresh token still works (lost-response retries). */
+const REFRESH_GRACE_SECONDS = 60;
 
 // ── CORS headers (token endpoint must allow cross-origin POST) ────────────────
 
@@ -191,16 +195,38 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
     return tokenError("invalid_grant", "client_id does not match");
   }
 
-  // Revoke old token pair (single-use refresh tokens)
+  // Issue the new pair FIRST, so a failed insert doesn't leave the user with
+  // no token at all.
+  const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
+  if (!response.ok) return response;
+
+  // Rotate: the old pair stops working after a short grace period instead of
+  // at once. Clients retry a refresh whose response was lost, or send two at
+  // the same moment; with instant revocation the retry got invalid_grant and
+  // the connector disconnected. Within the grace period a retry gets its own
+  // new pair; after it, the old refresh token is dead.
+  const graceEnd = new Date(Date.now() + REFRESH_GRACE_SECONDS * 1000);
+  const accessEnd = new Date(Math.min(new Date(tokenRow.expires_at).getTime(), graceEnd.getTime()));
+  const refreshEnd = new Date(Math.min(new Date(tokenRow.refresh_expires_at).getTime(), graceEnd.getTime()));
+  const { error: rotateError } = await supabase
+    .from("mcp_oauth_tokens")
+    .update({ refresh_expires_at: refreshEnd.toISOString(), expires_at: accessEnd.toISOString() })
+    .eq("refresh_token_hash", refreshTokenHash);
+  if (rotateError) {
+    // Fall back to the old behaviour: revoke now.
+    console.error("[oauth/token:refresh] Grace update failed, revoking old pair:", rotateError.message);
+    await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", refreshTokenHash);
+  }
+
+  // Housekeeping: drop this user's pairs whose refresh token is long expired.
   await supabase
     .from("mcp_oauth_tokens")
     .delete()
-    .eq("refresh_token_hash", refreshTokenHash);
+    .eq("procore_user_id", tokenRow.procore_user_id)
+    .lt("refresh_expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
 
-  console.log("[oauth/token:refresh] Old token revoked, issuing new pair");
-
-  // Issue new token pair
-  return issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
+  console.log("[oauth/token:refresh] Rotated: new pair issued, old pair in grace period");
+  return response;
 }
 
 // ── Issue a new access + refresh token pair ───────────────────────────────────

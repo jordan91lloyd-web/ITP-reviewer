@@ -1,9 +1,9 @@
 // ─── Procore Token Store ───────────────────────────────────────────────────────
 // Manages Procore OAuth tokens in Supabase (procore_tokens table).
-// Used by the background queue to obtain fresh tokens without browser cookies.
+// The single owner of each user's Procore tokens: the web app (holdpoint_session
+// cookie, see session.ts) and the MCP server both get their tokens here.
 //
-// All three exported functions NEVER throw — errors are logged only.
-// The cookie-based auth flow is unchanged; this store is additive.
+// All exported functions NEVER throw — errors are logged only.
 //
 // See src/lib/history.ts for the CREATE TABLE / ALTER TABLE statements.
 
@@ -21,6 +21,18 @@ interface TokenRow {
   expires_at:    number;
 }
 
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+/** Short in-memory cache of fresh tokens, so every API request isn't a Supabase read. */
+const CACHE_TTL_MS = 60 * 1000;
+/** After a failed refresh, wait for a concurrent winner's write before giving up. */
+const RACE_RECHECK_DELAYS_MS = [400, 1500];
+
+const inflight = new Map<string, Promise<string | null>>();
+const fresh = new Map<string, { token: string; until: number }>();
+
+const keyOf = (company_id: string, user_id: string) => `${company_id}:${user_id}`;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 // ── upsertToken ────────────────────────────────────────────────────────────────
 
 /**
@@ -31,7 +43,8 @@ export async function upsertToken(
   company_id: string,
   user_id:    string,
   tokens: { access_token: string; refresh_token: string; expires_at: number }
-): Promise<void> {
+): Promise<boolean> {
+  fresh.delete(keyOf(company_id, user_id));
   try {
     const { error } = await supabase
       .from("procore_tokens")
@@ -48,9 +61,12 @@ export async function upsertToken(
       );
     if (error) {
       console.error("[token-store] upsertToken error:", error.message);
+      return false;
     }
+    return true;
   } catch (err) {
     console.error("[token-store] upsertToken threw:", err);
+    return false;
   }
 }
 
@@ -65,53 +81,102 @@ export async function upsertToken(
  *     - On success: upserts the new tokens and returns the new access_token.
  *     - On failure: returns null.
  */
+//
+// This store is the ONLY holder of each user's Procore refresh token: the web
+// app (via the holdpoint_session cookie, see session.ts) and the MCP server
+// both get tokens here. Procore refresh tokens are single-use — any refresh
+// call, successful or not, invalidates the token it used — so:
+//   • concurrent calls in this instance share one refresh (single-flight);
+//   • if a refresh fails because another instance already used the token,
+//     re-read the row and use the token that instance saved.
+
+
+async function readRow(company_id: string, user_id: string): Promise<TokenRow | null> {
+  const { data, error } = await supabase
+    .from("procore_tokens")
+    .select("access_token, refresh_token, expires_at")
+    .eq("company_id", company_id)
+    .eq("user_id", user_id)
+    .maybeSingle();
+  if (error) throw new Error(`procore_tokens read failed: ${error.message}`);
+  if (!data) return null;
+  const row = data as TokenRow;
+  return { ...row, expires_at: Number(row.expires_at) };
+}
+
+function remember(key: string, row: { access_token: string; expires_at: number }): string {
+  fresh.set(key, { token: row.access_token, until: Math.min(Date.now() + CACHE_TTL_MS, row.expires_at - EXPIRY_MARGIN_MS) });
+  return row.access_token;
+}
+
+async function loadOrRefresh(company_id: string, user_id: string, key: string): Promise<string | null> {
+  const row = await readRow(company_id, user_id);
+  if (!row) {
+    console.warn(`[token-store] getValidToken: no record for company=${company_id} user=${user_id}`);
+    return null;
+  }
+
+  // Token is fresh — return it directly
+  if (row.expires_at > Date.now() + EXPIRY_MARGIN_MS) return remember(key, row);
+
+  // Token is expiring / expired — refresh it
+  console.log(`[token-store] getValidToken: refreshing token for company=${company_id} user=${user_id}`);
+  try {
+    const newTokens = await refreshAccessToken(row.refresh_token);
+    const saved = {
+      access_token:  newTokens.access_token,
+      refresh_token: newTokens.refresh_token,
+      expires_at:    Date.now() + newTokens.expires_in * 1000,
+    };
+    const ok = await upsertToken(company_id, user_id, saved);
+    if (!ok) {
+      // The old refresh token is already spent; losing this write means the
+      // next refresh fails and the user must log in again.
+      console.error(`[token-store] getValidToken: REFRESHED BUT NOT SAVED for company=${company_id} user=${user_id}`);
+    }
+    return remember(key, saved);
+  } catch (refreshErr) {
+    console.error("[token-store] getValidToken: refresh failed:", refreshErr);
+  }
+
+  // The refresh failed. If another instance refreshed with the same token at
+  // the same moment, it holds the new pair — wait for its write and use it.
+  for (const delay of RACE_RECHECK_DELAYS_MS) {
+    await sleep(delay);
+    const again = await readRow(company_id, user_id);
+    if (again && again.refresh_token !== row.refresh_token && again.expires_at > Date.now() + EXPIRY_MARGIN_MS) {
+      console.log(`[token-store] getValidToken: using token refreshed concurrently for user=${user_id}`);
+      return remember(key, again);
+    }
+  }
+  return null;
+}
+
 export async function getValidToken(
   company_id: string,
   user_id:    string
 ): Promise<string | null> {
-  try {
-    const { data, error } = await supabase
-      .from("procore_tokens")
-      .select("access_token, refresh_token, expires_at")
-      .eq("company_id", company_id)
-      .eq("user_id", user_id)
-      .single();
+  const key = keyOf(company_id, user_id);
+  const hit = fresh.get(key);
+  if (hit && hit.until > Date.now()) return hit.token;
 
-    if (error || !data) {
-      console.warn(
-        `[token-store] getValidToken: no record for company=${company_id} user=${user_id}`
-      );
+  const running = inflight.get(key);
+  if (running) return running;
+
+  const p = loadOrRefresh(company_id, user_id, key)
+    .catch((err) => {
+      console.error("[token-store] getValidToken threw:", err);
       return null;
-    }
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
 
-    const row = data as TokenRow;
-
-    // Token is fresh — return it directly
-    if (row.expires_at > Date.now() + 5 * 60 * 1000) {
-      return row.access_token;
-    }
-
-    // Token is expiring / expired — refresh it
-    console.log(
-      `[token-store] getValidToken: refreshing token for company=${company_id} user=${user_id}`
-    );
-    try {
-      const newTokens = await refreshAccessToken(row.refresh_token);
-      const newExpiresAt = Date.now() + newTokens.expires_in * 1000;
-      await upsertToken(company_id, user_id, {
-        access_token:  newTokens.access_token,
-        refresh_token: newTokens.refresh_token,
-        expires_at:    newExpiresAt,
-      });
-      return newTokens.access_token;
-    } catch (refreshErr) {
-      console.error("[token-store] getValidToken: refresh failed:", refreshErr);
-      return null;
-    }
-  } catch (err) {
-    console.error("[token-store] getValidToken threw:", err);
-    return null;
-  }
+/** Test hook: forget in-memory state. */
+export function _resetTokenStoreMemory(): void {
+  inflight.clear();
+  fresh.clear();
 }
 
 // ── deleteToken ────────────────────────────────────────────────────────────────
@@ -123,6 +188,7 @@ export async function deleteToken(
   company_id: string,
   user_id:    string
 ): Promise<void> {
+  fresh.delete(keyOf(company_id, user_id));
   try {
     const { error } = await supabase
       .from("procore_tokens")

@@ -5,14 +5,13 @@
 // is not configured, so the How it Works page can fall back to the static file.
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { resolveAccessToken } from "@/lib/resolve-token";
 import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "documents";
 
 export async function GET() {
-  const cookieStore = await cookies();
-  if (!cookieStore.get("procore_access_token")?.value) {
+  if (!(await resolveAccessToken())) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
 

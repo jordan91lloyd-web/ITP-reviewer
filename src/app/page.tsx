@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { readSession } from "@/lib/resolve-token";
 import Link from "next/link";
 import HoldpointLogo from "@/components/HoldpointLogo";
 import UploadPortal from "@/components/UploadPortal";
@@ -15,7 +16,7 @@ export default async function Home({
   const isEmailBlocked = params.error === "email_not_allowed";
 
   const cookieStore = await cookies();
-  const isAuthenticated = !!cookieStore.get("procore_access_token")?.value;
+  const isAuthenticated = !!(await readSession()) || !!cookieStore.get("procore_access_token")?.value;
 
   // ── Unauthenticated: landing page ──────────────────────────────────────────
   if (!isAuthenticated) {

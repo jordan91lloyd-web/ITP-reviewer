@@ -80,7 +80,8 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
 
 ## Auth, identity and permissions (security-critical)
 
-- `resolveAccessToken()` (`src/lib/resolve-token.ts`) returns the caller's own token from the `procore_access_token` cookie, or null. **Never add a fallback to a stored/pinned user's token** for browser requests — that previously let anonymous requests act as an admin.
+- **Sessions (persistent login).** The browser holds only `holdpoint_session`, a signed httpOnly cookie naming the Procore user (`src/lib/session.ts`, key derived from `SUPABASE_SERVICE_ROLE_KEY`, sliding 400 days). Procore tokens live **only** in Supabase `procore_tokens`: never put a Procore refresh token in a cookie again. Procore refresh tokens are single-use (any refresh attempt, even a failed one, kills the token), and when the cookie and the store each held a copy the web app and the Claude connector kept logging each other out. Logout clears the cookie but keeps the stored tokens, so Claude stays connected.
+- `resolveAccessToken()` (`src/lib/resolve-token.ts`) returns the caller's own token: session → `getValidToken(company, user)`; else a raw `procore_access_token` cookie (legacy browsers and internal scripts). **Never add a fallback to a stored/pinned user's token** for requests without their own session — that previously let anonymous requests act as an admin.
 - Caller identity comes only from Procore `/me` for that token, via `verifiedEmailForToken()` (`src/lib/verified-identity.ts`, cached per token hash). **Never trust the `holdpoint_user_email` cookie or any client-supplied identity.**
 - Every API route must gate access with `requirePermission` (`src/lib/route-auth.ts`):
 
@@ -195,8 +196,9 @@ Regenerate the API index after refreshing Procore docs: `npm run build:procore-i
 3. **Never send `Authorization` to S3 presigned URLs** (S3 returns 400). Use `shouldSendProcoreAuth()`.
 4. `procoreGet` retries 429/502/503/504 with backoff; `procoreGetAllPages` pages until a short page (logs if it hits its cap).
 5. **Confirm endpoint shapes against developers.procore.com** (or `docs/procore-api/`) — never recall them from memory.
-6. `getValidToken` in `token-store.ts` must not be modified casually — MCP tools depend on its exact behaviour.
-7. Procore rotates refresh tokens: whenever you refresh, persist the new refresh token (cookie and/or `upsertToken`) or the session dies.
+6. `getValidToken` in `token-store.ts` must not be modified casually — the web app and MCP tools both depend on it. It is the only place that refreshes Procore tokens: single-flight per user, re-reads the row if another instance won the refresh race, and keeps a 60 s in-memory cache. Never refresh a Procore token anywhere else.
+7. Procore rotates refresh tokens: a refresh must be saved with `upsertToken` (awaited) or the user has to log in again.
+8. The Claude connector's own OAuth tokens (`/oauth/token`): access 1 h, refresh 90 days sliding; a rotated-out refresh token keeps working for 60 s so a retried refresh doesn't disconnect Claude.
 
 ---
 
