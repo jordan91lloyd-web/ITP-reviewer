@@ -19,22 +19,22 @@ import { costAnalysisTools } from "./tools/cost-analysis";
 import { programTools } from "./tools/program";
 import { photoTools } from "./tools/photos";
 
-export const ALL_TOOLS: ToolDef[] = [
-  ...systemTools,
-  ...procoreApiTools,
-  ...projectTools,
-  ...templateTools,
-  ...templateCompareTools,
-  ...inspectionTools,
-  ...documentTools,
-  ...peopleTools,
-  ...workTools,
-  ...reviewTools,
-  ...financialTools,
-  ...costAnalysisTools,
-  ...programTools,
-  ...photoTools,
+/** Tool modules grouped by area. The groups are shown on the dashboard's Claude Tools tab. */
+export const TOOL_GROUPS: { group: string; tools: ToolDef[] }[] = [
+  { group: "System", tools: systemTools },
+  { group: "Any Procore endpoint", tools: procoreApiTools },
+  { group: "Projects", tools: projectTools },
+  { group: "Templates & locations", tools: [...templateTools, ...templateCompareTools] },
+  { group: "Inspections", tools: inspectionTools },
+  { group: "Documents & correspondence", tools: documentTools },
+  { group: "People & directory", tools: peopleTools },
+  { group: "Outstanding work", tools: workTools },
+  { group: "Site photos", tools: photoTools },
+  { group: "ITP reviews", tools: reviewTools },
+  { group: "Cost & program", tools: [...financialTools, ...costAnalysisTools, ...programTools] },
 ];
+
+export const ALL_TOOLS: ToolDef[] = TOOL_GROUPS.flatMap((g) => g.tools);
 
 export function registerAllTools(server: McpServerArg, ctx: ToolContext) {
   registerTools(server, ctx, ALL_TOOLS);

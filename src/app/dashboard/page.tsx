@@ -4,11 +4,12 @@
 // Project → ITP overview with review history, score overrides, and side panel.
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield } from "lucide-react";
+import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield, Plug } from "lucide-react";
 import type { ActionItem } from "@/lib/types";
 import Link from "next/link";
 import ReviewResults from "@/components/ReviewResults";
 import PermissionsTab from "@/components/PermissionsTab";
+import ClaudeToolsTab from "@/components/ClaudeToolsTab";
 import HoldpointLogo from "@/components/HoldpointLogo";
 import type { ReviewResult, CategoryScore } from "@/lib/types";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
@@ -456,7 +457,7 @@ export default function DashboardPage() {
   const [reviewError, setReviewError]     = useState<string | null>(null);
 
   // Top-level tab
-  type DashboardView = "itp_reviews" | "permissions";
+  type DashboardView = "itp_reviews" | "claude_tools" | "permissions";
   const [dashboardView, setDashboardView] = useState<DashboardView>("itp_reviews");
   const [visitedTabs, setVisitedTabs] = useState<Set<DashboardView>>(new Set(["itp_reviews"]));
 
@@ -1286,6 +1287,7 @@ export default function DashboardPage() {
       >
         {([
           ["itp_reviews",     "ITP Reviews",     null],
+          ["claude_tools",    "Claude Tools",    "plug"],
           ["permissions",     "Permissions",     "shield"],
           // Other features (Company, Insights, Hold Points, Report, Queue,
           // Action Plans, Inspections, Resourcing, Digest, Drawing Changes,
@@ -1297,8 +1299,9 @@ export default function DashboardPage() {
           if (!userPerms) return true;
           // Super admin sees everything
           if (isSuperAdmin) return true;
-          // Map tab key to module key (they match for all current tabs)
-          const moduleKey = view as string;
+          // Map tab key to module key. Claude Tools has no module of its own:
+          // anyone who can see ITP reviews can see what the connector offers.
+          const moduleKey = view === "claude_tools" ? "itp_reviews" : (view as string);
           const level = userPerms[moduleKey] ?? "none";
           return level !== "none";
         })
@@ -1324,6 +1327,7 @@ export default function DashboardPage() {
               }}
             >
               {icon === "shield" && <Shield className="h-3 w-3" />}
+              {icon === "plug" && <Plug className="h-3 w-3" />}
               {label}
             </button>
           );
@@ -1347,6 +1351,10 @@ export default function DashboardPage() {
 
       {visitedTabs.has("permissions") && <div style={{ display: dashboardView === "permissions" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
         <PermissionsTab />
+      </div>}
+
+      {visitedTabs.has("claude_tools") && <div style={{ display: dashboardView === "claude_tools" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
+        <ClaudeToolsTab />
       </div>}
 
       {/* ── ITP Reviews tab ── */}
