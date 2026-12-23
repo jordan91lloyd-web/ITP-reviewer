@@ -6,6 +6,8 @@ vi.mock("@/lib/procore", () => ({ getCompanies: (t: string) => getCompanies(t) }
 const getValidToken = vi.fn();
 const hasStoredToken = vi.fn();
 vi.mock("@/lib/token-store", () => ({ getValidToken: () => getValidToken(), hasStoredToken: () => hasStoredToken() }));
+const afterCalls: unknown[] = [];
+vi.mock("next/server", () => ({ after: (cb: unknown) => void afterCalls.push(cb) }));
 const verifiedEmailForToken = vi.fn();
 vi.mock("@/lib/verified-identity", () => ({ verifiedEmailForToken: () => verifiedEmailForToken() }));
 
@@ -94,18 +96,19 @@ describe("userAccessCheck (connector token endpoint)", () => {
     hasStoredToken.mockResolvedValue(null);
     expect(await userAccessCheck("42")).toBe("unknown");
   });
-  it("waits for getValidToken (it may be mid-refresh) but time-limits the identity calls", async () => {
+  it("answers unknown after the time limit, even mid-refresh (after() keeps the refresh running)", async () => {
     vi.useFakeTimers();
-    let release!: (v: string) => void;
-    getValidToken.mockReturnValue(new Promise<string>((r) => (release = r)));
-    verifiedEmailForToken.mockReturnValue(new Promise(() => {}));
-    let done = false;
-    const p = userAccessCheck("42", 3000).then((v) => ((done = true), v));
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(done).toBe(false); // never abandons a refresh in flight
-    release("t");
+    getValidToken.mockReturnValue(new Promise(() => {}));
+    const p = userAccessCheck("42", 3000);
     await vi.advanceTimersByTimeAsync(3001);
     expect(await p).toBe("unknown");
     vi.useRealTimers();
+  });
+  it("hands the in-flight token refresh to after() so it outlives the response", async () => {
+    getValidToken.mockResolvedValue("t");
+    getCompanies.mockResolvedValue([{ id: 598 }]);
+    afterCalls.length = 0;
+    await userAccessCheck("42");
+    expect(afterCalls).toHaveLength(1);
   });
 });

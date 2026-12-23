@@ -16,6 +16,7 @@
 
 import { createHash } from "crypto";
 import { getCompanies } from "@/lib/procore";
+import { after } from "next/server";
 import { getValidToken, hasStoredToken } from "@/lib/token-store";
 import { verifiedEmailForToken } from "@/lib/verified-identity";
 import { tokenStoreCompanyId } from "@/lib/session";
@@ -85,23 +86,19 @@ export async function stillAllowed(token: string, email: string): Promise<boolea
  * their stored Procore token.
  *   denied  — not on the allowlist, not in the company, or no stored tokens
  *             at all (an admin removed the procore_tokens row; logout keeps it)
- *   unknown — Procore or Supabase can't answer, or the identity/membership
- *             calls take longer than timeoutMs. The refresh goes ahead.
- * getValidToken is always awaited to the end, never raced: it may be partway
- * through a single-use Procore refresh, and abandoning it once the response
- * is sent could lose the new pair. Only the read-only calls after it are
- * time-limited.
+ *   unknown — Procore or Supabase can't answer in timeoutMs. The refresh
+ *             goes ahead, so a slow Procore never holds up or breaks Claude.
+ * getValidToken may be partway through a single-use Procore refresh when the
+ * time runs out, so it is never abandoned: after() keeps the function alive
+ * until it has finished and saved the new pair.
  */
 export async function userAccessCheck(procoreUserId: string, timeoutMs = 3000): Promise<"allowed" | "denied" | "unknown"> {
   const companyId = tokenStoreCompanyId();
-  let token: string | null;
-  try {
-    token = await getValidToken(companyId, procoreUserId);
-  } catch {
-    return "unknown";
-  }
-  if (!token) return (await hasStoredToken(companyId, procoreUserId)) === false ? "denied" : "unknown";
+  const tokenP = getValidToken(companyId, procoreUserId).catch(() => null);
+  keepAlive(tokenP);
   const check = (async (): Promise<"allowed" | "denied" | "unknown"> => {
+    const token = await tokenP;
+    if (!token) return (await hasStoredToken(companyId, procoreUserId)) === false ? "denied" : "unknown";
     const email = await verifiedEmailForToken(token);
     if (!email) return "unknown";
     if (!emailAllowed(email).allowed) return "denied";
@@ -116,6 +113,15 @@ export async function userAccessCheck(procoreUserId: string, timeoutMs = 3000): 
     return await Promise.race([check, timeout]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Let work finish after the response is sent (no-op outside a request). */
+function keepAlive(p: Promise<unknown>): void {
+  try {
+    after(() => p);
+  } catch {
+    // Not inside a request (tests, scripts): the caller's process stays up anyway.
   }
 }
 

@@ -9,6 +9,7 @@ let insertFails = false;
 let updateFails = false;
 let updateCommitsThenErrors = false;
 let deleteFails = false;
+let selectFails = false;
 let codes: Row[] = [];
 
 function query(table: string) {
@@ -24,6 +25,7 @@ function query(table: string) {
       return { data: op === "select" || returning ? hit.map((r) => ({ ...r })) : null, error: null };
     }
     if (table !== "mcp_oauth_tokens") return { data: null, error: null };
+    if (op === "select" && selectFails) return { data: null, error: { message: "fetch failed" } };
     if (op === "update" && updateFails) return { data: null, error: { message: "timeout", code: "57014" } };
     if (op === "delete" && deleteFails) {
       deleteFails = false; // fail the next delete only
@@ -60,7 +62,8 @@ function query(table: string) {
       return list.length === 1 ? { data: list[0], error: null } : { data: null, error: { message: "not one row" } };
     },
     maybeSingle: async () => {
-      const { data } = run();
+      const { data, error } = run();
+      if (error) return { data: null, error };
       const list = (data as Row[]) ?? [];
       return { data: list[0] ?? null, error: null };
     },
@@ -105,6 +108,7 @@ beforeEach(() => {
   updateFails = false;
   updateCommitsThenErrors = false;
   deleteFails = false;
+  selectFails = false;
   accessVerdict = "allowed";
   codes = [];
   rows = [
@@ -188,6 +192,14 @@ describe("connector refresh rotation", () => {
 });
 
 describe("connector token endpoint: transient failures and code reuse", () => {
+  it("a database error on the lookup asks Claude to retry instead of calling the token invalid", async () => {
+    selectFails = true;
+    const res = await refresh("R0");
+    expect(res.status).toBe(503);
+    selectFails = false;
+    expect((await refresh("R0")).status).toBe(200);
+  });
+
   it("a rotation that committed but reported an error still issues (no stranded token)", async () => {
     updateCommitsThenErrors = true;
     const res = await refresh("R0");

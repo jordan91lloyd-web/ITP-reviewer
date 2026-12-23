@@ -113,9 +113,13 @@ async function handleAuthorizationCode(params: URLSearchParams, clientId: string
     .from("mcp_oauth_codes")
     .select("*")
     .eq("code", code)
-    .single();
+    .maybeSingle();
 
-  if (fetchError || !codeRow) {
+  if (fetchError) {
+    console.error("[oauth/token:auth_code] Code lookup failed:", fetchError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!codeRow) {
     console.warn("[oauth/token:auth_code] Code not found");
     return tokenError("invalid_grant", "Authorization code is invalid or expired");
   }
@@ -195,9 +199,15 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
     .from("mcp_oauth_tokens")
     .select("*")
     .eq("refresh_token_hash", refreshTokenHash)
-    .single();
+    .maybeSingle();
 
-  if (fetchError || !tokenRow) {
+  // A database blip must not read as "invalid": Claude would drop the
+  // connector for good. Only a definite "no such token" is invalid_grant.
+  if (fetchError) {
+    console.error("[oauth/token:refresh] Token lookup failed:", fetchError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!tokenRow) {
     console.warn("[oauth/token:refresh] Refresh token not found");
     return tokenError("invalid_grant", "Refresh token is invalid");
   }
@@ -332,7 +342,8 @@ async function reuseOnce(
     .select("refresh_token_hash");
   if (error) {
     // Couldn't tell whether we won: the old row is probably still there, so
-    // let the client retry rather than disconnect it.
+    // let the client retry rather than disconnect it. (If the delete did
+    // commit, the retry gets invalid_grant — no worse than answering it now.)
     await withdraw();
     console.error("[oauth/token:refresh] Reuse claim failed:", error.message);
     return tokenError("temporarily_unavailable", "Try again shortly", 503);
