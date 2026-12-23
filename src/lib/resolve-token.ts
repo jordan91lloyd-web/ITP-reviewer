@@ -22,18 +22,24 @@
 import { cookies } from "next/headers";
 import { decodeSession, SESSION_COOKIE, tokenStoreCompanyId, type Session } from "@/lib/session";
 import { getValidToken } from "@/lib/token-store";
+import { sessionNotRevoked } from "@/lib/session-revocation";
 
-/** The caller's verified session, or null. Signature + age only; no Procore call. */
+/**
+ * The caller's verified session, or null: signature, age, company, and not
+ * revoked (holdpoint_user_sessions, cached ~60 s). No Procore call.
+ */
 export async function readSession(): Promise<Session | null> {
+  let s: Session | null;
   try {
     const cookieStore = await cookies();
-    const s = decodeSession(cookieStore.get(SESSION_COOKIE)?.value);
-    // A session minted for another company key is not valid here.
-    return s && s.companyId === tokenStoreCompanyId() ? s : null;
+    s = decodeSession(cookieStore.get(SESSION_COOKIE)?.value);
   } catch {
     // cookies() throws outside of a request context — ignore
     return null;
   }
+  // A session minted for another company key is not valid here.
+  if (!s || s.companyId !== tokenStoreCompanyId()) return null;
+  return (await sessionNotRevoked(s)) ? s : null;
 }
 
 /**

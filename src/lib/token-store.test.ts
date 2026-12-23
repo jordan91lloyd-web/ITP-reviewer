@@ -105,12 +105,41 @@ describe("getValidToken", () => {
     expect(await p).toBeNull();
   });
 
-  it("still returns the new token if saving it fails (and logs loudly)", async () => {
+  it("retries a failed save, and keeps an unsaved pair in memory until it saves", async () => {
+    vi.useFakeTimers();
     db.set("598:1", { access_token: "A1", refresh_token: "R1", expires_at: Date.now() - 1 });
-    refreshAccessToken.mockResolvedValue({ access_token: "A2", refresh_token: "R2", expires_in: 5400 });
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A2", refresh_token: "R2", expires_in: 300 });
     failWrites = true;
-    expect(await getValidToken("598", "1")).toBe("A2");
+    const p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A2");
     expect(vi.mocked(console.error).mock.calls.some((c) => String(c[0]).includes("NOT SAVED"))).toBe(true);
+    expect(db.get("598:1")!.refresh_token).toBe("R1"); // store still holds the spent token
+
+    // Next call after the cache lapses: the unsaved R2 chain is used (never the spent R1)
+    // and the save is retried, this time successfully.
+    failWrites = false;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A3", refresh_token: "R3", expires_in: 5400 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    const p2 = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p2).toBe("A3");
+    expect(refreshAccessToken).toHaveBeenLastCalledWith("R2");
+    expect(db.get("598:1")!.refresh_token).toBe("R3");
+  });
+
+  it("drops an unsaved pair when the store has a newer chain (user signed in again)", async () => {
+    vi.useFakeTimers();
+    db.set("598:1", { access_token: "A1", refresh_token: "R1", expires_at: Date.now() - 1 });
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A2", refresh_token: "R2", expires_in: 5400 });
+    failWrites = true;
+    const p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    await p;
+    failWrites = false;
+    db.set("598:1", { access_token: "L1", refresh_token: "LR1", expires_at: Date.now() + HOUR });
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(await getValidToken("598", "1")).toBe("L1");
   });
 
   it("caches a fresh token briefly, then reads the store again", async () => {

@@ -10,7 +10,8 @@
 import { NextResponse } from "next/server";
 import { getProcoreUser } from "@/lib/procore";
 import { readSession, resolveAccessToken } from "@/lib/resolve-token";
-import { sessionNeedsRefresh, writeSessionCookie } from "@/lib/session";
+import { clearAuthCookies, sessionNeedsRefresh, writeSessionCookie } from "@/lib/session";
+import { stillAllowed } from "@/lib/access-policy";
 
 export async function GET() {
   const session = await readSession();
@@ -29,9 +30,18 @@ export async function GET() {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
+  // Login policy is re-checked after sign-in too (lib/access-policy.ts).
+  if (!(await stillAllowed(accessToken, user.login ?? ""))) {
+    const denied = NextResponse.json({ authenticated: false, error: "access_removed" }, { status: 403 });
+    clearAuthCookies(denied.cookies);
+    return denied;
+  }
+
   const res = NextResponse.json({ authenticated: true, user });
 
-  if (session && sessionNeedsRefresh(session)) writeSessionCookie(res.cookies, session.userId);
+  // Slide the session. The original login time (authAt) is kept, so a
+  // revocation ("signed out before X") still applies to renewed cookies.
+  if (session && sessionNeedsRefresh(session)) writeSessionCookie(res.cookies, session.userId, session.authAt);
 
   return res;
 }

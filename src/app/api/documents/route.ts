@@ -4,16 +4,15 @@
 // Falls back gracefully to { documents: [], configured: false } if Storage
 // is not configured, so the How it Works page can fall back to the static file.
 
-import { NextResponse } from "next/server";
-import { resolveAccessToken } from "@/lib/resolve-token";
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "documents";
 
-export async function GET() {
-  if (!(await resolveAccessToken())) {
-    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
-  }
+export async function GET(request: NextRequest) {
+  const auth = await requirePermission(request, "itp_reviews", "view");
+  if (auth.error) return auth.error;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

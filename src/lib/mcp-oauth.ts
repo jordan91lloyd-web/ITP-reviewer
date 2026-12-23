@@ -8,6 +8,7 @@
 import { createHash, randomBytes } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getProcoreUser } from "@/lib/procore";
+import { emailAllowed } from "@/lib/access-policy";
 
 // ── Canonical URLs ────────────────────────────────────────────────────────────
 
@@ -129,37 +130,9 @@ export async function checkEmailAllowlist(
     return { allowed: false, email: "", rule: "fetch_failed" };
   }
 
-  const allowedEmailsRaw = (process.env.ALLOWED_EMAILS ?? "").trim();
-  const allowedDomainsRaw = (process.env.ALLOWED_EMAIL_DOMAINS ?? "").trim();
-
-  // If neither allowlist is configured, anyone with a valid Procore session
-  // in the right company is allowed.
-  if (!allowedEmailsRaw && !allowedDomainsRaw) {
-    return { allowed: true, email: userEmail, rule: "no_allowlist" };
-  }
-
-  if (allowedEmailsRaw) {
-    const allowedSet = new Set(
-      allowedEmailsRaw.split(",").map(e => e.trim().toLowerCase()).filter(Boolean)
-    );
-    return {
-      allowed: allowedSet.has(userEmail),
-      email: userEmail,
-      rule: "email_allowlist",
-    };
-  }
-
-  // Domain check
-  const allowedDomains = new Set(
-    allowedDomainsRaw.split(",").map(d => d.trim().toLowerCase()).filter(Boolean)
-  );
-  const atIdx = userEmail.lastIndexOf("@");
-  const userDomain = atIdx >= 0 ? userEmail.slice(atIdx + 1) : "";
-  return {
-    allowed: allowedDomains.has(userDomain),
-    email: userEmail,
-    rule: "domain_allowlist",
-  };
+  // Same rule as login and every API request (lib/access-policy.ts).
+  const { allowed, rule } = emailAllowed(userEmail);
+  return { allowed, email: userEmail, rule };
 }
 
 // ── Request logging helper ────────────────────────────────────────────────────

@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "crypto";
+
+// ── Minimal in-memory PostgREST stand-in for mcp_oauth_tokens ───────────────
+type Row = Record<string, unknown>;
+let rows: Row[] = [];
+let rotatedAtColumnExists = true;
+
+function query(table: string) {
+  let op: "select" | "update" | "delete" | "insert" = "select";
+  let patch: Row = {};
+  let returning = false;
+  const preds: ((r: Row) => boolean)[] = [];
+  const q: Record<string, unknown> = {};
+  const run = () => {
+    if (table !== "mcp_oauth_tokens") return { data: null, error: null };
+    if (op === "update" && "rotated_at" in patch && !rotatedAtColumnExists) {
+      return { data: null, error: { message: "column rotated_at does not exist", code: "PGRST204" } };
+    }
+    const hit = rows.filter((r) => preds.every((p) => p(r)));
+    if (op === "delete") rows = rows.filter((r) => !hit.includes(r));
+    if (op === "update") hit.forEach((r) => Object.assign(r, patch));
+    return { data: op === "select" || returning ? hit.map((r) => ({ ...r })) : null, error: null };
+  };
+  Object.assign(q, {
+    select: () => {
+      if (op !== "select") returning = true;
+      return q;
+    },
+    insert: async (row: Row) => {
+      rows.push({ rotated_at: null, ...row });
+      return { error: null };
+    },
+    update: (p: Row) => ((op = "update"), (patch = p), q),
+    delete: () => ((op = "delete"), q),
+    eq: (c: string, v: unknown) => (preds.push((r) => r[c] === v), q),
+    is: (c: string, v: unknown) => (preds.push((r) => (r[c] ?? null) === v), q),
+    not: (c: string, _o: string, v: unknown) => (preds.push((r) => (r[c] ?? null) !== v), q),
+    lt: (c: string, v: string) => (preds.push((r) => String(r[c]) < v), q),
+    single: async () => {
+      const { data } = run();
+      const list = (data as Row[]) ?? [];
+      return list.length === 1 ? { data: list[0], error: null } : { data: null, error: { message: "not one row" } };
+    },
+    then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(run()).then(res, rej),
+  });
+  return q;
+}
+
+vi.mock("@/lib/mcp-oauth", () => ({
+  validateClientId: (id: string) => id === "client-1",
+  verifyPkce: () => true,
+  generateToken: (() => {
+    let n = 0;
+    return () => `tok-${++n}`;
+  })(),
+  hashToken: (t: string) => createHash("sha256").update(t).digest("hex"),
+  supabaseMcpClient: () => ({ from: (t: string) => query(t) }),
+  logMcpRequest: () => {},
+}));
+
+let accessVerdict: "allowed" | "denied" = "allowed";
+vi.mock("@/lib/token-store", () => ({ getValidToken: async () => "procore-token" }));
+vi.mock("@/lib/procore", () => ({ getProcoreUser: async () => ({ login: "jordy@fleek.com.au" }) }));
+vi.mock("@/lib/access-policy", () => ({
+  emailAllowed: () => ({ allowed: accessVerdict === "allowed", rule: "email_allowlist" }),
+  isCompanyMember: async () => true,
+}));
+
+import { POST } from "./route";
+
+const hash = (t: string) => createHash("sha256").update(t).digest("hex");
+const future = (s: number) => new Date(Date.now() + s * 1000).toISOString();
+
+function refresh(token: string) {
+  return POST(
+    new Request("https://x/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", client_id: "client-1", refresh_token: token }).toString(),
+    }) as never,
+  );
+}
+
+beforeEach(() => {
+  rotatedAtColumnExists = true;
+  accessVerdict = "allowed";
+  rows = [
+    {
+      access_token_hash: hash("A0"),
+      refresh_token_hash: hash("R0"),
+      client_id: "client-1",
+      procore_user_id: "42",
+      scope: null,
+      expires_at: future(3600),
+      refresh_expires_at: future(90 * 86400),
+      rotated_at: null,
+    },
+  ];
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("connector refresh rotation", () => {
+  it("issues a new pair and leaves the old one in a short grace period", async () => {
+    const res = await refresh("R0");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.refresh_token).toBeTruthy();
+    const old = rows.find((r) => r.refresh_token_hash === hash("R0"))!;
+    expect(old.rotated_at).toBeTruthy();
+    expect(new Date(old.refresh_expires_at as string).getTime() - Date.now()).toBeLessThanOrEqual(61_000);
+    // New refresh token lasts ~90 days.
+    const fresh = rows.find((r) => r.refresh_token_hash === hash(body.refresh_token))!;
+    expect(new Date(fresh.refresh_expires_at as string).getTime() - Date.now()).toBeGreaterThan(89 * 86400 * 1000);
+  });
+
+  it("honours ONE retry within the grace period, then the old token is dead", async () => {
+    expect((await refresh("R0")).status).toBe(200);
+    expect((await refresh("R0")).status).toBe(200); // lost-response retry
+    expect(rows.some((r) => r.refresh_token_hash === hash("R0"))).toBe(false);
+    const third = await refresh("R0");
+    expect(third.status).toBe(400);
+    expect((await third.json()).error).toBe("invalid_grant");
+  });
+
+  it("still rotates (with grace) before the migration adds rotated_at", async () => {
+    rotatedAtColumnExists = false;
+    const res = await refresh("R0");
+    expect(res.status).toBe(200);
+    const old = rows.find((r) => r.refresh_token_hash === hash("R0"))!;
+    expect(new Date(old.refresh_expires_at as string).getTime() - Date.now()).toBeLessThanOrEqual(61_000);
+  });
+
+  it("ends the chain when the user has been removed from the allowlist", async () => {
+    accessVerdict = "denied";
+    const res = await refresh("R0");
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("invalid_grant");
+    expect(rows).toHaveLength(0);
+  });
+});

@@ -6,7 +6,7 @@
 // GET    ?company_id=X                             — list hidden project_ids
 
 import { NextRequest, NextResponse } from "next/server";
-import { resolveAccessToken } from "@/lib/resolve-token";
+import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
 import { resolveAuditUser, logAuditEvent, AUDIT_ACTIONS } from "@/lib/audit";
 
@@ -17,14 +17,17 @@ function getServiceSupabase() {
   return createClient(url, key);
 }
 
-async function getAccessToken(): Promise<string | undefined> {
-  return (await resolveAccessToken()) ?? undefined;
+// Hidden projects are shared by everyone in the company, so any of these
+// calls needs ITP Reviews access (CLAUDE.md: every route uses requirePermission).
+async function getAccessToken(request: NextRequest): Promise<string | undefined> {
+  const auth = await requirePermission(request, "itp_reviews", "view");
+  return auth.error ? undefined : auth.token;
 }
 
 // ── GET — list hidden project_ids for a company ────────────────────────────────
 
 export async function GET(request: NextRequest) {
-  const accessToken = await getAccessToken();
+  const accessToken = await getAccessToken(request);
   if (!accessToken) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -58,7 +61,7 @@ export async function GET(request: NextRequest) {
 // ── POST — hide a project ──────────────────────────────────────────────────────
 
 export async function POST(request: NextRequest) {
-  const accessToken = await getAccessToken();
+  const accessToken = await getAccessToken(request);
   if (!accessToken) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -109,7 +112,7 @@ export async function POST(request: NextRequest) {
 // ── DELETE — unhide a project ──────────────────────────────────────────────────
 
 export async function DELETE(request: NextRequest) {
-  const accessToken = await getAccessToken();
+  const accessToken = await getAccessToken(request);
   if (!accessToken) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }

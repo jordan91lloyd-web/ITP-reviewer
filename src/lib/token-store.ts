@@ -26,9 +26,17 @@ const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 const CACHE_TTL_MS = 60 * 1000;
 /** After a failed refresh, wait for a concurrent winner's write before giving up. */
 const RACE_RECHECK_DELAYS_MS = [400, 1500];
+/** Retries for saving a refreshed pair: after a refresh the old refresh token is spent, so this write matters. */
+const SAVE_RETRY_DELAYS_MS = [0, 250, 750, 1500];
 
 const inflight = new Map<string, Promise<string | null>>();
 const fresh = new Map<string, { token: string; until: number }>();
+/**
+ * Refreshed pairs whose save to Supabase failed even after retries. Kept so
+ * the next call can retry the save and keep using (and refreshing) this
+ * chain instead of the spent refresh token still in the row.
+ */
+const unsaved = new Map<string, { pair: TokenRow; spent: string }>();
 
 const keyOf = (company_id: string, user_id: string) => `${company_id}:${user_id}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -109,8 +117,37 @@ function remember(key: string, row: { access_token: string; expires_at: number }
   return row.access_token;
 }
 
+async function saveDurably(company_id: string, user_id: string, pair: TokenRow): Promise<boolean> {
+  for (const delay of SAVE_RETRY_DELAYS_MS) {
+    if (delay) await sleep(delay);
+    if (await upsertToken(company_id, user_id, pair)) return true;
+  }
+  return false;
+}
+
 async function loadOrRefresh(company_id: string, user_id: string, key: string): Promise<string | null> {
-  const row = await readRow(company_id, user_id);
+  const pending = unsaved.get(key);
+  let row: TokenRow | null = null;
+  try {
+    row = await readRow(company_id, user_id);
+  } catch (err) {
+    if (!pending) throw err;
+  }
+
+  if (pending) {
+    // A newer chain in the store (e.g. the user signed in again) wins.
+    const storeMovedOn = row && row.refresh_token !== pending.spent && row.refresh_token !== pending.pair.refresh_token;
+    if (storeMovedOn) {
+      unsaved.delete(key);
+    } else {
+      if (await saveDurably(company_id, user_id, pending.pair)) {
+        unsaved.delete(key);
+        console.log(`[token-store] getValidToken: saved previously unsaved tokens for user=${user_id}`);
+      }
+      row = pending.pair;
+    }
+  }
+
   if (!row) {
     console.warn(`[token-store] getValidToken: no record for company=${company_id} user=${user_id}`);
     return null;
@@ -128,11 +165,14 @@ async function loadOrRefresh(company_id: string, user_id: string, key: string): 
       refresh_token: newTokens.refresh_token,
       expires_at:    Date.now() + newTokens.expires_in * 1000,
     };
-    const ok = await upsertToken(company_id, user_id, saved);
-    if (!ok) {
-      // The old refresh token is already spent; losing this write means the
-      // next refresh fails and the user must log in again.
-      console.error(`[token-store] getValidToken: REFRESHED BUT NOT SAVED for company=${company_id} user=${user_id}`);
+    if (await saveDurably(company_id, user_id, saved)) {
+      unsaved.delete(key);
+    } else {
+      // The old refresh token is already spent. Keep the new pair in memory
+      // and retry the save on the next call; if this instance goes away
+      // before then, the user has to sign in again.
+      unsaved.set(key, { pair: saved, spent: row.refresh_token });
+      console.error(`[token-store] getValidToken: REFRESHED BUT NOT SAVED for company=${company_id} user=${user_id} (kept in memory, will retry)`);
     }
     return remember(key, saved);
   } catch (refreshErr) {
@@ -177,6 +217,7 @@ export async function getValidToken(
 export function _resetTokenStoreMemory(): void {
   inflight.clear();
   fresh.clear();
+  unsaved.clear();
 }
 
 // ── deleteToken ────────────────────────────────────────────────────────────────

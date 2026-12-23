@@ -15,7 +15,7 @@ beforeAll(() => {
 });
 
 const now = 1_800_000_000;
-const s = { userId: "12345", companyId: "598", iat: now };
+const s = { userId: "12345", companyId: "598", iat: now, authAt: now * 1000 - 5000 };
 
 describe("session cookie", () => {
   it("round-trips", () => {
@@ -48,6 +48,15 @@ describe("session cookie", () => {
     expect(decodeSession(encodeSession(s), now + SESSION_MAX_AGE_S - 1)).not.toBeNull();
     expect(decodeSession(encodeSession(s), now + SESSION_MAX_AGE_S + 1)).toBeNull();
     expect(decodeSession(encodeSession({ ...s, iat: now + 3600 }), now)).toBeNull();
+  });
+
+  it("requires a sign-in time and keeps it when the cookie is renewed", () => {
+    const set = new Map<string, string>();
+    const store = { set: (n: string, v: string) => set.set(n, v), delete: () => {} };
+    writeSessionCookie(store, "12345", 1_700_000_000_000);
+    expect(decodeSession(set.get(SESSION_COOKIE))?.authAt).toBe(1_700_000_000_000);
+    const noAuthAt = Buffer.from(JSON.stringify({ u: "1", c: "598", i: now })).toString("base64url");
+    expect(decodeSession(`${noAuthAt}.x`, now)).toBeNull();
   });
 
   it("rejects non-numeric user ids", () => {

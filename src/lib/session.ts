@@ -9,11 +9,13 @@
 // connector). With one owner, the web app and the MCP connector share the
 // same chain and both stay signed in indefinitely.
 //
-// The cookie is an HMAC over { user, company, issued-at }, keyed from an
-// existing server secret (no new env var). It is re-issued on use (sliding),
-// so it only lapses after SESSION_MAX_AGE_S without a visit. Signing it out:
-// delete the cookie (logout) or delete the user's procore_tokens row (the
-// session is useless without it).
+// The cookie is an HMAC over { user, company, issued-at, signed-in-at },
+// keyed from an existing server secret (no new env var). It is re-issued on
+// use (sliding), so it only lapses after SESSION_MAX_AGE_S without a visit.
+// The signed-in-at time (authAt) survives re-issue, which is what makes
+// server-side revocation work: holdpoint_user_sessions.valid_after (see
+// session-revocation.ts) signs out every session that started before it.
+// Disconnect sets it; admins can set it to force a user to sign in again.
 
 import { createHash, createHmac, timingSafeEqual } from "crypto";
 
@@ -31,8 +33,10 @@ export interface Session {
   userId: string;
   /** Company id the token store row is keyed by (see tokenStoreCompanyId) */
   companyId: string;
-  /** Issued-at, unix seconds */
+  /** Issued-at, unix seconds (reset on every sliding re-issue) */
   iat: number;
+  /** When the user signed in with Procore, unix ms (kept across re-issue) */
+  authAt: number;
 }
 
 /** Company key for procore_tokens rows — the same one the MCP server uses. */
@@ -52,7 +56,7 @@ function sign(payload: string): string {
 }
 
 export function encodeSession(s: Session): string {
-  const payload = Buffer.from(JSON.stringify({ u: s.userId, c: s.companyId, i: s.iat })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ u: s.userId, c: s.companyId, i: s.iat, a: s.authAt })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -75,19 +79,20 @@ export function decodeSession(value: string | undefined | null, nowS = Math.floo
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
 
   try {
-    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { u?: unknown; c?: unknown; i?: unknown };
+    const p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { u?: unknown; c?: unknown; i?: unknown; a?: unknown };
     if (typeof p.u !== "string" || !/^\d+$/.test(p.u)) return null;
     if (typeof p.c !== "string" || !p.c) return null;
     if (typeof p.i !== "number" || !Number.isFinite(p.i)) return null;
     if (p.i > nowS + 300 || nowS - p.i > SESSION_MAX_AGE_S) return null;
-    return { userId: p.u, companyId: p.c, iat: p.i };
+    if (typeof p.a !== "number" || !Number.isFinite(p.a) || p.a > (nowS + 300) * 1000) return null;
+    return { userId: p.u, companyId: p.c, iat: p.i, authAt: p.a };
   } catch {
     return null;
   }
 }
 
-export function newSession(userId: string, nowS = Math.floor(Date.now() / 1000)): Session {
-  return { userId, companyId: tokenStoreCompanyId(), iat: nowS };
+export function newSession(userId: string, authAt = Date.now(), nowS = Math.floor(Date.now() / 1000)): Session {
+  return { userId, companyId: tokenStoreCompanyId(), iat: nowS, authAt };
 }
 
 /** True when the cookie should be re-issued to extend it. */
@@ -111,9 +116,13 @@ interface CookieWriter {
   delete(name: string): unknown;
 }
 
-/** Set a fresh session cookie for this Procore user and clear the legacy token cookies. */
-export function writeSessionCookie(store: CookieWriter, userId: string): void {
-  store.set(SESSION_COOKIE, encodeSession(newSession(userId)), sessionCookieOptions());
+/**
+ * Set a session cookie for this Procore user and clear the legacy token
+ * cookies. authAt: when they signed in (default now — a fresh login); pass
+ * the existing session's authAt when sliding it.
+ */
+export function writeSessionCookie(store: CookieWriter, userId: string, authAt = Date.now()): void {
+  store.set(SESSION_COOKIE, encodeSession(newSession(userId, authAt)), sessionCookieOptions());
   for (const name of LEGACY_AUTH_COOKIES) store.delete(name);
 }
 
