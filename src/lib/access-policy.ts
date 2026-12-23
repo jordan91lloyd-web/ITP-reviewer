@@ -16,7 +16,7 @@
 
 import { createHash } from "crypto";
 import { getCompanies } from "@/lib/procore";
-import { getValidToken } from "@/lib/token-store";
+import { getValidToken, hasStoredToken } from "@/lib/token-store";
 import { verifiedEmailForToken } from "@/lib/verified-identity";
 import { tokenStoreCompanyId } from "@/lib/session";
 
@@ -82,14 +82,26 @@ export async function stillAllowed(token: string, email: string): Promise<boolea
 
 /**
  * Access check for a Procore user by id (connector token endpoint), using
- * their stored Procore token. "denied" only on a definite no; "unknown" when
- * there's no stored token, Procore can't be reached, or it takes longer than
- * timeoutMs — so a slow Procore never holds up or breaks a Claude refresh.
+ * their stored Procore token.
+ *   denied  — not on the allowlist, not in the company, or no stored tokens
+ *             at all (an admin removed the procore_tokens row; logout keeps it)
+ *   unknown — Procore or Supabase can't answer, or the identity/membership
+ *             calls take longer than timeoutMs. The refresh goes ahead.
+ * getValidToken is always awaited to the end, never raced: it may be partway
+ * through a single-use Procore refresh, and abandoning it once the response
+ * is sent could lose the new pair. Only the read-only calls after it are
+ * time-limited.
  */
 export async function userAccessCheck(procoreUserId: string, timeoutMs = 3000): Promise<"allowed" | "denied" | "unknown"> {
+  const companyId = tokenStoreCompanyId();
+  let token: string | null;
+  try {
+    token = await getValidToken(companyId, procoreUserId);
+  } catch {
+    return "unknown";
+  }
+  if (!token) return (await hasStoredToken(companyId, procoreUserId)) === false ? "denied" : "unknown";
   const check = (async (): Promise<"allowed" | "denied" | "unknown"> => {
-    const token = await getValidToken(tokenStoreCompanyId(), procoreUserId);
-    if (!token) return "unknown";
     const email = await verifiedEmailForToken(token);
     if (!email) return "unknown";
     if (!emailAllowed(email).allowed) return "denied";

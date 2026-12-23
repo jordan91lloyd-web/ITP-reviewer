@@ -15,14 +15,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
 import { readSession, resolveAccessToken } from "@/lib/resolve-token";
-import { revokeSession } from "@/lib/session-revocation";
+import { revokeAllSessionsBefore, revokeSession } from "@/lib/session-revocation";
 import { clearAuthCookies } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   // Capture identity before clearing cookies
   const session = await readSession();
   const accessToken = (await resolveAccessToken()) ?? undefined;
-  if (session) await revokeSession(session);
+  if (session) {
+    // Retry a failed write; if it still fails, sign this user out on every
+    // browser instead, so a copy of the cookie can't outlive the logout.
+    let ok = false;
+    for (let i = 0; i < 3 && !ok; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 300 * i));
+      ok = await revokeSession(session);
+    }
+    if (!ok && !(await revokeAllSessionsBefore(session.companyId, session.userId))) {
+      console.error("[auth/logout] Could not revoke the session on the server; only this browser's cookie was cleared");
+    }
+  }
   const fleekId = process.env.FLEEK_COMPANY_ID ?? "unknown";
 
   const cookieStore = await cookies();

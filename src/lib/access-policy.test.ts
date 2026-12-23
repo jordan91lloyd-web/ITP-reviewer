@@ -4,8 +4,10 @@ const getCompanies = vi.fn();
 vi.mock("@/lib/procore", () => ({ getCompanies: (t: string) => getCompanies(t) }));
 
 const getValidToken = vi.fn();
-vi.mock("@/lib/token-store", () => ({ getValidToken: () => getValidToken() }));
-vi.mock("@/lib/verified-identity", () => ({ verifiedEmailForToken: async () => "a@b.com" }));
+const hasStoredToken = vi.fn();
+vi.mock("@/lib/token-store", () => ({ getValidToken: () => getValidToken(), hasStoredToken: () => hasStoredToken() }));
+const verifiedEmailForToken = vi.fn();
+vi.mock("@/lib/verified-identity", () => ({ verifiedEmailForToken: () => verifiedEmailForToken() }));
 
 import { emailAllowed, isCompanyMember, stillAllowed, userAccessCheck, _resetAccessPolicyCache } from "./access-policy";
 
@@ -65,19 +67,43 @@ describe("company membership", () => {
 });
 
 describe("userAccessCheck (connector token endpoint)", () => {
-  it("denied only on a definite no", async () => {
+  beforeEach(() => {
+    getValidToken.mockReset();
+    hasStoredToken.mockReset();
+    verifiedEmailForToken.mockReset().mockResolvedValue("a@b.com");
+  });
+  it("allowed for a company member", async () => {
+    getValidToken.mockResolvedValue("t");
+    getCompanies.mockResolvedValue([{ id: 598 }]);
+    expect(await userAccessCheck("42")).toBe("allowed");
+  });
+  it("denied when no longer in the company", async () => {
     getValidToken.mockResolvedValue("t");
     getCompanies.mockResolvedValue([{ id: 1 }]);
     expect(await userAccessCheck("42")).toBe("denied");
   });
-  it("unknown without a stored token", async () => {
+  it("denied when the stored tokens were removed (admin cut-off)", async () => {
     getValidToken.mockResolvedValue(null);
+    hasStoredToken.mockResolvedValue(false);
+    expect(await userAccessCheck("42")).toBe("denied");
+  });
+  it("unknown when tokens exist but Procore won't refresh, or Supabase can't be read", async () => {
+    getValidToken.mockResolvedValue(null);
+    hasStoredToken.mockResolvedValue(true);
+    expect(await userAccessCheck("42")).toBe("unknown");
+    hasStoredToken.mockResolvedValue(null);
     expect(await userAccessCheck("42")).toBe("unknown");
   });
-  it("gives up after the time limit instead of holding up the refresh", async () => {
+  it("waits for getValidToken (it may be mid-refresh) but time-limits the identity calls", async () => {
     vi.useFakeTimers();
-    getValidToken.mockReturnValue(new Promise(() => {}));
-    const p = userAccessCheck("42", 3000);
+    let release!: (v: string) => void;
+    getValidToken.mockReturnValue(new Promise<string>((r) => (release = r)));
+    verifiedEmailForToken.mockReturnValue(new Promise(() => {}));
+    let done = false;
+    const p = userAccessCheck("42", 3000).then((v) => ((done = true), v));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(done).toBe(false); // never abandons a refresh in flight
+    release("t");
     await vi.advanceTimersByTimeAsync(3001);
     expect(await p).toBe("unknown");
     vi.useRealTimers();

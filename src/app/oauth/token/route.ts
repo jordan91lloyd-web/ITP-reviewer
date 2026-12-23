@@ -150,11 +150,22 @@ async function handleAuthorizationCode(params: URLSearchParams, clientId: string
     return tokenError("invalid_grant", "PKCE code_verifier is invalid");
   }
 
-  // Mark code as used
-  await supabase
+  // Mark code as used — conditionally, so two concurrent exchanges of the
+  // same code can't both win.
+  const { data: claimedCode, error: claimError } = await supabase
     .from("mcp_oauth_codes")
     .update({ used: true })
-    .eq("code", code);
+    .eq("code", code)
+    .eq("used", false)
+    .select("code");
+  if (claimError) {
+    console.error("[oauth/token:auth_code] Could not mark code used:", claimError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!claimedCode || claimedCode.length === 0) {
+    console.warn("[oauth/token:auth_code] Code already used — possible replay");
+    return tokenError("invalid_grant", "Authorization code has already been used");
+  }
 
   // Login policy (allowlist + company membership) — a user removed from
   // Fleek can't get a new connector by approving it again.
@@ -221,26 +232,36 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
   // requests can't both win, and a new pair is always issued BEFORE the old
   // row is given up, so a failed insert never leaves the client with nothing.
   if (tokenRow.rotated_at) {
-    return reuseOnce(clientId, tokenRow, refreshTokenHash, true);
+    return reuseOnce(clientId, tokenRow, refreshTokenHash);
   }
 
   const graceEnd = Date.now() + REFRESH_GRACE_SECONDS * 1000;
   const accessEnd = new Date(Math.min(new Date(tokenRow.expires_at).getTime(), graceEnd)).toISOString();
   const refreshEnd = new Date(Math.min(new Date(tokenRow.refresh_expires_at).getTime(), graceEnd)).toISOString();
+  const stamp = new Date().toISOString();
   const { data: rotated, error: rotateError } = await supabase
     .from("mcp_oauth_tokens")
-    .update({ rotated_at: new Date().toISOString(), refresh_expires_at: refreshEnd, expires_at: accessEnd })
+    .update({ rotated_at: stamp, refresh_expires_at: refreshEnd, expires_at: accessEnd })
     .eq("refresh_token_hash", refreshTokenHash)
     .is("rotated_at", null)
     .select("refresh_token_hash");
 
-  if (rotateError) {
-    if (!isMissingColumn(rotateError)) {
-      // Transient write failure: change nothing, let the client retry with
-      // the same (still valid) refresh token.
+  let rotatedByUs = !rotateError && !!rotated && rotated.length > 0;
+  if (rotateError && !isMissingColumn(rotateError)) {
+    // The update may have committed even though the response failed: if the
+    // row carries our stamp, it did, so carry on and issue.
+    const { data: after } = await supabase
+      .from("mcp_oauth_tokens")
+      .select("rotated_at")
+      .eq("refresh_token_hash", refreshTokenHash)
+      .maybeSingle();
+    if (!after || !after.rotated_at || new Date(after.rotated_at).getTime() !== new Date(stamp).getTime()) {
+      // Nothing changed: let the client retry with the same refresh token.
       console.error("[oauth/token:refresh] Rotation failed:", rotateError.message);
       return tokenError("temporarily_unavailable", "Try again shortly", 503);
     }
+    rotatedByUs = true;
+  } else if (rotateError) {
     // rotated_at column missing (migration 20261223000001 not run yet):
     // rotate without reuse detection — issue first, then shorten the old
     // pair to the grace period, or revoke it if that fails.
@@ -256,9 +277,9 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
     return response;
   }
 
-  if (!rotated || rotated.length === 0) {
+  if (!rotatedByUs) {
     // Another request rotated it a moment ago: this is the one allowed reuse.
-    return reuseOnce(clientId, tokenRow, refreshTokenHash, false);
+    return reuseOnce(clientId, tokenRow, refreshTokenHash);
   }
 
   const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
@@ -291,20 +312,33 @@ async function reuseOnce(
   clientId: string,
   tokenRow: { procore_user_id: string; scope: string | null },
   refreshTokenHash: string,
-  requireRotated: boolean,
 ) {
   const supabase = supabaseMcpClient();
   const issued: { refreshHash?: string } = {};
   const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope, issued);
   if (!response.ok) return response; // old row untouched: the client can retry
 
-  let claim = supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", refreshTokenHash);
-  if (requireRotated) claim = claim.not("rotated_at", "is", null);
-  const { data: claimed, error } = await claim.select("refresh_token_hash");
-  if (error || !claimed || claimed.length === 0) {
+  const withdraw = async () => {
     if (issued.refreshHash) {
       await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", issued.refreshHash);
     }
+  };
+  // Any one-row delete is the single claim, whether or not the row is still
+  // marked rotated (the first request may have undone its rotation).
+  const { data: claimed, error } = await supabase
+    .from("mcp_oauth_tokens")
+    .delete()
+    .eq("refresh_token_hash", refreshTokenHash)
+    .select("refresh_token_hash");
+  if (error) {
+    // Couldn't tell whether we won: the old row is probably still there, so
+    // let the client retry rather than disconnect it.
+    await withdraw();
+    console.error("[oauth/token:refresh] Reuse claim failed:", error.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!claimed || claimed.length === 0) {
+    await withdraw();
     return tokenError("invalid_grant", "Refresh token is invalid");
   }
   console.warn("[oauth/token:refresh] Rotated refresh token reused within grace period; honoured once and revoked");

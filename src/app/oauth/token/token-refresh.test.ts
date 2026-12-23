@@ -7,6 +7,9 @@ let rows: Row[] = [];
 let rotatedAtColumnExists = true;
 let insertFails = false;
 let updateFails = false;
+let updateCommitsThenErrors = false;
+let deleteFails = false;
+let codes: Row[] = [];
 
 function query(table: string) {
   let op: "select" | "update" | "delete" | "insert" = "select";
@@ -15,14 +18,24 @@ function query(table: string) {
   const preds: ((r: Row) => boolean)[] = [];
   const q: Record<string, unknown> = {};
   const run = () => {
+    if (table === "mcp_oauth_codes") {
+      const hit = codes.filter((r) => preds.every((p) => p(r)));
+      if (op === "update") hit.forEach((r) => Object.assign(r, patch));
+      return { data: op === "select" || returning ? hit.map((r) => ({ ...r })) : null, error: null };
+    }
     if (table !== "mcp_oauth_tokens") return { data: null, error: null };
     if (op === "update" && updateFails) return { data: null, error: { message: "timeout", code: "57014" } };
+    if (op === "delete" && deleteFails) {
+      deleteFails = false; // fail the next delete only
+      return { data: null, error: { message: "timeout", code: "57014" } };
+    }
     if (op === "update" && "rotated_at" in patch && !rotatedAtColumnExists) {
       return { data: null, error: { message: "column rotated_at does not exist", code: "PGRST204" } };
     }
     const hit = rows.filter((r) => preds.every((p) => p(r)));
     if (op === "delete") rows = rows.filter((r) => !hit.includes(r));
     if (op === "update") hit.forEach((r) => Object.assign(r, patch));
+    if (op === "update" && updateCommitsThenErrors) return { data: null, error: { message: "fetch failed" } };
     return { data: op === "select" || returning ? hit.map((r) => ({ ...r })) : null, error: null };
   };
   Object.assign(q, {
@@ -45,6 +58,11 @@ function query(table: string) {
       const { data } = run();
       const list = (data as Row[]) ?? [];
       return list.length === 1 ? { data: list[0], error: null } : { data: null, error: { message: "not one row" } };
+    },
+    maybeSingle: async () => {
+      const { data } = run();
+      const list = (data as Row[]) ?? [];
+      return { data: list[0] ?? null, error: null };
     },
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(run()).then(res, rej),
   });
@@ -85,7 +103,10 @@ beforeEach(() => {
   rotatedAtColumnExists = true;
   insertFails = false;
   updateFails = false;
+  updateCommitsThenErrors = false;
+  deleteFails = false;
   accessVerdict = "allowed";
+  codes = [];
   rows = [
     {
       access_token_hash: hash("A0"),
@@ -163,5 +184,43 @@ describe("connector refresh rotation", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("invalid_grant");
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("connector token endpoint: transient failures and code reuse", () => {
+  it("a rotation that committed but reported an error still issues (no stranded token)", async () => {
+    updateCommitsThenErrors = true;
+    const res = await refresh("R0");
+    expect(res.status).toBe(200);
+    expect(rows.find((r) => r.refresh_token_hash === hash("R0"))!.rotated_at).toBeTruthy();
+  });
+
+  it("a failed claim on the one allowed reuse asks the client to retry instead of disconnecting it", async () => {
+    expect((await refresh("R0")).status).toBe(200);
+    const before = rows.length;
+    deleteFails = true;
+    const res = await refresh("R0");
+    expect(res.status).toBe(503);
+    expect(rows.length).toBe(before); // the pair issued for the failed claim was withdrawn
+    expect((await refresh("R0")).status).toBe(200);
+  });
+
+  it("an authorization code can be exchanged only once, even concurrently", async () => {
+    codes = [{
+      code: "C1", client_id: "client-1", redirect_uri: "https://claude.ai/cb", code_challenge: "x",
+      expires_at: future(600), used: false, procore_user_id: "42", scope: null,
+    }];
+    const exchange = () => POST(
+      new Request("https://x/oauth/token", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code", client_id: "client-1", code: "C1",
+          redirect_uri: "https://claude.ai/cb", code_verifier: "v",
+        }).toString(),
+      }) as never,
+    );
+    const statuses = (await Promise.all([exchange(), exchange()])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 400]);
   });
 });

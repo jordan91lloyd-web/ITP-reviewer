@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type Row = { access_token: string; refresh_token: string; expires_at: number };
 const db = new Map<string, Row>();
 let failWrites = false;
+let writesCommitThenFail = false;
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
@@ -23,7 +24,7 @@ vi.mock("@supabase/supabase-js", () => ({
             refresh_token: row.refresh_token,
             expires_at: row.expires_at,
           });
-          return { error: null };
+          return writesCommitThenFail ? { error: { message: "gateway timeout" } } : { error: null };
         },
         delete: () => q,
       };
@@ -42,6 +43,7 @@ const HOUR = 3600 * 1000;
 beforeEach(() => {
   db.clear();
   failWrites = false;
+  writesCommitThenFail = false;
   refreshAccessToken.mockReset();
   _resetTokenStoreMemory();
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -143,6 +145,35 @@ describe("getValidToken", () => {
     expect(await p).toBe("A2");
     expect(refreshAccessToken).toHaveBeenLastCalledWith("R1");
     // Third call: still on our chain (R2), never the spent R0 in the store.
+    failWrites = false;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A3", refresh_token: "R3", expires_in: 5400 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A3");
+    expect(refreshAccessToken).toHaveBeenLastCalledWith("R2");
+    expect(db.get("598:1")!.refresh_token).toBe("R3");
+  });
+
+  it("recognises a save that landed but reported failure, and never reuses a spent token", async () => {
+    vi.useFakeTimers();
+    db.set("598:1", { access_token: "A0", refresh_token: "R0", expires_at: Date.now() - 1 });
+    writesCommitThenFail = true;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A1", refresh_token: "R1", expires_in: 300 });
+    let p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A1");
+    expect(db.get("598:1")!.refresh_token).toBe("R1"); // it did land
+    // Next refresh: the save fails outright this time.
+    writesCommitThenFail = false;
+    failWrites = true;
+    refreshAccessToken.mockResolvedValueOnce({ access_token: "A2", refresh_token: "R2", expires_in: 300 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    p = getValidToken("598", "1");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBe("A2");
+    expect(refreshAccessToken).toHaveBeenLastCalledWith("R1");
+    // Then: still on R2, not the spent R1 the store holds.
     failWrites = false;
     refreshAccessToken.mockResolvedValueOnce({ access_token: "A3", refresh_token: "R3", expires_in: 5400 });
     await vi.advanceTimersByTimeAsync(61_000);

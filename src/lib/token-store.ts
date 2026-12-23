@@ -143,12 +143,17 @@ async function loadOrRefresh(company_id: string, user_id: string, key: string): 
     const storeMovedOn = row && row.refresh_token !== pending.spent && row.refresh_token !== pending.pair.refresh_token;
     if (storeMovedOn) {
       unsaved.delete(key);
+    } else if (row && row.refresh_token === pending.pair.refresh_token) {
+      // An earlier save did land (it reported failure after committing).
+      unsaved.delete(key);
     } else {
       if (await saveDurably(company_id, user_id, pending.pair)) {
         unsaved.delete(key);
         console.log(`[token-store] getValidToken: saved previously unsaved tokens for user=${user_id}`);
       }
-      storeHeld = unsaved.has(key) ? pending.spent : null;
+      // What the store really holds: the row just read, or (read failed) the
+      // token it held when the pair was first left unsaved.
+      storeHeld = unsaved.has(key) ? (row ? row.refresh_token : pending.spent) : null;
       row = pending.pair;
     }
   }
@@ -216,6 +221,20 @@ export async function getValidToken(
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;
+}
+
+/**
+ * Does the store hold tokens for this user? true / false, or null if
+ * Supabase can't be read. Never refreshes. Used to tell "signed out by an
+ * admin" (no row) from "Procore is having a moment".
+ */
+export async function hasStoredToken(company_id: string, user_id: string): Promise<boolean | null> {
+  if (unsaved.has(keyOf(company_id, user_id))) return true;
+  try {
+    return (await readRow(company_id, user_id)) !== null;
+  } catch {
+    return null;
+  }
 }
 
 /** Test hook: forget in-memory state. */
