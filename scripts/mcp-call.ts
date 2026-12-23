@@ -51,7 +51,9 @@ const [cmd = "list", rawArgs = "{}"] = process.argv.slice(2);
   }
   const result = await rpc("tools/call", { name: cmd, arguments: JSON.parse(rawArgs) });
   if (result.isError) process.exitCode = 1;
-  for (const c of result.content ?? []) console.log(c.text);
+  for (const c of result.content ?? []) {
+    console.log(c.type === "image" ? `[image ${c.mimeType}, ${Math.round((c.data.length * 0.75) / 1024)} KB]` : c.text);
+  }
 })().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);

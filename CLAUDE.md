@@ -171,6 +171,7 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 
 `get_cost_report` also returns `checks`: forecast checks (double counts, spend above forecast final cost, pending changes dropped, unbudgeted cost, negative forecasts, held budget released…), held budget and money to chase. The pure logic is in `tools/cost-checks.ts` (unit-tested); the two extra tools are in `tools/cost-analysis.ts`.
 | `search_documents`, `search_correspondence`, `list_document_folders` | read | Project/company Documents search; correspondence (NCR, Audit…) with attachments; browse folders |
+| `get_site_photos` | read | Shows Claude the actual pictures from a project's Photos tool for one Sydney day: up to 8, spread across albums and times, shrunk to 1200 px; album counts; skips private photos |
 | `create_inspections`, `set_inspection_descriptions` | WRITE | Inspections from a project template (max 25); set descriptions (warns on closed) |
 | `create_document_folders` | WRITE | Idempotent folder paths in company or project Documents (max 30 new) |
 | `copy_documents` | WRITE | Copy any document (project/company file, correspondence or any record attachment) into company or project Documents (max 15 files / 150 MB), skip-if-exists, read-back |
@@ -184,7 +185,7 @@ Regenerate the API index after refreshing Procore docs: `npm run build:procore-i
 2. **Every Procore call goes through `ctx.procore()`** (`core/procore-client.ts`) — never raw `fetch`.
 3. **Writes only via `defineWriteTool`** (preview → confirm_token → apply → read-back → audit). No generic write tool.
 4. **Cap every list result.** Default 50, hard max 200. Inspection detail caps items at 300.
-5. **Never return attachment or photo URLs.** `toolOk()` strips them; don't work around it.
+5. **Never return attachment or photo URLs.** `toolOk()` strips them; don't work around it. To show a picture, return its shrunken bytes with `ResultWithImages` (`core/result.ts`).
 
 ---
 

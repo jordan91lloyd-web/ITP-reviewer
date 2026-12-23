@@ -66,6 +66,7 @@ src/lib/mcp/
     financials.ts                  get_cost_report, get_cost_code_detail (read-only cost reporting)
     cost-analysis.ts               get_cost_trend, get_cost_portfolio
     cost-checks.ts                 pure forecast checks, held budget, run rates (unit-tested)
+    photos.ts                      get_site_photos (returns pictures, not URLs)
     shared.ts                      mapLimit, resolveProjects, norm, plainText…
     <domain>.ts                    future: action-plans, uploads
 scripts/build-procore-api-index.ts regenerates procore-api/index.json from docs/procore-api
@@ -127,6 +128,10 @@ export const listThings = defineReadTool({
   capped at ~60k characters with an explicit truncation notice.
 - **Lists** use `capList(items, limit)` → `{ total, returned, truncated, items }`.
   Default limit 50, hard max 200.
+- **Pictures**: a read tool may return `new ResultWithImages(payload, images)`. The
+  JSON goes first, then a caption and the image bytes for each picture. Shrink them
+  first (this also drops EXIF/GPS): images are capped at 3.5 MB of base64 per result
+  because Vercel rejects responses over 4.5 MB. Never return the URL instead.
 - **Annotations** are set automatically: read tools are `readOnlyHint: true`;
   write tools are `readOnlyHint: false`, `destructiveHint` as declared.
 

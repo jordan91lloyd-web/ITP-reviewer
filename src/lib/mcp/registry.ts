@@ -17,6 +17,7 @@ import { templateCompareTools } from "./tools/template-compare";
 import { financialTools } from "./tools/financials";
 import { costAnalysisTools } from "./tools/cost-analysis";
 import { programTools } from "./tools/program";
+import { photoTools } from "./tools/photos";
 
 export const ALL_TOOLS: ToolDef[] = [
   ...systemTools,
@@ -32,6 +33,7 @@ export const ALL_TOOLS: ToolDef[] = [
   ...financialTools,
   ...costAnalysisTools,
   ...programTools,
+  ...photoTools,
 ];
 
 export function registerAllTools(server: McpServerArg, ctx: ToolContext) {

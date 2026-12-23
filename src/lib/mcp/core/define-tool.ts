@@ -13,7 +13,7 @@ import type { createMcpHandler } from "mcp-handler";
 import { logAuditEvent, AUDIT_ACTIONS } from "@/lib/audit";
 import type { ToolContext } from "./context";
 import { describeError } from "./errors";
-import { toolError, toolOk, type ToolResult } from "./result";
+import { ResultWithImages, toolError, toolOk, toolOkWithImages, type ToolResult } from "./result";
 import { issueConfirmToken, verifyConfirmToken } from "./write-guard";
 
 /** The `server` object handed to the createMcpHandler callback. */
@@ -102,7 +102,7 @@ async function runRead(def: Extract<ToolDef, { kind: "read" }>, args: unknown, c
   try {
     const data = await def.handler(args as never, ctx);
     log(def.name, ctx, "ok", t0);
-    return toolOk(data);
+    return data instanceof ResultWithImages ? toolOkWithImages(data) : toolOk(data);
   } catch (err) {
     const msg = describeError(err);
     log(def.name, ctx, "error", t0, msg.split("\n")[0]);

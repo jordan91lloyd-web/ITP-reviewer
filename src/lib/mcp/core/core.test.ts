@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capList, clampLimit, MAX_RESULT_CHARS, OMITTED, pickFields, sanitize, toolOk } from "./result";
+import { capList, clampLimit, MAX_IMAGE_BASE64_CHARS, MAX_RESULT_CHARS, OMITTED, pickFields, ResultWithImages, sanitize, toolOk, toolOkWithImages } from "./result";
 import { canonicalize, CONFIRM_TTL_MS, issueConfirmToken, verifyConfirmToken } from "./write-guard";
 import { buildUrl, ProcoreClient } from "./procore-client";
 import { describeError, extractProcoreDetail, ProcoreApiError, ToolError } from "./errors";
@@ -50,9 +50,26 @@ describe("lists and fields", () => {
 
   it("toolOk caps very large results with a notice", () => {
     const big = { text: "x".repeat(MAX_RESULT_CHARS * 2) };
-    const t = toolOk(big).content[0].text;
+    const t = (toolOk(big).content[0] as { text: string }).text;
     expect(t.length).toBeLessThan(MAX_RESULT_CHARS + 400);
     expect(t).toContain("truncated");
+  });
+});
+
+describe("toolOkWithImages", () => {
+  const jpeg = (size: number) => ({ label: "Photo 1", bytes: new Uint8Array(size), mimeType: "image/jpeg" as const });
+
+  it("sends the JSON first, then a caption and the picture, and still strips URLs", () => {
+    const { content } = toolOkWithImages(new ResultWithImages({ url: "https://x/y.jpg?sig=1" }, [jpeg(3)]));
+    expect(content.map((c) => c.type)).toEqual(["text", "text", "image"]);
+    expect((content[0] as { text: string }).text).toContain(OMITTED);
+    expect(content[2]).toEqual({ type: "image", data: "AAAA", mimeType: "image/jpeg" });
+  });
+
+  it("leaves out pictures that would exceed the response limit and says so", () => {
+    const { content } = toolOkWithImages(new ResultWithImages({}, [jpeg(MAX_IMAGE_BASE64_CHARS), jpeg(3)]));
+    expect(content.filter((c) => c.type === "image")).toHaveLength(1);
+    expect((content[1] as { text: string }).text).toContain("left out");
   });
 });
 

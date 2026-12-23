@@ -9,10 +9,32 @@ export const MAX_LIST_LIMIT = 200;
 /** ~60k chars ≈ 15k tokens: big enough to be useful, small enough not to swamp Claude. */
 export const MAX_RESULT_CHARS = 60_000;
 
+export type ToolContent =
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string };
+
 export interface ToolResult {
   [key: string]: unknown;
-  content: Array<{ type: "text"; text: string }>;
+  content: ToolContent[];
   isError?: boolean;
+}
+
+/** Vercel rejects responses over 4.5 MB; base64 images must stay well under it. */
+export const MAX_IMAGE_BASE64_CHARS = 3_500_000;
+
+export interface ToolImage {
+  /** Short caption sent just before the picture, so Claude knows which is which. */
+  label: string;
+  bytes: Uint8Array;
+  mimeType: "image/jpeg" | "image/png";
+}
+
+/**
+ * Return this from a read tool's handler to send pictures as well as JSON.
+ * Send the picture's bytes, never its URL.
+ */
+export class ResultWithImages {
+  constructor(readonly payload: unknown, readonly images: ToolImage[]) {}
 }
 
 // Keys whose values are file/download URLs (presigned, short-lived, may grant access).
@@ -92,6 +114,23 @@ export function toolOk(payload: unknown): ToolResult {
       `\n…[truncated: result was ${text.length.toLocaleString()} characters. Narrow the request — use filters, a smaller limit, or 'fields' to select only what you need.]`;
   }
   return { content: [{ type: "text", text }] };
+}
+
+/** toolOk plus captioned images. Images that would break the size cap are left out and named. */
+export function toolOkWithImages({ payload, images }: ResultWithImages): ToolResult {
+  const content: ToolContent[] = [...toolOk(payload).content];
+  let used = 0;
+  for (const img of images) {
+    const label = String(sanitize(img.label));
+    const data = Buffer.from(img.bytes).toString("base64");
+    if (used + data.length > MAX_IMAGE_BASE64_CHARS) {
+      content.push({ type: "text", text: `${label}: [left out, response size limit reached. Ask for fewer photos.]` });
+      continue;
+    }
+    used += data.length;
+    content.push({ type: "text", text: label }, { type: "image", data, mimeType: img.mimeType });
+  }
+  return { content };
 }
 
 export function toolError(message: string): ToolResult {
