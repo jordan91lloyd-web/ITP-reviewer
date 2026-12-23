@@ -193,6 +193,10 @@ export const reviewTools = [
       inspection_id: z.number().int().describe("Procore inspection id (from list_inspections or get_itp_review_status)."),
     }),
     handler: async ({ project_id, inspection_id }, ctx) => {
+      // Requires a working Procore session (throws a ToolError otherwise),
+      // like every other data tool: a user whose Procore access has gone
+      // can't read reviews through the connector.
+      const procore = await ctx.procore();
       const db = supabase();
       const { data, error } = await db
         .from("review_records")
@@ -217,7 +221,6 @@ export const reviewTools = [
       // Has the ITP changed in Procore since this review? (one Procore call, best effort)
       let procoreNow: { updated_at: string | null; status: string | null } | null = null;
       try {
-        const procore = await ctx.procore();
         const insp = await procore.get<ProcoreInspection>(`/rest/v1.0/checklist/lists/${inspection_id}`, { query: { project_id } });
         procoreNow = { updated_at: insp.updated_at ?? null, status: (insp.status as string) ?? null };
       } catch {

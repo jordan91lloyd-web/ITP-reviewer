@@ -19,7 +19,7 @@
 // POST /oauth/authorize — form submission from the approve page.
 
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { resolveAccessToken } from "@/lib/resolve-token";
 import { getProcoreUser } from "@/lib/procore";
 import {
   validateClientId,
@@ -104,18 +104,10 @@ export async function GET(request: NextRequest) {
   }
 
   // ── Check Procore session ───────────────────────────────────────────────
-  const cookieStore = await cookies();
-  let accessToken = cookieStore.get("procore_access_token")?.value;
-  const expiresAt = Number(cookieStore.get("procore_token_expires_at")?.value ?? 0);
-
-  // If the session is about to expire, send the user through the normal
-  // Procore login (which stores fresh cookies + token store) instead of
-  // refreshing here. Procore rotates refresh tokens, and this route used to
-  // refresh and then discard the new refresh token — leaving both the cookie
-  // and the token store holding a dead one.
-  if (accessToken && Date.now() > expiresAt - 5 * 60 * 1000) {
-    accessToken = undefined;
-  }
+  // Holdpoint session → the token store's token (refreshed there if needed).
+  // No session, or its stored tokens are dead → normal Procore login, which
+  // saves fresh tokens and comes back here via mcp_oauth_return_to.
+  const accessToken = await resolveAccessToken();
 
   if (!accessToken) {
     // No Procore session — store the full authorize path+query in a cookie
@@ -210,8 +202,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Re-check Procore session (someone could POST without a session)
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("procore_access_token")?.value;
+  const accessToken = await resolveAccessToken();
   if (!accessToken) {
     return Response.json({ error: "access_denied", error_description: "No session" }, { status: 403 });
   }

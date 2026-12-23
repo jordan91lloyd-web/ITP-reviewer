@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAccessToken } from "@/lib/resolve-token";
 import { createClient } from "@supabase/supabase-js";
 import { verifiedEmailForToken } from "@/lib/verified-identity";
+import { stillAllowed } from "@/lib/access-policy";
 import {
   getUserPermissions,
   checkPermission,
@@ -40,6 +41,10 @@ export async function GET(request: NextRequest) {
   const email = await resolveEmail(accessToken, request);
   if (!email) {
     return NextResponse.json({ error: "Could not identify user" }, { status: 401 });
+  }
+  // Login policy re-checked after sign-in (lib/access-policy.ts).
+  if (!(await stillAllowed(accessToken, email))) {
+    return NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 });
   }
 
   const isAdminRequest = request.nextUrl.searchParams.get("admin") === "true";
@@ -124,6 +129,9 @@ export async function POST(request: NextRequest) {
   const callerEmail = await resolveEmail(accessToken, request);
   if (!callerEmail) {
     return NextResponse.json({ error: "Could not identify user" }, { status: 401 });
+  }
+  if (!(await stillAllowed(accessToken, callerEmail))) {
+    return NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 });
   }
 
   // Check caller has permissions-admin access

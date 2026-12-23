@@ -1,8 +1,9 @@
 // ─── GET /api/auth/callback ───────────────────────────────────────────────
 // Procore redirects here after the user authorizes the app.
 // Verifies the state param, exchanges the code for tokens, checks that the
-// user belongs to the authorised company (FLEEK_COMPANY_ID), then stores
-// the access token in a cookie and redirects back to the homepage.
+// user belongs to the authorised company (FLEEK_COMPANY_ID), saves the tokens
+// to the token store and sets a signed session cookie (see lib/session.ts),
+// then redirects back to the homepage (or to the MCP OAuth approve page).
 
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeCodeForTokens, getProcoreUser } from "@/lib/procore";
@@ -10,6 +11,7 @@ import { cookies } from "next/headers";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
 import { upsertToken } from "@/lib/token-store";
 import { upsertSaasUser } from "@/lib/permissions";
+import { tokenStoreCompanyId, writeSessionCookie } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -148,60 +150,45 @@ export async function GET(request: NextRequest) {
     console.log(`[auth/callback] Access check passed for ${userEmail} (${ruleUsed})`);
   }
 
-  // ── Store tokens in cookies ───────────────────────────────────────────────
-  const expiresAt = Date.now() + tokens.expires_in * 1000;
+  // ── Save tokens to the token store and start a session ───────────────────
+  // The token store (Supabase procore_tokens) is the only holder of the
+  // Procore tokens; the browser gets a signed session cookie naming the user.
+  // The web app and the Claude connector then share one refresh-token chain
+  // and never log each other out. Awaited, not fire-and-forget: Vercel may
+  // stop the function once the redirect is sent.
+  let procoreUser: Awaited<ReturnType<typeof getProcoreUser>>;
+  try {
+    procoreUser = await getProcoreUser(tokens.access_token);
+  } catch (err) {
+    console.error("[auth/callback] Failed to fetch Procore user:", err instanceof Error ? err.message : err);
+    return NextResponse.redirect(
+      new URL(`/?auth_error=${encodeURIComponent("Could not identify your Procore account")}`, request.url)
+    );
+  }
+  const userId = String(procoreUser.id);
 
-  cookieStore.set("procore_access_token", tokens.access_token, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-    maxAge: tokens.expires_in,
-    path: "/",
+  const saved = await upsertToken(tokenStoreCompanyId(), userId, {
+    access_token:  tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    expires_at:    Date.now() + tokens.expires_in * 1000,
   });
+  if (!saved) {
+    return NextResponse.redirect(
+      new URL(`/?auth_error=${encodeURIComponent("Could not save your Procore session. Try again.")}`, request.url)
+    );
+  }
 
-  cookieStore.set("procore_refresh_token", tokens.refresh_token, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 30, // 30 days
-    path: "/",
-  });
+  writeSessionCookie(cookieStore, userId);
+  cookieStore.delete("holdpoint_user_email"); // old unsigned hint, never trusted
+  console.log(`[auth/callback] Session started for Procore user ${userId}.`);
 
-  cookieStore.set("procore_token_expires_at", String(expiresAt), {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 30,
-    path: "/",
-  });
-
-  console.log("[auth/callback] Tokens stored. Redirecting to homepage.");
-
-  // Persist tokens to Supabase store for background queue use (non-blocking).
-  // Only store when we have a real company_id — the process route looks up tokens
-  // by the numeric Procore company ID sent in the job record, so the stored
-  // company_id must match exactly. Skip when FLEEK_COMPANY_ID is unset (dev mode).
+  // Create/update SaaS user record for permissions
   if (fleekCompanyId) {
-    void getProcoreUser(tokens.access_token)
-      .then(user => {
-        // Persist token for background jobs
-        void upsertToken(fleekCompanyId, String(user.id), {
-          access_token:  tokens.access_token,
-          refresh_token: tokens.refresh_token,
-          expires_at:    expiresAt,
-        });
-        // Create/update SaaS user record for permissions
-        void upsertSaasUser(fleekCompanyId, String(user.id), user.login, user.name);
-        // Cache user email in cookie for fast permission lookups
-        cookieStore.set("holdpoint_user_email", user.login.toLowerCase().trim(), {
-          httpOnly: true,
-          secure: false,
-          sameSite: "lax",
-          maxAge: 60 * 60 * 24 * 30,
-          path: "/",
-        });
-      })
-      .catch(err => console.error("[auth/callback] Failed to persist token/user:", err));
+    try {
+      await upsertSaasUser(fleekCompanyId, userId, procoreUser.login, procoreUser.name);
+    } catch (err) {
+      console.error("[auth/callback] upsertSaasUser failed:", err);
+    }
   }
 
   // Fire-and-forget audit log — must not delay the redirect

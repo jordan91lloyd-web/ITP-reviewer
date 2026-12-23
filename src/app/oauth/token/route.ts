@@ -10,6 +10,7 @@
 // to the client exactly once.
 
 import { NextRequest } from "next/server";
+import { userAccessCheck } from "@/lib/access-policy";
 import {
   validateClientId,
   verifyPkce,
@@ -22,7 +23,11 @@ import {
 // ── Token lifetimes ───────────────────────────────────────────────────────────
 
 const ACCESS_TOKEN_TTL_SECONDS = 3600;        // 1 hour
-const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 3600; // 30 days
+// Sliding: every refresh issues a new pair with a fresh 90 days, so the
+// connector only lapses after 90 days without Claude using it.
+const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 3600; // 90 days idle
+/** How long a rotated-out refresh token still works (lost-response retries). */
+const REFRESH_GRACE_SECONDS = 60;
 
 // ── CORS headers (token endpoint must allow cross-origin POST) ────────────────
 
@@ -108,9 +113,13 @@ async function handleAuthorizationCode(params: URLSearchParams, clientId: string
     .from("mcp_oauth_codes")
     .select("*")
     .eq("code", code)
-    .single();
+    .maybeSingle();
 
-  if (fetchError || !codeRow) {
+  if (fetchError) {
+    console.error("[oauth/token:auth_code] Code lookup failed:", fetchError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!codeRow) {
     console.warn("[oauth/token:auth_code] Code not found");
     return tokenError("invalid_grant", "Authorization code is invalid or expired");
   }
@@ -145,11 +154,29 @@ async function handleAuthorizationCode(params: URLSearchParams, clientId: string
     return tokenError("invalid_grant", "PKCE code_verifier is invalid");
   }
 
-  // Mark code as used
-  await supabase
+  // Mark code as used — conditionally, so two concurrent exchanges of the
+  // same code can't both win.
+  const { data: claimedCode, error: claimError } = await supabase
     .from("mcp_oauth_codes")
     .update({ used: true })
-    .eq("code", code);
+    .eq("code", code)
+    .eq("used", false)
+    .select("code");
+  if (claimError) {
+    console.error("[oauth/token:auth_code] Could not mark code used:", claimError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!claimedCode || claimedCode.length === 0) {
+    console.warn("[oauth/token:auth_code] Code already used — possible replay");
+    return tokenError("invalid_grant", "Authorization code has already been used");
+  }
+
+  // Login policy (allowlist + company membership) — a user removed from
+  // Fleek can't get a new connector by approving it again.
+  if ((await userAccessCheck(String(codeRow.procore_user_id))) === "denied") {
+    console.warn(`[oauth/token:auth_code] Access removed for Procore user ${codeRow.procore_user_id}`);
+    return tokenError("invalid_grant", "Access to Holdpoint has been removed");
+  }
 
   // Issue tokens
   return issueTokenPair(clientId, codeRow.procore_user_id, codeRow.scope);
@@ -172,9 +199,15 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
     .from("mcp_oauth_tokens")
     .select("*")
     .eq("refresh_token_hash", refreshTokenHash)
-    .single();
+    .maybeSingle();
 
-  if (fetchError || !tokenRow) {
+  // A database blip must not read as "invalid": Claude would drop the
+  // connector for good. Only a definite "no such token" is invalid_grant.
+  if (fetchError) {
+    console.error("[oauth/token:refresh] Token lookup failed:", fetchError.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!tokenRow) {
     console.warn("[oauth/token:refresh] Refresh token not found");
     return tokenError("invalid_grant", "Refresh token is invalid");
   }
@@ -191,21 +224,150 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
     return tokenError("invalid_grant", "client_id does not match");
   }
 
-  // Revoke old token pair (single-use refresh tokens)
+  // Login policy still applies (allowlist + Fleek company membership): the
+  // connector lasts indefinitely, so check again on every refresh. Only a
+  // definite "no" ends the chain; a slow or failing Procore doesn't.
+  if ((await userAccessCheck(String(tokenRow.procore_user_id))) === "denied") {
+    console.warn(`[oauth/token:refresh] Access removed for Procore user ${tokenRow.procore_user_id}; ending connector chain`);
+    await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", refreshTokenHash);
+    return tokenError("invalid_grant", "Access to Holdpoint has been removed");
+  }
+
+  // Rotation with a short grace period. Clients retry a refresh whose
+  // response was lost, or send two at once; with instant revocation the retry
+  // got invalid_grant and the connector disconnected. So the first use of a
+  // refresh token marks it rotated (rotated_at) and leaves it valid for
+  // REFRESH_GRACE_SECONDS; ONE more use within that window is honoured and
+  // deletes it. Claims are conditional updates/deletes, so concurrent
+  // requests can't both win, and a new pair is always issued BEFORE the old
+  // row is given up, so a failed insert never leaves the client with nothing.
+  if (tokenRow.rotated_at) {
+    return reuseOnce(clientId, tokenRow, refreshTokenHash);
+  }
+
+  const graceEnd = Date.now() + REFRESH_GRACE_SECONDS * 1000;
+  const accessEnd = new Date(Math.min(new Date(tokenRow.expires_at).getTime(), graceEnd)).toISOString();
+  const refreshEnd = new Date(Math.min(new Date(tokenRow.refresh_expires_at).getTime(), graceEnd)).toISOString();
+  const stamp = new Date().toISOString();
+  const { data: rotated, error: rotateError } = await supabase
+    .from("mcp_oauth_tokens")
+    .update({ rotated_at: stamp, refresh_expires_at: refreshEnd, expires_at: accessEnd })
+    .eq("refresh_token_hash", refreshTokenHash)
+    .is("rotated_at", null)
+    .select("refresh_token_hash");
+
+  let rotatedByUs = !rotateError && !!rotated && rotated.length > 0;
+  if (rotateError && !isMissingColumn(rotateError)) {
+    // The update may have committed even though the response failed: if the
+    // row carries our stamp, it did, so carry on and issue.
+    const { data: after } = await supabase
+      .from("mcp_oauth_tokens")
+      .select("rotated_at")
+      .eq("refresh_token_hash", refreshTokenHash)
+      .maybeSingle();
+    if (!after || !after.rotated_at || new Date(after.rotated_at).getTime() !== new Date(stamp).getTime()) {
+      // Nothing changed: let the client retry with the same refresh token.
+      console.error("[oauth/token:refresh] Rotation failed:", rotateError.message);
+      return tokenError("temporarily_unavailable", "Try again shortly", 503);
+    }
+    rotatedByUs = true;
+  } else if (rotateError) {
+    // rotated_at column missing (migration 20261223000001 not run yet):
+    // rotate without reuse detection — issue first, then shorten the old
+    // pair to the grace period, or revoke it if that fails.
+    const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
+    if (!response.ok) return response;
+    const { error: shortenError } = await supabase
+      .from("mcp_oauth_tokens")
+      .update({ refresh_expires_at: refreshEnd, expires_at: accessEnd })
+      .eq("refresh_token_hash", refreshTokenHash);
+    if (shortenError) {
+      await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", refreshTokenHash);
+    }
+    return response;
+  }
+
+  if (!rotatedByUs) {
+    // Another request rotated it a moment ago: this is the one allowed reuse.
+    return reuseOnce(clientId, tokenRow, refreshTokenHash);
+  }
+
+  const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
+  if (!response.ok) {
+    // Couldn't issue: undo the rotation so the client's token still works.
+    await supabase
+      .from("mcp_oauth_tokens")
+      .update({ rotated_at: null, refresh_expires_at: tokenRow.refresh_expires_at, expires_at: tokenRow.expires_at })
+      .eq("refresh_token_hash", refreshTokenHash);
+    return response;
+  }
+
+  // Housekeeping: drop this user's pairs whose refresh token is long expired.
   await supabase
     .from("mcp_oauth_tokens")
     .delete()
-    .eq("refresh_token_hash", refreshTokenHash);
+    .eq("procore_user_id", tokenRow.procore_user_id)
+    .lt("refresh_expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
 
-  console.log("[oauth/token:refresh] Old token revoked, issuing new pair");
+  console.log("[oauth/token:refresh] Rotated: new pair issued, old pair in grace period");
+  return response;
+}
 
-  // Issue new token pair
-  return issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope);
+/**
+ * The single allowed reuse of an already-rotated refresh token: issue a new
+ * pair, then claim (delete) the old row. If another request claimed it
+ * first, withdraw the pair just issued and refuse.
+ */
+async function reuseOnce(
+  clientId: string,
+  tokenRow: { procore_user_id: string; scope: string | null },
+  refreshTokenHash: string,
+) {
+  const supabase = supabaseMcpClient();
+  const issued: { refreshHash?: string } = {};
+  const response = await issueTokenPair(clientId, tokenRow.procore_user_id, tokenRow.scope, issued);
+  if (!response.ok) return response; // old row untouched: the client can retry
+
+  const withdraw = async () => {
+    if (issued.refreshHash) {
+      await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", issued.refreshHash);
+    }
+  };
+  // Any one-row delete is the single claim, whether or not the row is still
+  // marked rotated (the first request may have undone its rotation).
+  const { data: claimed, error } = await supabase
+    .from("mcp_oauth_tokens")
+    .delete()
+    .eq("refresh_token_hash", refreshTokenHash)
+    .select("refresh_token_hash");
+  if (error) {
+    // Couldn't tell whether we won: the old row is probably still there, so
+    // let the client retry rather than disconnect it. (If the delete did
+    // commit, the retry gets invalid_grant — no worse than answering it now.)
+    await withdraw();
+    console.error("[oauth/token:refresh] Reuse claim failed:", error.message);
+    return tokenError("temporarily_unavailable", "Try again shortly", 503);
+  }
+  if (!claimed || claimed.length === 0) {
+    await withdraw();
+    return tokenError("invalid_grant", "Refresh token is invalid");
+  }
+  console.warn("[oauth/token:refresh] Rotated refresh token reused within grace period; honoured once and revoked");
+  return response;
+}
+
+function isMissingColumn(err: { code?: string; message?: string }): boolean {
+  return err.code === "PGRST204" || err.code === "42703" || /rotated_at/.test(err.message ?? "");
 }
 
 // ── Issue a new access + refresh token pair ───────────────────────────────────
 
-async function issueTokenPair(clientId: string, procoreUserId: string, scope: string | null) {
+async function issueTokenPair(
+  clientId: string,
+  procoreUserId: string,
+  scope: string | null,
+  out?: { refreshHash?: string },
+) {
   const accessTokenPlain = generateToken();
   const refreshTokenPlain = generateToken();
   const accessTokenHash = hashToken(accessTokenPlain);
@@ -234,6 +396,7 @@ async function issueTokenPair(clientId: string, procoreUserId: string, scope: st
     return tokenError("server_error", "Failed to issue token", 500);
   }
 
+  if (out) out.refreshHash = refreshTokenHash;
   console.log("[oauth/token] Token pair issued for user:", procoreUserId);
 
   return Response.json(

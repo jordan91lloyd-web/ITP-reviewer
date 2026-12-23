@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAccessToken } from "@/lib/resolve-token";
 import { checkPermission, type AccessLevel } from "@/lib/permissions";
 import { verifiedEmailForToken } from "@/lib/verified-identity";
+import { stillAllowed } from "@/lib/access-policy";
 
 const COMPANY_ID = process.env.FLEEK_COMPANY_ID ?? "";
 
@@ -55,6 +56,12 @@ export async function requirePermission(
     return { token: null, email: null, error: NextResponse.json({ error: "Could not identify user" }, { status: 401 }) };
   }
 
+  // Sessions last indefinitely, so re-check the login policy (allowlist +
+  // Fleek company membership) on every request, not just at sign-in.
+  if (!(await stillAllowed(token, email))) {
+    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 }) };
+  }
+
   const allowed = await checkPermission(COMPANY_ID, email, moduleKey, requiredLevel);
   if (!allowed) {
     return { token: null, email: null, error: NextResponse.json({ error: "Insufficient permissions" }, { status: 403 }) };
@@ -78,6 +85,12 @@ export async function requireAuth(
   const email = await resolveEmail(request, token);
   if (!email) {
     return { token: null, email: null, error: NextResponse.json({ error: "Could not identify user" }, { status: 401 }) };
+  }
+
+  // Sessions last indefinitely, so re-check the login policy (allowlist +
+  // Fleek company membership) on every request, not just at sign-in.
+  if (!(await stillAllowed(token, email))) {
+    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 }) };
   }
 
   return { token, email, error: null };
