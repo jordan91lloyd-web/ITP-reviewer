@@ -10,6 +10,7 @@ import type { CatalogGroup, CatalogTool } from "@/lib/mcp/catalog";
 
 interface CatalogResponse {
   server_url: string;
+  oauth_client_id: string | null;
   version: string;
   counts: { total: number; read: number; write: number };
   groups: CatalogGroup[];
@@ -43,10 +44,15 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={() => {
-        navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        });
+        // navigator.clipboard is missing outside secure contexts (e.g. LAN http).
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(text).then(
+          () => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          },
+          () => {},
+        );
       }}
       className="inline-flex items-center gap-1"
       style={{ fontSize: 12, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" }}
@@ -57,14 +63,25 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+/**
+ * First sentence of a description, for the collapsed summary line. Splits at a
+ * full stop followed by a capital letter, so "e.g. 'Handover'" doesn't cut it
+ * short. No regex lookbehind: older Safari can't parse it.
+ */
+function firstSentence(text: string): string {
+  const m = /\.\s+(?=[A-Z])/.exec(text);
+  return m ? text.slice(0, m.index + 1) : text;
+}
+
 function ToolCard({ tool, open, onToggle }: { tool: CatalogTool; open: boolean; onToggle: () => void }) {
-  // First sentence as the summary line; full text when expanded.
-  const summary = tool.description.split(/(?<=\.)\s/)[0];
+  const panelId = `tool-${tool.name}`;
   return (
     <div style={{ border: "1px solid var(--hp-border)", borderRadius: 8, backgroundColor: "var(--hp-surface)" }}>
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={panelId}
         className="w-full text-left flex items-start gap-2"
         style={{ padding: "10px 12px", background: "none", border: "none", cursor: "pointer" }}
       >
@@ -78,20 +95,21 @@ function ToolCard({ tool, open, onToggle }: { tool: CatalogTool; open: boolean; 
             <KindBadge kind={tool.kind} />
           </div>
           {!open && (
-            <div style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 2 }}>{summary}</div>
+            <div style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 2 }}>{firstSentence(tool.description)}</div>
           )}
         </div>
       </button>
 
       {open && (
-        <div style={{ padding: "0 12px 12px 36px" }}>
+        <div id={panelId} style={{ padding: "0 12px 12px 36px" }}>
           <p style={{ fontSize: 13, color: "var(--hp-text-secondary)", whiteSpace: "pre-line", lineHeight: 1.5 }}>
             {tool.description}
           </p>
 
           {tool.kind === "write" && (
             <p style={{ fontSize: 12, color: "var(--hp-significant)", marginTop: 8 }}>
-              Claude shows a preview first and changes nothing until you agree. At most {tool.max_items} records per call
+              Writes in two steps: the first call only previews the change, and Claude is told to show you the preview and ask
+              before making it. At most {tool.max_items} records per call
               {tool.destructive ? "; this change is hard to undo." : "."} Every change is read back from Procore and logged in the audit trail.
             </p>
           )}
@@ -135,7 +153,8 @@ export default function ClaudeToolsTab() {
   useEffect(() => {
     fetch("/api/mcp-tools")
       .then(async (r) => {
-        if (r.status === 401 || r.status === 403) throw new Error("You don't have access to this page.");
+        if (r.status === 401) throw new Error("Your Procore session has ended. Reload the page and connect to Procore again.");
+        if (r.status === 403) throw new Error("You don't have access to this page.");
         if (!r.ok) throw new Error("Couldn't load the tool list.");
         return r.json();
       })
@@ -157,6 +176,9 @@ export default function ClaudeToolsTab() {
       }))
       .filter((g) => g.tools.length > 0);
   }, [data, query, kind]);
+
+  const visibleNames = groups.flatMap((g) => g.tools.map((t) => t.name));
+  const allVisibleOpen = visibleNames.length > 0 && visibleNames.every((n) => openTools.has(n));
 
   const toggle = (name: string) =>
     setOpenTools((prev) => {
@@ -201,7 +223,18 @@ export default function ClaudeToolsTab() {
                 <CopyButton text={data.server_url} />
               </div>
             </li>
-            <li>Click <b>Connect</b> and approve with your Procore login.</li>
+            {data.oauth_client_id && (
+              <li>
+                Open <b>Advanced settings</b> and paste this as the <b>OAuth Client ID</b> (leave the secret blank):
+                <div className="flex items-center gap-2" style={{ marginTop: 4 }}>
+                  <code style={{ fontSize: 12, padding: "4px 8px", borderRadius: 6, backgroundColor: "var(--hp-bg)", border: "1px solid var(--hp-border-light)", color: "var(--hp-text-primary)" }}>
+                    {data.oauth_client_id}
+                  </code>
+                  <CopyButton text={data.oauth_client_id} />
+                </div>
+              </li>
+            )}
+            <li>Click <b>Connect</b> and approve with your Procore login. The connector then works in Claude on your phone too.</li>
             <li>Ask Claude something like &ldquo;which closed ITPs on my project haven&apos;t been reviewed?&rdquo;</li>
           </ol>
         </div>
@@ -224,6 +257,7 @@ export default function ClaudeToolsTab() {
                 key={k}
                 type="button"
                 onClick={() => setKind(k)}
+                aria-pressed={kind === k}
                 style={{
                   fontSize: 12,
                   padding: "5px 12px",
@@ -242,13 +276,18 @@ export default function ClaudeToolsTab() {
           <button
             type="button"
             onClick={() =>
-              setOpenTools((prev) =>
-                prev.size > 0 ? new Set() : new Set(groups.flatMap((g) => g.tools.map((t) => t.name))),
-              )
+              setOpenTools((prev) => {
+                const next = new Set(prev);
+                for (const n of visibleNames) {
+                  if (allVisibleOpen) next.delete(n);
+                  else next.add(n);
+                }
+                return next;
+              })
             }
             style={{ fontSize: 12, color: "var(--hp-text-secondary)", background: "none", border: "none", cursor: "pointer" }}
           >
-            {openTools.size > 0 ? "Collapse all" : "Expand all"}
+            {allVisibleOpen ? "Collapse all" : "Expand all"}
           </button>
         </div>
 

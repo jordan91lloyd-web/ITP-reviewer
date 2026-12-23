@@ -82,6 +82,16 @@ describe("tool catalog (Claude Tools tab)", () => {
     expect(typeLabel({ type: "array", items: { type: "string" } })).toBe("string[]");
     expect(typeLabel({ enum: ["a", "b"] })).toBe("a | b");
     expect(typeLabel({ anyOf: [{ type: "string" }, { type: "null" }] })).toBe("string");
+    expect(typeLabel({ type: "array", items: { enum: ["rfi", "submittal"] } })).toBe("(rfi | submittal)[]");
+  });
+
+  it("lists the fields inside arrays of objects (write tools)", () => {
+    const tools = buildToolCatalog().flatMap((g) => g.tools);
+    const copy = tools.find((t) => t.name === "copy_documents")!;
+    const names = copy.inputs.map((i) => i.name);
+    expect(names).toContain("items");
+    expect(names).toContain("items[].source_type");
+    expect(copy.inputs.find((i) => i.name === "items[].source_type")!.required).toBe(true);
   });
 });
 

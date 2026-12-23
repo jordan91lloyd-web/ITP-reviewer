@@ -54,7 +54,10 @@ export function typeLabel(s: JsonSchema | undefined): string {
     return labels.join(" or ") || "any";
   }
   const t = Array.isArray(s.type) ? s.type.filter((x) => x !== "null")[0] : s.type;
-  if (t === "array") return `${typeLabel(s.items)}[]`;
+  if (t === "array") {
+    const inner = typeLabel(s.items);
+    return /\s(\||or)\s/.test(inner) ? `(${inner})[]` : `${inner}[]`;
+  }
   if (t === "integer") return "number";
   return t ?? "any";
 }
@@ -67,13 +70,36 @@ function inputsOf(def: ToolDef): CatalogInput[] {
     // Fall back to field names only rather than failing the whole page.
     return Object.keys(def.input.shape).map((name) => ({ name, type: "any", required: false, description: "" }));
   }
+  return flattenProperties(schema, "");
+}
+
+/** The object schema inside a property: the object itself, or the items of an array of objects. */
+function nestedObject(s: JsonSchema): { schema: JsonSchema; suffix: string } | null {
+  const pick = (x: JsonSchema | undefined) => (x?.properties ? x : (x?.anyOf ?? x?.oneOf)?.find((a) => a.properties));
+  const obj = pick(s);
+  if (obj) return { schema: obj, suffix: "." };
+  const items = pick(s.items ?? (s.anyOf ?? s.oneOf)?.find((a) => a.items)?.items);
+  if (items) return { schema: items, suffix: "[]." };
+  return null;
+}
+
+/**
+ * Rows for every property, with the fields of nested objects / arrays of
+ * objects listed under their parent as "parent[].field" (two levels deep),
+ * so write tools like copy_documents show what each item needs.
+ */
+function flattenProperties(schema: JsonSchema, prefix: string, depth = 0): CatalogInput[] {
   const required = new Set(schema.required ?? []);
-  return Object.entries(schema.properties ?? {}).map(([name, prop]) => ({
-    name,
-    type: typeLabel(prop),
-    required: required.has(name),
-    description: prop.description ?? "",
-  }));
+  return Object.entries(schema.properties ?? {}).flatMap(([name, prop]) => {
+    const row: CatalogInput = {
+      name: prefix + name,
+      type: typeLabel(prop),
+      required: required.has(name),
+      description: prop.description ?? "",
+    };
+    const nested = depth < 2 ? nestedObject(prop) : null;
+    return nested ? [row, ...flattenProperties(nested.schema, prefix + name + nested.suffix, depth + 1)] : [row];
+  });
 }
 
 function toCatalogTool(def: ToolDef): CatalogTool {

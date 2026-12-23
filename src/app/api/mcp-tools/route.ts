@@ -15,7 +15,11 @@ export async function GET(request: NextRequest) {
   const tools = groups.flatMap((g) => g.tools);
 
   return NextResponse.json({
-    server_url: process.env.MCP_SERVER_URL ?? `${request.nextUrl.origin}/api/mcp`,
+    server_url: process.env.MCP_SERVER_URL || `${request.nextUrl.origin}/api/mcp`,
+    // Public OAuth client id (PKCE, no secret). The server has no dynamic
+    // client registration, so Claude's "Add custom connector" needs it typed
+    // in under Advanced settings.
+    oauth_client_id: process.env.MCP_OAUTH_CLIENT_ID || null,
     version: MCP_SERVER_VERSION,
     counts: {
       total: tools.length,
