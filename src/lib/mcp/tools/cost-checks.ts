@@ -41,6 +41,8 @@ export interface Finding {
   /** Dollar size of the issue (always positive). */
   amount: number;
   detail: string;
+  /** Set when the amount is a credit, not a cost (a credit on a line with no budget is not money to chase). */
+  credit?: true;
 }
 
 export interface LineInfo {
@@ -130,7 +132,11 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
         check: "cost_without_budget",
         code: c.code,
         amount: f.job_to_date,
-        detail: `${money(f.job_to_date)} of cost on a line with no budget. Recode it to the right cost code, or recover it.`,
+        ...(f.job_to_date < 0 ? { credit: true as const } : {}),
+        detail:
+          f.job_to_date < 0
+            ? `A ${money(-f.job_to_date)} credit sits on a line with no budget. Recode it to the cost code it belongs to.`
+            : `${money(f.job_to_date)} of cost on a line with no budget. Recode it to the right cost code, or recover it.`,
       });
     }
   }
@@ -467,7 +473,7 @@ export function buildMoneyToChase(i: MoneyToChaseInput) {
   if (i.oldVariations && i.oldVariations.count) {
     rows.push({ item: "Client variations not approved after 30 days", amount: i.oldVariations.value, detail: `${i.oldVariations.count} variations. Chase approval or take them out of the pending figure.` });
   }
-  const noBudget = i.findings.filter((f) => f.check === "cost_without_budget");
+  const noBudget = i.findings.filter((f) => f.check === "cost_without_budget" && !f.credit);
   if (noBudget.length) {
     rows.push({ item: "Cost on lines with no budget", amount: r2(noBudget.reduce((s, f) => s + f.amount, 0)), detail: `${noBudget.length} lines (${noBudget.slice(0, 6).map((f) => f.code).join(", ")}${noBudget.length > 6 ? "…" : ""}). Recode, or recover if it belongs to someone else.` });
   }

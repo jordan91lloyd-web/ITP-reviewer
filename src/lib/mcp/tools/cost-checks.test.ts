@@ -106,6 +106,14 @@ describe("forecastChecks", () => {
     expect(byCode("4-13.OC")).toEqual(["cost_without_budget"]);
   });
 
+  it("words a credit on a line with no budget as a credit, not as negative cost", () => {
+    const credit = line("30-01.SVC", "Services", { revised_budget: 0, job_to_date: -2538.4, direct_costs: -2538.4, estimated_cost_at_completion: -2538.4, over_under: 2538.4 });
+    const found = forecastChecks([credit], noNotes).find((f) => f.check === "cost_without_budget");
+    expect(found?.amount).toBe(2538.4);
+    expect(found?.credit).toBe(true);
+    expect(found?.detail).toMatch(/^A \$3k credit sits on a line with no budget/);
+  });
+
   it("flags a live double count", () => {
     const live = line("12-01.S", "Walls", { revised_budget: 377000, committed: 377800, forecast_to_complete: 351700, estimated_cost_at_completion: 730250, over_under: -353250 });
     expect(forecastChecks([live], noNotes)[0].check).toBe("possible_double_count");
@@ -144,6 +152,16 @@ describe("buildMoneyToChase", () => {
       "Cost on lines with no budget",
     ]);
     expect(m.notes_mention_recoveries?.codes).toEqual(["4-13.S"]);
+  });
+
+  it("does not count a credit on a line with no budget as money to chase", () => {
+    const credit = line("30-01.SVC", "Services", { revised_budget: 0, job_to_date: -2538.4, direct_costs: -2538.4, estimated_cost_at_completion: -2538.4, over_under: 2538.4 });
+    const base = { costWithoutRevenue: null, oldVariations: null, claimed: null, cur: f({}), recoveryCodes: [] };
+    const withCredit = buildMoneyToChase({ ...base, findings: forecastChecks([noBudget, credit], noNotes) });
+    const without = buildMoneyToChase({ ...base, findings: forecastChecks([noBudget], noNotes) });
+    const row = (m: { rows: string[] }) => m.rows.find((r) => r.startsWith("Cost on lines with no budget"))?.split(" | ").slice(0, 2);
+    expect(row(withCredit)).toEqual(row(without));
+    expect(buildMoneyToChase({ ...base, findings: forecastChecks([credit], noNotes) }).rows.some((r) => r.startsWith("Cost on lines with no budget"))).toBe(false);
   });
 });
 
