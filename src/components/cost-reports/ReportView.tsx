@@ -9,6 +9,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
+import SummaryView from "./SummaryView";
 import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
 import { comparisonIsLastMonth, snapshotInWords } from "@/lib/cost-report-store/store-rules";
@@ -650,6 +651,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const [error, setError] = useState<{ message: string; hint: string | null } | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set(["overview", "codes", "checks"]));
   const [reload, setReload] = useState(0);
+  // Summary first: the full detail is the working papers behind it.
+  const [view, setView] = useState<"summary" | "annex" | "full">("summary");
 
   useEffect(() => {
     let cancelled = false;
@@ -834,6 +837,35 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           />
         </div>
 
+        <div role="tablist" aria-label="How much of the report to show" className="flex items-center gap-1 flex-wrap">
+          {([["summary", "Summary"], ["annex", "Annex A (CA layout)"], ["full", "Full detail"]] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => setView(key)}
+              style={{ ...(view === key ? primaryButtonStyle : buttonStyle), cursor: "pointer" }}
+            >
+              {label}
+            </button>
+          ))}
+          <span style={{ fontSize: 11, color: "var(--hp-text-muted)", marginLeft: 6 }}>
+            {view === "summary" ? "The month on one page." : view === "annex" ? "Line for line as the contract administrators submit it." : "Every cost code, register and check behind the figures."}
+          </span>
+        </div>
+
+        {view !== "full" ? (
+          <SummaryView
+            reportId={h.id}
+            view={view}
+            onFullDetail={(section) => {
+              setView("full");
+              if (section) setTimeout(() => jump(section), 60);
+            }}
+          />
+        ) : (
+        <>
         {/* Headline */}
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
           <Stat label="Profit on approved figures" value={money(numOrNull(approved.profit))} sub={`Margin ${pct(numOrNull(approved.margin_pct))} of ${money(numOrNull(approved.contract_sum), false)}`} change={compared ? change(approved.profit, obj(prevProfit?.approved).profit) : null} changeLabel={sinceLabel} />
@@ -1242,6 +1274,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
         <Section title="Registers in full" count={registerTotal} id="cr-registers" open={open.has("registers")} onToggle={() => toggle("registers")} note="Every record captured with the report">
           <RegisterViewer reportId={h.id} counts={data.registers} />
         </Section>
+        </>
+        )}
       </div>
     </div>
   );
