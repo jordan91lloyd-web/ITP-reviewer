@@ -6,7 +6,7 @@
 // tie-outs that show the capture was complete, and the Excel and Word files.
 // Reads Holdpoint only (/api/cost-reports/…); nothing here touches Procore.
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
 import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
@@ -40,6 +40,12 @@ interface Props {
   onCompare: (a: string, b: string) => void;
   onFilesChanged?: () => void;
 }
+
+/** The page's padding above its first line. The jump bar sticks this far up, so nothing shows above it while scrolling. */
+const PAGE_PAD = 16;
+
+/** Number headings that wrap onto two lines, so a wide table fits a laptop screen. */
+const wrapHead: CSSProperties = { ...thStyle, textAlign: "right", whiteSpace: "normal", lineHeight: 1.3, verticalAlign: "bottom", minWidth: 80 };
 
 const FIGURE_ROWS: Array<[key: string, label: string, positiveIs: "good" | "bad" | "neutral"]> = [
   ["original_budget", "Original budget", "neutral"],
@@ -418,10 +424,10 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote, words }:
               <th style={thStyle}>Code</th>
               <th style={thStyle}>Description</th>
               {cols.map(([h]) => (
-                <th key={h} style={{ ...thStyle, textAlign: "right" }}>{h}</th>
+                <th key={h} style={wrapHead}>{h}</th>
               ))}
-              {compared && <th style={{ ...thStyle, textAlign: "right" }}>{words.title} over / (under)</th>}
-              {compared && <th style={{ ...thStyle, textAlign: "right" }}>Movement</th>}
+              {compared && <th style={wrapHead}>{words.title} over / (under)</th>}
+              {compared && <th style={wrapHead}>Movement</th>}
             </tr>
           </thead>
           <tbody>
@@ -754,7 +760,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const forecastPc = pcOf(program.forecast_pc);
 
   return (
-    <div className="flex-1 overflow-y-auto" style={{ padding: "16px 24px" }}>
+    <div className="flex-1 overflow-y-auto" style={{ padding: `${PAGE_PAD}px 24px` }}>
       <div className="mx-auto flex flex-col gap-4" style={{ maxWidth: 1400 }}>
         {/* Header */}
         <div>
@@ -850,7 +856,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           </button>
         )}
 
-        <nav aria-label="Parts of this report" className="flex items-center gap-1 flex-wrap" style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: "var(--hp-bg)", padding: "8px 0", borderBottom: "1px solid var(--hp-border-light)" }}>
+        <nav aria-label="Parts of this report" className="flex items-center gap-1 flex-wrap" style={{ position: "sticky", top: -PAGE_PAD, zIndex: 5, backgroundColor: "var(--hp-bg)", padding: `${PAGE_PAD}px 0 8px`, marginTop: -PAGE_PAD, borderBottom: "1px solid var(--hp-border-light)" }}>
           <span style={{ fontSize: 11, color: "var(--hp-text-muted)", marginRight: 4 }}>Jump to</span>
           {jumps.map(([key, label]) => (
             <button key={key} type="button" onClick={() => jump(key)} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999, border: "1px solid var(--hp-border-light)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" }}>
