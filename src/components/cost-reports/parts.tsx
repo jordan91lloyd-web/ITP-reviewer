@@ -91,9 +91,17 @@ export function StatusPill({ status }: { status: string }) {
 }
 
 /** A titled, collapsible block of the report page. */
-export function Section({ title, count, note, open, onToggle, children }: { title: string; count?: number | string | null; note?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+/** A small heading over a run of sections, so a long page reads in parts. */
+export function GroupHeading({ children }: { children: ReactNode }) {
+  return <h2 style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--hp-text-muted)", marginTop: 10, marginBottom: -6 }}>{children}</h2>;
+}
+
+/** Room for the page's jump bar when a section is scrolled to. */
+export const JUMP_OFFSET = 52;
+
+export function Section({ id, title, count, note, open, onToggle, children }: { id?: string; title: string; count?: number | string | null; note?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <section style={cardStyle}>
+    <section id={id} style={{ ...cardStyle, scrollMarginTop: JUMP_OFFSET }}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left flex items-center gap-2" style={{ padding: "10px 14px", background: "none", border: "none", cursor: "pointer" }}>
         {open ? <ChevronDown className="h-4 w-4 shrink-0" style={{ color: "var(--hp-text-muted)" }} /> : <ChevronRight className="h-4 w-4 shrink-0" style={{ color: "var(--hp-text-muted)" }} />}
         <span style={{ fontSize: 14, fontWeight: 600, color: "var(--hp-text-primary)" }}>{title}</span>

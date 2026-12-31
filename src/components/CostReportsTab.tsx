@@ -8,14 +8,16 @@
 // reads what is stored.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
-import type { ReportHeader } from "@/lib/cost-report-store/store";
+import { AlertTriangle, Check, Minus, RefreshCw } from "lucide-react";
+import type { ReportHeader, ReportMarks } from "@/lib/cost-report-store/store";
 import ReportView from "./cost-reports/ReportView";
 import CompareView from "./cost-reports/CompareView";
 import { ApiError, ErrorBox, Loading, Note, StatusPill, buttonStyle, cardStyle, dayLabel, getJson, money, monthLabel, pct, signedMoney, thStyle, toneColor } from "./cost-reports/parts";
 
 interface ListResponse {
   reports: ReportHeader[];
+  /** What each report has, by report id. Null when it could not be read. */
+  marks?: Record<string, ReportMarks> | null;
   can_edit: boolean;
   capped: boolean;
 }
@@ -29,6 +31,13 @@ function pickForMonth(versions: ReportHeader[]): ReportHeader {
 }
 
 const MAX_MONTHS = 12;
+
+/** What a report can have beyond its figures, shown on its cell in the grid. */
+const MARKS: Array<[keyof ReportMarks, string, string]> = [
+  ["analysed", "Analysis", "The written analysis is saved"],
+  ["files", "Files", "Excel and Word files are built"],
+  ["compared", "CA", "Set against the CA's report"],
+];
 
 export default function CostReportsTab() {
   const [data, setData] = useState<ListResponse | null>(null);
@@ -49,6 +58,8 @@ export default function CostReportsTab() {
   }, [reload]);
 
   const refresh = useCallback(() => setReload((n) => n + 1), []);
+
+  const marks = data?.marks ?? null;
 
   const grid = useMemo(() => {
     const reports = data?.reports ?? [];
@@ -198,9 +209,21 @@ export default function CostReportsTab() {
                                 <input type="checkbox" checked={isPicked} onChange={() => togglePick(r.id)} /> Compare
                               </label>
                             </div>
-                            <div style={{ fontSize: 10, color: "var(--hp-text-muted)", marginTop: 2 }}>
-                              {r.source === "snapshot" ? `Snapshot ${r.as_of_snapshot_name ?? ""}` : "Live"}, captured {dayLabel(r.captured_at)}
+                            <div style={{ fontSize: 10, color: "var(--hp-text-muted)", marginTop: 3 }} title={r.source === "snapshot" ? "Budget figures from this Procore budget snapshot" : "Budget figures live from Procore on the day of capture"}>
+                              {r.source === "snapshot" ? `From snapshot "${(r.as_of_snapshot_name ?? "").trim()}"` : "Live budget"} · {dayLabel(r.captured_at)}
                             </div>
+                            {marks && (
+                              <div className="flex items-center justify-end gap-2 flex-wrap" style={{ fontSize: 10, marginTop: 3 }}>
+                                {MARKS.map(([key, label, title]) => {
+                                  const has = marks[r.id]?.[key] === true;
+                                  return (
+                                    <span key={key} title={`${title}: ${has ? "yes" : "not yet"}`} className="inline-flex items-center gap-0.5" style={{ color: has ? "var(--hp-compliant)" : "var(--hp-text-muted)", opacity: has ? 1 : 0.55 }}>
+                                      {has ? <Check className="h-3 w-3" /> : <Minus className="h-3 w-3" />} {label}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                         </td>
                       );
@@ -218,6 +241,7 @@ export default function CostReportsTab() {
             : "Profit including pending variations: counts client variations that are not yet approved as income, as Procore's projected over / (under) does."}{" "}
           {grid.months.length > MAX_MONTHS ? `Showing the latest ${MAX_MONTHS} of ${grid.months.length} months. ` : ""}
           {data.capped ? "More than 2,000 report versions are stored; the oldest are not listed here. " : ""}
+          {marks ? "Under each figure: whether the written analysis is saved, the Excel and Word files are built, and the report is set against the CA's. " : ""}
           To add a month, ask Claude to capture the cost report for the project.
         </Note>
       </div>

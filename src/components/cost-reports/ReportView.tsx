@@ -7,13 +7,13 @@
 // Reads Holdpoint only (/api/cost-reports/…); nothing here touches Procore.
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
 import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
 import { comparisonIsLastMonth, snapshotInWords } from "@/lib/cost-report-store/store-rules";
 import {
-  ApiError, ErrorBox, Loading, Note, Pill, PipeTable, Section, Shown, StatusPill,
+  ApiError, ErrorBox, GroupHeading, JUMP_OFFSET, Loading, Note, Pill, PipeTable, Section, Shown, StatusPill,
   buttonStyle, cardStyle, dateTimeLabel, dayLabel, getJson, money, monthLabel, numOrNull, numStyle, obj, pct, pipe, primaryButtonStyle,
   signedMoney, signedPct, strArr, tdStyle, thStyle, toneColor,
 } from "./parts";
@@ -657,6 +657,12 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
 
   const toggle = useCallback((k: string) => setOpen((prev) => { const next = new Set(prev); if (next.has(k)) next.delete(k); else next.add(k); return next; }), []);
 
+  /** Opens a part of the page if it is shut, and scrolls to it. */
+  const jump = useCallback((k: string) => {
+    setOpen((prev) => (prev.has(k) ? prev : new Set(prev).add(k)));
+    requestAnimationFrame(() => document.getElementById(`cr-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, []);
+
   if (error) return <ErrorBox message={error.message} hint={error.hint} onRetry={() => setReload((n) => n + 1)} />;
   if (!data) return <Loading what="the cost report" />;
 
@@ -682,6 +688,22 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
 
   const findings = Array.isArray(checks.forecast) ? (checks.forecast as unknown[]).map((f) => obj(f)) : [];
   const held = obj(checks.held_budget);
+  // The checks are stored largest first.
+  const topCheck = findings.length ? findings[0] : null;
+  const jumps: Array<[string, string]> = [
+    ["files", "Files"],
+    ...(data.analysis ? ([["analysis", "Analysis"]] as Array<[string, string]>) : []),
+    ["questions", "Questions"],
+    ["comparison", "CA comparison"],
+    ["overview", "Figures"],
+    ["checks", `Checks (${findings.length})`],
+    ["codes", "Cost codes"],
+    ["claims", "Claims and cash"],
+    ["variations", "Variations"],
+    ["commitments", "Commitments"],
+    ["program", "Program dates"],
+    ["data", "Data check"],
+  ];
   const chase = pipe(checks.money_to_chase);
   const ties = Array.isArray(completeness.ties) ? (completeness.ties as unknown[]).map((t) => obj(t)) : [];
   const sections = Array.isArray(completeness.sections) ? (completeness.sections as unknown[]).map((s) => obj(s)) : [];
@@ -716,6 +738,15 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const subInvoices = obj(derived.subcontractor_invoices);
   const latestClaim = obj(claims.latest_claim);
   const others = allReports.filter((r) => r.project_id === h.project_id && r.id !== h.id);
+  // The same project's months either side: the final version of each if there is one, else the latest.
+  const byMonth = new Map<string, ReportHeader>();
+  for (const r of [...others].sort((x, y) => x.version - y.version)) {
+    const held = byMonth.get(r.report_month);
+    if (!held || r.status === "final" || held.status !== "final") byMonth.set(r.report_month, r);
+  }
+  const otherMonths = [...byMonth.keys()].sort();
+  const monthBefore = byMonth.get(otherMonths.filter((m) => m < h.report_month).pop() ?? "") ?? null;
+  const monthAfter = byMonth.get(otherMonths.find((m) => m > h.report_month) ?? "") ?? null;
   const registerTotal = Object.values(data.registers).reduce((s, n) => s + n, 0);
   const pcOf = (v: unknown) => (v ? obj(v) : null);
   const contractPc = pcOf(program.contract_pc);
@@ -727,9 +758,25 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
       <div className="mx-auto flex flex-col gap-4" style={{ maxWidth: 1400 }}>
         {/* Header */}
         <div>
-          <button type="button" onClick={onBack} className="inline-flex items-center gap-1" style={{ fontSize: 12, color: "var(--hp-text-secondary)", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-            <ArrowLeft className="h-3 w-3" /> All cost reports
-          </button>
+          <div className="flex items-center gap-3 flex-wrap">
+            <button type="button" onClick={onBack} className="inline-flex items-center gap-1" style={{ fontSize: 12, color: "var(--hp-text-secondary)", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+              <ArrowLeft className="h-3 w-3" /> All cost reports
+            </button>
+            {(monthBefore || monthAfter) && (
+              <span className="inline-flex items-center gap-1" style={{ marginLeft: "auto" }}>
+                {monthBefore && (
+                  <button type="button" onClick={() => onOpen(monthBefore.id)} className="inline-flex items-center gap-1" style={buttonStyle} title={`Open this project's ${monthLabel(monthBefore.report_month)} report`}>
+                    <ChevronLeft className="h-3 w-3" /> {monthLabel(monthBefore.report_month, true)}
+                  </button>
+                )}
+                {monthAfter && (
+                  <button type="button" onClick={() => onOpen(monthAfter.id)} className="inline-flex items-center gap-1" style={buttonStyle} title={`Open this project's ${monthLabel(monthAfter.report_month)} report`}>
+                    {monthLabel(monthAfter.report_month, true)} <ChevronRight className="h-3 w-3" />
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 6 }}>
             <h1 style={{ fontSize: 20, fontWeight: 600, color: "var(--hp-warm-900)" }}>
               {h.project_name ?? `Project ${h.project_id}`}: {monthLabel(h.report_month)}
@@ -790,6 +837,30 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           <Stat label="Cash position" value={money(h.cash_position)} sub={h.cash_position === null ? "Needs claimed to date" : `Claimed less costs to date. Retention held ${money(h.retention_held, false)}`} />
         </div>
 
+        {topCheck && (
+          <button type="button" onClick={() => jump("checks")} className="text-left flex items-start gap-2" style={{ ...cardStyle, padding: "10px 14px", cursor: "pointer", borderLeft: "3px solid var(--hp-significant)" }} title="Go to the forecast checks">
+            <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: "var(--hp-significant)", marginTop: 1 }} />
+            <span style={{ fontSize: 13, color: "var(--hp-text-primary)", lineHeight: 1.5 }}>
+              <b>
+                {findings.length} forecast check{findings.length === 1 ? "" : "s"} to look at.
+              </b>{" "}
+              The largest: {CHECK_LABELS[String(topCheck.check)] ?? String(topCheck.check ?? "").replace(/_/g, " ")} ({topCheck.code ? String(topCheck.code) : "whole budget"}), {money(numOrNull(topCheck.amount), false)}.
+              <span style={{ color: "var(--hp-text-secondary)" }}> {String(topCheck.detail ?? "")}</span>
+            </span>
+          </button>
+        )}
+
+        <nav aria-label="Parts of this report" className="flex items-center gap-1 flex-wrap" style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: "var(--hp-bg)", padding: "8px 0", borderBottom: "1px solid var(--hp-border-light)" }}>
+          <span style={{ fontSize: 11, color: "var(--hp-text-muted)", marginRight: 4 }}>Jump to</span>
+          {jumps.map(([key, label]) => (
+            <button key={key} type="button" onClick={() => jump(key)} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999, border: "1px solid var(--hp-border-light)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" }}>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <GroupHeading>The report</GroupHeading>
+        <div id="cr-files" style={{ scrollMarginTop: JUMP_OFFSET }}>
         <FilesCard
           report={data}
           files={data.files}
@@ -804,10 +875,11 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
             );
           }}
         />
+        </div>
 
         {/* The written part, the questions carried forward, and ours against the CA's */}
         {!!data.analysis && (
-          <Section title="Analysis" open={open.has("analysis")} onToggle={() => toggle("analysis")} note={data.analysis_check ? `${data.analysis_check.stats.groups} groups, ${data.analysis_check.stats.reasons} reasons, ${data.analysis_check.stats.sections_answered} sections answered` : undefined}>
+          <Section title="Analysis" id="cr-analysis" open={open.has("analysis")} onToggle={() => toggle("analysis")} note={data.analysis_check ? `${data.analysis_check.stats.groups} groups, ${data.analysis_check.stats.reasons} reasons, ${data.analysis_check.stats.sections_answered} sections answered` : undefined}>
             <AnalysisBody analysis={data.analysis} check={data.analysis_check} />
           </Section>
         )}
@@ -815,7 +887,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           title="Questions carried forward"
           count={openItems.length}
           note={openItems.length ? `${openItems.length} open${openFromBefore ? `, ${openFromBefore} from an earlier month` : ""}` : data.items.length ? "all answered" : undefined}
-          open={open.has("questions")}
+          id="cr-questions" open={open.has("questions")}
           onToggle={() => toggle("questions")}
         >
           <QuestionsBody projectId={h.project_id} month={h.report_month} items={data.items} canEdit={canEdit} onChanged={(items) => setData((d) => (d ? { ...d, items } : d))} />
@@ -824,14 +896,15 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           title="Ours against the CA's report"
           count={data.comparison.length || null}
           note={data.comparison.length ? `${data.comparison.filter((c) => c.cause === "match").length} match, ${data.comparison.filter((c) => c.cause !== "match" && c.cause !== "unresolved").length} explained, ${data.comparison.filter((c) => c.cause === "unresolved").length} unresolved` : "not compared yet"}
-          open={open.has("comparison")}
+          id="cr-comparison" open={open.has("comparison")}
           onToggle={() => toggle("comparison")}
         >
           <ComparisonBody rows={data.comparison} />
         </Section>
 
+        <GroupHeading>This month&apos;s figures</GroupHeading>
         {/* Financial overview */}
-        <Section title="Financial overview" open={open.has("overview")} onToggle={() => toggle("overview")} note={compared ? `against ${h.compare_snapshot_name}` : undefined}>
+        <Section title="Financial overview" id="cr-overview" open={open.has("overview")} onToggle={() => toggle("overview")} note={compared ? `against ${h.compare_snapshot_name}` : undefined}>
           <div style={{ overflowX: "auto" }}>
             <table className="w-full" style={{ borderCollapse: "collapse" }}>
               <thead>
@@ -881,13 +954,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           <Note>Profit on approved figures is the revised budget less forecast final cost. {typeof profit.note === "string" ? profit.note : "Procore's projected over / (under) also counts pending variations as income, so quote it with that label."}</Note>
         </Section>
 
-        {/* Cost codes */}
-        <Section title="Cost codes" count={data.lines.length} open={open.has("codes")} onToggle={() => toggle("codes")}>
-          <CostCodes lines={data.lines} compared={compared} forecastLinesNote={unknown.unapproved_recoveries ?? null} overUnderNote={overUnderNote} words={words} />
-        </Section>
-
         {/* Checks */}
-        <Section title="Forecast checks" count={findings.length} open={open.has("checks")} onToggle={() => toggle("checks")} note="Questions for the PM, not conclusions">
+        <Section title="Forecast checks" count={findings.length} id="cr-checks" open={open.has("checks")} onToggle={() => toggle("checks")} note="Questions for the PM, not conclusions">
           {findings.length === 0 ? (
             <Note>Nothing flagged.</Note>
           ) : (
@@ -916,7 +984,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Held budget and money to chase" open={open.has("held")} onToggle={() => toggle("held")}>
+        <Section title="Held budget and money to chase" id="cr-held" open={open.has("held")} onToggle={() => toggle("held")}>
           <div style={{ fontSize: 13, color: "var(--hp-text-primary)" }}>
             Held budget still under spend: <b>{money(numOrNull(held.amount))}</b>
             {numOrNull(held.previous) !== null && <span style={{ color: "var(--hp-text-secondary)" }}> ({words.lower} {money(numOrNull(held.previous))})</span>}
@@ -933,8 +1001,14 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           </div>
         </Section>
 
+        {/* Cost codes */}
+        <Section title="Cost codes" count={data.lines.length} id="cr-codes" open={open.has("codes")} onToggle={() => toggle("codes")}>
+          <CostCodes lines={data.lines} compared={compared} forecastLinesNote={unknown.unapproved_recoveries ?? null} overUnderNote={overUnderNote} words={words} />
+        </Section>
+
+        <GroupHeading>Registers</GroupHeading>
         {/* Claims and cash */}
-        <Section title="Client claims and cash" count={numOrNull(claims.claims)} open={open.has("claims")} onToggle={() => toggle("claims")}>
+        <Section title="Client claims and cash" count={numOrNull(claims.claims)} id="cr-claims" open={open.has("claims")} onToggle={() => toggle("claims")}>
           {!derived.claims ? (
             <Note tone="bad">The client claims could not be read in full from Procore, so claimed to date and the cash position are not known for this report.</Note>
           ) : (
@@ -979,7 +1053,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Client variations not yet approved" count={numOrNull(obj(variations.not_yet_approved).total)} open={open.has("variations")} onToggle={() => toggle("variations")}>
+        <Section title="Client variations not yet approved" count={numOrNull(obj(variations.not_yet_approved).total)} id="cr-variations" open={open.has("variations")} onToggle={() => toggle("variations")}>
           {!derived.variations ? (
             <Note tone="bad">The variations register could not be read in full, so this is not known.</Note>
           ) : (
@@ -993,7 +1067,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Commitments" count={numOrNull(commitments.count)} open={open.has("commitments")} onToggle={() => toggle("commitments")}>
+        <Section title="Commitments" count={numOrNull(commitments.count)} id="cr-commitments" open={open.has("commitments")} onToggle={() => toggle("commitments")}>
           {!derived.commitments ? (
             <Note tone="bad">The commitments register could not be read in full, so this is not known.</Note>
           ) : (
@@ -1011,7 +1085,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Change events" count={numOrNull(changeEvents.count)} open={open.has("change_events")} onToggle={() => toggle("change_events")}>
+        <Section title="Change events" count={numOrNull(changeEvents.count)} id="cr-change_events" open={open.has("change_events")} onToggle={() => toggle("change_events")}>
           {!derived.change_events ? (
             <Note tone="bad">The change events could not be read in full, so this is not known.</Note>
           ) : (
@@ -1029,7 +1103,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="EOTs and notices of delay" count={strArr(obj(eots.head_contract).open).length} open={open.has("eots")} onToggle={() => toggle("eots")}>
+        <Section title="EOTs and notices of delay" count={strArr(obj(eots.head_contract).open).length} id="cr-eots" open={open.has("eots")} onToggle={() => toggle("eots")}>
           {!derived.eots ? (
             <Note tone="bad">The EOT register could not be read in full, so this is not known.</Note>
           ) : (
@@ -1042,7 +1116,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Subcontractor invoices" count={numOrNull(subInvoices.invoices)} open={open.has("sub_invoices")} onToggle={() => toggle("sub_invoices")}>
+        <Section title="Subcontractor invoices" count={numOrNull(subInvoices.invoices)} id="cr-sub_invoices" open={open.has("sub_invoices")} onToggle={() => toggle("sub_invoices")}>
           {!derived.subcontractor_invoices ? (
             <Note tone="bad">The subcontractor invoices could not be read in full, so this is not known.</Note>
           ) : (
@@ -1054,7 +1128,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Program dates" open={open.has("program")} onToggle={() => toggle("program")} note={delayDays === null ? undefined : delayDays > 0 ? `${delayDays} days (${program.delay_months} months) late on Procore's dates` : delayDays < 0 ? `${-delayDays} days (${Math.abs(Number(program.delay_months))} months) ahead on Procore's dates` : "On program on Procore's dates"}>
+        <Section title="Program dates" id="cr-program" open={open.has("program")} onToggle={() => toggle("program")} note={delayDays === null ? undefined : delayDays > 0 ? `${delayDays} days (${program.delay_months} months) late on Procore's dates` : delayDays < 0 ? `${-delayDays} days (${Math.abs(Number(program.delay_months))} months) ahead on Procore's dates` : "On program on Procore's dates"}>
           {!data.program ? (
             <Note>Program dates were not captured with this report.</Note>
           ) : (
@@ -1084,14 +1158,15 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           )}
         </Section>
 
-        <Section title="Registers against the budget columns" open={open.has("recon")} onToggle={() => toggle("recon")}>
+        <GroupHeading>The capture</GroupHeading>
+        <Section title="Registers against the budget columns" id="cr-recon" open={open.has("recon")} onToggle={() => toggle("recon")}>
           <KeyValues value={derived.reconciliations} />
         </Section>
 
         {/* Data check */}
         <Section
           title="Data check"
-          open={open.has("data")}
+          id="cr-data" open={open.has("data")}
           onToggle={() => toggle("data")}
           note={h.complete ? `${ties.length} tie-outs pass, every register read in full` : `${failedTies} tie-out${failedTies === 1 ? "" : "s"} failing, ${problems.length} problem${problems.length === 1 ? "" : "s"}`}
         >
@@ -1157,7 +1232,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           {strArr(completeness.lines_not_adding_up).length > 0 && <Note tone="bad">Cost codes whose columns do not add up across: {strArr(completeness.lines_not_adding_up).join(", ")}.</Note>}
         </Section>
 
-        <Section title="Registers in full" count={registerTotal} open={open.has("registers")} onToggle={() => toggle("registers")} note="Every record captured with the report">
+        <Section title="Registers in full" count={registerTotal} id="cr-registers" open={open.has("registers")} onToggle={() => toggle("registers")} note="Every record captured with the report">
           <RegisterViewer reportId={h.id} counts={data.registers} />
         </Section>
       </div>

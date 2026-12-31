@@ -606,6 +606,40 @@ export async function readFile(companyId: string, fileId: string): Promise<{ fil
 }
 
 /** How many records of each register a stored report holds. */
+export interface ReportMarks {
+  /** The written analysis is saved. */
+  analysed: boolean;
+  /** Excel and Word files are built. */
+  files: boolean;
+  /** Set against the CA's report. */
+  compared: boolean;
+}
+
+/** For the grid: which of these reports have a written analysis, built files and a comparison with the CA's report. Reads ids only, in pages. */
+export async function reportMarks(companyId: string, reportIds: string[]): Promise<Record<string, ReportMarks>> {
+  const out: Record<string, ReportMarks> = Object.fromEntries(reportIds.map((id) => [id, { analysed: false, files: false, compared: false }]));
+  if (!reportIds.length) return out;
+  const client = db();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client.from("cost_reports").select("id").eq("company_id", companyId).neq("status", "saving").not("analysis", "is", null).order("id").range(from, from + PAGE - 1);
+    if (error) fail("Reading which reports have an analysis", error);
+    for (const r of (data ?? []) as Array<{ id: string }>) if (out[r.id]) out[r.id].analysed = true;
+    if ((data ?? []).length < PAGE) break;
+  }
+  for (const [table, mark] of [["cost_report_files", "files"], ["cost_report_comparisons", "compared"]] as const) {
+    for (let i = 0; i < reportIds.length; i += 100) {
+      const chunk = reportIds.slice(i, i + 100);
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await client.from(table).select("report_id").in("report_id", chunk).order("report_id").range(from, from + PAGE - 1);
+        if (error) fail(mark === "files" ? "Reading which reports have files" : "Reading which reports are compared", error);
+        for (const r of (data ?? []) as Array<{ report_id: string }>) if (out[r.report_id]) out[r.report_id][mark] = true;
+        if ((data ?? []).length < PAGE) break;
+      }
+    }
+  }
+  return out;
+}
+
 export async function registerCounts(reportId: string): Promise<Record<string, number>> {
   const registers: Record<string, number> = {};
   for (let from = 0; ; from += PAGE) {

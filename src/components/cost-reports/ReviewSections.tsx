@@ -88,7 +88,7 @@ export function FinalControl({ header, final, canEdit, onDone }: { header: Repor
 // ── The written analysis ─────────────────────────────────────────────────────
 
 const ANSWER_LABELS: Record<string, string> = {
-  summary: "Summary",
+  summary: "Where we're at",
   drivers: "What is driving the result",
   heading: "Where the job is heading",
   changes: "Changes since last month",
@@ -108,6 +108,11 @@ const ANSWER_LABELS: Record<string, string> = {
   focus: "Focus for next month",
 };
 
+/** The answers shown above the groups table. */
+const LEAD_ANSWERS = ["summary", "drivers", "heading", "changes"];
+/** Sentences are hard to read across a 1,400 px card. */
+const PROSE_WIDTH = 920;
+
 export type AnalysisCheckData = AnalysisCheck & { groups: Array<{ group: string; codes: number; over_under: number; movement: number | null }> };
 
 /** The saved analysis: each group with what it adds up to and why, the reasons by code, and the section answers. */
@@ -120,6 +125,25 @@ export function AnalysisBody({ analysis, check }: { analysis: unknown; check: An
   const extra = Object.keys(answers).filter((k) => !(k in ANSWER_LABELS) && strArr(answers[k]).some((l) => l.trim()));
   const totals = new Map((check?.groups ?? []).map((g) => [g.group, g]));
   const hasMovement = (check?.groups ?? []).some((g) => g.movement !== null);
+  // Read in the order of the report: where the job is at first, then the groups behind it, then the section answers.
+  const lead = answered.filter((k) => LEAD_ANSWERS.includes(k));
+  const rest = [...answered.filter((k) => !LEAD_ANSWERS.includes(k)), ...extra];
+  const answerBlock = (k: string) => (
+    <div key={k} style={{ maxWidth: PROSE_WIDTH }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--hp-text-primary)" }}>{ANSWER_LABELS[k] ?? k.replace(/_/g, " ")}</div>
+      {strArr(answers[k]).map((l, i) =>
+        l.startsWith("- ") ? (
+          <div key={i} style={{ fontSize: 13, color: "var(--hp-text-primary)", lineHeight: 1.55, paddingLeft: 14, textIndent: -10 }}>
+            • {l.slice(2)}
+          </div>
+        ) : (
+          <p key={i} style={{ fontSize: 13, color: "var(--hp-text-primary)", lineHeight: 1.55, marginTop: 3 }}>
+            {l}
+          </p>
+        ),
+      )}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -137,6 +161,8 @@ export function AnalysisBody({ analysis, check }: { analysis: unknown; check: An
           {check.stats.reasons_missing.length > 20 ? ` and ${check.stats.reasons_missing.length - 20} more` : ""}.
         </Note>
       )}
+
+      {lead.map(answerBlock)}
 
       {groups.length > 0 && (
         <div style={{ overflowX: "auto" }}>
@@ -185,22 +211,7 @@ export function AnalysisBody({ analysis, check }: { analysis: unknown; check: An
         </details>
       )}
 
-      {[...answered, ...extra].map((k) => (
-        <div key={k}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-primary)" }}>{ANSWER_LABELS[k] ?? k.replace(/_/g, " ")}</div>
-          {strArr(answers[k]).map((l, i) =>
-            l.startsWith("- ") ? (
-              <div key={i} style={{ fontSize: 12, color: "var(--hp-text-primary)", lineHeight: 1.5, paddingLeft: 14, textIndent: -10 }}>
-                • {l.slice(2)}
-              </div>
-            ) : (
-              <p key={i} style={{ fontSize: 12, color: "var(--hp-text-primary)", lineHeight: 1.5, marginTop: 2 }}>
-                {l}
-              </p>
-            ),
-          )}
-        </div>
-      ))}
+      {rest.map(answerBlock)}
       {!groups.length && !reasons.length && !answered.length && <Note>The saved analysis has no groups, reasons or answers.</Note>}
     </div>
   );
@@ -208,6 +219,8 @@ export function AnalysisBody({ analysis, check }: { analysis: unknown; check: An
 
 // ── Questions carried forward ────────────────────────────────────────────────
 
+const KIND_ORDER = ["pm", "chase", "check", "text"];
+const kindRank = (kind: string) => { const n = KIND_ORDER.indexOf(kind); return n < 0 ? KIND_ORDER.length : n; };
 const KIND_LABELS: Record<string, string> = { pm: "Question", check: "Forecast check", chase: "Money to chase", text: "Report wording" };
 const STATUS_TONE: Record<StoredItem["status"], "warn" | "good" | "neutral"> = { open: "warn", answered: "good", closed: "good", dropped: "neutral" };
 const STATUS_LABEL: Record<StoredItem["status"], string> = { open: "Open", answered: "Answered", closed: "Closed", dropped: "Not needed" };
@@ -227,7 +240,13 @@ export function QuestionsBody({ projectId, month, items, canEdit, onChanged }: {
   const [error, setError] = useState<string | null>(null);
 
   const shown = useMemo(
-    () => items.filter((i) => (filter === "all" ? true : filter === "month" ? raisedFor(i, month) : i.status === "open")),
+    () =>
+      items
+        .filter((i) => (filter === "all" ? true : filter === "month" ? raisedFor(i, month) : i.status === "open"))
+        // The questions written for the PM first, then money to chase, the checks, and the report wording. The order within a kind is kept.
+        .map((i, n) => ({ i, n }))
+        .sort((x, y) => kindRank(x.i.kind) - kindRank(y.i.kind) || x.n - y.n)
+        .map((x) => x.i),
     [items, filter, month],
   );
   const openCount = items.filter((i) => i.status === "open").length;

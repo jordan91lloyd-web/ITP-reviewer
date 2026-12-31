@@ -4,7 +4,7 @@
 // Sets what each report held against the other: headline figures and every
 // cost code. The earlier month (or lower version) is always on the left.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, CheckCircle2, Search, XCircle } from "lucide-react";
 import type { CodeDiff, ReportComparison } from "@/lib/cost-report-store/compare";
 import type { ReportHeader } from "@/lib/cost-report-store/store";
@@ -31,6 +31,9 @@ const GOOD: Record<string, "good" | "bad" | "neutral"> = {
   "Spent to date": "neutral",
   "Pending variations": "neutral",
 };
+
+/** Number headings wrap onto two lines, so eleven columns fit a laptop screen. */
+const numHead: CSSProperties = { ...thStyle, textAlign: "right", whiteSpace: "normal", lineHeight: 1.3, verticalAlign: "bottom", minWidth: 84 };
 
 export default function CompareView({ a, b, onBack, onOpen }: Props) {
   const [data, setData] = useState<ReportComparison | null>(null);
@@ -146,15 +149,15 @@ export default function CompareView({ a, b, onBack, onOpen }: Props) {
                 <tr>
                   <th style={thStyle}>Code</th>
                   <th style={thStyle}>Description</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Forecast final cost, {monthLabel(from.report_month, true)}</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Forecast final cost, {monthLabel(to.report_month, true)}</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Change</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Revised budget change</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Spent in between</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Forecast to complete change</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Over / (under), {monthLabel(from.report_month, true)}</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Over / (under), {monthLabel(to.report_month, true)}</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Change</th>
+                  <th style={numHead}>Forecast final cost, {monthLabel(from.report_month, true)}</th>
+                  <th style={numHead}>Forecast final cost, {monthLabel(to.report_month, true)}</th>
+                  <th style={numHead}>Change</th>
+                  <th style={numHead}>Revised budget change</th>
+                  <th style={numHead}>Spent in between</th>
+                  <th style={numHead}>Forecast to complete change</th>
+                  <th style={numHead}>Over / (under), {monthLabel(from.report_month, true)}</th>
+                  <th style={numHead}>Over / (under), {monthLabel(to.report_month, true)}</th>
+                  <th style={numHead}>Change</th>
                 </tr>
               </thead>
               <tbody>
@@ -164,7 +167,7 @@ export default function CompareView({ a, b, onBack, onOpen }: Props) {
                       {c.code} {c.presence === "only_to" && <Pill tone="info" title={`Not in ${title(from)}`}>New</Pill>}
                       {c.presence === "only_from" && <Pill tone="bad" title={`Not in ${title(to)}`}>Removed</Pill>}
                     </td>
-                    <td style={{ ...tdStyle, minWidth: 180 }}>{c.description}</td>
+                    <td style={{ ...tdStyle, minWidth: 150 }}>{c.description}</td>
                     <td style={numStyle}>{c.from ? money(fig(c, "from", "forecast_final_cost")) : "—"}</td>
                     <td style={numStyle}>{c.to ? money(fig(c, "to", "forecast_final_cost")) : "—"}</td>
                     <td style={{ ...numStyle, fontWeight: 500, color: toneColor(c.change.forecast_final_cost, "bad") }}>{signedMoney(c.change.forecast_final_cost)}</td>
