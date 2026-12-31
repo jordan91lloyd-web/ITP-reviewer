@@ -78,6 +78,8 @@ export interface PendingCash {
 
 export interface ReadinessInput {
   month: string;
+  /** When Procore was read (ISO). A month read long after it closed cannot say what was outstanding at the time. */
+  captured_at?: string | null;
   source: "live" | "snapshot";
   as_of_snapshot: string | null;
   compare_snapshot: string | null;
@@ -164,8 +166,15 @@ export function monthEndReadiness(i: ReadinessInput): Readiness {
     }
   }
 
+  // A month read more than 45 days after it closed: invoices and direct costs are as they stand
+  // today, which says nothing about how the month stood. Say so instead of raising them.
+  const end = monthEnd(i.month);
+  const longAfter = !!end && !!i.captured_at && Date.parse(i.captured_at) - Date.parse(end) > 45 * 86_400_000;
+  const asToday = `Read from Procore long after ${month} closed, so this shows today's position, not the month's.`;
+
   // ── Subcontractor invoices ─────────────────────────────────────────────────
-  if (!i.invoices) add("invoices", "Subcontractor invoices approved", "unknown", "The subcontractor invoices were not read in full, so this is not known.");
+  if (longAfter) add("invoices", "Subcontractor invoices approved", "note", asToday);
+  else if (!i.invoices) add("invoices", "Subcontractor invoices approved", "unknown", "The subcontractor invoices were not read in full, so this is not known.");
   else if (pending.pending_invoices.count === 0) add("invoices", "Subcontractor invoices approved", "ok", i.invoices.length ? "No subcontractor invoice is waiting in draft or under review." : "No subcontractor invoices are entered yet.");
   else
     add(
@@ -181,7 +190,8 @@ export function monthEndReadiness(i: ReadinessInput): Readiness {
   const dc = obj(obj(i.derived.reconciliations).direct_costs);
   const dcAll = numOrNull(dc.register_lines_total);
   const dcLive = numOrNull(dc.register_lines_excluding_draft);
-  if (dcAll !== null && dcLive !== null) {
+  if (longAfter) add("direct_costs", "Direct costs approved", "note", asToday);
+  else if (dcAll !== null && dcLive !== null) {
     const draft = r2(dcAll - dcLive);
     if (Math.abs(draft) >= 1) add("direct_costs", "Direct costs approved", "todo", `${dollars(draft)} of direct costs are still in draft, so they are not in costs to date.`, "CA: approve the direct costs in Procore", draft);
     else add("direct_costs", "Direct costs approved", "ok", "No direct cost is waiting in draft.");
@@ -230,6 +240,8 @@ export function monthEndReadiness(i: ReadinessInput): Readiness {
   }
 
   const todo = items.filter((x) => x.state === "todo");
+  const order = ["data", "claim", "invoices", "direct_costs", "snapshot", "comparison", "forecast", "budget_changes"];
+  items.sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key));
   const unknown = items.filter((x) => x.state === "unknown");
   const ready = todo.length === 0 && unknown.length === 0;
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -248,7 +260,7 @@ export function monthEndReadiness(i: ReadinessInput): Readiness {
 
 /** The readiness input from a report as stored (header, JSON columns, lines, and the two registers). */
 export function readinessInputFromStored(
-  report: { header: { report_month: string; source: "live" | "snapshot"; as_of_snapshot_name: string | null; compare_snapshot_name: string | null; complete: boolean }; totals: unknown; derived: unknown; completeness: unknown },
+  report: { header: { report_month: string; captured_at?: string; source: "live" | "snapshot"; as_of_snapshot_name: string | null; compare_snapshot_name: string | null; complete: boolean }; totals: unknown; derived: unknown; completeness: unknown },
   lines: Array<{ forecast_to_complete: number; prev_forecast_to_complete: number | null; forecast_lines: unknown[]; status?: string }>,
   registers: { claims: ClaimRecord[] | null; invoices: InvoiceRecord[] | null },
 ): ReadinessInput {
@@ -257,6 +269,7 @@ export function readinessInputFromStored(
   const problems = obj(report.completeness).problems;
   return {
     month: h.report_month,
+    captured_at: h.captured_at ?? null,
     source: h.source,
     as_of_snapshot: h.as_of_snapshot_name,
     compare_snapshot: h.compare_snapshot_name,

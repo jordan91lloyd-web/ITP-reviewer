@@ -58,6 +58,13 @@ describe("month-end readiness", () => {
     expect(item(i, "direct_costs")).toMatchObject({ state: "todo", amount: 23 });
   });
 
+  it("does not raise today's unapproved invoices against a month read long after it closed", () => {
+    const i = base({ month: "2026-05", captured_at: "2026-12-31T00:00:00Z", compare_snapshot: "April", as_of_snapshot: "May 26", invoices: [{ status: "draft", claimed: 10 }], claims: [claim({ period_end: "2026-05-31" })] });
+    expect(item(i, "invoices").state).toBe("note");
+    expect(item(i, "direct_costs").state).toBe("note");
+    expect(item({ ...i, captured_at: "2026-06-03T00:00:00Z" }, "invoices").state).toBe("todo");
+  });
+
   it("tells a live capture whether the month's snapshot exists yet", () => {
     const live = { source: "live" as const, as_of_snapshot: null };
     expect(item(base({ ...live }), "snapshot").state).toBe("note");
