@@ -6,6 +6,7 @@
 // analysis when there is one, and are left for the PM when there is not.
 
 import type { ReportHeader, StoredLine, StoredReport } from "./store";
+import { comparisonIsLastMonth, snapshotInWords } from "./store-rules";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -241,6 +242,9 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
         : `All figures from Procore, live on ${dayLabel(captured)}. Ex GST.`) +
       (h.complete ? "" : ` NOT COMPLETE: ${problems.length || "some"} problem${problems.length === 1 ? "" : "s"} found when the figures were read from Procore. See the To confirm sheet before relying on this report.`),
     compared_to: h.compare_snapshot_name ? `the "${h.compare_snapshot_name}" budget snapshot` : null,
+    // Where the snapshot compared with is not last month's (a job with no monthly snapshots), the
+    // files head the comparison columns with its name: "Last month" would be wrong.
+    ...(h.compare_snapshot_name && !comparisonIsLastMonth(h.report_month, h.compare_snapshot_name) ? { compared_label: snapshotInWords(h.compare_snapshot_name) } : {}),
 
     headline: {
       original_contract_sum: num(cur.original_budget),

@@ -73,6 +73,7 @@ Copy tool output fields across unchanged where marked. Field names are fixed. Le
   "prepared_by": "…",
   "basis": "All figures from Procore (November budget snapshot, taken 8 Dec 2026), ex GST.",
   "compared_to": "October Budget snapshot (25 Nov 2026)",
+  // "compared_label": "\"April 25\" snapshot",   // only when the snapshot compared with is NOT last month's: heads the comparison columns instead of "Last month"
 
   // Copied from get_cost_report (code_columns: "full")
   "headline": {},                            // headline

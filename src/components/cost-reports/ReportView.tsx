@@ -11,6 +11,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Down
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
 import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
+import { comparisonIsLastMonth, snapshotInWords } from "@/lib/cost-report-store/store-rules";
 import {
   ApiError, ErrorBox, Loading, Note, Pill, PipeTable, Section, Shown, StatusPill,
   buttonStyle, cardStyle, dateTimeLabel, dayLabel, getJson, money, monthLabel, numOrNull, numStyle, obj, pct, pipe, primaryButtonStyle,
@@ -56,6 +57,8 @@ const FIGURE_ROWS: Array<[key: string, label: string, positiveIs: "good" | "bad"
 ];
 
 const CHECK_LABELS: Record<string, string> = {
+  budget_change_withdrawn: "Approved budget changes fell",
+  budget_changes_not_nil: "Budget changes do not net to nil",
   cost_above_forecast_final: "Spend above forecast final cost",
   cost_without_budget: "Cost on a line with no budget",
   double_count_corrected: "Double count corrected",
@@ -228,10 +231,24 @@ type CodeSort = "code" | "movement" | "over";
 const lineKey = (l: StoredLine) => `${l.seq}`;
 const blank = (l: StoredLine) =>
   [l.original_budget, l.approved_budget_changes, l.approved_variations, l.revised_budget, l.pending_variations, l.pending_cost_changes, l.committed, l.direct_costs, l.job_to_date, l.forecast_to_complete, l.forecast_final_cost, l.over_under, l.prev_forecast_final_cost, l.prev_over_under, l.prev_revised_budget, l.prev_job_to_date, l.prev_forecast_to_complete].every((v) => Math.abs(v ?? 0) < 0.005);
+/**
+ * How the page names what the report is compared with. "Last month" only when the
+ * snapshot is last month's: a job with no monthly snapshots is compared with an older
+ * one, and the page then names it.
+ */
+interface ComparedWords { isLastMonth: boolean; title: string; lower: string; possessive: string }
+function comparedWords(h: Pick<ReportHeader, "report_month" | "compare_snapshot_name">): ComparedWords {
+  const name = h.compare_snapshot_name;
+  const isLastMonth = !name || comparisonIsLastMonth(h.report_month, name);
+  return isLastMonth
+    ? { isLastMonth, title: "Last month", lower: "last month", possessive: "last month's" }
+    : { isLastMonth, title: snapshotInWords(name), lower: `the ${snapshotInWords(name)}`, possessive: `the ${snapshotInWords(name)}'s` };
+}
+
 /** Over/(under) movement since last month: positive is better. Null when there was no comparison. */
 const movement = (l: StoredLine) => (l.prev_over_under === null ? null : Math.round((l.over_under - l.prev_over_under) * 100) / 100);
 
-function LineDetail({ l, forecastLinesNote }: { l: StoredLine; forecastLinesNote: string | null }) {
+function LineDetail({ l, forecastLinesNote, words }: { l: StoredLine; forecastLinesNote: string | null; words: ComparedWords }) {
   const small: Array<[string, number | null]> = [
     ["Original budget", l.original_budget],
     ["Approved budget changes", l.approved_budget_changes],
@@ -262,9 +279,9 @@ function LineDetail({ l, forecastLinesNote }: { l: StoredLine; forecastLinesNote
           ))}
         </div>
         <div>
-          <div style={head}>Last month → this month</div>
+          <div style={head}>{words.title} → this month</div>
           {l.prev_over_under === null ? (
-            <div style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>{l.status === "new" ? "New this month: not in last month's budget." : "No earlier month to compare."}</div>
+            <div style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>{l.status === "new" ? `New this month: not in ${words.possessive} budget.` : "No earlier month to compare."}</div>
           ) : (
             prev.map(([k, was, now]) => (
               <div key={k} className="flex justify-between gap-6" style={{ fontSize: 12 }}>
@@ -333,7 +350,7 @@ function LineDetail({ l, forecastLinesNote }: { l: StoredLine; forecastLinesNote
   );
 }
 
-function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { lines: StoredLine[]; compared: boolean; forecastLinesNote: string | null; overUnderNote: string }) {
+function CostCodes({ lines, compared, forecastLinesNote, overUnderNote, words }: { lines: StoredLine[]; compared: boolean; forecastLinesNote: string | null; overUnderNote: string; words: ComparedWords }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<CodeView>("figures");
   const [sort, setSort] = useState<CodeSort>("code");
@@ -379,7 +396,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { line
         </div>
         <select value={view} onChange={(e) => setView(e.target.value as CodeView)} style={select} aria-label="Which cost codes to show">
           <option value="figures">Codes with figures</option>
-          <option value="moved">Moved since last month</option>
+          <option value="moved">Moved since {words.lower}</option>
           <option value="over">Over budget</option>
           <option value="notes">With forecast notes or lines</option>
           <option value="all">Every line, including blank ones</option>
@@ -403,7 +420,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { line
               {cols.map(([h]) => (
                 <th key={h} style={{ ...thStyle, textAlign: "right" }}>{h}</th>
               ))}
-              {compared && <th style={{ ...thStyle, textAlign: "right" }}>Last month over / (under)</th>}
+              {compared && <th style={{ ...thStyle, textAlign: "right" }}>{words.title} over / (under)</th>}
               {compared && <th style={{ ...thStyle, textAlign: "right" }}>Movement</th>}
             </tr>
           </thead>
@@ -420,7 +437,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { line
                   >
                     <td style={{ ...tdStyle, paddingRight: 0 }}>{isOpen ? <ChevronDown className="h-3 w-3" style={{ color: "var(--hp-text-muted)" }} /> : <ChevronRight className="h-3 w-3" style={{ color: "var(--hp-text-muted)" }} />}</td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap", fontWeight: 500 }}>
-                      {l.code} {l.status === "new" && <Pill tone="info">New</Pill>} {l.status === "removed" && <Pill tone="bad" title="In last month's budget, not in this month's">Removed</Pill>}
+                      {l.code} {l.status === "new" && <Pill tone="info">New</Pill>} {l.status === "removed" && <Pill tone="bad" title={`In ${words.possessive} budget, not in this month's`}>Removed</Pill>}
                     </td>
                     <td style={{ ...tdStyle, minWidth: 180 }}>{l.description}</td>
                     {cols.map(([h, f]) => {
@@ -437,7 +454,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { line
                   {isOpen && (
                     <tr>
                       <td colSpan={cols.length + 3 + (compared ? 2 : 0)} style={{ padding: 0 }}>
-                        <LineDetail l={l} forecastLinesNote={forecastLinesNote} />
+                        <LineDetail l={l} forecastLinesNote={forecastLinesNote} words={words} />
                       </td>
                     </tr>
                   )}
@@ -474,7 +491,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { line
           </tfoot>
         </table>
       </div>
-      <Note>Click a code for its budget build-up, last month&apos;s figures, forecast notes and every forecast line. {overUnderNote}</Note>
+      <Note>Click a code for its budget build-up, {words.possessive} figures, forecast notes and every forecast line. {overUnderNote}</Note>
     </div>
   );
 }
@@ -658,6 +675,9 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const completeness = obj(data.completeness);
   const program = obj(data.program);
   const compared = prev !== null;
+  const words = comparedWords(h);
+  const endsInSnapshot = /snapshot\s*$/i.test(h.compare_snapshot_name ?? "");
+  const sinceLabel = `since ${words.lower}`;
   const change = (now: unknown, was: unknown) => (numOrNull(now) === null || numOrNull(was) === null ? null : Math.round(((now as number) - (was as number)) * 100) / 100);
 
   const findings = Array.isArray(checks.forecast) ? (checks.forecast as unknown[]).map((f) => obj(f)) : [];
@@ -745,7 +765,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           <p style={{ fontSize: 12, color: "var(--hp-text-secondary)", marginTop: 4, lineHeight: 1.5 }}>
             Version {h.version}. Budget figures {h.source === "snapshot" ? <>from the Procore budget snapshot <b>{h.as_of_snapshot_name ?? "?"}</b></> : <>live from Procore at capture</>}
             {data.budget_view_name ? ` (${data.budget_view_name})` : ""}. Captured {dateTimeLabel(h.captured_at)}
-            {h.captured_by ? ` by ${h.captured_by}` : ""}. {h.compare_snapshot_name ? <>Last month is the <b>{h.compare_snapshot_name}</b> snapshot.</> : "No earlier snapshot to compare with."} Registers (claims, variations, commitments) are as
+            {h.captured_by ? ` by ${h.captured_by}` : ""}. {!h.compare_snapshot_name ? "No earlier snapshot to compare with." : words.isLastMonth ? <>Last month is the <b>{h.compare_snapshot_name}</b>{endsInSnapshot ? "" : " snapshot"}.</> : <>Compared with the <b>{h.compare_snapshot_name}</b>{endsInSnapshot ? "" : " snapshot"}, which is not last month&apos;s: Procore holds no snapshot named for last month.</>} Registers (claims, variations, commitments) are as
             Procore held them at capture. All figures ex GST.
           </p>
           {notRead.length > 0 && <Note tone="bad">Not read in full from Procore, so the figures that rest on them are shown as not known: {notRead.join(", ")}.</Note>}
@@ -762,10 +782,10 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
 
         {/* Headline */}
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
-          <Stat label="Profit on approved figures" value={money(numOrNull(approved.profit))} sub={`Margin ${pct(numOrNull(approved.margin_pct))} of ${money(numOrNull(approved.contract_sum), false)}`} change={compared ? change(approved.profit, obj(prevProfit?.approved).profit) : null} />
-          <Stat label="Profit incl. pending variations" value={money(numOrNull(inclPending.profit))} sub={`Margin ${pct(numOrNull(inclPending.margin_pct))}, counts ${money(numOrNull(inclPending.pending_variations), false)} not yet approved`} change={compared ? change(inclPending.profit, obj(prevProfit?.including_pending).profit) : null} />
-          <Stat label="Contract sum (revised budget)" value={money(numOrNull(cur.revised_budget))} sub={`Original ${money(numOrNull(cur.original_budget), false)}`} change={compared ? change(cur.revised_budget, prev?.revised_budget) : null} />
-          <Stat label="Forecast final cost" value={money(numOrNull(cur.estimated_cost_at_completion))} sub={`Spent ${money(numOrNull(cur.job_to_date), false)}, to complete ${money(numOrNull(cur.forecast_to_complete), false)}`} change={compared ? change(cur.estimated_cost_at_completion, prev?.estimated_cost_at_completion) : null} changeIs="bad" />
+          <Stat label="Profit on approved figures" value={money(numOrNull(approved.profit))} sub={`Margin ${pct(numOrNull(approved.margin_pct))} of ${money(numOrNull(approved.contract_sum), false)}`} change={compared ? change(approved.profit, obj(prevProfit?.approved).profit) : null} changeLabel={sinceLabel} />
+          <Stat label="Profit incl. pending variations" value={money(numOrNull(inclPending.profit))} sub={`Margin ${pct(numOrNull(inclPending.margin_pct))}, counts ${money(numOrNull(inclPending.pending_variations), false)} not yet approved`} change={compared ? change(inclPending.profit, obj(prevProfit?.including_pending).profit) : null} changeLabel={sinceLabel} />
+          <Stat label="Contract sum (revised budget)" value={money(numOrNull(cur.revised_budget))} sub={`Original ${money(numOrNull(cur.original_budget), false)}`} change={compared ? change(cur.revised_budget, prev?.revised_budget) : null} changeLabel={sinceLabel} />
+          <Stat label="Forecast final cost" value={money(numOrNull(cur.estimated_cost_at_completion))} sub={`Spent ${money(numOrNull(cur.job_to_date), false)}, to complete ${money(numOrNull(cur.forecast_to_complete), false)}`} change={compared ? change(cur.estimated_cost_at_completion, prev?.estimated_cost_at_completion) : null} changeIs="bad" changeLabel={sinceLabel} />
           <Stat label="Claimed to date incl. retention" value={money(h.claimed_to_date)} sub={h.claimed_to_date === null ? (derived.claims ? "No client claim could be counted" : "The client claims were not read in full") : latestClaim.number !== undefined ? `To claim ${latestClaim.number} (${String(latestClaim.period ?? "")})` : undefined} />
           <Stat label="Cash position" value={money(h.cash_position)} sub={h.cash_position === null ? "Needs claimed to date" : `Claimed less costs to date. Retention held ${money(h.retention_held, false)}`} />
         </div>
@@ -818,7 +838,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                 <tr>
                   <th style={thStyle}>Figure</th>
                   <th style={{ ...thStyle, textAlign: "right" }}>This month</th>
-                  {compared && <th style={{ ...thStyle, textAlign: "right" }}>Last month</th>}
+                  {compared && <th style={{ ...thStyle, textAlign: "right" }}>{words.title}</th>}
                   {compared && <th style={{ ...thStyle, textAlign: "right" }}>Movement</th>}
                 </tr>
               </thead>
@@ -863,7 +883,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
 
         {/* Cost codes */}
         <Section title="Cost codes" count={data.lines.length} open={open.has("codes")} onToggle={() => toggle("codes")}>
-          <CostCodes lines={data.lines} compared={compared} forecastLinesNote={unknown.unapproved_recoveries ?? null} overUnderNote={overUnderNote} />
+          <CostCodes lines={data.lines} compared={compared} forecastLinesNote={unknown.unapproved_recoveries ?? null} overUnderNote={overUnderNote} words={words} />
         </Section>
 
         {/* Checks */}
@@ -885,7 +905,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                   {findings.map((f, i) => (
                     <tr key={i} style={{ borderTop: "1px solid var(--hp-border-light)" }}>
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{CHECK_LABELS[String(f.check)] ?? String(f.check ?? "").replace(/_/g, " ")}</td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap", fontWeight: 500 }}>{String(f.code ?? "")}</td>
+                      <td style={{ ...tdStyle, whiteSpace: "nowrap", fontWeight: 500 }}>{f.code ? String(f.code) : "Whole budget"}</td>
                       <td style={numStyle}>{money(numOrNull(f.amount), false)}</td>
                       <td style={{ ...tdStyle, minWidth: 320 }}>{String(f.detail ?? "")}</td>
                     </tr>
@@ -899,7 +919,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
         <Section title="Held budget and money to chase" open={open.has("held")} onToggle={() => toggle("held")}>
           <div style={{ fontSize: 13, color: "var(--hp-text-primary)" }}>
             Held budget still under spend: <b>{money(numOrNull(held.amount))}</b>
-            {numOrNull(held.previous) !== null && <span style={{ color: "var(--hp-text-secondary)" }}> (last month {money(numOrNull(held.previous))})</span>}
+            {numOrNull(held.previous) !== null && <span style={{ color: "var(--hp-text-secondary)" }}> ({words.lower} {money(numOrNull(held.previous))})</span>}
             {numOrNull(held.amount) !== null && numOrNull(inclPending.profit) !== null && (
               <span style={{ color: "var(--hp-text-secondary)" }}>
                 . Without it the job is at <b style={{ color: toneColor((inclPending.profit as number) - (held.amount as number)) }}>{money(Math.round(((inclPending.profit as number) - (held.amount as number)) * 100) / 100)}</b> including pending variations.

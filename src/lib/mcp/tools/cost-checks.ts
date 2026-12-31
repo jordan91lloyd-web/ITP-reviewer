@@ -5,6 +5,8 @@
 //   forecastChecks   — figures that can't be right or need a reason
 //                      (double counting, spent more than the forecast final
 //                      cost, pending changes vanishing, costs with no budget…)
+//   budgetChangeChecks — Procore's approved budget changes not netting to nil,
+//                      or leaving the budget since last month
 //   heldBudget       — margin / contingency / insurance propping up the result
 //   completionDateFromNotes, isTimeRelated, runRates, runRateShortfalls,
 //   creepingCodes    — used by get_cost_trend
@@ -29,7 +31,9 @@ export type CheckName =
   | "cost_without_budget"
   | "moved_without_note"
   | "held_budget_released"
-  | "forecast_removed";
+  | "forecast_removed"
+  | "budget_change_withdrawn"
+  | "budget_changes_not_nil";
 
 export interface Finding {
   check: CheckName;
@@ -53,7 +57,12 @@ export function looksDoubleCounted(f: LineFigures): boolean {
   return f.committed > 0 && f.committed >= 0.95 * f.revised_budget && f.forecast_to_complete >= Math.max(MIN, 0.2 * f.committed);
 }
 
-export function forecastChecks(lines: LineComparison[], info: (code: string) => LineInfo | undefined): Finding[] {
+/**
+ * `compared` is how to name what the figures are compared with: "last month",
+ * or the snapshot's name where it is not last month's (a job with no monthly snapshots).
+ */
+export function forecastChecks(lines: LineComparison[], info: (code: string) => LineInfo | undefined, compared = "last month"): Finding[] {
+  const lastMonth = compared === "last month";
   const out: Finding[] = [];
   const flagged = new Set<string>();
   const add = (f: Finding) => {
@@ -82,7 +91,7 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
         check: "double_count_corrected",
         code: c.code,
         amount: m.over_under,
-        detail: `Last month had ${money(p.forecast_to_complete)} forecast on top of a ${money(p.committed)} commitment that already covered the budget. That forecast is gone, so this ${money(m.over_under)} improvement is most likely a correction to last month, not a saving this month.`,
+        detail: `${compared.replace(/^./, (ch) => ch.toUpperCase())} had ${money(p.forecast_to_complete)} forecast on top of a ${money(p.committed)} commitment that already covered the budget. That forecast is gone, so this ${money(m.over_under)} improvement is most likely a correction to ${compared}, not a saving ${lastMonth ? "this month" : "since"}.`,
       });
     }
 
@@ -112,7 +121,7 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
         check: "pending_cost_change_dropped",
         code: c.code,
         amount: effect,
-        detail: `Pending cost changes fell by ${money(drop)} since last month with no forecast note, improving the code by ${money(effect)}. Confirm the cost really went away rather than being deleted.`,
+        detail: `Pending cost changes fell by ${money(drop)} since ${compared} with no forecast note, improving the code by ${money(effect)}. Confirm the cost really went away rather than being deleted.`,
       });
     }
 
@@ -137,7 +146,7 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
           check: "held_budget_released",
           code: c.code,
           amount: m.over_under,
-          detail: `${money(m.over_under)} better on a margin / contingency / insurance code since last month. That is held budget being released into the result, not a trade saving.`,
+          detail: `${money(m.over_under)} better on a margin / contingency / insurance code since ${compared}. That is held budget being released into the result, not a trade saving.`,
         });
       }
     } else if (p.forecast_to_complete >= MOVE_MIN && Math.abs(c.current.forecast_to_complete) < 0.5 && m.over_under >= MIN) {
@@ -145,19 +154,91 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
         check: "forecast_removed",
         code: c.code,
         amount: m.over_under,
-        detail: `Last month's ${money(p.forecast_to_complete)} forecast to complete was taken out, improving the code by ${money(m.over_under)}. Confirm the remaining work is covered.`,
+        detail: `${lastMonth ? "Last month's" : "The"} ${money(p.forecast_to_complete)} forecast to complete${lastMonth ? "" : ` in ${compared}`} was taken out, improving the code by ${money(m.over_under)}. Confirm the remaining work is covered.`,
       });
-    } else if (Math.abs(m.over_under) >= MOVE_MIN && unexplained(c.code)) {
+    } else if (
+      Math.abs(m.over_under) >= MOVE_MIN &&
+      // A move that is the code's approved budget changes coming or going is a budget change, not a
+      // forecast moving: budgetChangeChecks reports it for the whole budget. Flag what is left.
+      Math.abs(m.over_under - (c.current.approved_budget_changes - p.approved_budget_changes)) >= MOVE_MIN &&
+      unexplained(c.code)
+    ) {
       add({
         check: "moved_without_note",
         code: c.code,
         amount: m.over_under,
-        detail: `Moved ${m.over_under > 0 ? "better" : "worse"} by ${money(Math.abs(m.over_under))} since last month with no forecast note or forecast lines.`,
+        detail: `Moved ${m.over_under > 0 ? "better" : "worse"} by ${money(Math.abs(m.over_under))} since ${compared} with no forecast note or forecast lines.`,
       });
     }
   }
 
   return out.sort((a, b) => b.amount - a.amount);
+}
+
+// ─── Budget changes ──────────────────────────────────────────────────────────
+
+export interface BudgetChangeInfo {
+  number: string | null;
+  title: string | null;
+  status: string | null;
+  amount: number;
+  status_set_at: string | null;
+}
+
+/** The Sydney calendar day of a Procore timestamp (Procore gives UTC, and an early morning change is the day before in UTC). */
+const dayOf = (iso: string | null) => {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  const ymd = /T/.test(iso) && !Number.isNaN(t) ? new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t)) : iso;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd);
+  return m ? `${Number(m[3])} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1]} ${m[1]}` : null;
+};
+
+/**
+ * Whole-budget checks on Procore's "Approved budget changes" column. A budget
+ * change moves the revised budget with no client variation behind it, so:
+ *   budget_change_withdrawn — the column is lower than at the comparison: the
+ *     revised budget, and the result, fell by that much with no change in cost
+ *     (a budget change put back to draft, or removed);
+ *   budget_changes_not_nil — the column does not net to nil: the revised
+ *     budget is not the contract sum plus approved client variations.
+ * `changes` (the budget changes as Procore holds them now) names the ones
+ * behind a fall; leave it out when the figures are a snapshot's, since the
+ * list is always today's. `comparedAt` is when the comparison snapshot was taken;
+ * `compared` names it where it is not last month's (see forecastChecks).
+ */
+export function budgetChangeChecks(i: { current: number; previous: number | null; changes?: BudgetChangeInfo[] | null; comparedAt?: string | null; compared?: string }): Finding[] {
+  const out: Finding[] = [];
+  const than = !i.compared || i.compared === "last month" ? "last month" : `in ${i.compared}`;
+  const fall = i.previous === null ? 0 : r2(i.previous - i.current);
+  if (i.previous !== null && fall >= MIN) {
+    const notApproved = (i.changes ?? [])
+      .filter((c) => (c.status ?? "").toLowerCase() !== "approved" && Math.abs(c.amount) >= 0.5)
+      // Where the comparison's date is known, only changes whose status was set after it can explain the fall.
+      .filter((c) => !i.comparedAt || !c.status_set_at || c.status_set_at > i.comparedAt)
+      .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+      .slice(0, 4);
+    const named = notApproved.length
+      ? ` Not approved in Procore now: ${notApproved
+          .map((c) => `budget change ${c.number ?? "?"}${c.title ? ` "${c.title.trim()}"` : ""} (${money(c.amount)}, ${(c.status ?? "status not known").toLowerCase()}${dayOf(c.status_set_at) ? ` since ${dayOf(c.status_set_at)}` : ""})`)
+          .join("; ")}.`
+      : "";
+    out.push({
+      check: "budget_change_withdrawn",
+      code: null,
+      amount: fall,
+      detail: `Approved budget changes are ${money(fall)} lower than ${than} (${money(i.previous)} then, ${money(i.current)} now), so the revised budget and the result fell by that much with no change in cost.${named} Confirm whether it is being approved again: the result moves by this amount either way.`,
+    });
+  }
+  if (Math.abs(i.current) >= MIN) {
+    out.push({
+      check: "budget_changes_not_nil",
+      code: null,
+      amount: Math.abs(i.current),
+      detail: `Approved budget changes add up to ${money(i.current)}, not nil. The revised budget is that much ${i.current > 0 ? "higher" : "lower"} than the contract sum plus approved client variations, so the result read from the budget ${i.current > 0 ? "counts" : "leaves out"} it. Confirm it is money the client has agreed to ${i.current > 0 ? "pay" : "take back"} (a cost-plus or provisional sum adjustment), not a transfer between codes that should net to nil.`,
+    });
+  }
+  return out;
 }
 
 // ─── Held budget ─────────────────────────────────────────────────────────────

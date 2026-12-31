@@ -12,6 +12,29 @@ const monthName = (ym: string | null) => {
 };
 const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-AU")}`;
 
+/**
+ * True when a snapshot's name mentions the month before the report month
+ * ("November", "Nov 26 Forecast", "Sept"). The same reading of a name as the
+ * capture's choice of comparison snapshot (nameMentionsMonth in tools/financials.ts),
+ * kept here so the files can say "Last month" only when it is.
+ */
+/** How to name a snapshot in a sentence: "April 25" snapshot, but "November Snapshot" as it is (not "... Snapshot" snapshot). */
+export function snapshotInWords(name: string): string {
+  const n = name.trim();
+  return /snapshot$/i.test(n) ? `"${n}"` : `"${n}" snapshot`;
+}
+
+export function comparisonIsLastMonth(reportMonth: string, snapshotName: string | null): boolean {
+  const m = /^(\d{4})-(\d{2})$/.exec(reportMonth);
+  if (!m || !snapshotName) return false;
+  const month = Number(m[2]);
+  const full = MONTHS[(month === 1 ? 12 : month - 1) - 1].toLowerCase();
+  return snapshotName
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .some((t) => t.length >= 3 && full.startsWith(t));
+}
+
 /** A figure that moved by a dollar or more, or that appeared or went. Cents do not reopen a question. */
 export function amountChanged(before: number | null, now: number | null): boolean {
   if (before === null || now === null) return before !== now;

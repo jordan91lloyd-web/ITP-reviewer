@@ -1,6 +1,6 @@
 # Monthly cost reports in Holdpoint: build plan
 
-Status: stages 1, 2 and 3 built 31 Dec 2026 on branch `feat/cost-report-store`; stage 4 (more projects) to come. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
+Status: stages 1, 2 and 3 built 31 Dec 2026 on branch `feat/cost-report-store`; stage 4 (more projects) started the same day with The Bowey, Kellett St and Kimberly St. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
 
 ## Purpose
 
@@ -93,7 +93,7 @@ Accuracy is tracked as: headline figures that match, differences explained, erro
 1. **Accuracy and capture:** the fixes above, tables, private storage and permission. Done when a Blair St capture ties to Procore to the cent and every section is complete or explained.
 2. **Tab and downloads:** done when the November and December Blair St reports can be opened, compared and downloaded.
 3. **CA comparison and history:** done when both Blair St months are compared with the CA's packs and every difference has a cause.
-4. **More projects:** The Bowey next, then the rest a few at a time because of Procore's hourly limit.
+4. **More projects:** The Bowey, Kellett St and Kimberly St first, then the rest a few at a time because of Procore's hourly limit.
 
 ### Stage 1 status (31 Dec 2026)
 
@@ -156,6 +156,22 @@ What the Blair St comparison taught us, as rules:
 Checked on Blair St: both months are compared with the CA's workbooks (December from the CA's snapshot and from the live capture, November from its snapshot). Every difference has a cause and evidence except one, pending variations, which is unresolved and raised as a question for the PM. The December analysis is saved, the files built from it tie, and its questions are recorded.
 
 Older months can be rebuilt where a budget snapshot exists. Claims, variations and commitments for those months would show today's status, so those reports are labelled "rebuilt".
+
+### Stage 4 status (31 Dec 2026)
+
+Three more jobs are in the store: The Bowey (November from the CA's snapshot, compared and analysed, and December live), Kimberly St (November from the CA's snapshot and compared, December live and analysed) and Kellett St (December live). Blair St's December files were built again so the questions first raised in November show as carried.
+
+What the new jobs taught us, as rules. Each one is in the code and tested:
+
+- **A job may have no snapshot for last month.** The capture then compares with the newest snapshot there is, which can be many months old. The report page, the workbook, the Word report and the stored check wording name that snapshot ("April 25" snapshot, Moved since then) instead of saying "Last month" and "Moved this month". The rule is `comparisonIsLastMonth` in `store-rules.ts`; the builder takes the name as `compared_label`.
+- **An exact snapshot name wins.** Where one snapshot's name is contained in another's ("November Snapshot" and "LM November Snapshot - Standard"), asking for the shorter name gets that snapshot, not the newest one whose name contains it (`pickSnapshot`).
+- **Budget changes are checked for the whole budget.** Procore's approved budget changes column moves the revised budget with no client variation behind it. Two checks with no cost code (`budgetChangeChecks` in `cost-checks.ts`): `budget_change_withdrawn` when the column is $5,000 or more lower than at the comparison, naming any budget change put back to draft or pending since then with the Sydney day it happened; and `budget_changes_not_nil` when the column does not net to nil, because the result read from the budget then counts it as income. A code is no longer flagged as moved without a note when the move is its budget change coming or going.
+- **The CA's current column can be last month's.** One CA workbook carried the previous snapshot's figures under the new month. The comparison records each as timing, with a row showing the CA's figure equals our last month figure to the cent, and a question asking whether a corrected report is coming. The snapshot export the CA filed beside the workbook matched ours to the cent.
+- **A job with no CA report is captured without a comparison.** Where the only file in the job's cost report folder is not that job's report, nothing is compared and the page says no comparison is saved.
+- **Head contracts that offset each other.** A cost plus job can carry a second head contract and a negative one that cancels it. Variations are added across all head contracts, so a variation entered on one with no matching negative on the other is in the contract sum. That is raised as a question, not corrected.
+- **Forecast equal to budget.** Where Procore works the forecast to complete out as budget less cost, a code shows nil over or under until it is let, and its forecast moves when its budget moves. The analysis says how many codes are forecast exactly at budget.
+
+Still to do in stage 4: the remaining live jobs, and a comparison for Kimberly St's December once the CA's December report is filed.
 
 ## Risks
 

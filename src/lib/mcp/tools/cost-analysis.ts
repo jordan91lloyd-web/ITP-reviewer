@@ -298,7 +298,7 @@ export const costAnalysisTools = [
             d(r.held),
             d(r.cur.over_under - r.held),
             r.findings.length,
-            r.findings[0] ? `${r.findings[0].code} ${d(r.findings[0].amount)} ${r.findings[0].check}` : "",
+            r.findings[0] ? `${r.findings[0].code ?? "whole budget"} ${d(r.findings[0].amount)} ${r.findings[0].check}` : "",
             d(r.cur.pending_variations),
             d(profitBases(r.cur).approved.profit),
             profitBases(r.cur).approved.margin_pct ?? "",

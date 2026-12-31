@@ -89,6 +89,10 @@ export async function buildPack(R, opts = {}) {
   const projectTitle = P.name ?? "Project";
   const fileStem = safeName(`${P.number ? `${P.number} ` : ""}${P.short_name ?? projectTitle.replace(/^\d+\s*-\s*/, "")} CR ${monthShort}`);
   const H = R.headline ?? {};
+  // The heading of every comparison column. "Last month" unless the report says the snapshot
+  // compared with is not last month's (compared_label), in which case the snapshot is named.
+  const LM = R.compared_label ? String(R.compared_label) : "Last month";
+  const MOVED = R.compared_label ? "Moved since then" : "Moved this month";
   const BT = R.budget_totals ?? {};
   const bt = (name, which = "current") => {
     const v = BT[name];
@@ -241,12 +245,13 @@ export async function buildPack(R, opts = {}) {
     possible_double_count: "Possible double count", double_count_corrected: "Double count corrected since last month", negative_forecast: "Negative forecast",
     cost_above_forecast_final: "Spend above forecast final cost", pending_cost_change_dropped: "Pending cost change dropped", cost_without_budget: "Cost with no budget",
     held_budget_released: "Held budget released", forecast_removed: "Forecast removed", moved_without_note: "Moved with no forecast note",
+    budget_change_withdrawn: "Approved budget changes fell", budget_changes_not_nil: "Approved budget changes do not net to nil",
   };
   for (const f of parseTable(R.forecast_checks?.format ?? "check | code | amount | detail", R.forecast_checks?.rows)) {
     // Two budget lines can share a code (two "Uncoded" lines): each finding keeps its own item.
     let id = `check:${f.check}:${f.code}`;
     for (let k = 2; seen.has(id); k++) id = `check:${f.check}:${f.code}:${k}`;
-    addConfirm({ id, area: "Forecast check", item: `${f.code}: ${checkLabels[f.check] ?? f.check}`, figure: n(f.amount), why: f.detail, who: "PM" });
+    addConfirm({ id, area: "Forecast check", item: f.code ? `${f.code}: ${checkLabels[f.check] ?? f.check}` : `Whole budget: ${checkLabels[f.check] ?? f.check}`, figure: n(f.amount), why: f.detail, who: f.code ? "PM" : "PM / CA" });
   }
   for (const m of parseTable(R.money_to_chase?.format ?? "item | amount | detail", R.money_to_chase?.rows)) {
     addConfirm({ id: `chase:${m.item}`.slice(0, 80), area: "Money to chase", item: m.item, figure: n(m.amount), why: m.detail, who: "PM / CA" });
@@ -344,7 +349,7 @@ export async function buildPack(R, opts = {}) {
   };
 
   // All codes: the source every other sheet points at. Same column letters as the Top 20 sheet.
-  const CODE_COLS = ["Group", "Cost code", "Description", "(D) Original budget", "(E) Approved budget changes", "(F) Approved head contract variations", "(G) Revised budget = D+E+F", "(H) Committed costs", "(I) Direct costs", "(J) Pending variations", "(K) Pending cost changes", "(L) Job to date (info only)", "(M) Projected budget = G+J", "(N) Projected costs = H+I+K", "(O) Forecast to complete", "(P) Est. cost at completion = N+O", "(Q) Projected under / (over) = M-P", "(R) Last month under / (over)", "(S) Movement = Q-R", "Reason", "Procore under / (over) (check)"];
+  const CODE_COLS = ["Group", "Cost code", "Description", "(D) Original budget", "(E) Approved budget changes", "(F) Approved head contract variations", "(G) Revised budget = D+E+F", "(H) Committed costs", "(I) Direct costs", "(J) Pending variations", "(K) Pending cost changes", "(L) Job to date (info only)", "(M) Projected budget = G+J", "(N) Projected costs = H+I+K", "(O) Forecast to complete", "(P) Est. cost at completion = N+O", "(Q) Projected under / (over) = M-P", `(R) ${LM} under / (over)`, "(S) Movement = Q-R", "Reason", "Procore under / (over) (check)"];
   const CODE_KINDS = ["i", "p", "p", "p", "p", "p", "f", "p", "p", "p", "p", "p", "f", "f", "p", "f", "f", "p", "f", "i", "p"];
   const FIRST = 5;
   const codeRow = new Map();
@@ -434,7 +439,7 @@ export async function buildPack(R, opts = {}) {
     const ws = sheet(wb, "Movements", [11, 30, 22, 14, 14, 14, 14, 70], 4);
     title(ws, `${projectTitle}: what moved since ${R.compared_to ?? "last month"}`, "Every code whose under / (over) moved by $1,000 or more, worst first. Positive movement = better.");
     legend(ws, 3);
-    header(ws, 4, ["Cost code", "Description", "Group", "Last month under / (over)", "This month under / (over)", "Movement", "Forecast to complete movement", "Why it moved"], ["p", "p", "i", "p", "f", "f", "p", "i"]);
+    header(ws, 4, ["Cost code", "Description", "Group", `${LM} under / (over)`, "This month under / (over)", "Movement", "Forecast to complete movement", "Why it moved"], ["p", "p", "i", "p", "f", "f", "p", "i"]);
     if (!compared) {
       ws.getCell("A5").value = "No snapshot to compare with, so there are no movements this month.";
       return;
@@ -461,7 +466,7 @@ export async function buildPack(R, opts = {}) {
     const ws = sheet(wb, "Groups", [34, 40, 15, 15, 15, 70], 4);
     title(ws, `${projectTitle}: what's driving the result`, "Every cost code sits in one group (column A of All codes), so the groups add up to the whole project. Change a code's group there and this sheet updates.");
     legend(ws, 3);
-    header(ws, 4, ["Group", "Codes", "Under / (over) now", "Last month", "Moved this month", "Reason"], ["i", "", "f", "f", "f", "i"]);
+    header(ws, 4, ["Group", "Codes", "Under / (over) now", LM, MOVED, "Reason"], ["i", "", "f", "f", "f", "i"]);
     const rng = (col) => `'All codes'!$${col}$${ac.first}:$${col}$${ac.last}`;
     groups.forEach((g, i) => {
       const r = 5 + i;
@@ -704,7 +709,7 @@ export async function buildPack(R, opts = {}) {
 
     // Financial overview: one consistent basis (approved contract sum less forecast final cost).
     sec("Financial overview (ex GST)");
-    header(ws, r, ["", "Original", "This month", "Last month", "Movement", "Notes"], ["", "p", "p", "p", "f", ""]);
+    header(ws, r, ["", "Original", "This month", LM, "Movement", "Notes"], ["", "p", "p", "p", "f", ""]);
     r++;
     const rows = {};
     const line = (key, label, orig, now, prev, note, opts = {}) => {
@@ -736,7 +741,7 @@ export async function buildPack(R, opts = {}) {
     r++;
 
     sec("Cost summary");
-    header(ws, r, ["", "Original budget", "This month", "Last month", "Movement", "Notes"], ["", "p", "f", "p", "f", ""]);
+    header(ws, r, ["", "Original budget", "This month", LM, "Movement", "Notes"], ["", "p", "f", "p", "f", ""]);
     r++;
     const sumCodes = (set, col) => {
       const refs = codes.filter((c) => set.has(c.code)).map((c) => `${acQ}${col}${codeRow.get(c.code)}`);
@@ -923,7 +928,7 @@ export async function buildPack(R, opts = {}) {
     ws.getCell("A6").value = "Prepared";
     ws.getCell("B6").value = `${fmtDate(R.prepared)}${R.prepared_by ? ` by ${R.prepared_by}` : ""}`;
     for (let i = 3; i <= 6; i++) style(ws.getCell(`A${i}`), { font: { bold: true } });
-    header(ws, 8, ["Where we're at", "This month", "Last month", "Movement", "Notes"], ["", "f", "f", "f", ""]);
+    header(ws, 8, ["Where we're at", "This month", LM, "Movement", "Notes"], ["", "f", "f", "f", ""]);
     const an = (key, col) => `'Annex A'!${col}${annexRows[key]}`;
     const rowsDef = [
       ["Total contract sum", "contract_total", NUM, "Approved variations only."],
@@ -978,7 +983,7 @@ export async function buildPack(R, opts = {}) {
       ["To confirm", "Every check, money to chase and open question, with a status for the PM."],
       ["Groups", "Every cost code grouped by cause. Adds up to the whole project."],
       ["Top 20", "The 20 biggest overruns, every Procore column, with the reason."],
-      ["Movements", "Every code that moved $1,000 or more since last month, and why."],
+      ["Movements", `Every code that moved $1,000 or more since ${R.compared_label ? R.compared_to : "last month"}, and why.`],
       ["Trend", "Result at each snapshot, cost of a month's delay, spend rate."],
       ["Registers", "Variations, unsigned commitments, change events, EOTs from Procore."],
       ["Annex A", "Monthly Project Status Report."],
@@ -1122,7 +1127,7 @@ export async function buildPack(R, opts = {}) {
       heading("1. Where we're at"),
       ...answer(A_.summary, `The job is forecast to make ${short(gpApproved)} (${marginApproved.toFixed(2)}%) on approved figures${pendingNow ? `, or ${short(gpPending)} including ${short(pendingNow)} of pending variations` : ""}.`),
       wordTable(
-        ["", "This month", "Last month", "Movement"],
+        ["", "This month", LM, "Movement"],
         [
           { cells: ["Total contract sum", money(contractNow), H.previous ? money(n(H.previous.revised_contract_sum)) : "", H.previous ? money(contractNow - n(H.previous.revised_contract_sum)) : ""] },
           { cells: ["Forecast final cost", money(eacNow), hasPrev ? money(eacPrev) : "", hasPrev ? money(eacNow - eacPrev) : ""] },

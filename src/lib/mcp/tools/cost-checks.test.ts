@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  budgetChangeChecks,
   buildMoneyToChase,
   completionDateFromNotes,
   creepingCodes,
@@ -243,6 +244,55 @@ describe("forecastChecks refinements", () => {
   it("calls a negative forecast what it is", () => {
     const fees = line("1-01.L", "Council Fees.Labor", { revised_budget: 32773, job_to_date: 92284, forecast_to_complete: -12959, estimated_cost_at_completion: 79325, over_under: -46552 });
     expect(forecastChecks([fees], noNotes).map((x) => [x.check, x.amount])).toEqual([["negative_forecast", 12959]]);
+  });
+});
+
+describe("budget changes", () => {
+  const changes = [
+    { number: "1", title: "ATE Adjustments", status: "draft", amount: 171820, status_set_at: "2026-11-09T23:45:26Z" },
+    { number: "2", title: "ATE Adjustment ", status: "draft", amount: 1651108.99, status_set_at: "2026-12-20T20:58:13Z" },
+  ];
+
+  it("says when approved budget changes left the budget, and names the one put back to draft since the comparison", () => {
+    const found = budgetChangeChecks({ current: 0, previous: 1651108.99, changes, comparedAt: "2026-12-08T00:00:00Z" });
+    expect(found.map((x) => [x.check, x.code, x.amount])).toEqual([["budget_change_withdrawn", null, 1651108.99]]);
+    expect(found[0].detail).toContain('budget change 2 "ATE Adjustment" ($1.65M, draft since 21 Dec 2026)');
+    // Budget change 1 went to draft before the comparison was taken, so it cannot explain the fall.
+    expect(found[0].detail).not.toContain("ATE Adjustments");
+  });
+
+  it("names nothing when the figures are a snapshot's (no list passed), and stays quiet for small moves", () => {
+    const found = budgetChangeChecks({ current: 100000, previous: 160000 });
+    expect(found.map((x) => x.check)).toEqual(["budget_change_withdrawn", "budget_changes_not_nil"]);
+    expect(found[0].detail).not.toContain("Not approved in Procore now");
+    expect(budgetChangeChecks({ current: 0, previous: 4000 })).toEqual([]);
+    expect(budgetChangeChecks({ current: 0, previous: null })).toEqual([]);
+  });
+
+  it("flags approved budget changes that do not net to nil, either way", () => {
+    const up = budgetChangeChecks({ current: 1651108.99, previous: 1291341.72 });
+    expect(up.map((x) => [x.check, x.amount])).toEqual([["budget_changes_not_nil", 1651108.99]]);
+    expect(up[0].detail).toContain("$1.65M, not nil");
+    expect(up[0].detail).toContain("higher than the contract sum");
+    const down = budgetChangeChecks({ current: -20000, previous: -20000 });
+    expect(down[0].detail).toContain("-$20k, not nil");
+    expect(down[0].detail).toContain("lower than the contract sum");
+  });
+
+  it("names the snapshot instead of saying last month when told to", () => {
+    const withdrawn = budgetChangeChecks({ current: 0, previous: 50000, compared: 'the "April 25" snapshot' });
+    expect(withdrawn[0].detail).toContain('lower than in the "April 25" snapshot ($50k then, $0 now)');
+    const moved = line("15-01.S", "Painter", { revised_budget: 100000, estimated_cost_at_completion: 146664, over_under: -46664 }, { revised_budget: 100000, estimated_cost_at_completion: 100000, over_under: 0 });
+    expect(forecastChecks([moved], noNotes, 'the "April 25" snapshot')[0].detail).toBe('Moved worse by $47k since the "April 25" snapshot with no forecast note or forecast lines.');
+    expect(forecastChecks([moved], noNotes)[0].detail).toBe("Moved worse by $47k since last month with no forecast note or forecast lines.");
+  });
+
+  it("does not blame a code for moving when its budget change came or went", () => {
+    const render = line("12-02.S", "Render", { approved_budget_changes: 0, revised_budget: 5760, estimated_cost_at_completion: 235760, over_under: -230000 }, { approved_budget_changes: 230000, revised_budget: 235760, estimated_cost_at_completion: 235760, over_under: 0 });
+    expect(forecastChecks([render], noNotes)).toEqual([]);
+    // The forecast itself moving on top of the budget change is still flagged.
+    const both = line("12-01.S", "Walls", { approved_budget_changes: 0, revised_budget: 100, estimated_cost_at_completion: 60100, over_under: -60000 }, { approved_budget_changes: 30000, revised_budget: 30100, estimated_cost_at_completion: 30100, over_under: 0 });
+    expect(forecastChecks([both], noNotes).map((x) => x.check)).toEqual(["moved_without_note"]);
   });
 });
 

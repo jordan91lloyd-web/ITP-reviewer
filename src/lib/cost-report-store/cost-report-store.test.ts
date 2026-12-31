@@ -6,7 +6,8 @@ import ExcelJS from "exceljs";
 import type { ReportHeader, StoredItem, StoredLine, StoredReport } from "./store";
 import { analysisSchema, checkAnalysis, codesNeedingReasons, groupTotals, type CostAnalysis } from "./analysis";
 import { buildComparison, isTypedIn, resolveOurs, savedFigureName } from "./ca-comparison";
-import { amountChanged, finalsToSupersede, planRaise, questionsFollow, raisedFor } from "./store-rules";
+import { amountChanged, comparisonIsLastMonth, snapshotInWords, finalsToSupersede, planRaise, questionsFollow, raisedFor } from "./store-rules";
+import { nameMentionsMonth } from "../mcp/tools/financials";
 import { itemsToCarry, keptAnswers } from "./build";
 import { costCodeTable, isActiveStoredLine, notKnown, storedTrend, sydneyDate, toReportObject, unapprovedRecoveries } from "./report-json";
 import { compareReports, pairLines } from "./compare";
@@ -202,6 +203,8 @@ describe("toReportObject", () => {
     expect(R.contract_sum_check).toMatch(/^Yes/);
     expect(R.program).toMatchObject({ commencement: "2024-06-27", contract_pc: "2025-12-18", forecast_pc: "2027-04-29" });
     expect(R.compared_to).toContain("November");
+    // Named for the month before the report month, so the files may say "Last month".
+    expect(R.compared_label).toBeUndefined();
     // No analysis saved yet: the words are left for the PM.
     expect(R.groups).toEqual([]);
     expect(R.reasons).toEqual({});
@@ -478,6 +481,53 @@ describe("last month's column", () => {
     expect(lastMonth).toEqual({ claim_pct: null, cost_pct: null, program_pct: null });
     // A typed figure does carry: last month's contract sum.
     expect(await annexCell(next.files[0].buffer, "contract_original", "D")).toBe(1000);
+  });
+});
+
+describe("a comparison snapshot that is not last month's", () => {
+  it("reads a snapshot's name the way the capture does", () => {
+    for (const [month, name, want] of [
+      ["2026-12", "November Snapshot", true],
+      ["2026-12", "Nov 26 Forecast", true],
+      ["2026-12", "April 25", false],
+      ["2026-10", "Sept forecast", true],
+      ["2027-01", "December 26", true],
+      ["2026-12", "Budget entry (forecast 1)", false],
+      ["2026-12", null, false],
+    ] as Array<[string, string | null, boolean]>) {
+      expect(comparisonIsLastMonth(month, name), `${month} / ${name}`).toBe(want);
+      // The same answer as the rule that picks the comparison snapshot.
+      const prev = Number(month.slice(5)) === 1 ? 12 : Number(month.slice(5)) - 1;
+      if (name) expect(nameMentionsMonth(name, prev), name).toBe(want);
+    }
+  });
+
+  it("does not say snapshot twice when the name already ends with it", () => {
+    expect(snapshotInWords("April 25")).toBe(`"April 25" snapshot`);
+    expect(snapshotInWords("July 2025 Snapshot ")).toBe(`"July 2025 Snapshot"`);
+  });
+
+  it("names the snapshot in the files instead of saying Last month", async () => {
+    const { report, lines } = stored();
+    report.header.compare_snapshot_name = "April 25";
+    const R = toReportObject({ report, lines, history: [] }) as Record<string, any>;
+    expect(R.compared_label).toBe('"April 25" snapshot');
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(pack.files[0].buffer as unknown as ArrayBuffer);
+    const heads = (name: string, row: number) => (wb.getWorksheet(name)!.getRow(row).values as unknown[]).map((v) => String(v ?? ""));
+    expect(heads("Summary", 8)).toContain('"April 25" snapshot');
+    expect(heads("Summary", 8)).not.toContain("Last month");
+    expect(heads("Groups", 4)).toEqual(expect.arrayContaining(['"April 25" snapshot', "Moved since then"]));
+    expect(heads("All codes", 4).some((h) => h.includes('"April 25" snapshot under / (over)'))).toBe(true);
+  });
+
+  it("still says Last month when the snapshot is named for the month before", async () => {
+    const { report, lines } = stored();
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(pack.files[0].buffer as unknown as ArrayBuffer);
+    expect((wb.getWorksheet("Summary")!.getRow(8).values as unknown[]).map(String)).toContain("Last month");
   });
 });
 

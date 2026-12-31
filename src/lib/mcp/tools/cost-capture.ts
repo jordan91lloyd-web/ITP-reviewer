@@ -8,7 +8,8 @@
 import type { ToolContext } from "../core/context";
 import { describeError, ToolError } from "../core/errors";
 import { RateLimitError } from "../core/procore-client";
-import { buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
+import { snapshotInWords } from "../../cost-report-store/store-rules";
+import { budgetChangeChecks, buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
 import {
   fetchBudgetChanges,
   fetchCashflow,
@@ -41,6 +42,7 @@ import {
   figures,
   listSnapshots,
   pct,
+  nameMentionsMonth,
   pickSnapshot,
   resolveBudgetView,
   resolvedRoles,
@@ -433,10 +435,26 @@ export async function collectCostReport(ctx: ToolContext, o: CaptureOptions): Pr
 
   const comparisons = compareLines(currentRows.lines, previousRows?.lines ?? null);
   const lineByCode = new Map(currentRows.lines.map((l) => [l.code, l]));
-  const findings = forecastChecks(comparisons, (code) => {
-    const l = lineByCode.get(code);
-    return { notes: l?.forecast_notes ?? null, forecastLines: asOf || !forecast.ok ? null : l?.budget_line_item_id ? (linesByItem.get(l.budget_line_item_id)?.length ?? 0) : 0 };
-  });
+  // The checks say "since last month" only when the snapshot compared with is last month's.
+  const reportMonthNo = Number(o.reportMonth.slice(5, 7));
+  const compared = compare && !nameMentionsMonth(compare.name, reportMonthNo === 1 ? 12 : reportMonthNo - 1) ? `the ${snapshotInWords(compare.name)}` : "last month";
+  const findings = [
+    ...budgetChangeChecks({
+      current: cur.approved_budget_changes,
+      previous: prev ? prev.approved_budget_changes : null,
+      changes: !asOf && budgetChanges.ok ? budgetChanges.items : null,
+      comparedAt: compare?.created_at ?? null,
+      compared,
+    }),
+    ...forecastChecks(
+      comparisons,
+      (code) => {
+        const l = lineByCode.get(code);
+        return { notes: l?.forecast_notes ?? null, forecastLines: asOf || !forecast.ok ? null : l?.budget_line_item_id ? (linesByItem.get(l.budget_line_item_id)?.length ?? 0) : 0 };
+      },
+      compared,
+    ),
+  ].sort((a, b) => b.amount - a.amount);
   const held = heldBudget(comparisons);
   const variationSummary = variations.ok ? summariseVariations(variations.items, 200, today) : null;
   const changeEventSummary = changeEvents.ok ? summariseChangeEvents(changeEvents.items, 200, today) : null;

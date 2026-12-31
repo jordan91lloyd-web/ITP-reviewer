@@ -24,7 +24,7 @@ import { defineReadTool } from "../core/define-tool";
 import { describeError, ProcoreApiError, ToolError } from "../core/errors";
 import { capList } from "../core/result";
 import { norm, plainText } from "./shared";
-import { buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
+import { budgetChangeChecks, buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
 import {
   fetchAllRows,
   fetchChangeEvents,
@@ -245,7 +245,10 @@ export function pickSnapshot(snaps: SnapshotRef[], wanted?: string | null, befor
     const w = wanted.trim();
     if (/^\d+$/.test(w)) return sorted.find((s) => String(s.id) === w) ?? null;
     const needle = norm(w);
-    const matches = sorted.filter((s) => norm(s.name).includes(needle));
+    // A snapshot named exactly as asked wins over one that only contains the words
+    // ("November Snapshot" must not pick "LM November Snapshot - Standard").
+    const exact = sorted.filter((s) => norm(s.name) === needle);
+    const matches = exact.length ? exact : sorted.filter((s) => norm(s.name).includes(needle));
     if (!matches.length) return null;
     return matches.find((s) => s.approval_status === "approved") ?? matches[0];
   }
@@ -848,15 +851,18 @@ export const financialTools = [
       if (incomplete.length) flags.unshift(`${incomplete.length} section${incomplete.length === 1 ? " was" : "s were"} not read in full: ${incomplete.map((m) => m.section).join(", ")}. See data_check.`);
 
       // Checks: figures that can't be right or need a reason, held budget, money to chase.
-      const findings = forecastChecks(lines, (code) => {
-        const l = lineByCode.get(code);
-        return {
-          notes: l?.forecast_notes ?? null,
-          forecastLines: asOf ? null : l?.budget_line_item_id ? (itemsByLine.get(l.budget_line_item_id)?.length ?? 0) : 0,
-        };
-      });
+      const findings = [
+        ...budgetChangeChecks({ current: cur.approved_budget_changes, previous: prev ? prev.approved_budget_changes : null }),
+        ...forecastChecks(lines, (code) => {
+          const l = lineByCode.get(code);
+          return {
+            notes: l?.forecast_notes ?? null,
+            forecastLines: asOf ? null : l?.budget_line_item_id ? (itemsByLine.get(l.budget_line_item_id)?.length ?? 0) : 0,
+          };
+        }),
+      ].sort((a, b) => b.amount - a.amount);
       if (findings.length) {
-        flags.unshift(`${findings.length} forecast checks need a look before quoting the result (largest: ${findings[0].code} ${fmt(findings[0].amount)}, ${findings[0].check.replace(/_/g, " ")}). See checks.forecast.`);
+        flags.unshift(`${findings.length} forecast checks need a look before quoting the result (largest: ${findings[0].code ?? "whole budget"} ${fmt(findings[0].amount)}, ${findings[0].check.replace(/_/g, " ")}). See checks.forecast.`);
       }
       const held = heldBudget(lines);
       const moneyToChase = buildMoneyToChase({
@@ -871,7 +877,7 @@ export const financialTools = [
         forecast: {
           count: findings.length,
           format: "check | code | amount | detail",
-          rows: findings.slice(0, Math.max(listLimit, 15)).map((f) => [f.check, f.code, d(f.amount), f.detail].join(" | ")),
+          rows: findings.slice(0, Math.max(listLimit, 15)).map((f) => [f.check, f.code ?? "", d(f.amount), f.detail].join(" | ")),
           note: "Automatic checks on the budget figures. Each is a question for the PM, not a conclusion.",
         },
         held_budget: {

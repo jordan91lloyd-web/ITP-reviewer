@@ -314,7 +314,7 @@ export const costStoreTools = [
           forecast: {
             count: checks.forecast?.length ?? 0,
             format: "check | code | amount | detail",
-            rows: (checks.forecast ?? []).slice(0, 40).map((f) => [f.check, f.code, Math.round(f.amount), f.detail].join(" | ")),
+            rows: (checks.forecast ?? []).slice(0, 40).map((f) => [f.check, f.code ?? "", Math.round(f.amount), f.detail].join(" | ")),
           },
           held_budget: checks.held_budget ?? null,
           money_to_chase: checks.money_to_chase ?? null,

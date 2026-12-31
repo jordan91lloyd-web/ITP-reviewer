@@ -126,6 +126,17 @@ describe("pickSnapshot", () => {
     expect(pickSnapshot(snaps, "Sept 2026")?.id).toBe(2);
     expect(pickSnapshot(snaps, "Dec 2099")).toBeNull();
   });
+
+  it("takes a snapshot named exactly as asked over a later one that only contains the words", () => {
+    const two: SnapshotRef[] = [
+      { id: 10, name: "November Snapshot", created_at: "2026-12-08T00:00:00Z", budget_view_id: 9, approval_status: "under_review" },
+      { id: 11, name: "LM November Snapshot - Standard", created_at: "2026-12-20T00:00:00Z", budget_view_id: 9, approval_status: "approved" },
+    ];
+    expect(pickSnapshot(two, "November Snapshot")?.id).toBe(10);
+    expect(pickSnapshot(two, "LM November")?.id).toBe(11);
+    // No exact name: the approved one among those that contain the words.
+    expect(pickSnapshot(two, "November")?.id).toBe(11);
+  });
 });
 
 describe("compact output", () => {
