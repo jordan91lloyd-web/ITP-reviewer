@@ -148,6 +148,40 @@ describe("write flow: preview → confirm → apply", () => {
     expect(logAuditEvent).toHaveBeenCalledTimes(1);
   });
 
+  it("applies nothing when the same arguments now land on a different record", async () => {
+    let latest = "report-v1";
+    const applied = vi.fn(async (_args: { month: string }, _ctx: unknown, state?: string) => ({ summary: `done ${state}`, results: [], fully_confirmed: true }));
+    const byMonth = defineWriteTool({
+      name: "finalise_month",
+      title: "Finalise month",
+      description: "Marks the latest version of a month final, for testing the write framework.",
+      input: z.object({ month: z.string().describe("month") }),
+      maxItems: 1,
+      destructive: false,
+      state: async () => latest,
+      preview: async (args) => ({ summary: `finalise ${args.month} (${latest})`, changes: { id: latest } }),
+      apply: applied,
+    });
+    const { server, tools } = fakeServer();
+    registerTools(server, ctx, [byMonth]);
+    const call = tools.get("finalise_month")!.handler;
+
+    const preview = parse(await call({ month: "2026-12" }));
+    // A newer version is saved between the preview and the apply.
+    latest = "report-v2";
+    const stale = await call({ month: "2026-12", confirm_token: preview.confirm_token });
+    expect(stale.isError).toBe(true);
+    expect(stale.content[0].text).toContain("previewed against");
+    expect(applied).not.toHaveBeenCalled();
+
+    // Previewed again, it applies to the record the preview showed, and apply is told which.
+    const again = parse(await call({ month: "2026-12" }));
+    const done = parse(await call({ month: "2026-12", confirm_token: again.confirm_token }));
+    expect(done.phase).toBe("applied");
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(applied.mock.calls[0][2]).toBe("report-v2");
+  });
+
   it("issues no token when the preview has blockers", async () => {
     const { server, tools } = fakeServer();
     registerTools(server, ctx, [def]);

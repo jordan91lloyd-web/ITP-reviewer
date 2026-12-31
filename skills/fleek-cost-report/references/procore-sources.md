@@ -14,17 +14,21 @@ With `code_columns: "full"`, `cost_codes` carries every budget column to the cen
 | Draft and pending variations | `head_contract[].draft_variations`, `pending_variations`; detail in `head_contract_variations.not_yet_approved` |
 | Forecast final cost (EAC) | `headline.forecast_cost_at_completion` |
 | Forecast to complete | `headline.forecast_to_complete` |
-| Profit / (loss) | `headline.forecast_profit_loss` (Procore's projected over/under; includes pending VARs) |
+| Profit / (loss), approved figures only | `headline.profit_approved.profit`, with `.margin_pct` and the `.contract_sum` it is a % of. Quote this one as the result |
+| Profit / (loss) including pending variations | `headline.profit_including_pending_variations.profit`, `.margin_pct`, `.contract_sum`. Show beside it, labelled. Never put this figure beside a % of the approved contract sum |
+| Procore's projected over/under | `headline.forecast_profit_loss`; `headline.forecast_profit_loss_basis` says whether it includes pending variations (it usually does) |
+| Is the data complete and does it add up | `data_check.complete`, `data_check.incomplete_sections`, `data_check.ties`. If not complete or a tie fails, say so before quoting figures |
 | Movement since last month | `headline.movement` (needs `compare_to`) |
 | Budget columns in total | `budget_totals.current`, `.previous`, `.movement` |
 | Every code, this month and last | `cost_codes.rows` (columns in `cost_codes.columns`) |
 | Top overruns with reasons | `top_overruns` (forecast notes and up to 5 forecast lines each) |
 | Biggest movements | `biggest_movements_worse`, `biggest_movements_better` |
 | Recoveries in forecast | `unapproved_recoveries_in_forecast` (negative forecast lines) |
-| Client claimed to date incl. retention | `client_claims.claimed_to_date_incl_retention` |
+| Client claimed to date incl. retention | `client_claims.claimed_to_date_incl_retention`: each head contract's latest approved or submitted claim, added together (drafts and claims sent back to be revised never count). If `client_claims.nothing_counted` is true the figure is not known: do not quote it as nil. Pass `report_month` (YYYY-MM) so later claims are left out. `client_claims.by_head_contract` shows which claim was counted on each contract |
+| Claim warnings | `client_claims.warnings`: the month's claim not entered yet, drafts not counted, contracts with only drafts. Read these before quoting cash |
 | Retention held by client | `cash_position.retention_held_by_client` |
 | Received from client | `head_contract[].paid_to_date` |
-| Latest claim number, period, status | `client_claims.latest_claim` |
+| Latest claim number, period, status | `client_claims.latest_claim` (the main head contract's counted claim; `entered_in_procore` is the day it was keyed in) |
 | Cash position (claimed less JTD cost) | `cash_position.cash_position` |
 | Balance to claim / to spend | `cash_position.balance_to_claim`, `balance_to_spend` |
 | Retention held from subcontractors | `cash_position.retention_held_from_subcontractors` |

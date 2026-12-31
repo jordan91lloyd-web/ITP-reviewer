@@ -66,6 +66,13 @@ src/lib/mcp/
     financials.ts                  get_cost_report, get_cost_code_detail (read-only cost reporting)
     cost-analysis.ts               get_cost_trend, get_cost_portfolio
     cost-checks.ts                 pure forecast checks, held budget, run rates (unit-tested)
+    cost-data.ts                   every register read in full, with a completeness record per section
+    cost-position.ts               pure: profit on two bases, claims per head contract, tie-outs (unit-tested)
+    cost-sections.ts               pure: complete registers → the summaries get_cost_report shows
+    cost-capture.ts                builds the full record capture_cost_report stores
+    cost-store.ts                  capture_cost_report (saves to Holdpoint only), get_cost_report_history
+    cost-store-analysis.ts         save_cost_report_analysis, answer_cost_report_questions, save_cost_report_comparison,
+                                   finalise_cost_report (all Holdpoint only), get_cost_report_review
     photos.ts                      get_site_photos (returns pictures, not URLs)
     shared.ts                      mapLimit, resolveProjects, norm, plainText…
     <domain>.ts                    future: action-plans, uploads
@@ -157,6 +164,14 @@ Every write tool has two phases driven by one optional argument, `confirm_token`
    match and nothing is written. The tool then writes, **reads back** to
    verify, and records an audit event (`mcp_write` / `mcp_write_failed`).
 
+A tool whose arguments can point at different records over time (a project and
+month, where the record is "the latest version") also gives `state`: a function
+that names the record the arguments resolve to right now. It is signed into
+the token, worked out again before apply, and handed to `apply` as its third
+argument. If the same arguments would now land on a different record, the
+token does not match and nothing is written. Use it whenever apply would
+otherwise look the record up again.
+
 Claude is instructed (in each write tool's description) to show the preview
 to the user and only call again with the token after the user agrees.
 
@@ -189,7 +204,14 @@ refreshed.
 
 ## Financials (`tools/financials.ts`)
 
-Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word template, Annex A status report, budget export, top 20 overruns, movements, EOT register). Never add a financial write tool.
+Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word template, Annex A status report, budget export, top 20 overruns, movements, EOT register). Never add a tool that writes financial data to Procore.
+
+- **Profit has two bases, and a % always shares its contract sum** (`cost-position.ts`): approved = revised budget − forecast final cost, ÷ revised budget; including pending = that plus pending client variations, ÷ (revised budget + pending variations). Procore's "Projected over/under" column is detected by arithmetic (`overUnderBasis`), not assumed; on Fleek's standard view it includes pending variations. Never divide the including-pending figure by the approved contract sum.
+- **Client claims are counted per head contract** (`claimsPosition`): each contract's latest approved or submitted claim for a period ending on or before the report month, added across contracts (drafts and claims sent back to be revised never count; with nothing countable the figure is not known, not nil). A job can have contracts that only ever hold drafts (Blair St has two); the highest-numbered claim across contracts is meaningless. A claim for the month is often entered weeks later, so the result warns when the latest counted claim is for an earlier month.
+- **Registers are read in full** (`cost-data.ts` `fetchAllRows`): pages until Procore's `Total` header is reached (a short page alone is not trusted, because an over-large `per_page` is silently cut down), and each section reports complete / partial / failed with rows kept against Procore's count. Display caps live in `cost-sections.ts`; totals are always over every record.
+- **Tie-outs** (`identityTies`, `summaryTie`): the budget columns must add up across (revised budget, forecast final cost, over/under), per code and in total, and the codes must add up to Procore's own totals (`budget_views/{id}/summary_rows`, `group_by=biller`, live view only). `get_cost_report` returns them in `data_check`.
+- **Cost report store** (`cost-capture.ts`, `cost-store.ts`, `src/lib/cost-report-store/`): `capture_cost_report` reads everything fresh (`cache: false`) and saves one report per project, month and version in Supabase (`cost_reports`, `cost_report_lines`, `cost_report_registers`; migration `20261231000001_cost_reports.sql`). It is a `defineWriteTool` with `target: "holdpoint"`: same preview → confirm → read-back → audit steps, but it only ever writes to Holdpoint. All or nothing (a failed save removes the report row), never overwrites (a new version each time), and every call checks the caller's `cost_reports` permission using the email Procore reports for the token. Verified 31 Dec 2026 on Blair St: 33 Procore requests, every register complete, 17 tie-outs pass, and the approved direct costs and approved commitments in the registers equal the budget's Direct Costs and Committed columns to the cent. Plan: `docs/COST-REPORT-STORE-DESIGN.md`.
+- **Analysis, questions, comparison, final** (`cost-store-analysis.ts`; rules in `cost-report-store/analysis.ts`, `ca-comparison.ts`, `build.ts`). All four save tools are `defineWriteTool` with `target: "holdpoint"` and never call Procore. The preview does the whole check (and a trial build of the files for an analysis), so apply only saves what the preview showed, then reads it back: the analysis by a key-sorted compare (jsonb does not keep key order), a comparison by row count and sums. In a comparison our figure is resolved from the stored report by name (a key of `REPORT_FIGURES`, or `code:<cost code>:<column>`); only an `other:<what it is>` row may carry a typed figure of ours (a sum of several codes, a figure from one register record), and it is marked as not read from the store. Only a draft can be changed; `finalise_cost_report` is the one way to make a report final from Claude. The three tools that take a project and month give `state` (the report id), so they write to the version that was previewed or not at all. The rules for carried questions and for which final stands are in `cost-report-store/store-rules.ts`.
 
 - **Current figures** come from the budget view's `detail_rows` (live) or a snapshot's `detail_rows` (`as_of`). Rows carry the view's columns as named keys ("Revised budget", "Estimated Cost at Completion", …); `figures()` maps names to roles by pattern, so renamed views still work. Forecast to complete = `budget_forecast.amount`.
 - **Comparison** is another snapshot of the same view (`budget_view_snapshots`; approval status from the v2 project status snapshots). Projects keep several snapshots a month, so the tool always reports which one it used and lists the others.
@@ -197,7 +219,7 @@ Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word 
 - **Other sections** (each fails on its own with a hint, never the whole report): prime contract + summary, client claims (`payment_applications` g702), prime change orders, change events (cost with no revenue), commitments (v2 extended), subcontractor invoices (`requisitions`), EOT / NOD correspondence.
 - **Quirks:** `detail_rows` ignore `page` (fetch one page of 1000, de-duplicate). Snapshot `summary_rows` do not tie to the snapshot — always sum detail rows. Results use one pipe-delimited line per cost code to fit the 60k cap; if still too big the full table is dropped with instructions to re-call with `sections: []`.
 - Verified 13 Dec 2026: `as_of: "October 2026 Rev 1", compare_to: "Sept 2026 Forecast"` on Bondi reproduces the October report to the cent (EAC $25,994,928.29, over/(under) –$1,609,235.91, movement –$1,758,806.44).
-- **Checks and analysis** (`cost-checks.ts`, pure): forecast checks run on the figures already fetched (no extra calls) and are questions for the PM, not conclusions. Double count = forecast to complete ≥ max($5k, 20% of committed) on a line whose commitment is ≥ 95% of its budget. Creep counts over/(under) getting worse, not forecast final cost rising, so approved variations don't count. Run rate = job-to-date increase between the snapshot nearest 90 days ago (at least 28 days) and live; cost of delay takes the higher of that and the per-month / per-week forecast line rates (staff costs are posted in lumps). The portfolio skips month-on-month checks where the latest snapshot is more than 45 days old.
+- **Checks and analysis** (`cost-checks.ts`, pure): forecast checks run on the figures already fetched (no extra calls) and are questions for the PM, not conclusions. Double count = forecast to complete ≥ max($5k, 20% of committed) on a line whose commitment is ≥ 95% of its budget. Cost to date $5,000 or more lower on a code than at the comparison is flagged (`cost_to_date_fell`): booked cost does not normally go down. Two checks are for the whole budget and carry no cost code (`budgetChangeChecks`): approved budget changes $5,000 or more lower than at the comparison (`budget_change_withdrawn`, naming the change put back to draft), and approved budget changes that do not net to nil (`budget_changes_not_nil`); a code whose move is its budget change coming or going is not flagged as moved without a note. The check wording says "last month" only when the snapshot compared with is named for last month, otherwise it names the snapshot. Creep counts over/(under) getting worse, not forecast final cost rising, so approved variations don't count. Run rate = job-to-date increase between the snapshot nearest 90 days ago (at least 28 days) and live; cost of delay takes the higher of that and the per-month / per-week forecast line rates (staff costs are posted in lumps). The portfolio skips month-on-month checks where the latest snapshot is more than 45 days old.
 
 ## Rate limits
 
@@ -223,4 +245,7 @@ Procore limits requests per user per hour, and every tool call spends the *user'
 | 1 — Foundation (done) | core layers, generic read layer, existing tools migrated |
 | 2 — Workflows (done Dec 2026) | documents (search, folders, copy any document), people & directory, outstanding items / ball in court, ITP review status, template library + project-vs-company comparison |
 | 2b — Financials (Dec 2026) | get_cost_report (+ checks), get_cost_code_detail, get_cost_trend, get_cost_portfolio (read-only) |
+| 2c — Cost report store, stage 1 (Dec 2026) | complete register reads with completeness, profit on two bases, claims per head contract, tie-outs, capture_cost_report, get_cost_report_history |
+| 2d — Cost report store, stage 2 (Dec 2026) | Cost Reports tab (grid, report, compare), /api/cost-reports routes, one file builder shared with the skill, files kept in the private bucket |
+| 2e — Cost report store, stage 3 (Dec 2026) | saved analysis checked against the stored cost codes, questions carried month to month, CA comparison with our figure read from the store, marking final |
 | 3 — Next | action plans from an outline, upload from Claude Code (local files / OneDrive-synced SharePoint), evidence register export, run_itp_review, company-template item editing |

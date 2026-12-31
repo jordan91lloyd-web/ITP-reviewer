@@ -4,12 +4,13 @@
 // Project → ITP overview with review history, score overrides, and side panel.
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield, Plug } from "lucide-react";
+import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield, Plug, CircleDollarSign } from "lucide-react";
 import type { ActionItem } from "@/lib/types";
 import Link from "next/link";
 import ReviewResults from "@/components/ReviewResults";
 import PermissionsTab from "@/components/PermissionsTab";
 import ClaudeToolsTab from "@/components/ClaudeToolsTab";
+import CostReportsTab from "@/components/CostReportsTab";
 import HoldpointLogo from "@/components/HoldpointLogo";
 import type { ReviewResult, CategoryScore } from "@/lib/types";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
@@ -457,7 +458,7 @@ export default function DashboardPage() {
   const [reviewError, setReviewError]     = useState<string | null>(null);
 
   // Top-level tab
-  type DashboardView = "itp_reviews" | "claude_tools" | "permissions";
+  type DashboardView = "itp_reviews" | "cost_reports" | "claude_tools" | "permissions";
   const [dashboardView, setDashboardView] = useState<DashboardView>("itp_reviews");
   const [visitedTabs, setVisitedTabs] = useState<Set<DashboardView>>(new Set(["itp_reviews"]));
 
@@ -467,6 +468,26 @@ export default function DashboardPage() {
   // User permissions (module_key → access_level)
   const [userPerms, setUserPerms] = useState<Record<string, string> | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  // A saved link, a refresh or the browser's Back that names a cost report (#cost-reports/…) opens the
+  // Cost Reports tab, once the caller's access is known. The tab keeps the address in step from there.
+  const canSeeCostReports = isSuperAdmin || (!!userPerms && (userPerms.cost_reports ?? "none") !== "none");
+  useEffect(() => {
+    if (!canSeeCostReports) return;
+    const open = () => {
+      const hash = window.location.hash;
+      if (hash !== "#cost-reports" && !hash.startsWith("#cost-reports/")) return;
+      setDashboardView("cost_reports");
+      setVisitedTabs(prev => (prev.has("cost_reports") ? prev : new Set(prev).add("cost_reports")));
+    };
+    open();
+    window.addEventListener("popstate", open);
+    window.addEventListener("hashchange", open);
+    return () => {
+      window.removeEventListener("popstate", open);
+      window.removeEventListener("hashchange", open);
+    };
+  }, [canSeeCostReports]);
 
   // ── Auth + company discovery ────────────────────────────────────────────────
 
@@ -1287,6 +1308,7 @@ export default function DashboardPage() {
       >
         {([
           ["itp_reviews",     "ITP Reviews",     null],
+          ["cost_reports",    "Cost Reports",    "dollar"],
           ["claude_tools",    "Claude Tools",    "plug"],
           ["permissions",     "Permissions",     "shield"],
           // Other features (Company, Insights, Hold Points, Report, Queue,
@@ -1295,8 +1317,10 @@ export default function DashboardPage() {
           // ITP review + the Procore MCP. Restore from git tag full-version-2026-12.
         ] as [DashboardView, string, string | null][])
         .filter(([view]) => {
-          // If permissions haven't loaded yet, show all tabs (loading state)
-          if (!userPerms) return true;
+          // If permissions haven't loaded yet, show the tabs (loading state), except
+          // Cost Reports: it holds every job's financials, so it stays hidden until
+          // the caller's access is known.
+          if (!userPerms) return view !== "cost_reports";
           // Super admin sees everything
           if (isSuperAdmin) return true;
           // Map tab key to module key. Claude Tools has no module of its own:
@@ -1328,6 +1352,7 @@ export default function DashboardPage() {
             >
               {icon === "shield" && <Shield className="h-3 w-3" />}
               {icon === "plug" && <Plug className="h-3 w-3" />}
+              {icon === "dollar" && <CircleDollarSign className="h-3 w-3" />}
               {label}
             </button>
           );
@@ -1351,6 +1376,10 @@ export default function DashboardPage() {
 
       {visitedTabs.has("permissions") && <div style={{ display: dashboardView === "permissions" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
         <PermissionsTab />
+      </div>}
+
+      {visitedTabs.has("cost_reports") && <div style={{ display: dashboardView === "cost_reports" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
+        <CostReportsTab active={dashboardView === "cost_reports"} />
       </div>}
 
       {visitedTabs.has("claude_tools") && <div style={{ display: dashboardView === "claude_tools" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>

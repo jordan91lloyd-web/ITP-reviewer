@@ -1,6 +1,6 @@
 # Output files
 
-`scripts/build-report.mjs` lays out the pack from one `report.json`. You supply the figures and the words; the script does the layout and every total, so the pack looks the same every month and the arithmetic cannot drift.
+`scripts/build-report.mjs` lays out the pack from one `report.json` (the layout itself is in `scripts/build-pack.mjs`, which Holdpoint's Cost Reports tab also uses, so both produce the same files). You supply the figures and the words; the script does the layout and every total, so the pack looks the same every month and the arithmetic cannot drift.
 
 ## The files
 
@@ -73,6 +73,7 @@ Copy tool output fields across unchanged where marked. Field names are fixed. Le
   "prepared_by": "…",
   "basis": "All figures from Procore (November budget snapshot, taken 8 Dec 2026), ex GST.",
   "compared_to": "October Budget snapshot (25 Nov 2026)",
+  // "compared_label": "\"April 25\" snapshot",   // only when the snapshot compared with is NOT last month's: heads the comparison columns instead of "Last month"
 
   // Copied from get_cost_report (code_columns: "full")
   "headline": {},                            // headline
@@ -93,7 +94,11 @@ Copy tool output fields across unchanged where marked. Field names are fixed. Le
 
   // Yours
   "contract_sum_check": "No: head contracts total $10,327,938, budget $10,668,792 (gap $340,854)",
-  "program": { "commencement": null, "contract_pc": "2026-10-21", "forecast_pc": "2027-04-29", "source": "EOT register" },
+  "program": { "commencement": null, "contract_pc": "2026-10-21", "revised_contract_pc": null, "forecast_pc": "2027-04-29", "source": "EOT register" },
+                                             // revised_contract_pc: the date for PC after approved extensions of time; delay is measured from it
+  "not_known": { "variations": "why" },      // optional: a register that could not be read (variations, commitments, change_events, eots,
+                                             // unapproved_recoveries, money_to_chase). Printed as "Not known", never "None" or nil
+  "data_check": { "complete": true, "problems": [] },  // optional: whether everything was read in full and tied to Procore's totals
   "groups": [ { "name": "Site running (time-related)", "codes": ["1-39.OC", "…"], "reason": "…" } ],
   "reasons": { "1-39.OC": "Why it is over or why it moved" },
   "confirm": [ { "id": "pm:contract-sum-gap", "area": "Contract sum", "item": "…", "figure": 340854, "why": "…", "who": "CA" } ],
@@ -123,11 +128,15 @@ Rules for the content:
 - **Groups.** Every code with a result goes in exactly one group. A code left out lands in "Not grouped yet", highlighted amber, and the run fails the `not_grouped` check. The script adds up each group itself. Do not put group totals in the reason text unless they match the Groups sheet.
 - **Answers.** Each answer is a list of lines. A line starting `- ` becomes a bullet. Every `[PM to confirm: what]` becomes a To confirm item labelled with its section.
 - **Confirm ids.** These must stay the same month to month so answers carry forward: `pm:<short-slug>` for your own questions. Check and money-to-chase ids are made by the script.
+- **Not known is not nil.** If a tool call for a register fails or comes back partial, do not leave the section out (it would print "None."). Put the reason in `not_known` and the problem in `data_check.problems`: the files then say "Not known", leave the cell for the CA to fill in and raise it on To confirm.
+- **Lists that are cut short.** Where a register gives a count and a total with only some rows (`variations.total` and `.value`, `commitments_not_executed.total` and `.value`, `change_events_no_revenue.count` and `.total`), pass them through: the sheet prints the register's own total and how many rows are not listed.
 - **Figures in the text.** Take them from the tool output or the generated sheets, never round them differently in two places.
 
 ## Carry forward
 
 Next month, pass the PM's filled workbook with `--previous`.
+
+When the report is stored in Holdpoint, the answers are kept there instead (one list per project). Holdpoint passes them to the builder as `answers` (by item id: status, answer, initials, date, the month first raised, and an optional `note` for the History column); they win over anything read from a previous workbook. `buildPack` also returns the To confirm items it made (`confirm`), which is how Holdpoint knows which questions to carry.
 
 **To confirm sheet.** The script reads it back by the Ref column:
 

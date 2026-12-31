@@ -50,7 +50,7 @@ Three modes:
 Follow `references/analysis-method.md`. In short:
 
 1. **Where we're at.** Forecast final cost against budget, over or under, last month's figure, and the movement.
-2. **Is the movement real?** Read `checks.forecast` before writing anything. A `double_count_corrected`, `held_budget_released`, `forecast_removed` or `pending_cost_change_dropped` finding means part of the movement is a correction or a released allowance, not a saving. Say so in "Where we're at", with the amount ("$486k better, but $352k of that is October's double count coming out"). `cost_above_forecast_final` and `possible_double_count` mean the current figure is wrong by at least that amount.
+2. **Is the movement real?** Read `checks.forecast` before writing anything. A `double_count_corrected`, `held_budget_released`, `forecast_removed` or `pending_cost_change_dropped` finding means part of the movement is a correction or a released allowance, not a saving. Say so in "Where we're at", with the amount ("$486k better, but $352k of that is October's double count coming out"). `cost_above_forecast_final` and `possible_double_count` mean the current figure is wrong by at least that amount. `cost_to_date_fell` means cost already booked on a code went down (an invoice deleted, sent back or moved), which usually takes the forecast final cost down with it: name it as the reason for the improvement and ask what happened, do not call it a saving. `budget_change_withdrawn` and `budget_changes_not_nil` have no cost code: they are about Procore's approved budget changes column, which moves the contract sum with no client variation behind it. Lead "Where we're at" with either one when it is there ("$1.7M worse, but $1.65M of that is a budget change put back to draft, with no change in cost") and ask whether the client has agreed to the money.
 3. **True position.** `checks.held_budget` gives the held budget codes, their amount and `position_without_it`. Confirm the code list with the PM (add PT or a released allowance if they count it) and say what the result would be without it.
 4. **What's driving it.** Put every cost code into one group by cause, not just the top 20. Each group gets a net figure, the codes in it, and a plain reason taken from the forecast notes and line items. The groups must add to the total over or under to the dollar.
 5. **New or known.** For each group, say how much is new this month (movement against the snapshot) and how much was already in last month's numbers.
@@ -88,6 +88,18 @@ The pack is laid out by `scripts/build-report.mjs`, not by hand, so it looks the
 6. Give the user the file paths. Saving to SharePoint or Procore is the user's call: ask first, and use the fleek-file-path-length skill for the name.
 
 If Node is not available (Claude.ai), build the same sheets and sections with the xlsx and docx skills, following `references/output-files.md`. If the user supplies their own template, fill that.
+
+## Step 4b. Keeping the month in Holdpoint
+
+When the user wants the month kept in Holdpoint (the Cost Reports tab), the report is stored there and Holdpoint builds the files with the same layout script. Use this in place of step 4a.
+
+1. `capture_cost_report` stores the month from Procore. Capture it from the month's own budget snapshot (`as_of`) once the CA has taken it, so it is cut off where the CA's report is. A live capture is an early look.
+2. Write the analysis as in steps 3 and 4 and save it with `save_cost_report_analysis`. It checks the groups and reasons against the stored cost codes, builds the Excel and Word files and records the questions. Read its preview: `ties` must be true and `not_grouped` empty.
+3. Last month's answers come from Holdpoint, not from a workbook. Record what the PM says with `answer_cost_report_questions`. `get_cost_report_review` shows the open questions. An answered question that comes back with a different figure is opened again with the earlier answer beside it, so check it still holds.
+4. To check against the CA's report, read their workbook, then save the comparison with `save_cost_report_comparison`. Give the CA's figure and name ours (for example `forecast_final_cost`, `code:20-01.S:forecast_final_cost`): Holdpoint reads our figure from the stored report. Every difference needs a cause and the evidence. Neither report is assumed to be right. Leave it unresolved if the cause is not known.
+5. `finalise_cost_report` marks the month final. It cannot be undone, so only when the user asks.
+
+The files are downloaded from the Cost Reports tab.
 
 ## Step 5. Checks (run every time, report every failure)
 
@@ -139,4 +151,4 @@ Ask the PM for these, or leave them marked. Never fill them in yourself:
 - `references/report-format.md`: run sheet layout, cost report sections 1 to 5 with their prompts, Annex A fields and formulas, annexures, and the older status form.
 - `references/procore-sources.md`: which HoldPoint tool and field gives each figure, monthly cashflow, and known Procore quirks.
 - `references/output-files.md`: the report.json fields, the sheets and sections in each file, and how the To confirm sheet carries forward.
-- `scripts/build-report.mjs`: lays out the Excel and Word files from report.json.
+- `scripts/build-report.mjs`: lays out the Excel and Word files from report.json. It needs `scripts/build-pack.mjs` beside it (the layout, shared with Holdpoint).
