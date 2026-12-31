@@ -67,6 +67,7 @@ const CHECK_LABELS: Record<string, string> = {
   budget_changes_not_nil: "Budget changes do not net to nil",
   cost_above_forecast_final: "Spend above forecast final cost",
   cost_without_budget: "Cost on a line with no budget",
+  cost_to_date_fell: "Cost to date fell",
   double_count_corrected: "Double count corrected",
   forecast_removed: "Forecast taken out",
   held_budget_released: "Held budget released",

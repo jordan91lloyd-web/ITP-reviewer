@@ -245,7 +245,7 @@ export async function buildPack(R, opts = {}) {
     possible_double_count: "Possible double count", double_count_corrected: "Double count corrected since last month", negative_forecast: "Negative forecast",
     cost_above_forecast_final: "Spend above forecast final cost", pending_cost_change_dropped: "Pending cost change dropped", cost_without_budget: "Cost with no budget",
     held_budget_released: "Held budget released", forecast_removed: "Forecast removed", moved_without_note: "Moved with no forecast note",
-    budget_change_withdrawn: "Approved budget changes fell", budget_changes_not_nil: "Approved budget changes do not net to nil",
+    cost_to_date_fell: "Cost to date fell", budget_change_withdrawn: "Approved budget changes fell", budget_changes_not_nil: "Approved budget changes do not net to nil",
   };
   for (const f of parseTable(R.forecast_checks?.format ?? "check | code | amount | detail", R.forecast_checks?.rows)) {
     // Two budget lines can share a code (two "Uncoded" lines): each finding keeps its own item.

@@ -29,6 +29,7 @@ export type CheckName =
   | "negative_forecast"
   | "pending_cost_change_dropped"
   | "cost_without_budget"
+  | "cost_to_date_fell"
   | "moved_without_note"
   | "held_budget_released"
   | "forecast_removed"
@@ -137,6 +138,22 @@ export function forecastChecks(lines: LineComparison[], info: (code: string) => 
           f.job_to_date < 0
             ? `A ${money(-f.job_to_date)} credit sits on a line with no budget. Recode it to the cost code it belongs to.`
             : `${money(f.job_to_date)} of cost on a line with no budget. Recode it to the right cost code, or recover it.`,
+      });
+    }
+
+    // Cost already booked does not normally go down. Where it does, the forecast final cost usually falls
+    // with it, so the code reads as an improvement: say what it is.
+    if (p && p.job_to_date - f.job_to_date >= MIN) {
+      const fall = p.job_to_date - f.job_to_date;
+      const commitFall = p.committed - f.committed;
+      add({
+        check: "cost_to_date_fell",
+        code: c.code,
+        amount: fall,
+        detail:
+          `Cost to date is ${money(fall)} lower than ${lastMonth ? "last month" : `in ${compared}`} (${money(p.job_to_date)} then, ${money(f.job_to_date)} now)` +
+          (commitFall >= 1000 ? `, and the commitment is ${money(commitFall)} lower` : "") +
+          `. Cost already booked does not normally go down: an invoice was deleted, sent back or moved to another code. Confirm which. It is only a saving if the cost is really gone.`,
       });
     }
   }

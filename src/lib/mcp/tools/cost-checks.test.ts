@@ -114,6 +114,26 @@ describe("forecastChecks", () => {
     expect(found?.detail).toMatch(/^A \$3k credit sits on a line with no budget/);
   });
 
+  it("flags cost to date that fell, with the commitment that fell with it", () => {
+    const shoring = line(
+      "3-03.S", "Shoring Works",
+      { revised_budget: 2000000, committed: 1500000, job_to_date: 400000, forecast_to_complete: 500000, estimated_cost_at_completion: 2000000, over_under: 0 },
+      { revised_budget: 2000000, committed: 1863100, job_to_date: 922546.05, forecast_to_complete: 500000, estimated_cost_at_completion: 2363100, over_under: -363100 },
+    );
+    const found = forecastChecks([shoring], noNotes);
+    expect(found.map((f) => f.check)).toEqual(["cost_to_date_fell"]);
+    expect(found[0].amount).toBe(522546.05);
+    expect(found[0].detail).toMatch(/^Cost to date is \$523k lower than last month \(\$923k then, \$400k now\), and the commitment is \$363k lower\./);
+    // Against a snapshot that is not last month's, the snapshot is named.
+    expect(forecastChecks([shoring], noNotes, 'the "April 25" snapshot')[0].detail).toMatch(/lower than in the "April 25" snapshot/);
+  });
+
+  it("does not flag cost to date that rose, held, or fell by a small amount", () => {
+    const rose = line("5-01.S", "Concrete", { revised_budget: 100000, job_to_date: 60000, estimated_cost_at_completion: 100000 }, { revised_budget: 100000, job_to_date: 50000, estimated_cost_at_completion: 100000 });
+    const small = line("5-02.S", "Reo", { revised_budget: 100000, job_to_date: 46000, estimated_cost_at_completion: 100000 }, { revised_budget: 100000, job_to_date: 50000, estimated_cost_at_completion: 100000 });
+    expect(forecastChecks([rose, small], noNotes).filter((f) => f.check === "cost_to_date_fell")).toEqual([]);
+  });
+
   it("flags a live double count", () => {
     const live = line("12-01.S", "Walls", { revised_budget: 377000, committed: 377800, forecast_to_complete: 351700, estimated_cost_at_completion: 730250, over_under: -353250 });
     expect(forecastChecks([live], noNotes)[0].check).toBe("possible_double_count");

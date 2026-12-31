@@ -1,6 +1,6 @@
 # Monthly cost reports in Holdpoint: build plan
 
-Status: stages 1, 2 and 3 built 31 Dec 2026 on branch `feat/cost-report-store`; stage 4 (more projects) started the same day with The Bowey, Kellett St and Kimberly St. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
+Status: stages 1, 2 and 3 built 31 Dec 2026 on branch `feat/cost-report-store`; stage 4 (more projects) started the same day with The Bowey, Kellett St and Kimberly St, and by the end of it every live job with a budget had its December report stored. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
 
 ## Purpose
 
@@ -171,10 +171,23 @@ What the new jobs taught us, as rules. Each one is in the code and tested:
 - **Head contracts that offset each other.** A cost plus job can carry a second head contract and a negative one that cancels it. Variations are added across all head contracts, so a variation entered on one with no matching negative on the other is in the contract sum. That is raised as a question, not corrected.
 - **Forecast equal to budget.** Where Procore works the forecast to complete out as budget less cost, a code shows nil over or under until it is let, and its forecast moves when its budget moves. The analysis says how many codes are forecast exactly at budget.
 
-Still to do in stage 4: the remaining live jobs, and a comparison for Kimberly St's December once the CA's December report is filed.
+**Every live job is in (end of 31 Dec 2026).** All fifteen jobs with a budget have a December report captured live on the last day of the month, each complete and tying to Procore's totals. Eight also have November captured from the CA's own November snapshot (Blair St, Kimberly St, The Bowey, William St, 53-55 Drumalbyn Rd, Old South Head Rd, Military Rd and 80-84 Drumalbyn Rd), and two have December from the CA's December snapshot as well as live (Blair St, Old South Head Rd). The one live job with no budget in Procore is not stored.
+
+What the full run taught us:
+
+- **A budget change can be approved for the snapshot and a draft the rest of the month.** On three jobs the budget change that lifts the contract sum was approved when the CA's snapshot was taken and has been a draft since. A live capture then reads lower than the CA's report by that amount with no change in cost. `budget_change_withdrawn` says so at the top of the report, and the question to settle with the CA is whether that is how they work. Until it is settled, the snapshot capture is the one to compare with the CA, and the live capture is a record of what Procore held on the day.
+- **Two snapshots for one month can disagree.** A job can hold an early snapshot and a later one for the same month, taken either side of a budget change. The capture uses the one asked for by name; the other is raised as a question, with both sets of figures.
+- **Cost already booked can go down.** One job's cost to date fell on a code between the November snapshot and month end, and its commitment with it, which read as an improvement. `cost_to_date_fell` (`forecastChecks`) now flags any code whose cost to date is $5,000 or more lower than at the comparison. Reports stored before the check was added carry it from their next capture.
+- **A credit on a line with no budget is not money to chase.** It is worded as a credit to recode and left out of the "cost on lines with no budget" total.
+- **The comparison snapshot can have any name.** Where no snapshot is named for the month before, the newest earlier one is used and named on the page, even when its name says nothing about its month. Check it is the right one before reading the movement.
+- **The hourly request limit is real.** Nine captures in a row used up the account's hour. Every tool, including the ones that only read Holdpoint, then refuses until the limit resets, because who is calling is checked with Procore first. A full month-end run of fifteen jobs needs two sittings, or a script that waits.
+
+**The tab was reworked for reading (same day).** The report page leads with the largest forecast check under the headline figures, has a "Jump to" bar that stays on screen, groups its parts under four headings (the report, this month's figures, registers, the capture), puts the checks above the cost code table, and has buttons to the month before and after. The analysis reads summary first. The grid shows, for each month, whether the analysis is saved, the files are built and the report is set against the CA's. The open report is kept in the page address, so Back, Forward, a refresh and a saved link all work (`viewToHash` / `hashToView` in `store-rules.ts`).
+
+Still to do in stage 4: an analysis and a comparison with the CA's report for the jobs captured without one, starting with the CA's November reports in SharePoint; Kimberly St's December comparison once the CA's December report is filed; and a way to remove a draft version that a later capture has replaced.
 
 ## Risks
 
 - **No month-end snapshot:** the capture becomes our own record of the budget, but only from the day it runs. Run it on a fixed day each month.
-- **Procore request limit:** a capture uses about 30 to 60 requests against the hourly limit for the account. Capture one job at a time, and keep it to a monthly record per project, not a running copy.
+- **Procore request limit:** a capture makes about 30 to 60 calls, each of which can be several pages, and a run of nine used up the account's hourly limit. Capture one job at a time, and keep it to a monthly record per project, not a running copy.
 - **One user:** good for a trial. Agree with the directors before anyone else relies on it.
