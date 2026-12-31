@@ -37,6 +37,7 @@ export const AUDIT_ACTIONS = {
   COST_REPORT_FILE_DOWNLOADED: "cost_report_file_downloaded",
   COST_REPORT_FINALISED:       "cost_report_finalised",
   COST_REPORT_QUESTION_ANSWERED: "cost_report_question_answered",
+  COST_REPORT_CAPTURED:        "cost_report_captured",
 } as const;
 
 export type AuditAction = typeof AUDIT_ACTIONS[keyof typeof AUDIT_ACTIONS];
