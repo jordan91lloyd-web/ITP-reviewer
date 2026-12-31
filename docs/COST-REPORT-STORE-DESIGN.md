@@ -1,6 +1,6 @@
 # Monthly cost reports in Holdpoint: build plan
 
-Status: stages 1 and 2 built 31 Dec 2026 on branch `feat/cost-report-store`; stages 3 and 4 to come. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
+Status: stages 1, 2 and 3 built 31 Dec 2026 on branch `feat/cost-report-store`; stage 4 (more projects) to come. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
 
 ## Purpose
 
@@ -65,8 +65,11 @@ Screenshots of the budget are not the main source: the API gives the same budget
 
 - `capture_cost_report`: pull and store one project and month, and return a summary plus the completeness list.
 - `save_cost_report_analysis`: save groups, reasons, answers and questions, then run the tie checks and build the files.
-- `get_cost_report_history`: read past months, one code over time, or open questions.
+- `get_cost_report_history`: read past months, one stored report in full, or one of its registers.
 - `save_cost_report_comparison`: record differences from the CA's report.
+- `answer_cost_report_questions`: record answers to the questions carried from month to month.
+- `finalise_cost_report`: mark a draft final.
+- `get_cost_report_review`: read the analysis, the questions, the comparison and whether the report is final.
 
 These write to Holdpoint only, never to Procore. The current write wrapper describes every write as "live Procore", so it needs a Holdpoint version that keeps the preview, confirm and audit steps.
 
@@ -125,7 +128,27 @@ Built on the same branch:
 
 Checked on Blair St: both months open in the tab; the December workbook built in the tab and downloaded ties to the stored figures; November against December shows the movement in forecast final cost, and the cost code changes add up to it to the cent.
 
-Not in stage 2 (carried to stage 3): the reasons, groups and answers (`save_cost_report_analysis`), so those parts of the files are still left for the PM; marking a report final; the CA comparison; open questions carried forward; carrying last month's To confirm answers into a workbook built in Holdpoint (the builder supports it from a previous workbook, the tab does not pass one yet).
+Not in stage 2 (built in stage 3, below): the reasons, groups and answers (`save_cost_report_analysis`), so those parts of the files are still left for the PM; marking a report final; the CA comparison; open questions carried forward; carrying last month's To confirm answers into a workbook built in Holdpoint (the builder supports it from a previous workbook, the tab does not pass one yet).
+
+### Stage 3 status (31 Dec 2026)
+
+Built on the same branch. No new tables were needed: the first migration already had them.
+
+- **Analysis** (`save_cost_report_analysis`, `cost-report-store/analysis.ts`). The groups, reasons, section answers and PM questions are saved on the draft report and checked against its stored cost codes before anything is saved: every code in exactly one group, a reason for each of the 20 biggest overruns and every move of $1,000 or more, question ids that stay the same each month. Group totals are always added up from the stored codes, never typed. The preview does a trial build, so a pack that would not tie is refused before it is saved.
+- **Questions carried forward** (`cost_report_items`, `cost-report-store/build.ts`). When files are built, the To confirm items worth carrying (PM questions, forecast checks, money to chase, wording left open) are recorded per project with the month first and last raised. Checklist and data items belong to their own month and are not carried. An answer is recorded in the tab or with `answer_cost_report_questions`, and shows on the next To confirm sheet with "Open since" or "Raised, answered". Nothing is deleted when a later report stops raising a question.
+- **Final** (`finalise_cost_report`, and Mark final in the tab). Only a draft can be changed. A final report is never changed: a correction is a new capture, and an earlier final for the month becomes superseded. An incomplete capture can only be made final with a reason.
+- **Ours against the CA's** (`save_cost_report_comparison`, `cost-report-store/ca-comparison.ts`). Our figure is read from the stored report by name (a headline figure, or one column of one cost code), never typed in. The difference is ours less theirs. A difference of more than half a cent cannot be recorded as a match, and any cause other than match or unresolved needs the evidence written down. A figure Holdpoint does not store as one number (several codes added up, one register record) can be given as an "other" row; it is marked as not read from the store and has to say where it came from.
+- **Tab.** The report page shows the analysis, the questions (open, raised this month, all) with an answer form, the comparison with its causes and evidence, and the final control.
+
+What the Blair St comparison taught us, as rules:
+
+- **Use the CA's cut-off.** The CA's report is built from the budget snapshot they take for the month, not from Procore on the last day. Captured from that same snapshot (`as_of`), our budget figures matched the CA's report to the cent. A live capture later in the month differs by every invoice and forecast change entered since, which is timing, not an error. So capture the month from its own snapshot once the CA has taken it, and keep a live capture only as an early look. Next month's report compares against that same snapshot.
+- **A snapshot report has no forecast line items.** Procore keeps them only for the live budget, so they show as not known. Forecast notes are kept.
+- **Draft client claims.** A CA may count a claim that is still a draft in Procore. We do not, and the comparison records it as a basis difference with the claim's own figures as evidence, plus a question asking whether it has been issued.
+- **Late changes land in the earlier snapshot.** A budget change entered after the CA drew their figures but before the snapshot was taken shows in our month and in the CA's following month. Recorded as timing.
+- **Pending variations.** Procore's pending column carries every variation still marked pending, however old. If the CA lists fewer, the difference stays unresolved until the PM says whether the old ones are dead.
+
+Checked on Blair St: both months are compared with the CA's workbooks (December from the CA's snapshot and from the live capture, November from its snapshot). Every difference has a cause and evidence except one, pending variations, which is unresolved and raised as a question for the PM. The December analysis is saved, the files built from it tie, and its questions are recorded.
 
 Older months can be rebuilt where a budget snapshot exists. Claims, variations and commitments for those months would show today's status, so those reports are labelled "rebuilt".
 

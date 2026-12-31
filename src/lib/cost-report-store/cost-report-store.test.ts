@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import type { ReportHeader, StoredLine, StoredReport } from "./store";
+import type { ReportHeader, StoredItem, StoredLine, StoredReport } from "./store";
+import { analysisSchema, checkAnalysis, groupTotals, type CostAnalysis } from "./analysis";
+import { buildComparison } from "./ca-comparison";
+import { itemsToCarry, keptAnswers } from "./build";
 import { costCodeTable, isActiveStoredLine, notKnown, storedTrend, sydneyDate, toReportObject, unapprovedRecoveries } from "./report-json";
 import { compareReports, pairLines } from "./compare";
 import { buildReportPack } from "./pack";
@@ -543,5 +546,228 @@ describe("repeated cost codes", () => {
     const confirm = (await sheetText(pack.files[0].buffer, "To confirm")).join("\n");
     expect(confirm).toContain("first line");
     expect(confirm).toContain("second line");
+  });
+});
+
+// ── Stage 3: the written analysis, questions carried forward, the CA comparison ──
+
+function analysis(f: Partial<CostAnalysis> = {}): CostAnalysis {
+  return analysisSchema.parse({
+    groups: [
+      { name: "Site running", codes: ["1-01.L"], reason: "Site manager on longer than allowed." },
+      { name: "Trades", codes: ["2-01.S", "90-01.OC"], reason: "Savings on the steel package." },
+    ],
+    reasons: { "1-01.L": "Extra three weeks of supervision." },
+    confirm: [{ id: "pm:steel-saving", area: "Steel", item: "Is the steel saving real?", figure: 100 }],
+    answers: { summary: ["On budget.", "- [PM to confirm: completion date]"] },
+    ...f,
+  });
+}
+
+function item(ref: string, f: Partial<StoredItem> = {}): StoredItem {
+  return { id: ref, ref, kind: ref.split(":")[0], code: null, question: "Q", amount: null, status: "open", answer: null, answered_by: null, first_month: "2026-11", last_month: "2026-11", report_id: null, updated_at: "2026-12-05T01:00:00Z", ...f };
+}
+
+describe("checkAnalysis", () => {
+  it("passes an analysis that covers the stored cost codes", () => {
+    const { lines } = stored();
+    const c = checkAnalysis(analysis(), lines);
+    expect(c.problems).toEqual([]);
+    expect(c.stats).toMatchObject({ codes_in_report: 3, groups: 2, codes_grouped: 3, not_grouped: [], questions: 1, sections_answered: 1, pm_to_confirm_markers: 1 });
+  });
+
+  it("blocks a group or reason that names a code the report does not have, and a code in two groups", () => {
+    const { lines } = stored();
+    const c = checkAnalysis(
+      analysis({
+        groups: [
+          { name: "A", codes: ["1-01.L", "7-77.X"], reason: "" },
+          { name: "B", codes: ["1-01.L", "2-01.S"], reason: "" },
+        ],
+        reasons: { "8-88.X": "nothing" },
+      }),
+      lines,
+    );
+    expect(c.problems.join("\n")).toContain("7-77.X");
+    expect(c.problems.join("\n")).toContain('Code 1-01.L is in two groups: "A" and "B"');
+    expect(c.problems.join("\n")).toContain("8-88.X");
+  });
+
+  it("warns, but does not block, when codes are left out of every group or have no reason", () => {
+    const { lines } = stored();
+    const c = checkAnalysis(analysis({ groups: [{ name: "A", codes: ["2-01.S"], reason: "" }], reasons: {} }), lines);
+    expect(c.problems).toEqual([]);
+    expect(c.stats.not_grouped).toEqual(["1-01.L", "90-01.OC"]);
+    expect(c.warnings.join("\n")).toContain("Not grouped yet");
+    // 1-01.L is over budget, so the report lists it and it needs a reason.
+    expect(c.stats.reasons_missing).toContain("1-01.L");
+  });
+
+  it("blocks two questions with the same id, and refuses an id that would not carry", () => {
+    const { lines } = stored();
+    const q = { id: "pm:same", area: "A", item: "One?" };
+    expect(checkAnalysis(analysis({ confirm: [q, { ...q, item: "Two?" }] }), lines).problems.join("\n")).toContain("pm:same");
+    expect(analysisSchema.safeParse({ groups: [], reasons: {}, confirm: [{ id: "Steel saving", area: "A", item: "B" }] }).success).toBe(false);
+  });
+
+  it("adds each group up from the stored figures", () => {
+    const { lines } = stored();
+    expect(groupTotals(analysis(), lines)).toEqual([
+      { group: "Site running", codes: 1, over_under: -50, movement: -50 },
+      { group: "Trades", codes: 2, over_under: 200, movement: 0 },
+    ]);
+  });
+});
+
+describe("a saved analysis in the files", () => {
+  it("groups the codes, prints the reasons and raises the questions", async () => {
+    const { report, lines } = stored();
+    const pack = await buildReportPack({ report: { ...report, analysis: analysis() }, lines, history: [] }, "fleek");
+    expect(pack.summary).toMatchObject({ groups: 2, not_grouped: [], ties: true });
+    const groups = (await sheetText(pack.files[0].buffer, "Groups")).join("\n");
+    expect(groups).toContain("Site running");
+    expect(groups).toContain("Site manager on longer than allowed.");
+    expect(pack.confirm.map((c) => c.id)).toEqual(expect.arrayContaining(["pm:steel-saving", "check:negative_forecast:1-01.L"]));
+    expect((await sheetText(pack.files[0].buffer, "To confirm")).join("\n")).toContain("Is the steel saving real?");
+  });
+});
+
+describe("questions carried from month to month", () => {
+  it("carries questions, checks, money to chase and open wording, not the checklist or data items", () => {
+    const carried = itemsToCarry([
+      { id: "pm:steel-saving", area: "Steel", item: "Is the saving real?", figure: 100, why: "It holds the margin up.", who: "PM", status: "Open" },
+      { id: "check:negative_forecast:1-01.L", area: "Forecast check", item: "Negative forecast", figure: 30, why: "", who: "PM", status: "Open" },
+      { id: "chase:unclaimed-work", area: "Money to chase", item: "Work done", figure: 20, why: "", who: "CA", status: "Open" },
+      { id: "checklist:Cost forecasting completed", area: "Checklist", item: "Cost forecasting completed", figure: null, why: "", who: "PM", status: "Open" },
+      { id: "data:variations-not-known", area: "Data", item: "Variations not known", figure: null, why: "", who: "CA", status: "Open" },
+    ]);
+    expect(carried.map((c) => c.ref)).toEqual(["pm:steel-saving", "check:negative_forecast:1-01.L", "chase:unclaimed-work"]);
+    expect(carried[0]).toMatchObject({ kind: "pm", amount: 100, question: "Is the saving real? It holds the margin up." });
+    expect(itemsToCarry([{ id: "chase:late-claims", area: "Money to chase", item: "Late claims", figure: 5, why: "Three are overdue.", who: "CA", status: "Open" }])[0].question).toBe("Late claims: Three are overdue.");
+    expect(carried[1]).toMatchObject({ kind: "check", code: "1-01.L" });
+  });
+
+  it("shows an earlier month's question as open since then, or with its answer", () => {
+    const kept = keptAnswers(
+      [
+        item("pm:old-open"),
+        item("pm:old-answered", { status: "answered", answer: "Yes, signed 3 Dec.", answered_by: "jordan@example.com" }),
+        item("pm:dropped", { status: "dropped", answer: "Not needed." }),
+      ],
+      "2026-12",
+    );
+    expect(kept["pm:old-open"]).toMatchObject({ status: "Open", note: "Open since November 2026", answer: "" });
+    expect(kept["pm:old-answered"]).toMatchObject({ status: "Confirmed", answer: "Yes, signed 3 Dec.", initials: "jordan", date: "2026-12-05", note: "Raised November 2026, answered 2026-12-05" });
+    expect(kept["pm:dropped"].status).toBe("Not needed");
+  });
+
+  it("leaves a question first raised this month as new, and never shows a later month's question", () => {
+    const kept = keptAnswers([item("pm:new", { first_month: "2026-12", last_month: "2026-12" }), item("pm:later", { first_month: "2027-01", last_month: "2027-01", status: "answered", answer: "x" })], "2026-12");
+    expect(kept).toEqual({});
+    // Answered in the month it was raised: the answer shows.
+    expect(keptAnswers([item("pm:new", { first_month: "2026-12", status: "closed", answer: "Fixed." })], "2026-12")["pm:new"]).toMatchObject({ status: "Confirmed", answer: "Fixed." });
+  });
+
+  it("opens the To confirm sheet with the kept answers", async () => {
+    const { report, lines } = stored();
+    const answers = keptAnswers([item("pm:steel-saving", { status: "answered", answer: "Yes, order placed.", answered_by: "pm@example.com" }), item("check:negative_forecast:1-01.L")], "2026-12");
+    const pack = await buildReportPack({ report: { ...report, analysis: analysis() }, lines, history: [] }, "fleek", { answers });
+    const byId = new Map(pack.confirm.map((c) => [c.id, c]));
+    expect(byId.get("pm:steel-saving")!.status).toBe("Confirmed");
+    expect(byId.get("check:negative_forecast:1-01.L")!.status).toBe("Open");
+    const sheet = (await sheetText(pack.files[0].buffer, "To confirm")).join("\n");
+    expect(sheet).toContain("Yes, order placed.");
+    expect(sheet).toContain("Open since November 2026");
+    expect(sheet).toContain("New this month");
+    // Answered items are not counted as open.
+    const before = await buildReportPack({ report: { ...report, analysis: analysis() }, lines, history: [] }, "fleek");
+    expect(pack.summary.open_items).toBe(before.summary.open_items - 1);
+  });
+});
+
+describe("ours against the CA's report", () => {
+  it("reads our figure from the stored report and works out the difference", () => {
+    const { report, lines } = stored();
+    const c = buildComparison(
+      [
+        { figure: "revised_budget", theirs: 1000 },
+        { figure: "forecast_final_cost", theirs: 880, cause: "timing", explanation: "The CA's file was saved on 21 Dec, before invoice 1234 was coded." },
+        { figure: "claimed_to_date", theirs: 560 },
+        { figure: "code:1-01.L:forecast_final_cost", theirs: 450 },
+        { figure: "last_month_forecast_final_cost", theirs: 850 },
+      ],
+      report,
+      lines,
+    );
+    expect(c.problems).toEqual([]);
+    expect(c.rows.map((r) => [r.figure, r.ours, r.theirs, r.difference, r.cause])).toEqual([
+      ["Revised budget (contract sum)", 1000, 1000, 0, "match"],
+      ["Forecast final cost", 900, 880, 20, "timing"],
+      ["Claimed to date incl. retention", 500, 560, -60, "unresolved"],
+      ["1-01.L 1-01.L description: forecast final cost", 450, 450, 0, "match"],
+      ["Last month: forecast final cost", 850, 850, 0, "match"],
+    ]);
+    expect(c.summary).toMatchObject({ rows: 5, matched: 3, explained: 1, unresolved: 1, total_abs_difference_unresolved: 60 });
+  });
+
+  it("will not call a difference a match, or name a cause without evidence", () => {
+    const { report, lines } = stored();
+    const c = buildComparison(
+      [
+        { figure: "revised_budget", theirs: 990, cause: "match" },
+        { figure: "forecast_final_cost", theirs: 880, cause: "ca_error", explanation: "wrong" },
+      ],
+      report,
+      lines,
+    );
+    expect(c.rows).toEqual([]);
+    expect(c.problems.join("\n")).toContain("cannot be a match");
+    expect(c.problems.join("\n")).toContain('"ca_error" without saying why');
+  });
+
+  it("refuses a typed figure of ours that disagrees with the stored report, an unknown figure and a repeat", () => {
+    const { report, lines } = stored();
+    const c = buildComparison(
+      [
+        { figure: "revised_budget", theirs: 1000, ours: 1200 },
+        { figure: "gross_margin", theirs: 1 },
+        { figure: "code:7-77.X:committed", theirs: 1 },
+        { figure: "code:1-01.L:spent", theirs: 1 },
+        { figure: "job_to_date", theirs: 400 },
+        { figure: "job_to_date", theirs: 400 },
+      ],
+      report,
+      lines,
+    );
+    expect(c.rows.map((r) => r.key)).toEqual(["job_to_date"]);
+    expect(c.problems).toHaveLength(5);
+    expect(c.problems.join("\n")).toContain("the stored report holds 1000");
+    expect(c.problems.join("\n")).toContain("no cost code 7-77.X");
+    expect(c.problems.join("\n")).toContain('unknown column "spent"');
+    expect(c.problems.join("\n")).toContain("listed twice");
+  });
+
+  it("keeps a figure that is not known as not known: no difference, and never a match", () => {
+    const { report, lines } = stored({ claimed: null });
+    const c = buildComparison([{ figure: "claimed_to_date", theirs: 560 }, { figure: "cash_position", theirs: null }], report, lines);
+    expect(c.rows.map((r) => [r.ours, r.theirs, r.difference, r.cause])).toEqual([
+      [null, 560, null, "unresolved"],
+      [null, null, null, "unresolved"],
+    ]);
+    expect(buildComparison([{ figure: "claimed_to_date", theirs: 560, cause: "match" }], report, lines).problems.join("\n")).toContain("our figure is not known");
+  });
+
+  it("takes a figure Holdpoint does not store as an 'other' row, and says so", () => {
+    const { report, lines } = stored();
+    const c = buildComparison([{ figure: "other:Preliminaries forecast", ours: 100, theirs: 120, cause: "basis", explanation: "The CA counts 1-04 and 1-05 as preliminaries; we count Fleek staff codes only." }], report, lines);
+    expect(c.rows[0]).toMatchObject({ figure: "Preliminaries forecast", ours: 100, theirs: 120, difference: -20, cause: "basis", ours_from_store: false });
+    expect(c.warnings.join("\n")).toContain("not read from the stored report");
+  });
+
+  it("records equal figures as a match whatever cause was given", () => {
+    const { report, lines } = stored();
+    const c = buildComparison([{ figure: "revised_budget", theirs: 1000, cause: "timing", explanation: "Read on different days but the same." }], report, lines);
+    expect(c.rows[0].cause).toBe("match");
+    expect(c.warnings.join("\n")).toContain("recorded as a match");
   });
 });

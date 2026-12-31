@@ -135,6 +135,8 @@ Rules for the content:
 
 Next month, pass the PM's filled workbook with `--previous`.
 
+When the report is stored in Holdpoint, the answers are kept there instead (one list per project). Holdpoint passes them to the builder as `answers` (by item id: status, answer, initials, date, the month first raised, and an optional `note` for the History column); they win over anything read from a previous workbook. `buildPack` also returns the To confirm items it made (`confirm`), which is how Holdpoint knows which questions to carry.
+
 **To confirm sheet.** The script reads it back by the Ref column:
 
 - An item that comes up again keeps its status and answer, with "Open since …" or "Answered …" in the History column.

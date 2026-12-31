@@ -33,10 +33,37 @@ export interface PackSummary {
 
 export type PackLayout = "fleek" | "current" | "both";
 
-/** The pack for one stored report: the files as bytes, and the builder's own checks. */
-export async function buildReportPack(input: ReportObjectInput, layout: PackLayout = "fleek"): Promise<{ files: PackFile[]; summary: PackSummary }> {
-  const pack = await buildPack(toReportObject(input), { layout });
+/** A To confirm item as the builder lists it. Its id stays the same from month to month. */
+export interface PackConfirmItem {
+  id: string;
+  area: string;
+  item: string;
+  figure: number | null;
+  why: string;
+  who: string;
+  status: string;
+}
+
+/** An answer carried into the To confirm sheet, by item id. */
+export interface KeptAnswer {
+  status: "Open" | "Confirmed" | "Not needed" | "Updated";
+  answer: string;
+  initials: string;
+  date: string;
+  since: string;
+  /** What the sheet's "carried" column says, e.g. "Open since November 2026". */
+  note?: string;
+}
+
+/** The pack for one stored report: the files as bytes, the builder's own checks, and its To confirm list. */
+export async function buildReportPack(
+  input: ReportObjectInput,
+  layout: PackLayout = "fleek",
+  opts: { answers?: Record<string, KeptAnswer> } = {},
+): Promise<{ files: PackFile[]; summary: PackSummary; confirm: PackConfirmItem[] }> {
+  const pack = await buildPack(toReportObject(input), { layout, ...(opts.answers ? { answers: opts.answers } : {}) });
   return {
+    confirm: pack.confirm as PackConfirmItem[],
     files: pack.files.map((f) => {
       const buffer = Buffer.from(f.buffer);
       return { name: f.name, kind: f.kind, layout: f.layout, mime: f.mime, buffer, sha256: createHash("sha256").update(buffer).digest("hex") };

@@ -22,15 +22,14 @@ async function main() {
   const [projectId, month] = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
   if (!projectId || !/^\d{4}-\d{2}$/.test(month ?? "")) throw new Error("Usage: npx tsx scripts/build-cost-report-pack.ts <project_id> <YYYY-MM> [--layout fleek|current|both] [--out <folder>]");
 
-  const { getReport, getReportLines, listReports } = await import("../src/lib/cost-report-store/store");
-  const { buildReportPack } = await import("../src/lib/cost-report-store/pack");
+  const { getReport } = await import("../src/lib/cost-report-store/store");
+  const { buildStoredReport } = await import("../src/lib/cost-report-store/build");
   const companyId = process.env.FLEEK_COMPANY_ID!;
   const report = await getReport(companyId, { projectId: Number(projectId), month });
   if (!report) throw new Error(`No stored cost report for project ${projectId}, ${month}.`);
-  const lines = await getReportLines(report.header.id);
-  const history = await listReports(companyId, { projectId: Number(projectId) });
   const layout = (flag("layout") ?? "fleek") as "fleek" | "current" | "both";
-  const pack = await buildReportPack({ report, lines, history }, layout);
+  // The same build the Cost Reports tab does, answers carried forward included.
+  const pack = await buildStoredReport(companyId, report, layout);
   const out = flag("out") ?? path.join("cost-reports", `${projectId}-${month}`);
   mkdirSync(out, { recursive: true });
   for (const f of pack.files) writeFileSync(path.join(out, f.name), f.buffer);

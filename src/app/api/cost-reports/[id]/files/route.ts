@@ -8,8 +8,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";
 import { AUDIT_ACTIONS, logAuditEvent, resolveAuditUser } from "@/lib/audit";
-import { getReport, getReportLines, listFiles, listReports, removeFiles, saveFile, type StoredFile } from "@/lib/cost-report-store/store";
-import { buildReportPack, type PackLayout } from "@/lib/cost-report-store/pack";
+import { getReport, listFiles } from "@/lib/cost-report-store/store";
+import type { PackLayout } from "@/lib/cost-report-store/pack";
+import { buildSaveAndRecord } from "@/lib/cost-report-store/build";
 import { COST_REPORTS_COMPANY_ID, badRequest, failed, isUuid, notFound } from "@/lib/cost-report-store/web";
 
 // Building two workbooks and two documents takes a few seconds.
@@ -41,20 +42,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   try {
     const report = await getReport(COST_REPORTS_COMPANY_ID, { id });
     if (!report) return notFound();
-    const [lines, history] = await Promise.all([getReportLines(report.header.id), listReports(COST_REPORTS_COMPANY_ID, { projectId: report.header.project_id })]);
-    const pack = await buildReportPack({ report, lines, history }, layout);
-
-    // One folder per build, so a rebuild never overwrites an earlier file.
-    const batch = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14);
-    const saved: StoredFile[] = [];
-    try {
-      for (const f of pack.files) saved.push(await saveFile(report.header, COST_REPORTS_COMPANY_ID, f, auth.email, batch));
-    } catch (err) {
-      // All of a build or none of it: take back the files already saved.
-      const left = await removeFiles(report.header.id, saved.map((f) => f.id));
-      if (left.length) console.error(`[cost-reports] a failed build left files behind: ${left.join(", ")}`);
-      throw err;
-    }
+    // Built from the stored figures, with answers to earlier months' questions carried onto the
+    // To confirm sheet. All of a build is saved or none of it; the questions it raises are recorded.
+    const pack = await buildSaveAndRecord(COST_REPORTS_COMPANY_ID, report, layout, auth.email);
+    const saved = pack.saved;
 
     const user = await resolveAuditUser(auth.token);
     void logAuditEvent({

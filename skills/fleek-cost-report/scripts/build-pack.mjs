@@ -28,9 +28,10 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 /**
  * Builds the pack.
  * @param {object} R the report object
- * @param {{ layout?: "fleek" | "current" | "both", previous?: Buffer | ArrayBuffer | null, previousName?: string }} [opts]
+ * @param {{ layout?: "fleek" | "current" | "both", previous?: Buffer | ArrayBuffer | null, previousName?: string, answers?: Record<string, { status?: string, answer?: string, initials?: string, date?: string, since?: string, note?: string }> }} [opts]
  *   previous: the bytes of last month's Fleek workbook, saved from Excel (so its formulas hold results).
- * @returns {Promise<{ files: Array<{ name: string, kind: string, layout: string, mime: string, buffer: Buffer }>, summary: object }>}
+ *   answers: To confirm answers kept outside a workbook (Holdpoint keeps them with the project), by item id. They win over the workbook's.
+ * @returns {Promise<{ files: Array<{ name: string, kind: string, layout: string, mime: string, buffer: Buffer }>, summary: object, confirm: Array<{ id: string, area: string, item: string, figure: number | null, why: string, who: string, status: string }> }>}
  */
 export async function buildPack(R, opts = {}) {
   const layout = opts.layout ?? "both";
@@ -211,6 +212,12 @@ export async function buildPack(R, opts = {}) {
     });
   }
 
+  // Answers kept outside a workbook (Holdpoint keeps them with the project).
+  const keptAnswers = opts.answers ?? null;
+  for (const [id, a] of Object.entries(keptAnswers ?? {})) {
+    prevAnswers.set(id, { status: a.status ?? "Open", answer: a.answer ?? "", initials: a.initials ?? "", date: a.date ?? "", since: a.since ?? (prevMonthLabel || "an earlier month"), note: a.note });
+  }
+
   // ─── Items to confirm ───────────────────────────────────────────────────────
 
   const confirm = [];
@@ -273,7 +280,7 @@ export async function buildPack(R, opts = {}) {
     c.answer = p?.answer ?? "";
     c.initials = p?.initials ?? "";
     c.date = p?.date ?? "";
-    c.note = p ? (c.status === "Open" ? `Open since ${p.since}` : `Answered ${p.since}`) : previousFile ? "New this month" : "";
+    c.note = p ? (p.note ?? (c.status === "Open" ? `Open since ${p.since}` : `Answered ${p.since}`)) : previousFile || keptAnswers ? "New this month" : "";
   }
   const openCount = confirm.filter((c) => c.status === "Open").length;
 
@@ -1256,6 +1263,8 @@ export async function buildPack(R, opts = {}) {
   }
   return {
     files,
+    // Every To confirm item with the id it keeps from month to month.
+    confirm: confirm.map((c) => ({ id: c.id, area: c.area, item: c.item, figure: c.figure ?? null, why: c.why ?? "", who: c.who ?? "", status: c.status })),
     summary: {
       open_items: openCount,
       codes: codes.length,

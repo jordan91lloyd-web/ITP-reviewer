@@ -8,7 +8,8 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
-import type { ReportHeader, StoredFile, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
+import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
+import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
 import {
   ApiError, ErrorBox, Loading, Note, Pill, PipeTable, Section, Shown, StatusPill,
@@ -16,7 +17,17 @@ import {
   signedMoney, signedPct, strArr, tdStyle, thStyle, toneColor,
 } from "./parts";
 
-type ReportData = StoredReport & { lines: StoredLine[]; files: StoredFile[]; registers: Record<string, number>; versions: ReportHeader[] };
+type ReportData = StoredReport & {
+  lines: StoredLine[];
+  files: StoredFile[];
+  registers: Record<string, number>;
+  versions: ReportHeader[];
+  /** Every question the project carries, whichever month raised it. */
+  items: StoredItem[];
+  comparison: StoredComparisonRow[];
+  final: FinalInfo | null;
+  analysis_check: AnalysisCheckData | null;
+};
 
 interface Props {
   reportId: string;
@@ -672,6 +683,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
     return { ...t, rows: t.rows.map((r) => { const c = r.split(" | "); return c[counted] === "none counted" ? c.map((x, i) => (blank.includes(i) ? "" : x)).join(" | ") : r; }) };
   })();
   const delayDays = numOrNull(program.delay_days);
+  const openItems = data.items.filter((i) => i.status === "open");
+  const openFromBefore = openItems.filter((i) => (i.first_month ?? h.report_month) < h.report_month).length;
   const variations = obj(derived.variations);
   const commitments = obj(derived.commitments);
   const changeEvents = obj(derived.change_events);
@@ -732,6 +745,15 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
             Procore held them at capture. All figures ex GST.
           </p>
           {notRead.length > 0 && <Note tone="bad">Not read in full from Procore, so the figures that rest on them are shown as not known: {notRead.join(", ")}.</Note>}
+          <FinalControl
+            header={h}
+            final={data.final}
+            canEdit={canEdit}
+            onDone={() => {
+              setReload((n) => n + 1);
+              onFilesChanged?.();
+            }}
+          />
         </div>
 
         {/* Headline */}
@@ -751,8 +773,38 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           onBuilt={(files) => {
             setData((d) => (d ? { ...d, files } : d));
             onFilesChanged?.();
+            // A build records the questions the report raises: show them without a reload.
+            getJson<{ items: StoredItem[] }>(`/api/cost-reports/items?project_id=${h.project_id}`).then(
+              (r) => setData((d) => (d ? { ...d, items: r.items } : d)),
+              () => undefined,
+            );
           }}
         />
+
+        {/* The written part, the questions carried forward, and ours against the CA's */}
+        {!!data.analysis && (
+          <Section title="Analysis" open={open.has("analysis")} onToggle={() => toggle("analysis")} note={data.analysis_check ? `${data.analysis_check.stats.groups} groups, ${data.analysis_check.stats.reasons} reasons, ${data.analysis_check.stats.sections_answered} sections answered` : undefined}>
+            <AnalysisBody analysis={data.analysis} check={data.analysis_check} />
+          </Section>
+        )}
+        <Section
+          title="Questions carried forward"
+          count={openItems.length}
+          note={openItems.length ? `${openItems.length} open${openFromBefore ? `, ${openFromBefore} from an earlier month` : ""}` : data.items.length ? "all answered" : undefined}
+          open={open.has("questions")}
+          onToggle={() => toggle("questions")}
+        >
+          <QuestionsBody projectId={h.project_id} month={h.report_month} items={data.items} canEdit={canEdit} onChanged={(items) => setData((d) => (d ? { ...d, items } : d))} />
+        </Section>
+        <Section
+          title="Ours against the CA's report"
+          count={data.comparison.length || null}
+          note={data.comparison.length ? `${data.comparison.filter((c) => c.cause === "match").length} match, ${data.comparison.filter((c) => c.cause !== "match" && c.cause !== "unresolved").length} explained, ${data.comparison.filter((c) => c.cause === "unresolved").length} unresolved` : "not compared yet"}
+          open={open.has("comparison")}
+          onToggle={() => toggle("comparison")}
+        >
+          <ComparisonBody rows={data.comparison} />
+        </Section>
 
         {/* Financial overview */}
         <Section title="Financial overview" open={open.has("overview")} onToggle={() => toggle("overview")} note={compared ? `against ${h.compare_snapshot_name}` : undefined}>

@@ -615,3 +615,276 @@ export async function registerCounts(reportId: string): Promise<Record<string, n
   }
   return registers;
 }
+
+// ─── The written part, questions, final, and the CA comparison ───────────────
+
+/** A report that can still be changed: it exists, belongs to the company and is a draft. */
+async function draftReport(companyId: string, reportId: string, doing: string): Promise<ReportHeader> {
+  const { data, error } = await db().from("cost_reports").select(HEADER_COLUMNS).eq("company_id", companyId).eq("id", reportId).neq("status", "saving").limit(1);
+  if (error) fail("Reading the stored cost report", error);
+  const row = (data?.[0] ?? null) as unknown as Record<string, unknown> | null;
+  if (!row) throw new CostStoreError("No stored cost report with that id.");
+  const h = toHeader(row);
+  if (h.status !== "draft") {
+    throw new CostStoreError(`${doing} is not possible: version ${h.version} of this month is ${h.status}, and a final report is never changed.`, "Capture the month again to make a new draft version, and work on that.");
+  }
+  return h;
+}
+
+/** Saves the written part of a draft report (groups, reasons, questions, answers). The figures are not touched. */
+export async function saveAnalysis(companyId: string, reportId: string, analysis: Record<string, unknown>): Promise<void> {
+  await draftReport(companyId, reportId, "Saving the analysis");
+  const { data, error } = await db().from("cost_reports").update({ analysis }).eq("company_id", companyId).eq("id", reportId).eq("status", "draft").select("id");
+  if (error) fail("Saving the analysis", error);
+  if ((data ?? []).length !== 1) throw new CostStoreError("The analysis was not saved: the report changed while it was being saved.", "Read the report again and retry.");
+}
+
+export interface FinalInfo {
+  finalised_at: string | null;
+  finalised_by: string | null;
+  notes: string | null;
+}
+
+/** When and by whom a report was marked final, and the reason recorded if it was not complete. */
+export async function getFinalInfo(reportId: string): Promise<FinalInfo> {
+  const { data, error } = await db().from("cost_reports").select("finalised_at, finalised_by, notes").eq("id", reportId).limit(1);
+  if (error) fail("Reading the report's status", error);
+  const r = (data?.[0] ?? {}) as Record<string, unknown>;
+  return { finalised_at: (r.finalised_at as string | null) ?? null, finalised_by: (r.finalised_by as string | null) ?? null, notes: (r.notes as string | null) ?? null };
+}
+
+/**
+ * Marks a draft final. A report that is not complete needs a recorded reason.
+ * An earlier final version of the same month becomes "superseded": it is kept,
+ * never overwritten.
+ */
+export async function markFinal(companyId: string, reportId: string, by: string | null, reason: string | null): Promise<ReportHeader> {
+  const h = await draftReport(companyId, reportId, "Marking it final");
+  const why = reason?.trim() || null;
+  if (!h.complete && !why) {
+    throw new CostStoreError("This report is not complete, so it cannot be marked final without a reason.", "Capture the month again, or give the reason it is being accepted as it is (it is recorded with the report).");
+  }
+  const client = db();
+  const { data: finals, error: readErr } = await client.from("cost_reports").select("id").eq("company_id", companyId).eq("project_id", h.project_id).eq("report_month", h.report_month).eq("status", "final");
+  if (readErr) fail("Reading the month's other versions", readErr);
+  const { data, error } = await client
+    .from("cost_reports")
+    .update({ status: "final", finalised_at: new Date().toISOString(), finalised_by: by, notes: why })
+    .eq("company_id", companyId)
+    .eq("id", reportId)
+    .eq("status", "draft")
+    .select(HEADER_COLUMNS);
+  if (error) fail("Marking the report final", error);
+  if ((data ?? []).length !== 1) throw new CostStoreError("The report was not marked final: it changed while this was being saved.", "Read the report again and retry.");
+  const earlier = ((finals ?? []) as Array<{ id: string }>).map((r) => r.id).filter((id) => id !== reportId);
+  if (earlier.length) {
+    const sup = await client.from("cost_reports").update({ status: "superseded" }).eq("company_id", companyId).in("id", earlier).eq("status", "final");
+    if (sup.error) throw new CostStoreError(`Version ${h.version} is now final, but the earlier final version could not be marked superseded: ${sup.error.message}`, "Two versions of this month now read as final. Try marking it again, or fix it in Supabase.");
+  }
+  return toHeader((data as unknown as Record<string, unknown>[])[0]);
+}
+
+/** A question or check carried from month to month until it is answered. */
+export interface StoredItem {
+  id: string;
+  ref: string;
+  kind: string;
+  code: string | null;
+  question: string;
+  amount: number | null;
+  status: "open" | "answered" | "closed" | "dropped";
+  answer: string | null;
+  answered_by: string | null;
+  first_month: string | null;
+  last_month: string | null;
+  report_id: string | null;
+  updated_at: string;
+}
+
+const ITEM_COLUMNS = "id, ref, kind, code, question, amount, status, answer, answered_by, first_month, last_month, report_id, updated_at";
+
+const toItem = (r: Record<string, unknown>): StoredItem => ({
+  id: String(r.id),
+  ref: String(r.ref),
+  kind: String(r.kind ?? "to_confirm"),
+  code: (r.code as string | null) ?? null,
+  question: String(r.question ?? ""),
+  amount: r.amount === null || r.amount === undefined ? null : Number(r.amount),
+  status: (["open", "answered", "closed", "dropped"].includes(String(r.status)) ? r.status : "open") as StoredItem["status"],
+  answer: (r.answer as string | null) ?? null,
+  answered_by: (r.answered_by as string | null) ?? null,
+  first_month: (r.first_month as string | null) ?? null,
+  last_month: (r.last_month as string | null) ?? null,
+  report_id: (r.report_id as string | null) ?? null,
+  updated_at: String(r.updated_at ?? ""),
+});
+
+/** Every question recorded for a project, oldest first. */
+export async function listItems(companyId: string, projectId: number): Promise<StoredItem[]> {
+  const out: StoredItem[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db()
+      .from("cost_report_items")
+      .select(ITEM_COLUMNS)
+      .eq("company_id", companyId)
+      .eq("project_id", projectId)
+      .order("first_month", { ascending: true })
+      .order("ref", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) fail("Reading the questions carried forward", error);
+    out.push(...((data ?? []) as unknown as Record<string, unknown>[]).map(toItem));
+    if ((data ?? []).length < PAGE) break;
+  }
+  return out;
+}
+
+export interface RaisedItem {
+  ref: string;
+  kind: string;
+  code: string | null;
+  question: string;
+  amount: number | null;
+}
+
+export interface ItemAnswer {
+  ref: string;
+  status: "open" | "answered" | "closed" | "dropped";
+  answer: string | null;
+}
+
+/**
+ * Records the questions a month's report raises. A question keeps its `ref`
+ * from month to month: the first and last month it was raised are kept, and
+ * an answer stays with it. Nothing is deleted: a question that is no longer
+ * raised simply keeps its earlier last month. Of the questions raised,
+ * `carried` were first raised in an earlier month and `new_this_month` were
+ * not (whether this call added them or an earlier build this month did).
+ */
+export async function raiseItems(companyId: string, report: ReportHeader, raised: RaisedItem[]): Promise<{ raised: number; new_this_month: number; carried: number }> {
+  const client = db();
+  const existing = new Map((await listItems(companyId, report.project_id)).map((i) => [i.ref, i]));
+  const month = report.report_month;
+  const now = new Date().toISOString();
+  let fresh = 0;
+  let carried = 0;
+  const inserts: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const r of raised) {
+    if (seen.has(r.ref)) continue;
+    seen.add(r.ref);
+    const e = existing.get(r.ref);
+    if (!e) {
+      fresh++;
+      inserts.push({ company_id: companyId, project_id: report.project_id, report_id: report.id, ref: r.ref, kind: r.kind, code: r.code, question: r.question, amount: r.amount, status: "open", first_month: month, last_month: month, updated_at: now });
+      continue;
+    }
+    if (e.first_month && e.first_month < month) carried++;
+    else fresh++;
+    const latest = !e.last_month || month >= e.last_month;
+    const { error } = await client
+      .from("cost_report_items")
+      .update({
+        first_month: !e.first_month || month < e.first_month ? month : e.first_month,
+        last_month: latest ? month : e.last_month,
+        // The wording and figure follow the latest month that raised it.
+        ...(latest ? { report_id: report.id, question: r.question, amount: r.amount, code: r.code, kind: r.kind } : {}),
+        updated_at: now,
+      })
+      .eq("id", e.id);
+    if (error) fail(`Updating the question ${r.ref}`, error);
+  }
+  for (let i = 0; i < inserts.length; i += INSERT_CHUNK) {
+    const { error } = await client.from("cost_report_items").insert(inserts.slice(i, i + INSERT_CHUNK));
+    if (error) fail("Saving the questions", error);
+  }
+  return { raised: seen.size, new_this_month: fresh, carried };
+}
+
+/** Records answers to a project's questions. Returns the refs it saved and the ones it does not hold. */
+export async function answerItems(companyId: string, projectId: number, answers: ItemAnswer[], by: string | null): Promise<{ saved: string[]; unknown: string[] }> {
+  const client = db();
+  const now = new Date().toISOString();
+  const saved: string[] = [];
+  const unknown: string[] = [];
+  for (const a of answers) {
+    const { data, error } = await client
+      .from("cost_report_items")
+      .update({ status: a.status, answer: a.answer?.trim() || null, answered_by: a.status === "open" ? null : by, updated_at: now })
+      .eq("company_id", companyId)
+      .eq("project_id", projectId)
+      .eq("ref", a.ref)
+      .select("id");
+    if (error) fail(`Saving the answer to ${a.ref}`, error);
+    ((data ?? []).length ? saved : unknown).push(a.ref);
+  }
+  return { saved, unknown };
+}
+
+/** One figure of ours beside the contract administrator's, with the cause of any difference. */
+export interface StoredComparisonRow {
+  seq: number;
+  figure: string;
+  ours: number | null;
+  theirs: number | null;
+  difference: number | null;
+  cause: string;
+  explanation: string | null;
+  source_file: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
+const COMPARISON_COLUMNS = "seq, figure, ours, theirs, difference, cause, explanation, source_file, created_at, created_by";
+
+export async function getComparison(reportId: string): Promise<StoredComparisonRow[]> {
+  const { data, error } = await db().from("cost_report_comparisons").select(COMPARISON_COLUMNS).eq("report_id", reportId).order("seq", { ascending: true }).limit(PAGE);
+  if (error) fail("Reading the comparison with the CA's report", error);
+  const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+    seq: Number(r.seq),
+    figure: String(r.figure),
+    ours: n(r.ours),
+    theirs: n(r.theirs),
+    difference: n(r.difference),
+    cause: String(r.cause),
+    explanation: (r.explanation as string | null) ?? null,
+    source_file: (r.source_file as string | null) ?? null,
+    created_at: String(r.created_at),
+    created_by: (r.created_by as string | null) ?? null,
+  }));
+}
+
+/**
+ * Saves a report's comparison with the CA's pack, in place of any saved before.
+ * The new rows are written and counted before the old ones are removed, so a
+ * failure never leaves the report with no comparison.
+ */
+export async function saveComparison(
+  companyId: string,
+  reportId: string,
+  rows: Array<{ seq: number; figure: string; ours: number | null; theirs: number | null; difference: number | null; cause: string; explanation: string | null; source_file: string | null }>,
+  by: string | null,
+): Promise<number> {
+  const client = db();
+  const { data: rep, error: repErr } = await client.from("cost_reports").select("id").eq("company_id", companyId).eq("id", reportId).neq("status", "saving").limit(1);
+  if (repErr) fail("Reading the stored cost report", repErr);
+  if (!rep?.length) throw new CostStoreError("No stored cost report with that id.");
+  const { data: old, error: oldErr } = await client.from("cost_report_comparisons").select("id").eq("report_id", reportId).limit(PAGE);
+  if (oldErr) fail("Reading the earlier comparison", oldErr);
+  const oldIds = ((old ?? []) as Array<{ id: string }>).map((r) => r.id);
+  const { data: ins, error } = await client
+    .from("cost_report_comparisons")
+    .insert(rows.map((r) => ({ report_id: reportId, ...r, created_by: by })))
+    .select("id");
+  if (error) fail("Saving the comparison", error);
+  const newIds = ((ins ?? []) as Array<{ id: string }>).map((r) => r.id);
+  if (newIds.length !== rows.length) {
+    if (newIds.length) await client.from("cost_report_comparisons").delete().in("id", newIds);
+    throw new CostStoreError(`The comparison was not saved: ${newIds.length} of ${rows.length} rows were written.`, "Nothing was changed. Try again.");
+  }
+  if (oldIds.length) {
+    const del = await client.from("cost_report_comparisons").delete().in("id", oldIds);
+    if (del.error) throw new CostStoreError(`The new comparison was saved, but the earlier one could not be removed: ${del.error.message}`, "The report now shows both. Save the comparison again.");
+  }
+  return newIds.length;
+}
