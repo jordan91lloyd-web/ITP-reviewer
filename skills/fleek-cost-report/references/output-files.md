@@ -1,6 +1,6 @@
 # Output files
 
-`scripts/build-report.mjs` lays out the pack from one `report.json`. You supply the figures and the words; the script does the layout and every total, so the pack looks the same every month and the arithmetic cannot drift.
+`scripts/build-report.mjs` lays out the pack from one `report.json` (the layout itself is in `scripts/build-pack.mjs`, which Holdpoint's Cost Reports tab also uses, so both produce the same files). You supply the figures and the words; the script does the layout and every total, so the pack looks the same every month and the arithmetic cannot drift.
 
 ## The files
 

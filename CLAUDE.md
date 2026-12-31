@@ -2,10 +2,11 @@
 
 ## What Holdpoint is (scope — read first)
 
-As of Dec 2026 Holdpoint is deliberately **two things only**:
+As of Dec 2026 Holdpoint is deliberately **three things only**:
 
 1. **ITP Reviewer** — QA managers log in with Procore, pick a project, and run Claude reviews of closed ITP inspections. Each review scores the evidence package 0–100 with a band, commercial confidence, evidence gaps, key issues and next actions. Results are stored in Supabase.
 2. **Procore MCP server** (`/api/mcp`) — exposes Procore tools to Claude (Desktop / Code / web). There is no official Procore connector for Claude, so this is it. **This is the part we are actively building out.**
+3. **Cost Reports** — monthly cost reports captured from Procore through the MCP (`capture_cost_report`) and kept in Supabase, with a **Cost Reports** tab: a grid of projects by month, the full report, any two months side by side, and the Excel and Word files to download. Jordy's own check on the CAs' reports, not a replacement for them. Plan and stages: `docs/COST-REPORT-STORE-DESIGN.md`.
 
 Everything else (Company, Insights, Report, Queue, Hold Points, Action Plans, Inspections creator, Resourcing, Monitoring, Digest, Drawing Changes, Photo Classifier, Site Compliance, background bulk queue + crons) was **removed** in Dec 2026. The full previous app is preserved at git tag **`full-version-2026-12`** — restore from there rather than rebuilding from memory. New Procore capabilities should normally be added as **MCP tools**, not new app tabs.
 
@@ -92,7 +93,7 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
   // auth.token, auth.email are available
   ```
 
-  Modules (`src/lib/permissions.ts`): `itp_reviews`, `admin`, `permissions`, `audit`. Levels `none < view < edit < admin`, default `none` (fail closed).
+  Modules (`src/lib/permissions.ts`): `itp_reviews`, `admin`, `permissions`, `audit`, `cost_reports`. Levels `none < view < edit < admin`, default `none` (fail closed).
 - Server-side fetches of URLs from requests or Procore data: use `isSafeFetchUrl()` and only attach the Procore token when `shouldSendProcoreAuth()` is true (`src/lib/safe-url.ts`). Never substring-match hostnames.
 - Never log `Authorization`, cookies or tokens.
 
@@ -181,6 +182,8 @@ Gotchas: `docs/MCP-OAUTH-GOTCHAS.md`.
 | `copy_documents` | WRITE | Copy any document (project/company file, correspondence or any record attachment) into company or project Documents (max 15 files / 150 MB), skip-if-exists, read-back |
 
 Financials are **read-only against Procore** by design — never add a tool that writes financial data to Procore. `capture_cost_report` saves to Holdpoint's own tables only (`defineWriteTool` with `target: "holdpoint"`), gated by the `cost_reports` permission module (`src/lib/cost-report-store/access.ts`). Profit is always given on two bases, each with its own contract sum: approved figures only, and including pending client variations (`tools/cost-position.ts`); Procore's projected over/(under) usually counts pending variations. Client claims are counted per head contract (latest approved or submitted claim up to `report_month`; drafts and claims sent back never count), never the highest-numbered claim across contracts. A figure that rests on a register not read in full is null (not known), never nil. A capture is compared with the snapshot named for the month before, and is saved whole or not at all (`saving` → `draft` after a summed read-back). Registers are read through `tools/cost-data.ts`, which reads to Procore's `Total` count and reports completeness. Plan and stages: `docs/COST-REPORT-STORE-DESIGN.md`. Budget quirk: `budget_views/{id}/detail_rows` and `budget_view_snapshots/{id}/detail_rows` ignore `page` (every page returns every row) — fetch one page with `per_page=1000` and de-duplicate; snapshot `summary_rows` do not tie to the snapshot, so sum detail rows (see `tools/financials.ts`).
+
+**Cost Reports tab** (`components/CostReportsTab.tsx` and `components/cost-reports/`, routes under `/api/cost-reports`, all gated by `requirePermission(request, "cost_reports", …)`). It reads Holdpoint's tables only, never Procore. The Excel and Word files are laid out by one builder, `skills/fleek-cost-report/scripts/build-pack.mjs` (bytes in, bytes out), used by both the skill's command line (`build-report.mjs`) and Holdpoint (`cost-report-store/pack.ts`, fed by `report-json.ts`): change the layout there, once. Built files go to the private `cost-reports` bucket with a row in `cost_report_files`; a download is always streamed by `/api/cost-reports/files/{id}` after the permission check, never a public or signed link. `npx tsx scripts/build-cost-report-pack.ts <project_id> <YYYY-MM>` builds a stored report's files locally without saving.
 
 Regenerate the API index after refreshing Procore docs: `npm run build:procore-index`.
 

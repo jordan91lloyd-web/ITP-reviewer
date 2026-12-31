@@ -406,25 +406,44 @@ export async function getReport(companyId: string, sel: { id?: string; projectId
   };
 }
 
-export interface StoredLine {
-  seq: number;
-  code: string;
-  description: string | null;
-  /** "removed": in the comparison but gone from the budget at capture. "new": not in the comparison. */
-  status: "current" | "new" | "removed";
+/** The standard figures of a cost code, to the cent. */
+export interface StoredFigures {
+  original_budget: number;
+  approved_budget_changes: number;
+  approved_variations: number;
   revised_budget: number;
+  pending_variations: number;
+  pending_cost_changes: number;
   committed: number;
   direct_costs: number;
   job_to_date: number;
   forecast_to_complete: number;
   forecast_final_cost: number;
   over_under: number;
-  prev_over_under: number | null;
+}
+
+export interface StoredLine extends StoredFigures {
+  seq: number;
+  code: string;
+  description: string | null;
+  /** "removed": in the comparison but gone from the budget at capture. "new": not in the comparison. */
+  status: "current" | "new" | "removed";
+  budgeted: boolean | null;
+  /** Last month's figures (the comparison snapshot). Null when the capture had no comparison. */
+  prev_revised_budget: number | null;
+  prev_job_to_date: number | null;
   prev_forecast_to_complete: number | null;
+  prev_forecast_final_cost: number | null;
+  prev_over_under: number | null;
+  /** Every column of the budget view by its Procore name. */
   columns: Record<string, number>;
   forecast_notes: string | null;
   forecast_lines: unknown[];
 }
+
+const LINE_COLUMNS =
+  "seq, code, description, line_status, budgeted, original_budget, approved_budget_changes, approved_variations, revised_budget, pending_variations, pending_cost_changes, committed, direct_costs, job_to_date, forecast_to_complete, forecast_final_cost, over_under, " +
+  "prev_revised_budget, prev_job_to_date, prev_forecast_to_complete, prev_forecast_final_cost, prev_over_under, columns, forecast_notes, forecast_lines";
 
 /** Every cost code of a stored report, in code order. */
 export async function getReportLines(reportId: string): Promise<StoredLine[]> {
@@ -432,28 +451,32 @@ export async function getReportLines(reportId: string): Promise<StoredLine[]> {
   const n = (v: unknown) => Number(v ?? 0);
   const nn = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await db()
-      .from("cost_report_lines")
-      .select("seq, code, description, line_status, revised_budget, committed, direct_costs, job_to_date, forecast_to_complete, forecast_final_cost, over_under, prev_over_under, prev_forecast_to_complete, columns, forecast_notes, forecast_lines")
-      .eq("report_id", reportId)
-      .order("seq", { ascending: true })
-      .range(from, from + PAGE - 1);
+    const { data, error } = await db().from("cost_report_lines").select(LINE_COLUMNS).eq("report_id", reportId).order("seq", { ascending: true }).range(from, from + PAGE - 1);
     if (error) fail("Reading the stored cost codes", error);
-    for (const r of data ?? []) {
+    for (const r of (data ?? []) as unknown as Record<string, unknown>[]) {
       out.push({
         seq: Number(r.seq),
         code: String(r.code),
         description: (r.description as string | null) ?? null,
         status: r.line_status === "new" || r.line_status === "removed" ? r.line_status : "current",
+        budgeted: (r.budgeted as boolean | null) ?? null,
+        original_budget: n(r.original_budget),
+        approved_budget_changes: n(r.approved_budget_changes),
+        approved_variations: n(r.approved_variations),
         revised_budget: n(r.revised_budget),
+        pending_variations: n(r.pending_variations),
+        pending_cost_changes: n(r.pending_cost_changes),
         committed: n(r.committed),
         direct_costs: n(r.direct_costs),
         job_to_date: n(r.job_to_date),
         forecast_to_complete: n(r.forecast_to_complete),
         forecast_final_cost: n(r.forecast_final_cost),
         over_under: n(r.over_under),
-        prev_over_under: nn(r.prev_over_under),
+        prev_revised_budget: nn(r.prev_revised_budget),
+        prev_job_to_date: nn(r.prev_job_to_date),
         prev_forecast_to_complete: nn(r.prev_forecast_to_complete),
+        prev_forecast_final_cost: nn(r.prev_forecast_final_cost),
+        prev_over_under: nn(r.prev_over_under),
         columns: (r.columns ?? {}) as Record<string, number>,
         forecast_notes: (r.forecast_notes as string | null) ?? null,
         forecast_lines: (r.forecast_lines ?? []) as unknown[],
@@ -475,4 +498,94 @@ export async function getRegister(reportId: string, register: string, offset = 0
     .range(offset, offset + Math.min(Math.max(limit, 1), PAGE) - 1);
   if (error) fail(`Reading the stored ${register} register`, error);
   return { total: count ?? 0, items: (data ?? []).map((r) => r.data) };
+}
+
+// ─── Report files (private bucket) ───────────────────────────────────────────
+// The built Excel and Word files. The bytes are in the private "cost-reports"
+// bucket: there are no public or signed links, a download always goes through
+// a server route after its permission check.
+
+const BUCKET = "cost-reports";
+
+export interface StoredFile {
+  id: string;
+  report_id: string;
+  kind: string;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  sha256: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
+const FILE_COLUMNS = "id, report_id, kind, file_name, mime_type, size_bytes, sha256, created_at, created_by";
+
+const toFile = (r: Record<string, unknown>): StoredFile => ({
+  id: String(r.id),
+  report_id: String(r.report_id),
+  kind: String(r.kind),
+  file_name: String(r.file_name),
+  mime_type: (r.mime_type as string | null) ?? null,
+  size_bytes: r.size_bytes === null || r.size_bytes === undefined ? null : Number(r.size_bytes),
+  sha256: (r.sha256 as string | null) ?? null,
+  created_at: String(r.created_at),
+  created_by: (r.created_by as string | null) ?? null,
+});
+
+/** Files built for a report, newest first. */
+export async function listFiles(reportId: string): Promise<StoredFile[]> {
+  const { data, error } = await db().from("cost_report_files").select(FILE_COLUMNS).eq("report_id", reportId).order("created_at", { ascending: false }).limit(200);
+  if (error) fail("Reading the report's files", error);
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(toFile);
+}
+
+/** Saves one built file: the bytes to the private bucket, then its row. If the row fails, the bytes are removed again. */
+export async function saveFile(
+  report: ReportHeader,
+  companyId: string,
+  file: { kind: string; name: string; mime: string; buffer: Buffer; sha256: string },
+  createdBy: string | null,
+  batch: string,
+): Promise<StoredFile> {
+  const client = db();
+  // Storage keys must be plain ASCII; the real name is kept in the row.
+  const safe = file.name.replace(/[^A-Za-z0-9._ -]/g, "_");
+  const storagePath = `${companyId}/${report.project_id}/${report.report_month}/v${report.version}/${batch}/${safe}`;
+  const up = await client.storage.from(BUCKET).upload(storagePath, file.buffer, { contentType: file.mime, upsert: false });
+  if (up.error) throw new CostStoreError(`Saving ${file.name} failed: ${up.error.message}`, "Check that the private 'cost-reports' bucket exists (it is created by the cost reports migration).");
+  const { data, error } = await client
+    .from("cost_report_files")
+    .insert({ report_id: report.id, kind: file.kind, file_name: file.name, storage_path: storagePath, mime_type: file.mime, size_bytes: file.buffer.length, sha256: file.sha256, created_by: createdBy })
+    .select(FILE_COLUMNS)
+    .single();
+  if (error) {
+    await client.storage.from(BUCKET).remove([storagePath]);
+    fail(`Recording ${file.name}`, error);
+  }
+  return toFile(data as unknown as Record<string, unknown>);
+}
+
+/** One file's row and bytes, only if its report belongs to the company. Null when there is no such file. */
+export async function readFile(companyId: string, fileId: string): Promise<{ file: StoredFile; bytes: Buffer } | null> {
+  const client = db();
+  const { data, error } = await client.from("cost_report_files").select(`${FILE_COLUMNS}, storage_path, cost_reports!inner(company_id)`).eq("id", fileId).eq("cost_reports.company_id", companyId).limit(1);
+  if (error) fail("Reading the file", error);
+  const row = (data?.[0] ?? null) as unknown as (Record<string, unknown> & { storage_path: string }) | null;
+  if (!row) return null;
+  const dl = await client.storage.from(BUCKET).download(row.storage_path);
+  if (dl.error || !dl.data) throw new CostStoreError(`The file could not be read from storage: ${dl.error?.message ?? "no data"}`);
+  return { file: toFile(row), bytes: Buffer.from(await dl.data.arrayBuffer()) };
+}
+
+/** How many records of each register a stored report holds. */
+export async function registerCounts(reportId: string): Promise<Record<string, number>> {
+  const registers: Record<string, number> = {};
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db().from("cost_report_registers").select("register").eq("report_id", reportId).order("id", { ascending: true }).range(from, from + PAGE - 1);
+    if (error) fail("Counting the stored registers", error);
+    for (const r of data ?? []) registers[r.register as string] = (registers[r.register as string] ?? 0) + 1;
+    if ((data ?? []).length < PAGE) break;
+  }
+  return registers;
 }

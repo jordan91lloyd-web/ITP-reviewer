@@ -33,6 +33,8 @@ export const AUDIT_ACTIONS = {
   LOGIN_REJECTED:              "login_rejected",
   MCP_WRITE:                   "mcp_write",
   MCP_WRITE_FAILED:            "mcp_write_failed",
+  COST_REPORT_FILES_BUILT:     "cost_report_files_built",
+  COST_REPORT_FILE_DOWNLOADED: "cost_report_file_downloaded",
 } as const;
 
 export type AuditAction = typeof AUDIT_ACTIONS[keyof typeof AUDIT_ACTIONS];

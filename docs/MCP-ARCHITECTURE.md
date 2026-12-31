@@ -235,4 +235,5 @@ Procore limits requests per user per hour, and every tool call spends the *user'
 | 2 — Workflows (done Dec 2026) | documents (search, folders, copy any document), people & directory, outstanding items / ball in court, ITP review status, template library + project-vs-company comparison |
 | 2b — Financials (Dec 2026) | get_cost_report (+ checks), get_cost_code_detail, get_cost_trend, get_cost_portfolio (read-only) |
 | 2c — Cost report store, stage 1 (Dec 2026) | complete register reads with completeness, profit on two bases, claims per head contract, tie-outs, capture_cost_report, get_cost_report_history |
+| 2d — Cost report store, stage 2 (Dec 2026) | Cost Reports tab (grid, report, compare), /api/cost-reports routes, one file builder shared with the skill, files kept in the private bucket |
 | 3 — Next | action plans from an outline, upload from Claude Code (local files / OneDrive-synced SharePoint), evidence register export, run_itp_review, company-template item editing |

@@ -139,4 +139,4 @@ Ask the PM for these, or leave them marked. Never fill them in yourself:
 - `references/report-format.md`: run sheet layout, cost report sections 1 to 5 with their prompts, Annex A fields and formulas, annexures, and the older status form.
 - `references/procore-sources.md`: which HoldPoint tool and field gives each figure, monthly cashflow, and known Procore quirks.
 - `references/output-files.md`: the report.json fields, the sheets and sections in each file, and how the To confirm sheet carries forward.
-- `scripts/build-report.mjs`: lays out the Excel and Word files from report.json.
+- `scripts/build-report.mjs`: lays out the Excel and Word files from report.json. It needs `scripts/build-pack.mjs` beside it (the layout, shared with Holdpoint).

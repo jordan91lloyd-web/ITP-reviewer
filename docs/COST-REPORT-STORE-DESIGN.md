@@ -1,6 +1,6 @@
 # Monthly cost reports in Holdpoint: build plan
 
-Status: proposed 31 Dec 2026, not built. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
+Status: stages 1 and 2 built 31 Dec 2026 on branch `feat/cost-report-store`; stages 3 and 4 to come. No project figures in this file (they stay in Supabase and `cost-reports/`, which is git-ignored).
 
 ## Purpose
 
@@ -110,11 +110,22 @@ An independent review of the money logic (second model, 31 Dec 2026) found nine 
 - A report row is written as `saving`, hidden from every read, and becomes a draft only after its rows are saved, counted and added up against the header. Otherwise it is removed.
 - The tie to Procore's totals only passes when revised budget, forecast final cost and forecast to complete were actually compared. A budget view with no revised budget or forecast final cost column is refused.
 
-Checked on Blair St: a December dry run read 90 cost codes and 1,607 register records in 33 Procore requests, every section complete, 17 tie-outs passing. The 798 approved direct costs equal the budget's Direct Costs column and the 36 approved commitments equal its Committed column, to the cent. November from its snapshot gives forecast final cost $10,481,678.88 (the CA's figure), profit $187,113.22 (1.75%) on approved figures and $330,087.07 (3.05%) including pending variations.
+Checked on Blair St: a December dry run read 90 cost codes and 1,607 register records in 33 Procore requests, every section complete, 17 tie-outs passing. The 798 approved direct costs equal the budget's Direct Costs column and the 36 approved commitments equal its Committed column, to the cent. November from its snapshot gives the CA's forecast final cost to the cent, with profit shown on both bases.
 
 Stage 1 is done (31 Dec 2026): the migration is run, and Blair St is stored for December 2026 (live, v1, 91 cost codes, 21 tie-outs passing) and November 2026 (from the "November" snapshot, v1). Read back from Holdpoint, the stored December cost codes add up to the headline to the cent.
 
-Carried to stage 2: the file builder still leads with Procore's projected over/(under); move it to the approved figure with the including-pending figure beside it.
+### Stage 2 status (31 Dec 2026)
+
+Built on the same branch:
+
+- **Cost Reports tab** (`src/components/CostReportsTab.tsx`, `src/components/cost-reports/`): the grid (projects by month, profit and margin on either basis, movement since the month stored before, draft or final, incomplete flagged); the report page (headline on both profit bases, financial overview against last month, every cost code with its budget build-up, forecast notes and every forecast line, forecast checks, held budget and money to chase, claims and cash by head contract, variations, commitments, change events, EOTs, subcontractor invoices, program dates, registers against the budget columns, the tie-outs and what was read from Procore, and every register record in full); and compare (any two months or versions of one project, headline and every cost code, with a check that the code changes add up to the headline change).
+- **Routes** under `/api/cost-reports` (list, one report, one register, compare, build files, download), each behind the `cost_reports` permission. They read Holdpoint only.
+- **Files.** The skill's builder is now one module, `skills/fleek-cost-report/scripts/build-pack.mjs`, that takes a report object and returns the files as bytes. The skill's command line and Holdpoint both use it, so the layout is the same from either. `report-json.ts` turns a stored report into the builder's report object. Built files are kept in the private bucket (one folder per build, earlier builds stay downloadable) and listed in `cost_report_files`. Builds and downloads are written to the audit log.
+- The builder leads with profit on approved figures and shows the figure including pending variations beside it, each month on the same basis. Claimed to date that is not known is left as a cell to fill in and raised on the To confirm sheet, never shown as nil.
+
+Checked on Blair St: both months open in the tab; the December workbook built in the tab and downloaded ties to the stored figures; November against December shows the movement in forecast final cost, and the cost code changes add up to it to the cent.
+
+Not in stage 2 (carried to stage 3): the reasons, groups and answers (`save_cost_report_analysis`), so those parts of the files are still left for the PM; marking a report final; the CA comparison; open questions carried forward; carrying last month's To confirm answers into a workbook built in Holdpoint (the builder supports it from a previous workbook, the tab does not pass one yet).
 
 Older months can be rebuilt where a budget snapshot exists. Claims, variations and commitments for those months would show today's status, so those reports are labelled "rebuilt".
 
