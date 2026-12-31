@@ -16,6 +16,7 @@ import { reviewTools } from "./tools/reviews";
 import { templateCompareTools } from "./tools/template-compare";
 import { financialTools } from "./tools/financials";
 import { costAnalysisTools } from "./tools/cost-analysis";
+import { costStoreTools } from "./tools/cost-store";
 import { programTools } from "./tools/program";
 import { photoTools } from "./tools/photos";
 
@@ -31,7 +32,7 @@ export const TOOL_GROUPS: { group: string; tools: ToolDef[] }[] = [
   { group: "Outstanding work", tools: workTools },
   { group: "Site photos", tools: photoTools },
   { group: "ITP reviews", tools: reviewTools },
-  { group: "Cost & program", tools: [...financialTools, ...costAnalysisTools, ...programTools] },
+  { group: "Cost & program", tools: [...financialTools, ...costAnalysisTools, ...programTools, ...costStoreTools] },
 ];
 
 export const ALL_TOOLS: ToolDef[] = TOOL_GROUPS.flatMap((g) => g.tools);

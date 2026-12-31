@@ -90,6 +90,7 @@ export const MODULES: ModuleDef[] = [
   { key: "admin",              label: "Admin",            description: "User and document management",                tabKey: null },
   { key: "permissions",        label: "Permissions",      description: "Manage user permissions",                     tabKey: null },
   { key: "audit",              label: "Audit Log",        description: "System audit trail",                          tabKey: null },
+  { key: "cost_reports",       label: "Cost Reports",     description: "Monthly cost reports captured from Procore and kept in Holdpoint", tabKey: null },
 ];
 
 export const MODULE_KEYS = MODULES.map(m => m.key);

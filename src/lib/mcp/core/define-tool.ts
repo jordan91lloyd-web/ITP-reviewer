@@ -61,6 +61,11 @@ export interface WriteToolSpec<S extends AnyObjectSchema> extends BaseToolSpec<S
   maxItems: number;
   /** True if the change deletes or overwrites data in a way that's hard to undo. */
   destructive: boolean;
+  /**
+   * What the tool changes. "procore" (default): live Procore data. "holdpoint":
+   * only Holdpoint's own database; Procore is read, never changed.
+   */
+  target?: "procore" | "holdpoint";
   /** Validate + resolve + describe the change. Must NOT write. */
   preview: (args: z.infer<S>, ctx: ToolContext) => Promise<WritePreview>;
   /** Perform the change, then read back to verify. Only called after a valid confirm_token. */
@@ -79,11 +84,12 @@ export function defineWriteTool<S extends AnyObjectSchema>(spec: WriteToolSpec<S
   return { kind: "write", ...(spec as unknown as WriteToolSpec<AnyObjectSchema>) };
 }
 
-const WRITE_PROTOCOL =
-  "\n\nWRITES TO LIVE PROCORE — two-step:\n" +
+const WRITE_STEPS =
   "1) Call WITHOUT confirm_token → returns a preview of exactly what will change and a confirm_token. Nothing is written.\n" +
   "2) Show the preview to the user. Only if they agree, call again with the SAME arguments plus confirm_token.\n" +
   "Never invent or reuse a confirm_token; it is tied to these exact arguments and expires after 15 minutes.";
+const WRITE_PROTOCOL = "\n\nWRITES TO LIVE PROCORE — two-step:\n" + WRITE_STEPS;
+const HOLDPOINT_WRITE_PROTOCOL = "\n\nSAVES TO HOLDPOINT ONLY (Procore is read, never changed) — two-step:\n" + WRITE_STEPS;
 
 function log(tool: string, ctx: ToolContext, phase: string, startedAt: number, extra = "") {
   const s = ctx.procoreStats?.();
@@ -196,7 +202,7 @@ export function registerTools(server: McpServerArg, ctx: ToolContext, defs: Tool
         def.name,
         {
           title: def.title,
-          description: `${def.description}\nCapped at ${def.maxItems} records per call.${WRITE_PROTOCOL}`,
+          description: `${def.description}\nCapped at ${def.maxItems} record${def.maxItems === 1 ? "" : "s"} per call.${def.target === "holdpoint" ? HOLDPOINT_WRITE_PROTOCOL : WRITE_PROTOCOL}`,
           inputSchema: input,
           annotations: {
             title: def.title,

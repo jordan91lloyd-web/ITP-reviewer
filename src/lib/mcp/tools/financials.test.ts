@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareLines, figures, forecastLine, fullTableRow, isActiveLine, pct, pickSnapshot, selectedSections, sumColumns, tableRow, toBudgetLines, type SnapshotRef } from "./financials";
+import { budgetViewProblems, compareLines, figures, forecastLine, fullTableRow, isActiveLine, nameMentionsMonth, pairLines, pct, pickComparisonSnapshot, pickSnapshot, selectedSections, sumColumns, tableRow, toBudgetLines, type BudgetLine, type SnapshotRef } from "./financials";
 
 // Shapes as returned by /budget_views/{id}/detail_rows and /budget_view_snapshots/{id}/detail_rows.
 function row(code: string, desc: string, o: { budget: number; committed: number; jtd: number; ftc: number; eac: number; ou: number; hcv?: number }, extra: Record<string, unknown> = {}) {
@@ -159,5 +159,86 @@ describe("selectedSections", () => {
     expect(selectedSections(undefined).size).toBe(7);
     expect(selectedSections([]).size).toBe(0);
     expect([...selectedSections(["eots"])]).toEqual(["eots"]);
+  });
+});
+
+describe("pickComparisonSnapshot", () => {
+  // Blair St's snapshots on 31 Dec 2026: taken on no fixed day, November's on 8 December.
+  const s = (id: number, name: string, created: string): SnapshotRef => ({ id, name, created_at: `${created}T03:00:00Z`, budget_view_id: 9, approval_status: "under_review" });
+  const blair = [
+    s(1, "December 2026", "2026-12-21"),
+    s(2, "November", "2026-12-08"),
+    s(3, "October Budget", "2026-11-25"),
+    s(4, "September 2026", "2026-10-22"),
+    s(5, "October Forecast", "2025-10-27"),
+    s(6, "December 24 Forecast", "2024-12-16"),
+    s(7, "JM draft forecast October", "2024-10-02"),
+  ];
+
+  it("compares December with November's snapshot, not December's own", () => {
+    // The plain 'latest snapshot' rule picked "December 2026", so movement for the month read as nil.
+    const p = pickComparisonSnapshot(blair, "2026-12");
+    expect(p.snapshot?.name).toBe("November");
+    expect(p.how).toMatch(/named for November/);
+  });
+
+  it("picks this year's snapshot when an older one has the same month in its name", () => {
+    expect(pickComparisonSnapshot(blair, "2026-11").snapshot?.name).toBe("October Budget");
+    expect(pickComparisonSnapshot(blair, "2026-11", "2026-12-08T03:00:00Z").snapshot?.name).toBe("October Budget");
+  });
+
+  it("crosses the year end", () => {
+    expect(pickComparisonSnapshot(blair, "2027-01").snapshot?.name).toBe("December 2026");
+  });
+
+  it("with no snapshot named for last month, takes the latest not named for the report month and says so", () => {
+    const p = pickComparisonSnapshot([s(1, "December 2026", "2026-12-21"), s(4, "September 2026", "2026-10-22")], "2026-12");
+    expect(p.snapshot?.name).toBe("September 2026");
+    expect(p.how).toMatch(/no snapshot is named for November/);
+    expect(pickComparisonSnapshot([], "2026-12")).toEqual({ snapshot: null, how: "no earlier snapshot found" });
+  });
+
+  it("reads month names and short forms", () => {
+    expect(nameMentionsMonth("Sept 2026 Forecast", 9)).toBe(true);
+    expect(nameMentionsMonth("Nov", 11)).toBe(true);
+    expect(nameMentionsMonth("JM Forecast 1", 6)).toBe(false);
+    expect(nameMentionsMonth("First Upload", 2)).toBe(false);
+    expect(nameMentionsMonth("March", 5)).toBe(false);
+  });
+});
+
+describe("pairLines", () => {
+  const line = (key: string, code: string, ou: number): BudgetLine => ({ ...toBudgetLines([row("1-10.S", "x", { budget: 100, committed: 0, jtd: 0, ftc: 0, eac: 100 - ou, ou })])[0], key, code });
+
+  it("keeps a code that was in the comparison but has gone, so last month's lines add up to last month's total", () => {
+    const pairs = pairLines([line("a", "1-10.S", 0)], [line("a", "1-10.S", 0), line("x", "9-99.S", -50000)]);
+    expect(pairs).toHaveLength(2);
+    expect(pairs[1]).toMatchObject({ current: null, previous: { code: "9-99.S" } });
+    const lines = compareLines([line("a", "1-10.S", 0)], [line("a", "1-10.S", 0), line("x", "9-99.S", -50000)]);
+    expect(lines.reduce((t, l) => t + (l.previous?.over_under ?? 0), 0)).toBe(-50000);
+    expect(lines[1].movement?.over_under).toBe(50000);
+  });
+
+  it("never gives one previous line to two current lines with the same code", () => {
+    // Two "Uncoded" lines now, one before, matched by code because the keys changed.
+    const pairs = pairLines([line("n1", "Uncoded", -10), line("n2", "Uncoded", -20)], [line("old", "Uncoded", -5)]);
+    expect(pairs.filter((p) => p.previous)).toHaveLength(1);
+    expect(pairs[0].previous?.key).toBe("old");
+    expect(pairs[1].previous).toBeNull();
+  });
+
+  it("does not hand a line's own previous to another line with the same code", () => {
+    const pairs = pairLines([line("n1", "Uncoded", -10), line("k", "Uncoded", -20)], [line("k", "Uncoded", -5)]);
+    expect(pairs[0].previous).toBeNull();
+    expect(pairs[1].previous?.key).toBe("k");
+  });
+});
+
+describe("budgetViewProblems", () => {
+  it("is empty for the standard view", () => {
+    expect(budgetViewProblems({ "Revised budget": 1, "Estimated Cost at Completion": 1, "Pending VARs": 0, "Pending Cost Changes": 0 })).toEqual([]);
+  });
+  it("says when the view cannot give a profit", () => {
+    expect(budgetViewProblems({ "Current Budget": 1, "Estimated Cost at Completion": 1 })[0]).toMatch(/no Revised budget column/);
   });
 });

@@ -18,7 +18,7 @@ interface CatalogResponse {
 
 type KindFilter = "all" | "read" | "write";
 
-function KindBadge({ kind }: { kind: "read" | "write" }) {
+function KindBadge({ kind, target }: { kind: "read" | "write"; target?: "procore" | "holdpoint" }) {
   const write = kind === "write";
   return (
     <span
@@ -33,7 +33,7 @@ function KindBadge({ kind }: { kind: "read" | "write" }) {
       }}
     >
       {write ? <PenLine className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-      {write ? "Writes to Procore" : "Read only"}
+      {write ? (target === "holdpoint" ? "Saves to Holdpoint" : "Writes to Procore") : "Read only"}
     </span>
   );
 }
@@ -92,7 +92,7 @@ function ToolCard({ tool, open, onToggle }: { tool: CatalogTool; open: boolean; 
           <div className="flex items-center gap-2 flex-wrap">
             <span style={{ fontSize: 14, fontWeight: 600, color: "var(--hp-text-primary)" }}>{tool.title}</span>
             <code style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>{tool.name}</code>
-            <KindBadge kind={tool.kind} />
+            <KindBadge kind={tool.kind} target={tool.target} />
           </div>
           {!open && (
             <div style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 2 }}>{firstSentence(tool.description)}</div>
@@ -106,7 +106,14 @@ function ToolCard({ tool, open, onToggle }: { tool: CatalogTool; open: boolean; 
             {tool.description}
           </p>
 
-          {tool.kind === "write" && (
+          {tool.kind === "write" && tool.target === "holdpoint" && (
+            <p style={{ fontSize: 12, color: "var(--hp-significant)", marginTop: 8 }}>
+              Saves to Holdpoint only: Procore is read, never changed. Works in two steps: the first call only previews what will
+              be saved, and Claude is told to show you the preview and ask before saving. What was saved is read back and logged
+              in the audit trail.
+            </p>
+          )}
+          {tool.kind === "write" && tool.target !== "holdpoint" && (
             <p style={{ fontSize: 12, color: "var(--hp-significant)", marginTop: 8 }}>
               Writes in two steps: the first call only previews the change, and Claude is told to show you the preview and ask
               before making it. At most {tool.max_items} records per call

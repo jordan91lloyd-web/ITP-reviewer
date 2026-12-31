@@ -41,6 +41,8 @@ export interface RequestOptions {
   timeoutMs?: number;
   /** GET only: set false to skip the response cache. */
   cache?: boolean;
+  /** Called with the response headers of a request Procore answered. For a cache hit it is called with only the `Total` header that came with the cached response, if any. */
+  onResponse?: (headers: Headers) => void;
 }
 
 /** Thrown when Procore's hourly limit for this account is used up. */
@@ -58,6 +60,8 @@ export interface PageOptions {
   query?: Query;
   perPage?: number;   // default 100
   maxPages?: number;  // default 10 (→ 1,000 rows)
+  /** Set false to skip the response cache: fresh data, and `total` is always read. */
+  cache?: boolean;
 }
 
 export interface PagedResult<T> {
@@ -65,7 +69,22 @@ export interface PagedResult<T> {
   pagesFetched: number;
   /** True when maxPages was hit and more rows may exist. */
   mayHaveMore: boolean;
+  /**
+   * Procore's own count of rows (the `Total` response header), when it sent
+   * one. Null for endpoints that do not.
+   */
+  total: number | null;
 }
+
+/** Reads Procore's `Total` pagination header. Null when absent or not a whole number. */
+export function parseTotalHeader(headers: Headers): number | null {
+  const raw = headers.get("total");
+  if (raw === null || !/^\d+$/.test(raw.trim())) return null;
+  return Number(raw.trim());
+}
+
+/** Procore's row count for each cached list response, by cache key. Cleared when it grows large: a missing entry only means "no count known". */
+const cachedTotals = new Map<string, number>();
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
@@ -141,6 +160,10 @@ export class ProcoreClient {
       const hit = responseCache.get(cacheKey);
       if (hit !== undefined) {
         this.stats.cacheHits++;
+        // Replay the row count Procore sent with this response, so paging decisions
+        // are the same from the cache as from the network.
+        const total = cachedTotals.get(cacheKey);
+        if (opts.onResponse) opts.onResponse(new Headers(total === undefined ? {} : { total: String(total) }));
         return (hit ? JSON.parse(hit) : undefined) as T;
       }
     }
@@ -166,9 +189,19 @@ export class ProcoreClient {
       if (limit) rateLimits.set(this.key, limit);
 
       if (res.ok) {
+        opts.onResponse?.(res.headers);
         if (res.status === 204) return undefined as T;
         const text = await res.text();
-        if (useCache) responseCache.set(cacheKey, text, ttlFor(resolved));
+        if (useCache) {
+          responseCache.set(cacheKey, text, ttlFor(resolved));
+          const total = parseTotalHeader(res.headers);
+          if (total !== null) {
+            if (cachedTotals.size > 5000) cachedTotals.clear();
+            cachedTotals.set(cacheKey, total);
+          } else {
+            cachedTotals.delete(cacheKey);
+          }
+        }
         return (text ? JSON.parse(text) : undefined) as T;
       }
 
@@ -211,19 +244,24 @@ export class ProcoreClient {
     const perPage = Math.min(Math.max(opts.perPage ?? 100, 1), 1000);
     const maxPages = Math.max(opts.maxPages ?? 10, 1);
     const items: T[] = [];
+    let total: number | null = null;
 
     for (let page = 1; page <= maxPages; page++) {
       const body = await this.get<unknown>(path, {
         query: { ...opts.query, page, per_page: perPage },
+        cache: opts.cache,
+        onResponse: (h) => {
+          total = parseTotalHeader(h) ?? total;
+        },
       });
       const rows = unwrapList(body);
       if (!rows) {
-        return { items: body === undefined ? [] : [body as T], pagesFetched: page, mayHaveMore: false };
+        return { items: body === undefined ? [] : [body as T], pagesFetched: page, mayHaveMore: false, total: null };
       }
       items.push(...(rows as T[]));
-      if (rows.length < perPage) return { items, pagesFetched: page, mayHaveMore: false };
+      if (rows.length < perPage) return { items, pagesFetched: page, mayHaveMore: false, total };
     }
-    return { items, pagesFetched: maxPages, mayHaveMore: true };
+    return { items, pagesFetched: maxPages, mayHaveMore: true, total };
   }
 
   /**

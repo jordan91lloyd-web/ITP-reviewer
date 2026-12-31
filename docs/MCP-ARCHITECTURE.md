@@ -66,6 +66,11 @@ src/lib/mcp/
     financials.ts                  get_cost_report, get_cost_code_detail (read-only cost reporting)
     cost-analysis.ts               get_cost_trend, get_cost_portfolio
     cost-checks.ts                 pure forecast checks, held budget, run rates (unit-tested)
+    cost-data.ts                   every register read in full, with a completeness record per section
+    cost-position.ts               pure: profit on two bases, claims per head contract, tie-outs (unit-tested)
+    cost-sections.ts               pure: complete registers → the summaries get_cost_report shows
+    cost-capture.ts                builds the full record capture_cost_report stores
+    cost-store.ts                  capture_cost_report (saves to Holdpoint only), get_cost_report_history
     photos.ts                      get_site_photos (returns pictures, not URLs)
     shared.ts                      mapLimit, resolveProjects, norm, plainText…
     <domain>.ts                    future: action-plans, uploads
@@ -189,7 +194,13 @@ refreshed.
 
 ## Financials (`tools/financials.ts`)
 
-Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word template, Annex A status report, budget export, top 20 overruns, movements, EOT register). Never add a financial write tool.
+Read-only cost reporting, modelled on Fleek's monthly cost report pack (CR Word template, Annex A status report, budget export, top 20 overruns, movements, EOT register). Never add a tool that writes financial data to Procore.
+
+- **Profit has two bases, and a % always shares its contract sum** (`cost-position.ts`): approved = revised budget − forecast final cost, ÷ revised budget; including pending = that plus pending client variations, ÷ (revised budget + pending variations). Procore's "Projected over/under" column is detected by arithmetic (`overUnderBasis`), not assumed; on Fleek's standard view it includes pending variations. Never divide the including-pending figure by the approved contract sum.
+- **Client claims are counted per head contract** (`claimsPosition`): each contract's latest approved or submitted claim for a period ending on or before the report month, added across contracts (drafts and claims sent back to be revised never count; with nothing countable the figure is not known, not nil). A job can have contracts that only ever hold drafts (Blair St has two); the highest-numbered claim across contracts is meaningless. A claim for the month is often entered weeks later, so the result warns when the latest counted claim is for an earlier month.
+- **Registers are read in full** (`cost-data.ts` `fetchAllRows`): pages until Procore's `Total` header is reached (a short page alone is not trusted, because an over-large `per_page` is silently cut down), and each section reports complete / partial / failed with rows kept against Procore's count. Display caps live in `cost-sections.ts`; totals are always over every record.
+- **Tie-outs** (`identityTies`, `summaryTie`): the budget columns must add up across (revised budget, forecast final cost, over/under), per code and in total, and the codes must add up to Procore's own totals (`budget_views/{id}/summary_rows`, `group_by=biller`, live view only). `get_cost_report` returns them in `data_check`.
+- **Cost report store** (`cost-capture.ts`, `cost-store.ts`, `src/lib/cost-report-store/`): `capture_cost_report` reads everything fresh (`cache: false`) and saves one report per project, month and version in Supabase (`cost_reports`, `cost_report_lines`, `cost_report_registers`; migration `20261231000001_cost_reports.sql`). It is a `defineWriteTool` with `target: "holdpoint"`: same preview → confirm → read-back → audit steps, but it only ever writes to Holdpoint. All or nothing (a failed save removes the report row), never overwrites (a new version each time), and every call checks the caller's `cost_reports` permission using the email Procore reports for the token. Verified 31 Dec 2026 on Blair St: 33 Procore requests, every register complete, 17 tie-outs pass, and the approved direct costs and approved commitments in the registers equal the budget's Direct Costs and Committed columns to the cent. Plan: `docs/COST-REPORT-STORE-DESIGN.md`.
 
 - **Current figures** come from the budget view's `detail_rows` (live) or a snapshot's `detail_rows` (`as_of`). Rows carry the view's columns as named keys ("Revised budget", "Estimated Cost at Completion", …); `figures()` maps names to roles by pattern, so renamed views still work. Forecast to complete = `budget_forecast.amount`.
 - **Comparison** is another snapshot of the same view (`budget_view_snapshots`; approval status from the v2 project status snapshots). Projects keep several snapshots a month, so the tool always reports which one it used and lists the others.
@@ -223,4 +234,5 @@ Procore limits requests per user per hour, and every tool call spends the *user'
 | 1 — Foundation (done) | core layers, generic read layer, existing tools migrated |
 | 2 — Workflows (done Dec 2026) | documents (search, folders, copy any document), people & directory, outstanding items / ball in court, ITP review status, template library + project-vs-company comparison |
 | 2b — Financials (Dec 2026) | get_cost_report (+ checks), get_cost_code_detail, get_cost_trend, get_cost_portfolio (read-only) |
+| 2c — Cost report store, stage 1 (Dec 2026) | complete register reads with completeness, profit on two bases, claims per head contract, tie-outs, capture_cost_report, get_cost_report_history |
 | 3 — Next | action plans from an outline, upload from Claude Code (local files / OneDrive-synced SharePoint), evidence register export, run_itp_review, company-template item editing |

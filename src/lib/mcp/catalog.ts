@@ -24,6 +24,8 @@ export interface CatalogTool {
   max_items?: number;
   /** Write tools only: hard-to-undo change. */
   destructive?: boolean;
+  /** Write tools only: "holdpoint" when the tool saves to Holdpoint's own database and never changes Procore. */
+  target?: "procore" | "holdpoint";
 }
 
 export interface CatalogGroup {
@@ -113,6 +115,7 @@ function toCatalogTool(def: ToolDef): CatalogTool {
   if (def.kind === "write") {
     base.max_items = def.maxItems;
     base.destructive = def.destructive;
+    base.target = def.target ?? "procore";
   }
   return base;
 }

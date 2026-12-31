@@ -23,9 +23,22 @@ import type { ToolContext } from "../core/context";
 import { defineReadTool } from "../core/define-tool";
 import { describeError, ProcoreApiError, ToolError } from "../core/errors";
 import { capList } from "../core/result";
-import { daysOverdue } from "./work";
 import { norm, plainText } from "./shared";
 import { buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
+import {
+  fetchAllRows,
+  fetchChangeEvents,
+  fetchClientClaims,
+  fetchCommitments,
+  fetchEots,
+  fetchHeadContracts,
+  fetchSubInvoices,
+  fetchVariations,
+  type Fetched,
+  type SectionMeta,
+} from "./cost-data";
+import { identityTies, overUnderMarginPct, profitBases, summaryTie, summaryTieCoversKeyFigures, type TieRow } from "./cost-position";
+import { summariseChangeEvents, summariseClaims, summariseCommitments, summariseEots, summariseHeadContracts, summariseSubInvoices, summariseVariations } from "./cost-sections";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -158,6 +171,49 @@ export function figures(columns: Record<string, number>, ftc: number): LineFigur
   return out;
 }
 
+/** Which standard figures this view's columns provide (a view can leave columns out or rename them). */
+export function resolvedRoles(columns: Record<string, number>): Set<keyof LineFigures> {
+  const out = new Set<keyof LineFigures>(["forecast_to_complete"]);
+  if ("Original budget" in columns) out.add("original_budget");
+  for (const name of Object.keys(columns)) {
+    for (const [role, re] of ROLE_PATTERNS) {
+      if (re.test(name.trim())) {
+        out.add(role);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Standard figures that more than one column of the view claims, e.g. two "pending" revenue columns. The last one wins in figures(), so the result needs checking. */
+export function ambiguousRoles(columns: Record<string, number>): Array<{ role: keyof LineFigures; columns: string[] }> {
+  const byRole = new Map<keyof LineFigures, string[]>();
+  for (const name of Object.keys(columns)) {
+    for (const [role, re] of ROLE_PATTERNS) {
+      if (re.test(name.trim())) {
+        byRole.set(role, [...(byRole.get(role) ?? []), name]);
+        break;
+      }
+    }
+  }
+  return [...byRole.entries()].filter(([, names]) => names.length > 1).map(([role, names]) => ({ role, columns: names }));
+}
+
+/** What is wrong with a budget view for working out profit: figures it has no column for, or two columns for one figure. Empty when it is fine. */
+export function budgetViewProblems(columns: Record<string, number>): string[] {
+  const roles = resolvedRoles(columns);
+  const out: string[] = [];
+  const need: Array<[keyof LineFigures, string]> = [
+    ["revised_budget", "Revised budget"],
+    ["estimated_cost_at_completion", "Estimated cost at completion"],
+  ];
+  const missing = need.filter(([r]) => !roles.has(r)).map(([, label]) => label);
+  if (missing.length) out.push(`This budget view has no ${missing.join(" or ")} column, so profit cannot be worked out from it. Use the standard budgeting view.`);
+  for (const a of ambiguousRoles(columns)) out.push(`Two columns of this budget view both read as ${a.role.replace(/_/g, " ")}: ${a.columns.join(" and ")}. Only the last is used.`);
+  return out;
+}
+
 export function sumColumns(lines: BudgetLine[]): { columns: Record<string, number>; ftc: number } {
   const columns: Record<string, number> = {};
   let ftc = 0;
@@ -197,6 +253,43 @@ export function pickSnapshot(snaps: SnapshotRef[], wanted?: string | null, befor
   return pool[0] ?? null;
 }
 
+const MONTHS_FULL = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** True when a snapshot's name mentions the month (1 to 12): "November", "Nov 2026", "Sept forecast". */
+export function nameMentionsMonth(name: string, month: number): boolean {
+  const full = MONTHS_FULL[month - 1];
+  return name
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .some((t) => t.length >= 3 && full.startsWith(t));
+}
+
+/**
+ * The snapshot to compare a month's report against: last month's. Snapshots
+ * are taken on no fixed day (November's may be taken in December), so the
+ * name decides first: the latest snapshot named for the month before the
+ * report month and taken within 75 days of that month's end. Failing that,
+ * the latest snapshot not named for the report month itself. `before` limits
+ * the choice to snapshots taken before that time (the as-of snapshot's).
+ */
+export function pickComparisonSnapshot(snaps: SnapshotRef[], reportMonth: string, before?: string | null): { snapshot: SnapshotRef | null; how: string } {
+  const m = /^(\d{4})-(\d{2})$/.exec(reportMonth);
+  const pool = [...snaps].sort((a, b) => b.created_at.localeCompare(a.created_at)).filter((s) => !before || s.created_at < before);
+  if (!m) return { snapshot: pool[0] ?? null, how: "the latest snapshot" };
+  const month = Number(m[2]);
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const prevYear = month === 1 ? Number(m[1]) - 1 : Number(m[1]);
+  const from = new Date(Date.UTC(prevYear, prevMonth - 1, 1)).toISOString();
+  const to = new Date(Date.UTC(prevYear, prevMonth, 75)).toISOString();
+  const label = MONTHS_FULL[prevMonth - 1].replace(/^./, (c) => c.toUpperCase());
+  const named = pool.filter((s) => nameMentionsMonth(s.name, prevMonth) && s.created_at >= from && s.created_at <= to);
+  if (named.length) return { snapshot: named.find((s) => s.approval_status === "approved") ?? named[0], how: `named for ${label}, the month before the report month` };
+  const rest = pool.filter((s) => !nameMentionsMonth(s.name, month) || s.created_at < from);
+  return {
+    snapshot: rest[0] ?? null,
+    how: rest[0] ? `no snapshot is named for ${label}, so the latest one not named for the report month is used. Check it is last month's` : "no earlier snapshot found",
+  };
+}
+
 export interface LineComparison {
   code: string;
   description: string;
@@ -205,23 +298,40 @@ export interface LineComparison {
   movement: { over_under: number; estimated_cost_at_completion: number; forecast_to_complete: number; revised_budget: number } | null;
 }
 
-export function compareLines(current: BudgetLine[], previous: BudgetLine[] | null): LineComparison[] {
-  const prevByKey = new Map((previous ?? []).map((l) => [l.key, l]));
-  const prevByCode = new Map((previous ?? []).map((l) => [l.code, l]));
-  const out: LineComparison[] = [];
+/**
+ * Pairs each current budget line with its line in the comparison, and adds the
+ * comparison lines that are gone now (recoded or deleted). A previous line is
+ * used once only: two current lines with the same code never share one.
+ */
+export function pairLines(current: BudgetLine[], previous: BudgetLine[] | null): Array<{ current: BudgetLine | null; previous: BudgetLine | null }> {
+  const prev = previous ?? [];
+  const prevByKey = new Map(prev.map((l) => [l.key, l]));
+  const currentKeys = new Set(current.map((l) => l.key));
+  const prevByCode = new Map<string, BudgetLine[]>();
+  for (const l of prev) {
+    if (currentKeys.has(l.key)) continue; // it has its own current line
+    if (!prevByCode.has(l.code)) prevByCode.set(l.code, []);
+    prevByCode.get(l.code)!.push(l);
+  }
   const used = new Set<string>();
+  const out: Array<{ current: BudgetLine | null; previous: BudgetLine | null }> = [];
   for (const l of current) {
-    const p = prevByKey.get(l.key) ?? prevByCode.get(l.code) ?? null;
+    let p = prevByKey.get(l.key) ?? null;
+    if (p && used.has(p.key)) p = null;
+    if (!p) p = prevByCode.get(l.code)?.find((c) => !used.has(c.key)) ?? null;
     if (p) used.add(p.key);
-    out.push(buildComparison(l, p, previous !== null));
+    out.push({ current: l, previous: p });
   }
-  // Lines that existed last time but are gone now (recoded / deleted).
-  for (const p of previous ?? []) {
-    if (used.has(p.key)) continue;
-    const zero: BudgetLine = { ...p, columns: {}, ftc: 0, forecast_notes: null };
-    out.push(buildComparison(zero, p, true));
-  }
+  for (const p of prev) if (!used.has(p.key)) out.push({ current: null, previous: p });
   return out;
+}
+
+export function compareLines(current: BudgetLine[], previous: BudgetLine[] | null): LineComparison[] {
+  return pairLines(current, previous).map(({ current: l, previous: p }) => {
+    // A line that existed last time but is gone now (recoded / deleted) shows as zero now.
+    const now: BudgetLine = l ?? { ...p!, columns: {}, ftc: 0, forecast_notes: null };
+    return buildComparison(now, p, previous !== null);
+  });
 }
 
 function buildComparison(l: BudgetLine, p: BudgetLine | null, hasPrevious: boolean): LineComparison {
@@ -329,16 +439,52 @@ export async function resolveBudgetView(ctx: ToolContext, projectId: number, wan
 }
 
 /** One page, per_page 1000, de-duplicated — see the quirk note at the top. */
-export async function fetchBudgetRows(ctx: ToolContext, path: string, projectId: number, extra: Record<string, string | number | Array<string | number>> = {}) {
+export async function fetchBudgetRows(
+  ctx: ToolContext,
+  path: string,
+  projectId: number,
+  extra: Record<string, string | number | Array<string | number>> = {},
+  opts: { fresh?: boolean } = {},
+) {
   const procore = await ctx.procore();
-  const body = await procore.get<unknown>(path, { query: { project_id: projectId, per_page: 1000, page: 1, budget_row_type: "all", ...extra } });
+  const body = await procore.get<unknown>(path, {
+    query: { project_id: projectId, per_page: 1000, page: 1, budget_row_type: "all", ...extra },
+    ...(opts.fresh ? { cache: false } : {}),
+  });
   const rows = (Array.isArray(body) ? body : ((body as { data?: unknown[] })?.data ?? [])) as Row[];
   return { lines: toBudgetLines(rows), possiblyTruncated: rows.length >= 1000 };
 }
 
-export async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number): Promise<SnapshotRef[]> {
+/**
+ * Procore's own totals for a LIVE budget view: its summary rows grouped by
+ * biller (the project, plus any sub jobs), added together. Used to check that
+ * the detail rows read add up to what Procore shows. Null when there are none.
+ * Not for snapshots: snapshot summary rows do not tie (see the note at the top).
+ */
+export async function fetchBudgetSummary(ctx: ToolContext, viewId: number, projectId: number, opts: { fresh?: boolean } = {}): Promise<Record<string, unknown> | null> {
   const procore = await ctx.procore();
-  const { items } = await procore.getAllPages<Row>("/rest/v1.0/budget_view_snapshots", { query: { project_id: projectId }, maxPages: 5 });
+  const body = await procore.get<unknown>(`/rest/v1.0/budget_views/${viewId}/summary_rows`, {
+    query: { project_id: projectId, per_page: 100, page: 1, budget_row_type: "all", group_by: "biller" },
+    ...(opts.fresh ? { cache: false } : {}),
+  });
+  const rows = (Array.isArray(body) ? body : ((body as { data?: unknown[] })?.data ?? [])) as Row[];
+  if (!rows.length) return null;
+  if (rows.length === 1) return rows[0];
+  const out: Record<string, unknown> = {};
+  let ftc = 0;
+  for (const r of rows) {
+    for (const [k, v] of Object.entries(r)) {
+      if (typeof v === "number" || (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v))) out[k] = round2(num(out[k]) + num(v));
+    }
+    ftc += num(r.budget_forecast?.amount);
+  }
+  out.budget_forecast = { amount: round2(ftc) };
+  return out;
+}
+
+export async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number, opts: { fresh?: boolean } = {}): Promise<SnapshotRef[]> {
+  const procore = await ctx.procore();
+  const { items } = await procore.getAllPages<Row>("/rest/v1.0/budget_view_snapshots", { query: { project_id: projectId }, maxPages: 5, ...(opts.fresh ? { cache: false } : {}) });
   const unique = new Map<number, SnapshotRef>();
   for (const s of items) {
     if (unique.has(s.id)) continue;
@@ -387,268 +533,22 @@ async function section<T>(name: string, errors: Array<{ section: string; error: 
 }
 
 // ─── Sections ────────────────────────────────────────────────────────────────
+// Each section reads its whole register through cost-data.ts (every page, with
+// a completeness record) and is summarised for chat by cost-sections.ts.
 
-async function headContractSection(ctx: ToolContext, projectId: number) {
-  const procore = await ctx.procore();
-  const { items: contracts } = await procore.getAllPages<Row>(`/rest/v2.0/companies/{company_id}/projects/${projectId}/prime_contracts`, { maxPages: 2 });
-  const out = [];
-  for (const c of contracts.slice(0, 5)) {
-    const summary = await procore
-      .get<{ data?: Row }>(`/rest/v2.0/companies/{company_id}/projects/${projectId}/prime_contracts/${c.id}/summary`)
-      .then((r) => r?.data ?? null)
-      .catch(() => null);
-    const original = num(c.grand_total);
-    const approved = num(summary?.approved_change_total);
-    out.push({
-      id: c.id,
-      number: c.number ?? null,
-      title: c.title ?? null,
-      status: c.status ?? null,
-      executed: c.executed ?? null,
-      original_contract_sum: round2(original),
-      approved_variations: round2(approved),
-      revised_contract_sum: round2(original + approved),
-      pending_variations: round2(num(summary?.pending_revised_change_total)),
-      draft_variations: round2(num(summary?.draft_change_total)),
-      claimed_to_date: summary ? round2(num(summary.total_invoices_amount)) : null,
-      paid_to_date: summary ? round2(num(summary.total_payments_amount)) : null,
-    });
-  }
-  return out;
+/** Records a section's completeness. A section that could not be read at all throws. */
+function taken<T>(f: Fetched<T>, metas: SectionMeta[]): T[] {
+  metas.push(f.meta);
+  if (f.meta.status === "failed") throw new ToolError(f.meta.error ?? `${f.meta.section} could not be read.`);
+  return f.items;
 }
 
-async function clientClaimsSection(ctx: ToolContext, projectId: number) {
-  const procore = await ctx.procore();
-  const { items } = await procore.getAllPages<Row>("/rest/v1.0/payment_applications", { query: { project_id: projectId }, maxPages: 5 });
-  const apps = [...new Map(items.map((a) => [a.id, a])).values()].sort((a, b) => num(a.number) - num(b.number));
-  const latest = [...apps].reverse().find((a) => a.status !== "draft") ?? apps[apps.length - 1] ?? null;
-  const g = latest?.g702 ?? {};
-  return {
-    claims: apps.length,
-    latest_claim: latest
-      ? {
-          number: latest.number,
-          invoice_number: latest.invoice_number ?? null,
-          period: `${latest.period_start ?? "?"} to ${latest.period_end ?? "?"}`,
-          billing_date: latest.billing_date ?? null,
-          status: latest.status ?? null,
-          payment_status: latest.payment_status ?? null,
-          percent_complete: num(latest.percent_complete),
-          this_period: round2(num(latest.total_amount_accrued_this_period)),
-        }
-      : null,
-    contract_sum_to_date: round2(num(g.contract_sum_to_date)),
-    claimed_to_date_incl_retention: round2(num(g.total_completed_and_stored_to_date)),
-    retention_held_by_client: round2(num(g.total_retainage)),
-    earned_less_retention: round2(num(g.total_earned_less_retainage)),
-    balance_to_finish_incl_retention: round2(num(g.balance_to_finish_including_retainage)),
-    paid_to_date: round2(apps.reduce((s, a) => s + num(a.total_amount_paid), 0)),
-    draft_or_under_review: apps.filter((a) => a.status && a.status !== "approved").map((a) => ({ number: a.number, status: a.status, this_period: round2(num(a.total_amount_accrued_this_period)) })),
-  };
+export async function eotSection(ctx: ToolContext, projectId: number, metas: SectionMeta[] = []) {
+  const f = await fetchEots(ctx, projectId);
+  return summariseEots(taken(f, metas), f.types_checked);
 }
 
-const CO_CLOSED = /approved|void|not_proceeding|no_charge|rejected|terminated/i;
-
-async function variationsSection(ctx: ToolContext, projectId: number, limit: number) {
-  const procore = await ctx.procore();
-  const { items } = await procore.getAllPages<Row>(`/rest/v1.0/projects/${projectId}/prime_change_orders`, { maxPages: 5 });
-  const cos = [...new Map(items.map((c) => [c.id, c])).values()];
-  const byStatus: Record<string, { count: number; total: number }> = {};
-  for (const c of cos) {
-    const s = c.status ?? "unknown";
-    byStatus[s] ??= { count: 0, total: 0 };
-    byStatus[s].count++;
-    byStatus[s].total = round2(byStatus[s].total + num(c.grand_total));
-  }
-  const open = cos
-    .filter((c) => !CO_CLOSED.test(c.status ?? ""))
-    .map((c) => ({
-      number: c.number ?? null,
-      title: c.title ?? null,
-      status: c.status ?? null,
-      amount: round2(num(c.grand_total)),
-      created: (c.created_at ?? "").slice(0, 10) || null,
-      age_days: daysOverdue(c.created_at ?? null),
-      due_date: c.due_date ?? null,
-    }))
-    .sort((a, b) => (b.age_days ?? 0) - (a.age_days ?? 0));
-  const list = capList(open, limit);
-  return {
-    by_status: byStatus,
-    not_yet_approved: {
-      total: list.total,
-      value: round2(open.reduce((s2, v) => s2 + v.amount, 0)),
-      over_30_days: open.filter((v) => (v.age_days ?? 0) > 30).length,
-      over_30_days_value: round2(open.filter((v) => (v.age_days ?? 0) > 30).reduce((s2, v) => s2 + v.amount, 0)),
-      format: "number | title | status | amount | created | age days",
-      rows: list.items.map((v) => [v.number, v.title, v.status, d(v.amount), v.created, v.age_days].join(" | ")),
-    },
-  };
-}
-
-async function changeEventsSection(ctx: ToolContext, projectId: number, limit: number) {
-  const procore = await ctx.procore();
-  const { items, mayHaveMore } = await procore.getAllPages<Row>("/rest/v1.1/change_events", { query: { project_id: projectId }, maxPages: 5 });
-  const events = [...new Map(items.map((e) => [e.id, e])).values()].filter((e) => !e.deleted_at);
-  const byStatus: Record<string, number> = {};
-  for (const e of events) byStatus[e.status?.name ?? "unknown"] = (byStatus[e.status?.name ?? "unknown"] ?? 0) + 1;
-  const open = events
-    .filter((e) => !/closed|void/i.test(e.status?.name ?? ""))
-    .map((e) => {
-      const lines = (e.change_items ?? []) as Row[];
-      return {
-        number: e.number ?? null,
-        title: e.title ?? null,
-        status: e.status?.name ?? null,
-        type: e.change_type?.name ?? null,
-        cost: round2(lines.reduce((sum, l) => sum + num(l.latest_cost_values?.amount), 0)),
-        revenue: round2(lines.reduce((sum, l) => sum + num(l.latest_revenue_values?.amount), 0)),
-        created: (e.created_at ?? "").slice(0, 10) || null,
-        age_days: daysOverdue(e.created_at ?? null),
-      };
-    });
-  const row = (e: (typeof open)[number]) => [e.number, e.title, e.status, e.type, d(e.cost), d(e.revenue), e.created].join(" | ");
-  // Cost with no client revenue against it: either a recovery not yet claimed, or a cost Fleek is wearing.
-  const costNoRevenue = open.filter((e) => e.cost > 0.5 && Math.abs(e.revenue) < 0.5).sort((a, b) => b.cost - a.cost);
-  const recent = open.filter((e) => (e.age_days ?? 1e9) <= 45).sort((a, b) => (a.age_days ?? 0) - (b.age_days ?? 0));
-  return {
-    by_status: byStatus,
-    open_count: open.length,
-    note: "Change events are often used for allowances and budget moves, so open counts and totals are not exposure on their own. 'cost_without_revenue' is the useful list: costs with no client revenue against them yet.",
-    format: "number | title | status | type | cost | revenue | created",
-    cost_without_revenue: { count: costNoRevenue.length, total: round2(costNoRevenue.reduce((sum, e) => sum + e.cost, 0)), rows: costNoRevenue.slice(0, Math.min(limit, 10)).map(row) },
-    recent_45_days: { count: recent.length, rows: recent.slice(0, Math.min(limit, 10)).map(row) },
-    ...(mayHaveMore ? { truncated_note: "More than 500 change events; figures cover the first 500." } : {}),
-  };
-}
-
-async function commitmentsSection(ctx: ToolContext, projectId: number, limit: number) {
-  const procore = await ctx.procore();
-  const { items } = await procore.getAllPages<Row>(`/rest/v2.0/companies/{company_id}/projects/${projectId}/commitment_contracts`, {
-    query: { view: "extended" },
-    maxPages: 5,
-  });
-  const all = [...new Map(items.map((c) => [c.id, c])).values()];
-  const live = all.filter((c) => !/void|terminated/i.test(c.status ?? ""));
-  const t = live.reduce(
-    (acc, c) => ({
-      original: acc.original + num(c.grand_total),
-      approved: acc.approved + num(c.approved_change_orders_amount),
-      revised: acc.revised + num(c.revised_contract_amount ?? num(c.grand_total) + num(c.approved_change_orders_amount)),
-    }),
-    { original: 0, approved: 0, revised: 0 },
-  );
-  const byStatus: Record<string, number> = {};
-  for (const c of all) byStatus[c.status ?? "unknown"] = (byStatus[c.status ?? "unknown"] ?? 0) + 1;
-  const unsigned = live
-    .filter((c) => c.executed === false)
-    .map((c) => ({ number: c.number ?? null, title: c.title ?? null, vendor: c.vendor?.name ?? null, status: c.status ?? null, revised_value: round2(num(c.revised_contract_amount ?? c.grand_total)) }))
-    .sort((a, b) => b.revised_value - a.revised_value);
-  const biggestVariations = live
-    .map((c) => ({ number: c.number ?? null, title: c.title ?? null, vendor: c.vendor?.name ?? null, original: round2(num(c.grand_total)), approved_variations: round2(num(c.approved_change_orders_amount)), revised: round2(num(c.revised_contract_amount ?? c.grand_total)) }))
-    .filter((c) => c.approved_variations !== 0)
-    .sort((a, b) => Math.abs(b.approved_variations) - Math.abs(a.approved_variations));
-  return {
-    count: live.length,
-    by_status: byStatus,
-    original_value: round2(t.original),
-    approved_variations: round2(t.approved),
-    revised_value: round2(t.revised),
-    not_executed: {
-      total: unsigned.length,
-      format: "number | title | vendor | status | revised value",
-      rows: unsigned.slice(0, limit).map((c) => [c.number, c.title, c.vendor, c.status, d(c.revised_value)].join(" | ")),
-    },
-    largest_variations: {
-      format: "number | title | vendor | original | approved variations | revised",
-      rows: biggestVariations.slice(0, limit).map((c) => [c.number, c.title, c.vendor, d(c.original), d(c.approved_variations), d(c.revised)].join(" | ")),
-    },
-  };
-}
-
-async function subInvoicesSection(ctx: ToolContext, projectId: number, limit: number) {
-  const procore = await ctx.procore();
-  const { items, mayHaveMore } = await procore.getAllPages<Row>("/rest/v1.1/requisitions", { query: { project_id: projectId }, maxPages: 10 });
-  const reqs = [...new Map(items.map((r) => [r.id, r])).values()];
-  const byStatus: Record<string, { count: number; claimed: number }> = {};
-  for (const r of reqs) {
-    const s = r.status ?? "unknown";
-    byStatus[s] ??= { count: 0, claimed: 0 };
-    byStatus[s].count++;
-    byStatus[s].claimed = round2(byStatus[s].claimed + num(r.total_claimed_amount));
-  }
-  const pending = reqs
-    .filter((r) => /under_review|revise_and_resubmit|pending|draft/i.test(r.status ?? ""))
-    .map((r) => ({
-      vendor: r.vendor_name ?? null,
-      contract: r.contract_name ?? null,
-      number: r.number ?? null,
-      invoice_number: r.invoice_number ?? null,
-      status: r.status,
-      period: r.summary?.formatted_period ?? `${r.requisition_start ?? "?"} to ${r.requisition_end ?? "?"}`,
-      claimed: round2(num(r.total_claimed_amount)),
-      current_payment_due: round2(num(r.summary?.current_payment_due)),
-    }))
-    .sort((a, b) => b.claimed - a.claimed);
-  // Retention held from subcontractors: latest invoice per contract.
-  const latestPerContract = new Map<number, Row>();
-  for (const r of reqs) {
-    if (r.status === "draft") continue;
-    const prev = latestPerContract.get(r.commitment_id);
-    if (!prev || num(r.number) > num(prev.number)) latestPerContract.set(r.commitment_id, r);
-  }
-  const retentionHeld = [...latestPerContract.values()].reduce((s, r) => s + num(r.summary?.total_retainage), 0);
-  return {
-    invoices: reqs.length,
-    by_status: byStatus,
-    retention_held_from_subcontractors: round2(retentionHeld),
-    ...(mayHaveMore ? { note: "More than 1,000 invoices; figures cover the first 1,000." } : {}),
-    awaiting_review: {
-      total: pending.length,
-      format: "vendor | contract | invoice no. | status | period | claimed | payment due",
-      rows: pending.slice(0, limit).map((r) => [r.vendor, r.contract, r.invoice_number ?? r.number, r.status, r.period, d(r.claimed), d(r.current_payment_due)].join(" | ")),
-    },
-  };
-}
-
-export async function eotSection(ctx: ToolContext, projectId: number) {
-  const procore = await ctx.procore();
-  const { items: tools } = await procore.getAllPages<Row>("/rest/v1.0/companies/{company_id}/generic_tools", { maxPages: 5 });
-  const wanted = tools.filter((t) => /extension of time|\beot\b|notice of delay|delay notice|\bnod\b/i.test(`${t.title} ${t.abbreviation ?? ""}`));
-  const out: Array<{ type: string; number: string | null; title: string | null; status: string | null; issued: string | null; due_date: string | null }> = [];
-  for (const t of wanted.slice(0, 4)) {
-    const { items } = await procore.getAllPages<Row>(`/rest/v1.0/projects/${projectId}/correspondence_type_items`, {
-      query: { "filters[generic_tool_id]": t.id },
-      maxPages: 3,
-    });
-    for (const i of items) {
-      if (i.generic_tool?.id && i.generic_tool.id !== t.id) continue;
-      out.push({
-        type: String(t.title).trim(),
-        number: i.position == null ? null : /[a-z]/i.test(String(i.position)) || !t.abbreviation ? String(i.position) : `${t.abbreviation}-${i.position}`,
-        title: i.title ?? null,
-        status: i.status ?? null,
-        issued: (i.issued_at ?? i.created_at ?? "").slice(0, 10) || null,
-        due_date: i.due_date ?? null,
-      });
-    }
-  }
-  const isSub = (type: string) => /subcontract/i.test(type);
-  const fmtRow = (e: (typeof out)[number]) => [e.type, e.number, e.title, e.status, e.issued, e.due_date].join(" | ");
-  const client = out.filter((e) => !isSub(e.type));
-  const sub = out.filter((e) => isSub(e.type));
-  const open = (e: (typeof out)[number]) => !/closed|void/i.test(e.status ?? "");
-  return {
-    types_checked: wanted.map((t) => String(t.title).trim()),
-    format: "type | number | title | status | issued | due",
-    head_contract: { open: client.filter(open).map(fmtRow), closed_count: client.filter((e) => !open(e)).length },
-    subcontract: {
-      open_count: sub.filter(open).length,
-      closed_count: sub.filter((e) => !open(e)).length,
-      latest_open: sub.filter(open).sort((a, b) => String(b.issued).localeCompare(String(a.issued))).slice(0, 5).map(fmtRow),
-    },
-  };
-}
+const tieLine = (t: TieRow) => `${t.check} | ${t.expected.toFixed(2)} | ${t.actual.toFixed(2)} | ${t.difference.toFixed(2)}`;
 
 // ─── Report builder ──────────────────────────────────────────────────────────
 
@@ -687,6 +587,11 @@ export const financialTools = [
         .string()
         .optional()
         .describe("Report as at a snapshot (id or name) instead of live figures, e.g. to reproduce last month's report. compare_to then defaults to the snapshot before it."),
+      report_month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional()
+        .describe("The month the report is for, YYYY-MM (e.g. '2026-11'). Client claims for later periods are then left out of claimed to date and cash, and listed separately. Omit to count the latest claim entered."),
       budget_view: z.string().optional().describe("Budget view id or name. Default: the project's standard budgeting view."),
       top: z.number().int().min(5).max(50).optional().describe("How many top overruns / movements to detail with forecast line items (default 20)."),
       include_all_codes: z.boolean().optional().describe("Include the full cost-code table (default true). Set false for a shorter result."),
@@ -706,6 +611,9 @@ export const financialTools = [
       const listLimit = args.limit ?? 15;
       const wantSections = selectedSections(args.sections);
       const errors: Array<{ section: string; error: string }> = [];
+      const metas: SectionMeta[] = [];
+      const today = new Date().toISOString().slice(0, 10);
+      const reportMonth = args.report_month ?? null;
       const procore = await ctx.procore();
 
       const project = await procore.get<Row>(`/rest/v1.0/projects/${projectId}`).catch(() => null);
@@ -724,7 +632,7 @@ export const financialTools = [
 
       let compare: SnapshotRef | null = null;
       if (norm(args.compare_to) !== "none") {
-        compare = pickSnapshot(snapshots, args.compare_to, asOf?.created_at ?? null);
+        compare = !args.compare_to && args.report_month ? pickComparisonSnapshot(snapshots, args.report_month, asOf?.created_at ?? null).snapshot : pickSnapshot(snapshots, args.compare_to, asOf?.created_at ?? null);
         if (args.compare_to && !compare) {
           throw new ToolError(`No snapshot of "${view.name}" matches "${args.compare_to}".`, `Snapshots: ${snapshots.slice(0, 30).map((s) => s.name).join(", ")}`);
         }
@@ -737,9 +645,16 @@ export const financialTools = [
       const prevTotals = previousRows ? sumColumns(previousRows.lines) : null;
       const cur = figures(curTotals.columns, curTotals.ftc);
       const prev = prevTotals ? figures(prevTotals.columns, prevTotals.ftc) : null;
+      // Without a revised budget and a forecast final cost column there is no profit to report: say so rather than show one worked from nil.
+      const haveRoles = resolvedRoles(curTotals.columns);
+      if (currentRows.lines.length && (!haveRoles.has("revised_budget") || !haveRoles.has("estimated_cost_at_completion"))) {
+        throw new ToolError(budgetViewProblems(curTotals.columns)[0], `Columns in "${view.name}": ${Object.keys(curTotals.columns).join(", ")}`);
+      }
 
       // Forecast line items — only meaningful for the live budget.
-      const forecast = asOf ? null : await section("forecast_line_items", errors, () => fetchForecastLineItems(ctx, projectId));
+      const forecast = asOf
+        ? null
+        : await section("forecast_line_items", errors, async () => ({ items: taken(await fetchAllRows(ctx, "forecast_lines", `/rest/v1.0/projects/${projectId}/manual_forecast_line_items`), metas) }));
       const itemsByLine = new Map<number, Row[]>();
       for (const i of forecast?.items ?? []) {
         const k = Number(i.budget_line_item_id);
@@ -774,57 +689,99 @@ export const financialTools = [
         .sort((a, b) => a.amount - b.amount);
 
       // Optional sections, sequential to stay gentle on the hourly rate limit.
-      const headContract = wantSections.has("head_contract") ? await section("head_contract", errors, () => headContractSection(ctx, projectId)) : undefined;
-      const claims = wantSections.has("client_claims") ? await section("client_claims", errors, () => clientClaimsSection(ctx, projectId)) : undefined;
-      const variations = wantSections.has("variations") ? await section("variations", errors, () => variationsSection(ctx, projectId, listLimit)) : undefined;
-      const changeEvents = wantSections.has("change_events") ? await section("change_events", errors, () => changeEventsSection(ctx, projectId, listLimit)) : undefined;
-      const commitments = wantSections.has("commitments") ? await section("commitments", errors, () => commitmentsSection(ctx, projectId, listLimit)) : undefined;
-      const subInvoices = wantSections.has("subcontractor_invoices") ? await section("subcontractor_invoices", errors, () => subInvoicesSection(ctx, projectId, listLimit)) : undefined;
-      const eots = wantSections.has("eots") ? await section("eots", errors, () => eotSection(ctx, projectId)) : undefined;
+      const headContract = wantSections.has("head_contract")
+        ? await section("head_contract", errors, async () => summariseHeadContracts(taken(await fetchHeadContracts(ctx, projectId), metas)))
+        : undefined;
+      const claims = wantSections.has("client_claims")
+        ? await section("client_claims", errors, async () => summariseClaims(taken(await fetchClientClaims(ctx, projectId), metas), { month: reportMonth, today }))
+        : undefined;
+      const variations = wantSections.has("variations")
+        ? await section("variations", errors, async () => summariseVariations(taken(await fetchVariations(ctx, projectId), metas), listLimit, today))
+        : undefined;
+      const changeEvents = wantSections.has("change_events")
+        ? await section("change_events", errors, async () => summariseChangeEvents(taken(await fetchChangeEvents(ctx, projectId), metas), listLimit, today))
+        : undefined;
+      const commitments = wantSections.has("commitments")
+        ? await section("commitments", errors, async () => summariseCommitments(taken(await fetchCommitments(ctx, projectId), metas), listLimit))
+        : undefined;
+      const subInvoices = wantSections.has("subcontractor_invoices")
+        ? await section("subcontractor_invoices", errors, async () => summariseSubInvoices(taken(await fetchSubInvoices(ctx, projectId), metas), listLimit))
+        : undefined;
+      const eots = wantSections.has("eots") ? await section("eots", errors, () => eotSection(ctx, projectId, metas)) : undefined;
 
-      // Headline.
+      // Procore's own totals for the live view, to check the rows read add up to them.
+      const summaryRow = asOf ? null : await section("budget_totals_check", errors, () => fetchBudgetSummary(ctx, view.id, projectId));
+
+      // Headline. Profit is given on two bases so the figure and its % always share a contract sum.
       const revisedContract = cur.revised_budget;
+      const profit = profitBases(cur);
+      const prevProfit = prev ? profitBases(prev) : null;
       const headline = {
         original_contract_sum: round2(cur.original_budget),
+        approved_budget_changes: round2(cur.approved_budget_changes),
         approved_variations: round2(cur.approved_variations),
         revised_contract_sum: round2(revisedContract),
         pending_variations: round2(cur.pending_variations),
         forecast_cost_at_completion: round2(cur.estimated_cost_at_completion),
         forecast_to_complete: round2(cur.forecast_to_complete),
+        profit_approved: { profit: profit.approved.profit, margin_pct: profit.approved.margin_pct, contract_sum: profit.approved.contract_sum },
+        profit_including_pending_variations: {
+          profit: profit.including_pending.profit,
+          margin_pct: profit.including_pending.margin_pct,
+          contract_sum: profit.including_pending.contract_sum,
+        },
         forecast_profit_loss: round2(cur.over_under),
-        forecast_margin_pct: pct(cur.over_under, revisedContract),
-        ...(prev
+        forecast_margin_pct: overUnderMarginPct(cur),
+        forecast_profit_loss_basis: profit.procore_basis,
+        pending_cost_changes_in_forecast_cost: profit.pending_cost_changes_in_cost,
+        ...(prev && prevProfit
           ? {
               previous: {
                 revised_contract_sum: round2(prev.revised_budget),
+                pending_variations: round2(prev.pending_variations),
                 forecast_cost_at_completion: round2(prev.estimated_cost_at_completion),
+                profit_approved: prevProfit.approved.profit,
+                margin_approved_pct: prevProfit.approved.margin_pct,
+                profit_including_pending_variations: prevProfit.including_pending.profit,
+                margin_including_pending_pct: prevProfit.including_pending.margin_pct,
                 forecast_profit_loss: round2(prev.over_under),
-                forecast_margin_pct: pct(prev.over_under, prev.revised_budget),
+                forecast_margin_pct: overUnderMarginPct(prev),
               },
               movement: {
                 revised_contract_sum: round2(cur.revised_budget - prev.revised_budget),
                 forecast_cost_at_completion: round2(cur.estimated_cost_at_completion - prev.estimated_cost_at_completion),
+                profit_approved: round2(profit.approved.profit - prevProfit.approved.profit),
+                profit_including_pending_variations: round2(profit.including_pending.profit - prevProfit.including_pending.profit),
                 forecast_profit_loss: round2(cur.over_under - prev.over_under),
               },
             }
           : {}),
         basis:
-          "From the budget view: revised contract sum = revised budget; forecast profit/(loss) = projected over/(under); margin % = that ÷ revised budget. Ex GST.",
+          "From the budget view, ex GST. revised_contract_sum = revised budget (original budget + approved budget changes + approved variations). " +
+          "profit_approved = revised budget less forecast cost at completion, and its % is of the revised budget. " +
+          "profit_including_pending_variations adds pending client variations to both the profit and the contract sum. " +
+          "forecast_profit_loss is Procore's projected over/(under) column, kept for reference: forecast_profit_loss_basis says which of the two it matches. " +
+          profit.note,
       };
 
-      const claimed = claims?.claimed_to_date_incl_retention ?? null;
+      const claimed = claims && !claims.nothing_counted ? claims.claimed_to_date_incl_retention : null;
       const cashPosition = claims
         ? {
             claimed_from_client_incl_retention: claimed,
             costs_to_date: round2(cur.job_to_date),
-            cash_position: round2((claimed ?? 0) - cur.job_to_date),
-            retention_held_by_client: claims.retention_held_by_client,
+            cash_position: claimed === null ? null : round2(claimed - cur.job_to_date),
+            retention_held_by_client: claimed === null ? null : claims.retention_held_by_client,
             retention_held_from_subcontractors: subInvoices?.retention_held_from_subcontractors ?? null,
-            balance_to_claim: round2(revisedContract - (claimed ?? 0)),
+            balance_to_claim: claimed === null ? null : round2(revisedContract - claimed),
             balance_to_spend: round2(cur.estimated_cost_at_completion - cur.job_to_date),
-            percent_claimed: pct(claimed ?? 0, revisedContract),
+            percent_claimed: claimed === null ? null : pct(claimed, revisedContract),
             percent_cost_spent: pct(cur.job_to_date, cur.estimated_cost_at_completion),
-            basis: "Claimed = latest client claim's completed & stored to date (incl. retention). Costs to date = job-to-date costs in the budget.",
+            ...(claimed === null ? { not_known: "No client claim in Procore can be counted (see client_claims.warnings), so claimed to date and the cash position are not known. They are not nil." } : {}),
+            as_at_claim: claims.latest_claim ? `claim ${claims.latest_claim.number ?? "?"} for the period ${claims.latest_claim.period}` : null,
+            basis:
+              "Claimed = each head contract's latest counted claim, completed and stored to date including retention (see client_claims). Costs to date = job-to-date costs in the budget" +
+              (asOf ? " as at the snapshot" : ", live") +
+              ". If the claim is for an earlier month than the costs, the cash position is understated.",
           }
         : null;
 
@@ -848,6 +805,47 @@ export const financialTools = [
       if (oldVariations) flags.push(`${oldVariations} head-contract variations not yet approved are older than 30 days.`);
       if (commitments?.not_executed.total) flags.push(`${commitments.not_executed.total} commitments are not executed (unsigned).`);
       if (currentRows.possiblyTruncated || previousRows?.possiblyTruncated) flags.push("Budget has 1,000+ rows — totals may be incomplete.");
+      for (const w of (claims?.warnings ?? []).slice(0, 4)) flags.push(w);
+      if (reportMonth && !asOf && reportMonth < today.slice(0, 7)) {
+        flags.push(`Budget figures are live (today), but claims are cut off at the end of ${reportMonth}. For a like-for-like ${reportMonth} report, use as_of with that month's snapshot.`);
+      }
+
+      // Data check: is every register complete, and do the figures add up?
+      const roles = resolvedRoles(curTotals.columns);
+      const procoreTies = summaryRow ? summaryTie(curTotals.columns, curTotals.ftc, summaryRow) : [];
+      const tiedToProcore = summaryTieCoversKeyFigures(procoreTies);
+      const ties = [...identityTies(cur, roles), ...procoreTies];
+      const failedTies = ties.filter((t) => !t.ok);
+      const viewProblems = budgetViewProblems(curTotals.columns);
+      // A section that failed before it could report (e.g. the request limit) is in `errors` only.
+      const unread = errors.filter((e) => !metas.some((m) => m.section === e.section && m.status === "failed"));
+      const linesNotAdding = currentRows.lines.filter((l) => identityTies(figures(l.columns, l.ftc), roles).some((t) => !t.ok)).map((l) => l.code);
+      const incomplete = metas.filter((m) => m.status === "partial" || m.status === "failed");
+      const dataCheck = {
+        complete: !incomplete.length && !unread.length && !viewProblems.length && !currentRows.possiblyTruncated && !previousRows?.possiblyTruncated,
+        ...(incomplete.length || unread.length
+          ? {
+              incomplete_sections: [
+                ...incomplete.map((m) => ({ section: m.section, status: m.status, rows_read: m.rows, procore_count: m.procore_total, note: m.note ?? m.error ?? null })),
+                ...unread.map((e) => ({ section: e.section, status: "failed", rows_read: 0, procore_count: null, note: e.error.split("\n")[0] })),
+              ],
+            }
+          : {}),
+        ...(viewProblems.length ? { budget_view_problems: viewProblems } : {}),
+        ties: {
+          checked: ties.length,
+          all_ok: !failedTies.length && !linesNotAdding.length,
+          against_procore_totals: tiedToProcore ? true : asOf ? "not available for snapshots" : false,
+          ...(failedTies.length ? { format: "check | expected | actual | difference", failed: failedTies.map(tieLine) } : {}),
+          ...(linesNotAdding.length ? { cost_codes_not_adding_up: linesNotAdding.slice(0, 30) } : {}),
+        },
+        note: "complete = every register was read to its last row. ties = the budget columns add up across and down, and (live only) the cost codes add up to Procore's own budget totals.",
+      };
+      if (failedTies.length) flags.unshift(`${failedTies.length} budget totals do not add up as expected (first: ${failedTies[0].check}, out by ${fmt(failedTies[0].difference)}). See data_check before quoting figures.`);
+      for (const v of viewProblems) flags.unshift(v);
+      if (!asOf && !forecast) flags.unshift("Forecast line items could not be read, so recoveries entered as negative forecast are not known. A blank there does not mean none.");
+      if (unread.length) flags.unshift(`${unread.length} section${unread.length === 1 ? " was" : "s were"} not read at all: ${unread.map((e) => e.section).join(", ")}. See data_check and section_errors.`);
+      if (incomplete.length) flags.unshift(`${incomplete.length} section${incomplete.length === 1 ? " was" : "s were"} not read in full: ${incomplete.map((m) => m.section).join(", ")}. See data_check.`);
 
       // Checks: figures that can't be right or need a reason, held budget, money to chase.
       const findings = forecastChecks(lines, (code) => {
@@ -865,7 +863,7 @@ export const financialTools = [
         findings,
         costWithoutRevenue: changeEvents?.cost_without_revenue ?? null,
         oldVariations: variations ? { count: variations.not_yet_approved.over_30_days, value: variations.not_yet_approved.over_30_days_value } : null,
-        claimed: claims?.claimed_to_date_incl_retention ?? null,
+        claimed,
         cur,
         recoveryCodes: recoveryMentions(currentRows.lines.map((l) => ({ code: l.code, notes: l.forecast_notes }))),
       });
@@ -881,6 +879,7 @@ export const financialTools = [
           under_budget: held.amount,
           ...(held.previous !== null ? { previous: held.previous } : {}),
           position_without_it: round2(cur.over_under - held.amount),
+          position_without_it_approved_only: round2(profit.approved.profit - held.amount),
           note: "Margin, contingency, insurance and similar codes are not trade savings. Confirm the code list with the PM.",
         },
         money_to_chase: moneyToChase,
@@ -899,6 +898,7 @@ export const financialTools = [
         compared_to: snapRef(compare),
         other_snapshots: otherSnapshots,
         headline,
+        data_check: dataCheck,
         budget_totals: Object.fromEntries(
           Object.entries({ ...curTotals.columns, "Forecast to complete": curTotals.ftc }).map(([k, v]) => [
             k,

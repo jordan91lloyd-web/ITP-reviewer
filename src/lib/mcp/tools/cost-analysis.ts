@@ -41,6 +41,7 @@ import {
   runRateWindow,
   type TrendPoint,
 } from "./cost-checks";
+import { overUnderMarginPct, profitBases } from "./cost-position";
 import { mapLimit, norm, resolveProjects } from "./shared";
 import { daysBetween, programDates } from "./program";
 
@@ -96,7 +97,7 @@ export const costAnalysisTools = [
 
       // Trend rows.
       const trendRows = totals.map(({ p, t }) =>
-        [p.label, p.date.slice(0, 10), d(t.revised_budget), d(t.estimated_cost_at_completion), d(t.job_to_date), d(t.over_under), pct(t.over_under, t.revised_budget) ?? "", d(t.pending_variations)].join(" | "),
+        [p.label, p.date.slice(0, 10), d(t.revised_budget), d(t.estimated_cost_at_completion), d(t.job_to_date), d(t.over_under), overUnderMarginPct(t) ?? "", d(t.pending_variations), d(profitBases(t).approved.profit), profitBases(t).approved.margin_pct ?? ""].join(" | "),
       );
       const first = totals[0].t;
       const last = totals[totals.length - 1].t;
@@ -168,7 +169,8 @@ export const costAnalysisTools = [
           : null,
         cost_of_one_month_delay: delay,
         trend: {
-          format: "snapshot | taken | revised budget | forecast final cost | spent to date | over/(under) | margin % | pending variations",
+          format: "snapshot | taken | revised budget | forecast final cost | spent to date | over/(under) | margin % | pending variations | result on approved figures only | margin % approved only",
+          basis: "over/(under) is Procore's projected over/under, which counts pending client variations as income where the budget view is set up that way; its margin % is of revised budget plus pending variations. The last two columns leave pending variations out: revised budget less forecast final cost, as a % of revised budget.",
           rows: trendRows,
           summary: `Over/(under) went from ${fmt(first.over_under)} at "${totals[0].p.label}" to ${fmt(last.over_under)} now; the worst point was ${fmt(worst.t.over_under)} at "${worst.p.label}".`,
           note: "Over/(under) is Procore's projected over/under, which includes pending variations. Snapshot dates are when the snapshot was taken, not the month it reports.",
@@ -272,7 +274,7 @@ export const costAnalysisTools = [
         }
       });
 
-      const ok = results.filter((r): r is NonNullable<typeof r> => r !== null).sort((a, b) => (pct(a.cur.over_under, a.cur.revised_budget) ?? 0) - (pct(b.cur.over_under, b.cur.revised_budget) ?? 0));
+      const ok = results.filter((r): r is NonNullable<typeof r> => r !== null).sort((a, b) => (profitBases(a.cur).approved.margin_pct ?? 0) - (profitBases(b.cur).approved.margin_pct ?? 0));
       const flags: string[] = [];
       for (const r of ok) {
         if (r.snapAge === null) flags.push(`${r.project.name}: no budget snapshot, so no movement. Snapshot the budget at month end.`);
@@ -283,26 +285,29 @@ export const costAnalysisTools = [
 
       return {
         projects: ok.length,
-        format: "project | revised budget | forecast final cost | over/(under) | margin % | movement | since snapshot | held budget | without held budget | checks | largest check",
+        format: "project | revised budget | forecast final cost | over/(under) | margin % | movement | since snapshot | held budget | without held budget | checks | largest check | pending variations | result on approved figures only | margin % approved only",
         rows: ok.map((r) =>
           [
             r.project.number && !r.project.name.startsWith(r.project.number) ? `${r.project.number} ${r.project.name}` : r.project.name,
             d(r.cur.revised_budget),
             d(r.cur.estimated_cost_at_completion),
             d(r.cur.over_under),
-            pct(r.cur.over_under, r.cur.revised_budget) ?? "",
+            overUnderMarginPct(r.cur) ?? "",
             r.movement === null ? "" : d(r.movement),
             r.snapshot,
             d(r.held),
             d(r.cur.over_under - r.held),
             r.findings.length,
             r.findings[0] ? `${r.findings[0].code} ${d(r.findings[0].amount)} ${r.findings[0].check}` : "",
+            d(r.cur.pending_variations),
+            d(profitBases(r.cur).approved.profit),
+            profitBases(r.cur).approved.margin_pct ?? "",
           ].join(" | "),
         ),
         flags,
         ...(stoppedEarly ? { stopped_early: stoppedEarly } : {}),
         ...(skipped.length ? { skipped } : {}),
-        note: "Live figures against each project's latest snapshot, ex GST. Over/(under) is Procore's projected over/under (includes pending variations). Held budget = margin, contingency, insurance and similar codes. Worst margin first.",
+        note: "Live figures against each project's latest snapshot, ex GST. Over/(under) is Procore's projected over/under, which counts pending client variations as income; its margin % is of revised budget plus pending variations. The last two columns leave pending variations out (revised budget less forecast final cost, % of revised budget). Held budget = margin, contingency, insurance and similar codes. Worst approved-only margin first.",
       };
     },
   }),
