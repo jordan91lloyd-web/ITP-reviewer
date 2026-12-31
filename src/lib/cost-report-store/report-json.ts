@@ -41,10 +41,14 @@ export const COST_CODE_COMPARED = " | prev over/(under) | movement | FTC movemen
 /** The cost code table in the builder's format. Codes are made unique (the builder keys its sheets by code). */
 export function costCodeTable(lines: StoredLine[], compared: boolean): { columns: string; rows: string[] } {
   const seen = new Map<string, number>();
+  const used = new Set<string>();
   const rows = lines.filter(isActiveStoredLine).map((l) => {
     const n = (seen.get(l.code) ?? 0) + 1;
     seen.set(l.code, n);
-    const code = n === 1 ? l.code : `${l.code} (${l.status === "removed" ? "removed" : n})`;
+    let code = n === 1 ? l.code : `${l.code} (${l.status === "removed" ? "removed" : n})`;
+    // Two removed lines of one code would both be "(removed)": number the later ones.
+    for (let k = 2; used.has(code); k++) code = `${l.code} (${l.status === "removed" ? "removed " : ""}${k})`;
+    used.add(code);
     const cells = [
       code,
       // A " | " in a description would split the row.

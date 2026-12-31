@@ -4,8 +4,9 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import type { ReportHeader, StoredItem, StoredLine, StoredReport } from "./store";
-import { analysisSchema, checkAnalysis, groupTotals, type CostAnalysis } from "./analysis";
-import { buildComparison } from "./ca-comparison";
+import { analysisSchema, checkAnalysis, codesNeedingReasons, groupTotals, type CostAnalysis } from "./analysis";
+import { buildComparison, isTypedIn, resolveOurs, savedFigureName } from "./ca-comparison";
+import { amountChanged, finalsToSupersede, planRaise, questionsFollow, raisedFor } from "./store-rules";
 import { itemsToCarry, keptAnswers } from "./build";
 import { costCodeTable, isActiveStoredLine, notKnown, storedTrend, sydneyDate, toReportObject, unapprovedRecoveries } from "./report-json";
 import { compareReports, pairLines } from "./compare";
@@ -610,6 +611,40 @@ describe("checkAnalysis", () => {
     expect(analysisSchema.safeParse({ groups: [], reasons: {}, confirm: [{ id: "Steel saving", area: "A", item: "B" }] }).success).toBe(false);
   });
 
+  it("gives two removed lines of one code their own names, so neither is lost from a group", () => {
+    const gone = { status: "removed" as const, prev_revised_budget: 1000, prev_job_to_date: 0, prev_forecast_to_complete: 1000 };
+    const lines = [
+      line("U", { revised_budget: 100, forecast_final_cost: 150, prev_revised_budget: 100, prev_forecast_final_cost: 100, prev_over_under: 0 }),
+      line("U", { ...gone, prev_forecast_final_cost: 3000, prev_over_under: -2000 }),
+      line("U", { ...gone, prev_forecast_final_cost: 2000, prev_over_under: -1000 }),
+    ];
+    const codes = costCodeTable(lines, true).rows.map((r) => r.split(" | ")[0]);
+    expect(codes).toEqual(["U", "U (removed)", "U (removed 2)"]);
+    const a = analysis({ groups: [{ name: "All", codes, reason: "Everything." }], reasons: {}, confirm: [], answers: {} });
+    expect(checkAnalysis(a, lines).problems).toEqual([]);
+    // -50 now against -3,000 last month: every line counted once.
+    expect(groupTotals(a, lines)).toEqual([{ group: "All", codes: 3, over_under: -50, movement: 2950 }]);
+  });
+
+  it("asks for a reason for the 20 biggest overruns and every move of $1,000 or more", () => {
+    const table = (rows: Array<[string, number, number?]>, compared = true) => ({
+      columns: `code | over/(under)${compared ? " | movement" : ""}`,
+      rows: rows.map(([code, ou, mv]) => [code, ou.toFixed(2), ...(compared ? [(mv ?? 0).toFixed(2)] : [])].join(" | ")),
+    });
+    // 25 codes over budget: only the 20 worst need a reason.
+    const over = Array.from({ length: 25 }, (_, i) => [`C${String(i + 1).padStart(2, "0")}`, -(i + 1) * 100, 0] as [string, number, number]);
+    const needed = codesNeedingReasons(table(over));
+    expect(needed).toHaveLength(20);
+    expect(needed).toContain("C25");
+    expect(needed).not.toContain("C05");
+    // A move of exactly $1,000 either way counts; $999.99 does not. Under budget and steady needs none.
+    expect(codesNeedingReasons(table([["A", 500, 1000], ["B", 500, -1000], ["C", 500, 999.99], ["D", 500, 0]]))).toEqual(["A", "B"]);
+    // Over by less than 50 cents is not an overrun, as on the Top 20 sheet.
+    expect(codesNeedingReasons(table([["A", -0.4, 0], ["B", -0.51, 0]]))).toEqual(["B"]);
+    // With nothing to compare with, only the overruns.
+    expect(codesNeedingReasons(table([["A", -10], ["B", 10]], false))).toEqual(["A"]);
+  });
+
   it("adds each group up from the stored figures", () => {
     const { lines } = stored();
     expect(groupTotals(analysis(), lines)).toEqual([
@@ -661,11 +696,98 @@ describe("questions carried from month to month", () => {
     expect(kept["pm:dropped"].status).toBe("Not needed");
   });
 
+  it("dates an answer by the Sydney day it was given", () => {
+    // 10pm UTC on the 5th is 9am on the 6th in Sydney.
+    const kept = keptAnswers([item("pm:a", { status: "answered", answer: "Yes.", answered_by: "pm@example.com", updated_at: "2026-12-05T22:00:00Z" })], "2026-12");
+    expect(kept["pm:a"]).toMatchObject({ date: "2026-12-06", note: "Raised November 2026, answered 2026-12-06" });
+  });
+
+  it("shows what is known on the day the files are built, so an earlier month built again shows an answer given since", () => {
+    const kept = keptAnswers([item("pm:a", { first_month: "2026-11", last_month: "2027-01", status: "answered", answer: "Fixed in the January forecast.", answered_by: "pm@example.com", updated_at: "2027-02-10T01:00:00Z" })], "2026-11");
+    expect(kept["pm:a"]).toMatchObject({ status: "Confirmed", answer: "Fixed in the January forecast.", date: "2027-02-10" });
+  });
+
+  it("shows a question opened again as open, with the earlier answer beside it", () => {
+    const again = item("chase:unclaimed", { answer: "Earlier answer (answered for November 2026 at $50,000): Covered by claim 7" });
+    expect(keptAnswers([again], "2026-12")["chase:unclaimed"]).toMatchObject({ status: "Open", initials: "", date: "", answer: again.answer, note: "Raised November 2026. Open again: the figure has changed since it was answered" });
+    // Even when it was first raised this month (a later version of the month changed the figure).
+    expect(keptAnswers([{ ...again, first_month: "2026-12", last_month: "2026-12" }], "2026-12")["chase:unclaimed"].status).toBe("Open");
+  });
+
   it("leaves a question first raised this month as new, and never shows a later month's question", () => {
     const kept = keptAnswers([item("pm:new", { first_month: "2026-12", last_month: "2026-12" }), item("pm:later", { first_month: "2027-01", last_month: "2027-01", status: "answered", answer: "x" })], "2026-12");
     expect(kept).toEqual({});
     // Answered in the month it was raised: the answer shows.
     expect(keptAnswers([item("pm:new", { first_month: "2026-12", status: "closed", answer: "Fixed." })], "2026-12")["pm:new"]).toMatchObject({ status: "Confirmed", answer: "Fixed." });
+  });
+
+  const raise = (ref: string, amount: number | null, question = "Q") => ({ ref, kind: ref.split(":")[0], code: null, question, amount });
+
+  it("adds a new question, carries an old one, and changes nothing that has not changed", () => {
+    const plan = planRaise([item("pm:old", { report_id: "r-dec", last_month: "2026-12" })], [raise("pm:old", null), raise("pm:new", 10), raise("pm:new", 10)], "2026-12", "r-dec");
+    expect(plan.inserts).toEqual([{ ...raise("pm:new", 10), first_month: "2026-12", last_month: "2026-12" }]);
+    expect(plan.updates).toEqual([]);
+    expect(plan.counts).toEqual({ raised: 2, new_this_month: 1, carried: 1, reopened: 0 });
+  });
+
+  it("moves the wording and figure on with the latest month, and counts by the month a question was first raised", () => {
+    const plan = planRaise([item("check:x", { amount: 30, question: "Old wording" })], [raise("check:x", 30.4, "New wording")], "2026-12", "r-dec");
+    expect(plan.updates).toEqual([{ id: "check:x", ref: "check:x", reopened: false, set: { last_month: "2026-12", report_id: "r-dec", question: "New wording", amount: 30.4 } }]);
+    expect(plan.counts).toMatchObject({ carried: 1, new_this_month: 0 });
+    // Built again in the month it was first raised, it is still this month's question.
+    expect(planRaise([item("check:x", { first_month: "2026-12", last_month: "2026-12", report_id: "r-dec" })], [raise("check:x", null)], "2026-12", "r-dec").counts).toMatchObject({ carried: 0, new_this_month: 1 });
+  });
+
+  it("opens an answered question again when it comes back with a different figure, keeping the earlier answer", () => {
+    const answered = item("chase:Work done but not yet claimed", { status: "answered", amount: 50000, answer: "Covered by claim 7", answered_by: "ca@example.com" });
+    const plan = planRaise([answered], [raise(answered.ref, 250000)], "2026-12", "r-dec");
+    expect(plan.counts.reopened).toBe(1);
+    expect(plan.updates[0]).toMatchObject({ reopened: true, set: { status: "open", amount: 250000, answered_by: null, answer: "Earlier answer (answered for November 2026 at $50,000): Covered by claim 7" } });
+    // The same for one that was closed or dropped.
+    for (const status of ["closed", "dropped"] as const) {
+      const p = planRaise([{ ...answered, status }], [raise(answered.ref, 250000)], "2026-12", "r-dec");
+      expect(p.updates[0].set).toMatchObject({ status: "open", answer: `Earlier answer (${status} for November 2026 at $50,000): Covered by claim 7` });
+    }
+  });
+
+  it("leaves an answer in place when the figure is the same to the dollar, or there is no figure", () => {
+    const answered = item("check:x", { status: "closed", amount: 50000, answer: "Forecast corrected.", answered_by: "ca@example.com" });
+    const same = planRaise([answered], [raise("check:x", 50000.4)], "2026-12", "r-dec");
+    expect(same.counts.reopened).toBe(0);
+    expect(same.updates[0].set.status).toBeUndefined();
+    const text = planRaise([item("text:summary:completion date", { status: "answered", answer: "29 April." })], [raise("text:summary:completion date", null)], "2026-12", "r-dec");
+    expect(text.counts.reopened).toBe(0);
+    expect(amountChanged(null, null)).toBe(false);
+    expect(amountChanged(null, 0)).toBe(true);
+    expect(amountChanged(10, 10.99)).toBe(false);
+    expect(amountChanged(10, 11)).toBe(true);
+  });
+
+  it("does not let an earlier month built again overwrite what a later month recorded", () => {
+    const held = item("check:x", { first_month: "2026-11", last_month: "2026-12", status: "answered", amount: 80, question: "December wording", answer: "Yes.", report_id: "r-dec" });
+    const plan = planRaise([held], [raise("check:x", 30, "November wording")], "2026-11", "r-nov");
+    expect(plan.updates).toEqual([]);
+    expect(plan.counts).toMatchObject({ reopened: 0, new_this_month: 1 });
+    // An earlier month than it was first raised in only moves the first month back.
+    expect(planRaise([held], [raise("check:x", 30, "October wording")], "2026-10", "r-oct").updates).toEqual([{ id: "check:x", ref: "check:x", reopened: false, set: { first_month: "2026-10" } }]);
+  });
+
+  it("records a month's questions from its newest version that is not superseded", () => {
+    const v = (version: number, status: ReportHeader["status"]) => ({ id: `v${version}`, version, status });
+    expect(questionsFollow([v(1, "draft"), v(2, "draft")])).toBe("v2");
+    expect(questionsFollow([v(1, "final"), v(2, "draft")])).toBe("v2");
+    expect(questionsFollow([v(1, "superseded"), v(2, "final")])).toBe("v2");
+    expect(questionsFollow([v(1, "final"), v(2, "superseded")])).toBe("v1");
+    expect(questionsFollow([])).toBeNull();
+  });
+
+  it("counts a question as raised for every month between its first and last", () => {
+    const octToDec = { first_month: "2026-10", last_month: "2026-12" };
+    expect(raisedFor(octToDec, "2026-11")).toBe(true);
+    expect(raisedFor(octToDec, "2026-10")).toBe(true);
+    expect(raisedFor(octToDec, "2026-12")).toBe(true);
+    expect(raisedFor(octToDec, "2026-09")).toBe(false);
+    expect(raisedFor(octToDec, "2027-01")).toBe(false);
   });
 
   it("opens the To confirm sheet with the kept answers", async () => {
@@ -762,6 +884,47 @@ describe("ours against the CA's report", () => {
     const c = buildComparison([{ figure: "other:Preliminaries forecast", ours: 100, theirs: 120, cause: "basis", explanation: "The CA counts 1-04 and 1-05 as preliminaries; we count Fleek staff codes only." }], report, lines);
     expect(c.rows[0]).toMatchObject({ figure: "Preliminaries forecast", ours: 100, theirs: 120, difference: -20, cause: "basis", ours_from_store: false });
     expect(c.warnings.join("\n")).toContain("not read from the stored report");
+    expect(c.summary.ours_typed_in).toBe(1);
+  });
+
+  it("keeps the typed-in mark on an 'other' row once saved, and wants its source even for a match", () => {
+    const { report, lines } = stored();
+    const bare = buildComparison([{ figure: "other:Preliminaries forecast", ours: 120, theirs: 120 }], report, lines);
+    expect(bare.rows).toEqual([]);
+    expect(bare.problems.join("\n")).toContain("where our figure came from");
+    const c = buildComparison([{ figure: "other:Preliminaries forecast", ours: 120, theirs: 120, explanation: "Sum of the five staff codes' forecast final cost in the stored report." }, { figure: "revised_budget", theirs: 1000 }], report, lines);
+    expect(c.problems).toEqual([]);
+    expect(c.rows[0].cause).toBe("match");
+    expect(savedFigureName(c.rows[0])).toBe("Preliminaries forecast (ours typed in, not from the stored report)");
+    expect(isTypedIn(savedFigureName(c.rows[0]))).toBe(true);
+    expect(savedFigureName(c.rows[1])).toBe(c.rows[1].figure);
+    expect(isTypedIn(savedFigureName(c.rows[1]))).toBe(false);
+    // With no figure of ours at all it is not known, and so never a match.
+    const none = buildComparison([{ figure: "other:Trade value let", theirs: 500, explanation: "The CA's summary sheet, cell D14. Holdpoint has no such figure." }], report, lines);
+    expect(none.rows[0]).toMatchObject({ ours: null, difference: null, cause: "unresolved" });
+  });
+
+  it("adds up unresolved dollars only: not percentage points, and not a figure that is not known", () => {
+    const { report, lines } = stored({ claimed: null });
+    const c = buildComparison([{ figure: "claimed_to_date", theirs: 560000 }, { figure: "margin_approved_pct", theirs: 0.1 }, { figure: "forecast_final_cost", theirs: 880 }], report, lines);
+    expect(c.rows.map((r) => [r.cause, r.percent])).toEqual([["unresolved", false], ["unresolved", true], ["unresolved", false]]);
+    expect(c.summary).toMatchObject({ unresolved: 3, total_abs_difference_unresolved: 20, unresolved_without_a_difference: 1 });
+  });
+
+  it("adds budget lines that share a code, and still finds a code taken out of the budget", () => {
+    const { report } = stored();
+    const lines = [
+      line("5-01.S", { revised_budget: 10, forecast_final_cost: 12 }),
+      line("5-01.S", { revised_budget: 5, forecast_final_cost: 5 }),
+      line("5-01.S", { status: "removed", prev_revised_budget: 99, prev_forecast_final_cost: 99, prev_over_under: 0 }),
+      line("6-01.S", { status: "removed", revised_budget: 0, forecast_final_cost: 0, prev_revised_budget: 40, prev_forecast_final_cost: 40, prev_over_under: 0 }),
+    ];
+    expect(resolveOurs("code:5-01.S:forecast_final_cost", report, lines)).toMatchObject({ ok: true, ours: 17 });
+    expect(resolveOurs("code:6-01.S:revised_budget", report, lines)).toMatchObject({ ok: true, ours: 0 });
+    const numbered = resolveOurs("code:5-01.S (2):forecast_final_cost", report, lines);
+    expect(numbered.ok).toBe(false);
+    expect(!numbered.ok && numbered.error).toContain("added together");
+    expect(resolveOurs("code:5-01.S:nonsense", report, lines).ok).toBe(false);
   });
 
   it("records equal figures as a match whatever cause was given", () => {
@@ -769,5 +932,23 @@ describe("ours against the CA's report", () => {
     const c = buildComparison([{ figure: "revised_budget", theirs: 1000, cause: "timing", explanation: "Read on different days but the same." }], report, lines);
     expect(c.rows[0].cause).toBe("match");
     expect(c.warnings.join("\n")).toContain("recorded as a match");
+  });
+});
+
+describe("which version of a month stays final", () => {
+  const f = (id: string, version: number, finalised_at: string | null) => ({ id, version, finalised_at });
+
+  it("keeps the one marked final last and supersedes the rest", () => {
+    expect(finalsToSupersede([f("v1", 1, "2026-12-20T01:00:00+00:00"), f("v2", 2, "2026-12-31T01:00:00+00:00")])).toEqual(["v1"]);
+    // An earlier version chosen later (over a later capture) is the one that stays.
+    expect(finalsToSupersede([f("v1", 1, "2026-12-31T05:00:00+00:00"), f("v2", 2, "2026-12-31T01:00:00+00:00")])).toEqual(["v2"]);
+  });
+
+  it("leaves a lone final alone, and settles two marked in the same instant the same way round each time", () => {
+    expect(finalsToSupersede([f("v1", 1, "2026-12-20T01:00:00+00:00")])).toEqual([]);
+    expect(finalsToSupersede([])).toEqual([]);
+    const same = "2026-12-31T01:00:00+00:00";
+    expect(finalsToSupersede([f("v1", 1, same), f("v2", 2, same)])).toEqual(["v1"]);
+    expect(finalsToSupersede([f("v2", 2, same), f("v1", 1, same)])).toEqual(["v1"]);
   });
 });

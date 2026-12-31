@@ -104,8 +104,9 @@ export function codesNeedingReasons(table: { columns: string; rows: string[] }):
   const ou = cols.indexOf("over/(under)");
   const mv = cols.indexOf("movement");
   const rows = table.rows.map((r) => r.split(" | "));
+  // From 50 cents over, as the Top 20 sheet counts an overrun.
   const over = rows
-    .filter((r) => Number(r[ou]) <= -0.005)
+    .filter((r) => Number(r[ou]) < -0.5)
     .sort((a, b) => Number(a[ou]) - Number(b[ou]))
     .slice(0, 20)
     .map((r) => r[0]);

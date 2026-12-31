@@ -12,6 +12,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { CostCapture, RegisterName } from "../mcp/tools/cost-capture";
+import { finalsToSupersede, planRaise } from "./store-rules";
 
 function db(): SupabaseClient {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -656,32 +657,46 @@ export async function getFinalInfo(reportId: string): Promise<FinalInfo> {
 /**
  * Marks a draft final. A report that is not complete needs a recorded reason.
  * An earlier final version of the same month becomes "superseded": it is kept,
- * never overwritten.
+ * never overwritten. Asked of a report that is already final, it changes
+ * nothing about that report and only finishes the superseding, so a marking
+ * whose second step failed can be run again.
  */
 export async function markFinal(companyId: string, reportId: string, by: string | null, reason: string | null): Promise<ReportHeader> {
-  const h = await draftReport(companyId, reportId, "Marking it final");
-  const why = reason?.trim() || null;
-  if (!h.complete && !why) {
-    throw new CostStoreError("This report is not complete, so it cannot be marked final without a reason.", "Capture the month again, or give the reason it is being accepted as it is (it is recorded with the report).");
-  }
   const client = db();
-  const { data: finals, error: readErr } = await client.from("cost_reports").select("id").eq("company_id", companyId).eq("project_id", h.project_id).eq("report_month", h.report_month).eq("status", "final");
-  if (readErr) fail("Reading the month's other versions", readErr);
-  const { data, error } = await client
-    .from("cost_reports")
-    .update({ status: "final", finalised_at: new Date().toISOString(), finalised_by: by, notes: why })
-    .eq("company_id", companyId)
-    .eq("id", reportId)
-    .eq("status", "draft")
-    .select(HEADER_COLUMNS);
-  if (error) fail("Marking the report final", error);
-  if ((data ?? []).length !== 1) throw new CostStoreError("The report was not marked final: it changed while this was being saved.", "Read the report again and retry.");
-  const earlier = ((finals ?? []) as Array<{ id: string }>).map((r) => r.id).filter((id) => id !== reportId);
-  if (earlier.length) {
-    const sup = await client.from("cost_reports").update({ status: "superseded" }).eq("company_id", companyId).in("id", earlier).eq("status", "final");
-    if (sup.error) throw new CostStoreError(`Version ${h.version} is now final, but the earlier final version could not be marked superseded: ${sup.error.message}`, "Two versions of this month now read as final. Try marking it again, or fix it in Supabase.");
+  const { data: found, error: findErr } = await client.from("cost_reports").select(HEADER_COLUMNS).eq("company_id", companyId).eq("id", reportId).neq("status", "saving").limit(1);
+  if (findErr) fail("Reading the stored cost report", findErr);
+  if (!found?.length) throw new CostStoreError("No stored cost report with that id.");
+  let h = toHeader(found[0] as unknown as Record<string, unknown>);
+  if (h.status === "superseded") {
+    throw new CostStoreError(`Marking it final is not possible: version ${h.version} of this month is superseded by a later final version.`, "Capture the month again to make a new draft version, and work on that.");
   }
-  return toHeader((data as unknown as Record<string, unknown>[])[0]);
+  if (h.status === "draft") {
+    const why = reason?.trim() || null;
+    if (!h.complete && !why) {
+      throw new CostStoreError("This report is not complete, so it cannot be marked final without a reason.", "Capture the month again, or give the reason it is being accepted as it is (it is recorded with the report).");
+    }
+    const { data, error } = await client
+      .from("cost_reports")
+      // The reason is only kept for a capture that was not complete: it reads as "accepted although…".
+      .update({ status: "final", finalised_at: new Date().toISOString(), finalised_by: by, notes: h.complete ? null : why })
+      .eq("company_id", companyId)
+      .eq("id", reportId)
+      .eq("status", "draft")
+      .select(HEADER_COLUMNS);
+    if (error) fail("Marking the report final", error);
+    if ((data ?? []).length !== 1) throw new CostStoreError("The report was not marked final: it changed while this was being saved.", "Read the report again and retry.");
+    h = toHeader((data as unknown as Record<string, unknown>[])[0]);
+  }
+  // Read after this version's own change, so two markings at the same moment each see the other.
+  const { data: finals, error: readErr } = await client.from("cost_reports").select("id, version, finalised_at").eq("company_id", companyId).eq("project_id", h.project_id).eq("report_month", h.report_month).eq("status", "final");
+  if (readErr) throw new CostStoreError(`Version ${h.version} is final, but the month's other versions could not be read: ${readErr.message}`, "If an earlier version of this month was final, both now read as final. Mark this version final again to finish.");
+  const supersede = finalsToSupersede(((finals ?? []) as Array<{ id: string; version: number; finalised_at: string | null }>).map((f) => ({ id: f.id, version: Number(f.version), finalised_at: f.finalised_at })));
+  if (supersede.length) {
+    const sup = await client.from("cost_reports").update({ status: "superseded" }).eq("company_id", companyId).in("id", supersede).eq("status", "final");
+    if (sup.error) throw new CostStoreError(`Version ${h.version} is final, but the earlier final version could not be marked superseded: ${sup.error.message}`, "Two versions of this month now read as final. Mark this version final again to finish.");
+    if (supersede.includes(h.id)) h = { ...h, status: "superseded" };
+  }
+  return h;
 }
 
 /** A question or check carried from month to month until it is answered. */
@@ -758,46 +773,35 @@ export interface ItemAnswer {
  * an answer stays with it. Nothing is deleted: a question that is no longer
  * raised simply keeps its earlier last month. Of the questions raised,
  * `carried` were first raised in an earlier month and `new_this_month` were
- * not (whether this call added them or an earlier build this month did).
+ * not (whether this call added them or an earlier build this month did);
+ * `reopened` had an answer and came back with a different figure. The rules
+ * are `planRaise` (store-rules.ts).
+ *
+ * `updated_at` is the time a question was last answered or opened again: a
+ * build that only carries a question forward leaves it alone.
  */
-export async function raiseItems(companyId: string, report: ReportHeader, raised: RaisedItem[]): Promise<{ raised: number; new_this_month: number; carried: number }> {
+export async function raiseItems(companyId: string, report: ReportHeader, raised: RaisedItem[]): Promise<{ raised: number; new_this_month: number; carried: number; reopened: number }> {
   const client = db();
-  const existing = new Map((await listItems(companyId, report.project_id)).map((i) => [i.ref, i]));
-  const month = report.report_month;
+  const plan = planRaise(await listItems(companyId, report.project_id), raised, report.report_month, report.id);
   const now = new Date().toISOString();
-  let fresh = 0;
-  let carried = 0;
-  const inserts: Record<string, unknown>[] = [];
-  const seen = new Set<string>();
-  for (const r of raised) {
-    if (seen.has(r.ref)) continue;
-    seen.add(r.ref);
-    const e = existing.get(r.ref);
-    if (!e) {
-      fresh++;
-      inserts.push({ company_id: companyId, project_id: report.project_id, report_id: report.id, ref: r.ref, kind: r.kind, code: r.code, question: r.question, amount: r.amount, status: "open", first_month: month, last_month: month, updated_at: now });
-      continue;
-    }
-    if (e.first_month && e.first_month < month) carried++;
-    else fresh++;
-    const latest = !e.last_month || month >= e.last_month;
-    const { error } = await client
-      .from("cost_report_items")
-      .update({
-        first_month: !e.first_month || month < e.first_month ? month : e.first_month,
-        last_month: latest ? month : e.last_month,
-        // The wording and figure follow the latest month that raised it.
-        ...(latest ? { report_id: report.id, question: r.question, amount: r.amount, code: r.code, kind: r.kind } : {}),
-        updated_at: now,
-      })
-      .eq("id", e.id);
-    if (error) fail(`Updating the question ${r.ref}`, error);
-  }
+  // New questions first, and one that another build added in the same moment is left as it is.
+  const inserts = plan.inserts.map((r) => ({ company_id: companyId, project_id: report.project_id, report_id: report.id, ref: r.ref, kind: r.kind, code: r.code, question: r.question, amount: r.amount, status: "open", first_month: r.first_month, last_month: r.last_month, updated_at: now }));
   for (let i = 0; i < inserts.length; i += INSERT_CHUNK) {
-    const { error } = await client.from("cost_report_items").insert(inserts.slice(i, i + INSERT_CHUNK));
+    const { error } = await client.from("cost_report_items").upsert(inserts.slice(i, i + INSERT_CHUNK), { onConflict: "company_id,project_id,ref", ignoreDuplicates: true });
     if (error) fail("Saving the questions", error);
   }
-  return { raised: seen.size, new_this_month: fresh, carried };
+  // Every update is tried, so one that fails does not stop the rest.
+  const failed: string[] = [];
+  let lastError: { message?: string; code?: string } | null = null;
+  for (const u of plan.updates) {
+    const { error } = await client.from("cost_report_items").update({ ...u.set, ...(u.reopened ? { updated_at: now } : {}) }).eq("id", u.id);
+    if (error) {
+      failed.push(u.ref);
+      lastError = error;
+    }
+  }
+  if (failed.length) fail(`Updating ${failed.length} of the ${plan.updates.length} questions that changed (${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""})`, lastError);
+  return plan.counts;
 }
 
 /** Records answers to a project's questions. Returns the refs it saved and the ones it does not hold. */
@@ -836,11 +840,18 @@ export interface StoredComparisonRow {
 
 const COMPARISON_COLUMNS = "seq, figure, ours, theirs, difference, cause, explanation, source_file, created_at, created_by";
 
+/**
+ * A report's comparison with the CA's pack: the rows of the latest save. Each
+ * save is one batch with one time on every row, so if an earlier batch was
+ * ever left behind (two saves at once) it is not read with the new one.
+ */
 export async function getComparison(reportId: string): Promise<StoredComparisonRow[]> {
-  const { data, error } = await db().from("cost_report_comparisons").select(COMPARISON_COLUMNS).eq("report_id", reportId).order("seq", { ascending: true }).limit(PAGE);
+  const { data, error } = await db().from("cost_report_comparisons").select(COMPARISON_COLUMNS).eq("report_id", reportId).order("created_at", { ascending: false }).order("seq", { ascending: true }).limit(PAGE);
   if (error) fail("Reading the comparison with the CA's report", error);
   const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-  return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+  const all = (data ?? []) as unknown as Record<string, unknown>[];
+  const newest = all.length ? Date.parse(String(all[0].created_at)) : 0;
+  return all.filter((r) => Date.parse(String(r.created_at)) === newest).map((r) => ({
     seq: Number(r.seq),
     figure: String(r.figure),
     ours: n(r.ours),
@@ -869,12 +880,14 @@ export async function saveComparison(
   const { data: rep, error: repErr } = await client.from("cost_reports").select("id").eq("company_id", companyId).eq("id", reportId).neq("status", "saving").limit(1);
   if (repErr) fail("Reading the stored cost report", repErr);
   if (!rep?.length) throw new CostStoreError("No stored cost report with that id.");
-  const { data: old, error: oldErr } = await client.from("cost_report_comparisons").select("id").eq("report_id", reportId).limit(PAGE);
+  const { data: old, error: oldErr } = await client.from("cost_report_comparisons").select("created_at").eq("report_id", reportId).order("created_at", { ascending: false }).limit(1);
   if (oldErr) fail("Reading the earlier comparison", oldErr);
-  const oldIds = ((old ?? []) as Array<{ id: string }>).map((r) => r.id);
+  // One time on every row of this save, later than anything saved before (whatever the two clocks say).
+  const before = old?.length ? Date.parse(String((old[0] as { created_at: string }).created_at)) : 0;
+  const stamp = new Date(Math.max(Date.now(), Number.isFinite(before) ? before + 1 : 0)).toISOString();
   const { data: ins, error } = await client
     .from("cost_report_comparisons")
-    .insert(rows.map((r) => ({ report_id: reportId, ...r, created_by: by })))
+    .insert(rows.map((r) => ({ report_id: reportId, ...r, created_by: by, created_at: stamp })))
     .select("id");
   if (error) fail("Saving the comparison", error);
   const newIds = ((ins ?? []) as Array<{ id: string }>).map((r) => r.id);
@@ -882,9 +895,8 @@ export async function saveComparison(
     if (newIds.length) await client.from("cost_report_comparisons").delete().in("id", newIds);
     throw new CostStoreError(`The comparison was not saved: ${newIds.length} of ${rows.length} rows were written.`, "Nothing was changed. Try again.");
   }
-  if (oldIds.length) {
-    const del = await client.from("cost_report_comparisons").delete().in("id", oldIds);
-    if (del.error) throw new CostStoreError(`The new comparison was saved, but the earlier one could not be removed: ${del.error.message}`, "The report now shows both. Save the comparison again.");
-  }
+  // Everything saved before this batch goes, including a batch another save left behind.
+  const del = await client.from("cost_report_comparisons").delete().eq("report_id", reportId).lt("created_at", stamp);
+  if (del.error) console.error(`[cost-reports] the earlier comparison rows of ${reportId} could not be removed: ${del.error.message}`);
   return newIds.length;
 }

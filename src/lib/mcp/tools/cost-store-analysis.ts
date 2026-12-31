@@ -14,6 +14,7 @@
 
 import { z } from "zod";
 import { defineReadTool, defineWriteTool } from "../core/define-tool";
+import type { ToolContext } from "../core/context";
 import { ToolError } from "../core/errors";
 import { requireCostReports } from "../../cost-report-store/access";
 import {
@@ -33,8 +34,9 @@ import {
   type StoredReport,
 } from "../../cost-report-store/store";
 import { analysisSchema, checkAnalysis, groupTotals, type CostAnalysis } from "../../cost-report-store/analysis";
-import { buildComparison, CAUSES, CAUSE_LABELS, CODE_COLUMNS, REPORT_FIGURES } from "../../cost-report-store/ca-comparison";
-import { buildSaveAndRecord, buildStoredReport, itemsToCarry } from "../../cost-report-store/build";
+import { buildComparison, CAUSES, CAUSE_LABELS, CODE_COLUMNS, isTypedIn, REPORT_FIGURES, savedFigureName } from "../../cost-report-store/ca-comparison";
+import { buildSaveAndRecord, buildStoredReport, itemsToCarry, recordQuestions } from "../../cost-report-store/build";
+import { planRaise, raisedFor } from "../../cost-report-store/store-rules";
 import { monthLabel } from "./cost-position";
 
 async function stored<T>(fn: () => Promise<T>): Promise<T> {
@@ -72,6 +74,16 @@ async function pick(companyId: string, args: Selector): Promise<StoredReport> {
   if (!report) throw new ToolError("No stored cost report matches.", "List what is stored with get_cost_report_history, or capture the month with capture_cost_report.");
   return report;
 }
+
+/**
+ * The report the arguments name right now. Signed into the confirm token and
+ * handed to apply, so a month given without a version cannot land on a newer
+ * capture (or on a version marked final since) than the one that was previewed.
+ */
+const reportState = async (args: Selector, ctx: ToolContext): Promise<string> => {
+  await requireCostReports(ctx, "edit");
+  return (await pick(String(ctx.companyId), args)).header.id;
+};
 
 const label = (r: StoredReport) => `${r.header.project_name ?? `project ${r.header.project_id}`}, ${monthLabel(r.header.report_month)} v${r.header.version}`;
 const refOf = (r: StoredReport) => ({
@@ -122,7 +134,7 @@ const figureText = (n: number | null) => (n === null ? "not known" : n.toFixed(2
 const analysisInput = z.object({
   ...selector,
   ...analysisSchema.shape,
-  question_answers: z.array(answerSchema).max(80).optional().describe("Answers to questions this project already carries (see get_cost_report_review), saved with the analysis so the To confirm sheet shows them."),
+  question_answers: z.array(answerSchema).max(80).optional().describe("Answers to questions the project carries (see get_cost_report_review) or that this analysis raises, saved with the analysis so the To confirm sheet shows them."),
   build_files: z.boolean().optional().describe("Build and keep the Excel and Word files once the analysis is saved (default true)."),
   layout: z.enum(["fleek", "current", "both"]).optional().describe("Which files to build: 'fleek' (workbook and Word report, default), 'current' (the CA's current template) or 'both'."),
 });
@@ -171,6 +183,7 @@ export const costStoreAnalysisTools = [
     maxItems: 1,
     destructive: false,
     input: analysisInput,
+    state: reportState,
     preview: async (args, ctx) => {
       await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
@@ -205,6 +218,8 @@ export const costStoreAnalysisTools = [
       if (trial && !trial.summary.ties) warnings.push("The cost codes in the workbook do not add up to Procore's projected over/(under). Check before relying on the files.");
       if (report.analysis) warnings.push("This replaces the analysis already saved for this report.");
       const existing = new Map(items.map((i) => [i.ref, i]));
+      const wouldRaise = planRaise(items, raised, report.header.report_month, report.header.id).counts;
+      if (wouldRaise.reopened) warnings.push(`${wouldRaise.reopened} question${wouldRaise.reopened === 1 ? " that was answered comes" : "s that were answered come"} back with a different figure, and will be open again with the earlier answer kept beside ${wouldRaise.reopened === 1 ? "it" : "them"}.`);
       return {
         summary: `Save the analysis for ${label(report)}: ${check.stats.groups} groups covering ${check.stats.codes_grouped} of ${check.stats.codes_in_report} cost codes, ${check.stats.reasons} reasons, ${check.stats.questions} questions, ${check.stats.sections_answered} sections answered${
           args.build_files === false ? "" : ", then build the files"
@@ -227,8 +242,9 @@ export const costStoreAnalysisTools = [
                 questions: {
                   on_the_to_confirm_sheet: trial.confirm.length,
                   carried_month_to_month: raised.length,
-                  new_this_month: raised.filter((r) => { const first = existing.get(r.ref)?.first_month; return !first || first >= report.header.report_month; }).length,
-                  already_answered: raised.filter((r) => existing.get(r.ref) && existing.get(r.ref)!.status !== "open").length,
+                  new_this_month: wouldRaise.new_this_month,
+                  already_answered: raised.filter((r) => existing.get(r.ref) && existing.get(r.ref)!.status !== "open").length - wouldRaise.reopened,
+                  answered_but_open_again: wouldRaise.reopened,
                 },
               }
             : {}),
@@ -236,10 +252,10 @@ export const costStoreAnalysisTools = [
         },
       };
     },
-    apply: async (args, ctx) => {
+    apply: async (args, ctx, state) => {
       const who = await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
-      const report = await pick(companyId, args);
+      const report = await pick(companyId, state ? { report_id: state } : args);
       const lines = await stored(() => getReportLines(report.header.id));
       const analysis = analysisOf(args);
       const check = checkAnalysis(analysis, lines);
@@ -257,8 +273,18 @@ export const costStoreAnalysisTools = [
         };
       }
 
-      // Answers first, so the To confirm sheet built next shows them.
+      // Answers go in before the files are built, so the To confirm sheet shows them. The questions
+      // this analysis raises are recorded first (from a trial build), so an answer to a new one has
+      // somewhere to go, and an answer is never given to a figure the build then replaces.
       const answers = args.question_answers ?? [];
+      if (answers.length && args.build_files !== false) {
+        try {
+          const trial = await buildStoredReport(companyId, after, args.layout ?? "fleek", { lines });
+          await recordQuestions(companyId, after.header, trial.confirm, { items: trial.items });
+        } catch {
+          // The build below reports what went wrong.
+        }
+      }
       const answered = answers.length ? await stored(() => answerItems(companyId, report.header.project_id, answers.map((a) => ({ ref: a.ref, status: a.status, answer: a.answer ?? null })), who.email)) : { saved: [], unknown: [] };
 
       let built: Awaited<ReturnType<typeof buildSaveAndRecord>> | null = null;
@@ -282,8 +308,9 @@ export const costStoreAnalysisTools = [
           `Saved the analysis for ${label(report)} (${check.stats.groups} groups, ${check.stats.reasons} reasons, ${check.stats.questions} questions). ` +
           (built ? `Built ${built.saved.length} file${built.saved.length === 1 ? "" : "s"}: ${built.saved.map((f) => f.file_name).join(", ")}. ` : buildError ? `THE FILES WERE NOT BUILT: ${buildError} ` : "") +
           (notSaved.length ? `${notSaved.length} answer(s) were not saved (no such question): ${notSaved.join(", ")}. ` : "") +
+          (built?.questions.error ? `${built.questions.error} ` : "") +
           "Nothing in Procore was changed.",
-        fully_confirmed: !buildError && !notSaved.length,
+        fully_confirmed: !buildError && !notSaved.length && !built?.questions.error,
         audit: { project_id: String(report.header.project_id), entity_type: "project" as const, entity_id: report.header.id, entity_name: `${label(report)} analysis` },
         results: {
           report: refOf(after),
@@ -331,7 +358,10 @@ export const costStoreAnalysisTools = [
       if (unknown.length) blockers.push(`This project has no question with the id: ${unknown.join(", ")}. List them with get_cost_report_review.`);
       const noAnswer = args.answers.filter((a) => a.status !== "open" && !(a.answer ?? "").trim()).map((a) => a.ref);
       if (noAnswer.length) blockers.push(`Give the answer for: ${noAnswer.join(", ")}.`);
+      const cleared = args.answers.filter((a) => a.status === "open" && !(a.answer ?? "").trim() && (items.get(a.ref)?.answer ?? "").trim());
+      const warnings = cleared.map((a) => `Reopening ${a.ref} clears its answer ("${items.get(a.ref)!.answer!.replace(/\s+/g, " ").slice(0, 160)}"). To keep it, send it again in answer.`);
       return {
+        warnings,
         summary: `Record ${args.answers.length} answer${args.answers.length === 1 ? "" : "s"} to cost report questions for project ${args.project_id}. Saved in Holdpoint only.`,
         blockers,
         changes: {
@@ -372,6 +402,7 @@ export const costStoreAnalysisTools = [
       ...selector,
       reason: z.string().max(1000).optional().describe("Needed only when the capture is not complete: why it is being accepted as it is. Recorded with the report."),
     }),
+    state: reportState,
     preview: async (args, ctx) => {
       await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
@@ -379,7 +410,6 @@ export const costStoreAnalysisTools = [
       const h = report.header;
       const blockers: string[] = [];
       const warnings: string[] = [];
-      if (h.status !== "draft") blockers.push(`Version ${h.version} is already ${h.status}.`);
       const problems = ((report.completeness as { problems?: string[] }).problems ?? []).slice(0, 20);
       if (!h.complete && !(args.reason ?? "").trim()) blockers.push(`The capture is not complete (${problems.length} problem${problems.length === 1 ? "" : "s"}), so a reason is needed to mark it final. Or capture the month again.`);
       const [versions, items, comparison, files] = await Promise.all([
@@ -389,12 +419,15 @@ export const costStoreAnalysisTools = [
         stored(() => listFiles(h.id)),
       ]);
       const otherFinal = versions.filter((v) => v.status === "final" && v.id !== h.id);
+      // Already final is only worth running again when an earlier final was left standing beside it.
+      if (h.status === "superseded" || (h.status === "final" && !otherFinal.length)) blockers.push(`Version ${h.version} is already ${h.status}.`);
+      else if (h.status === "final") warnings.push(`Version ${h.version} is already final. This only finishes the job: of the versions that read as final, the one marked last stays and the others become superseded.`);
       const later = versions.filter((v) => v.version > h.version && v.status === "draft");
       if (otherFinal.length) warnings.push(`Version ${otherFinal.map((v) => v.version).join(", ")} of this month is final now and becomes superseded.`);
       if (later.length) warnings.push(`There is a later draft of this month (version ${later.map((v) => v.version).join(", ")}). Make sure this is the version to keep.`);
       if (!report.analysis) warnings.push("No analysis is saved: the reasons, groups and section answers in the files are blank.");
       if (!files.length) warnings.push("No files have been built for this report.");
-      const open = items.filter((i) => i.status === "open" && i.last_month === h.report_month);
+      const open = items.filter((i) => i.status === "open" && raisedFor(i, h.report_month));
       if (open.length) warnings.push(`${open.length} question${open.length === 1 ? " is" : "s are"} still open for this month. They carry to next month.`);
       const unresolved = comparison.filter((c) => c.cause === "unresolved");
       if (!comparison.length) warnings.push("This report has not been compared with the CA's report.");
@@ -413,10 +446,10 @@ export const costStoreAnalysisTools = [
         },
       };
     },
-    apply: async (args, ctx) => {
+    apply: async (args, ctx, state) => {
       const who = await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
-      const report = await pick(companyId, args);
+      const report = await pick(companyId, state ? { report_id: state } : args);
       await stored(() => markFinal(companyId, report.header.id, who.email, args.reason ?? null));
       const after = await stored(() => getReport(companyId, { id: report.header.id }));
       const ok = after?.header.status === "final";
@@ -442,6 +475,7 @@ export const costStoreAnalysisTools = [
     maxItems: 200,
     destructive: false,
     input: comparisonInput,
+    state: reportState,
     preview: async (args, ctx) => {
       await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
@@ -459,15 +493,15 @@ export const costStoreAnalysisTools = [
           source_file: args.source_file,
           summary: built.summary,
           format: COMPARISON_FORMAT,
-          rows: built.rows.map((r) => [r.figure, figureText(r.ours), figureText(r.theirs), r.difference === null ? "" : r.difference.toFixed(2), CAUSE_LABELS[r.cause], r.explanation ?? ""].join(" | ")),
-          note: "Ours is read from the stored report. Difference = ours less theirs.",
+          rows: built.rows.map((r) => [savedFigureName(r), figureText(r.ours), figureText(r.theirs), r.difference === null ? "" : r.difference.toFixed(2), CAUSE_LABELS[r.cause], r.explanation ?? ""].join(" | ")),
+          note: "Ours is read from the stored report, except rows marked as typed in. Difference = ours less theirs.",
         },
       };
     },
-    apply: async (args, ctx) => {
+    apply: async (args, ctx, state) => {
       const who = await requireCostReports(ctx, "edit");
       const companyId = String(ctx.companyId);
-      const report = await pick(companyId, args);
+      const report = await pick(companyId, state ? { report_id: state } : args);
       const lines = await stored(() => getReportLines(report.header.id));
       const built = buildComparison(args.rows, report, lines);
       if (built.problems.length) throw new ToolError(`The comparison cannot be saved: ${built.problems.join(" ")}`, "Fix it and preview again.");
@@ -476,7 +510,7 @@ export const costStoreAnalysisTools = [
         saveComparison(
           companyId,
           report.header.id,
-          built.rows.map((r) => ({ seq: r.seq, figure: r.figure, ours: r.ours, theirs: r.theirs, difference: r.difference, cause: r.cause, explanation: r.explanation, source_file: fileOf.get(r.key) ?? args.source_file })),
+          built.rows.map((r) => ({ seq: r.seq, figure: savedFigureName(r), ours: r.ours, theirs: r.theirs, difference: r.difference, cause: r.cause, explanation: r.explanation, source_file: fileOf.get(r.key) ?? args.source_file })),
           who.email,
         ),
       );
@@ -516,7 +550,7 @@ export const costStoreAnalysisTools = [
         stored(() => listFiles(h.id)),
       ]);
       const which = args.questions ?? "open";
-      const chosen = items.filter((i) => (which === "all" ? true : which === "this_month" ? i.last_month === h.report_month || i.first_month === h.report_month : i.status === "open"));
+      const chosen = items.filter((i) => (which === "all" ? true : which === "this_month" ? raisedFor(i, h.report_month) : i.status === "open"));
       const parsed = report.analysis ? analysisSchema.safeParse(report.analysis) : null;
       const analysis = parsed?.success ? parsed.data : null;
       const byCause: Record<string, number> = {};
@@ -552,6 +586,7 @@ export const costStoreAnalysisTools = [
               by_cause: byCause,
               source_files: [...new Set(comparison.map((c) => c.source_file).filter(Boolean))],
               saved: comparison[0].created_at,
+              ours_typed_in: comparison.filter((c) => isTypedIn(c.figure)).length,
               format: COMPARISON_FORMAT,
               table: comparison.map((c) => [c.figure, figureText(c.ours), figureText(c.theirs), c.difference === null ? "" : c.difference.toFixed(2), CAUSE_LABELS[c.cause as keyof typeof CAUSE_LABELS] ?? c.cause, c.explanation ?? ""].join(" | ")),
             }

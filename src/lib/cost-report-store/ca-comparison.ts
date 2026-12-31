@@ -94,13 +94,36 @@ export interface ComparisonRow {
   explanation: string | null;
   /** True when our figure was read from the stored report (not typed in). */
   ours_from_store: boolean;
+  /** True for a percentage (margin): its difference is in points, not dollars. */
+  percent: boolean;
 }
+
+/**
+ * Put after the name of an "other:" row when it is saved, so the row still
+ * says our figure was typed in once it is read back from the store.
+ */
+export const TYPED_IN_MARK = " (ours typed in, not from the stored report)";
+export const isTypedIn = (figure: string) => figure.endsWith(TYPED_IN_MARK);
+/** The name a row is saved under. */
+export const savedFigureName = (row: Pick<ComparisonRow, "figure" | "ours_from_store">) => (row.ours_from_store ? row.figure : `${row.figure}${TYPED_IN_MARK}`);
 
 export interface BuiltComparison {
   rows: ComparisonRow[];
   problems: string[];
   warnings: string[];
-  summary: { rows: number; by_cause: Record<Cause, number>; matched: number; explained: number; unresolved: number; total_abs_difference_unresolved: number };
+  summary: {
+    rows: number;
+    by_cause: Record<Cause, number>;
+    matched: number;
+    explained: number;
+    unresolved: number;
+    /** Dollars only: unresolved rows with both figures known, percentages left out. */
+    total_abs_difference_unresolved: number;
+    /** Unresolved rows where one side is not known, so there is no difference to add up. */
+    unresolved_without_a_difference: number;
+    /** Rows whose figure of ours was typed in ("other:"), not read from the stored report. */
+    ours_typed_in: number;
+  };
 }
 
 /** Our figure for a row, from the stored report. */
@@ -113,8 +136,10 @@ export function resolveOurs(key: string, report: StoredReport, lines: StoredLine
   if (m) {
     const col = CODE_COLUMNS[m[2]];
     if (!col) return { ok: false, error: `"${key}": unknown column "${m[2]}". Use one of: ${Object.keys(CODE_COLUMNS).join(", ")}.` };
-    const own = lines.filter((l) => l.status !== "removed" && l.code === m[1]);
-    if (!own.length) return { ok: false, error: `"${key}": the stored report has no cost code ${m[1]}.` };
+    const live = lines.filter((l) => l.status !== "removed" && l.code === m[1]);
+    // A code taken out of the budget since last month is still held (with last month's figures): the CA's pack may still show it.
+    const own = live.length ? live : lines.filter((l) => l.code === m[1]);
+    if (!own.length) return { ok: false, error: `"${key}": the stored report has no cost code ${m[1]}. Use the code as Procore shows it: budget lines that share a code are added together.` };
     // Two budget lines can share a code: the CA's pack shows the code once, so add them.
     return { ok: true, label: `${m[1]} ${own[0].description ?? ""}: ${col.label}`.replace(/\s+/g, " ").trim(), ours: r2(own.reduce((s, l) => s + l[col.key], 0)), percent: false };
   }
@@ -140,6 +165,7 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
     let label: string;
     let ours: number | null;
     let fromStore = true;
+    let percent = false;
     if (key.startsWith("other:")) {
       label = key.slice(6).trim();
       if (!label) {
@@ -148,6 +174,11 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
       }
       ours = row.ours ?? null;
       fromStore = false;
+      // Holdpoint cannot check a typed figure, so the row must say where it came from, match or not.
+      if ((row.explanation ?? "").trim().length < 15) {
+        problems.push(`"${label}" is a figure Holdpoint does not store ("other:"), so its explanation must say where our figure came from (which record or sheet), even when the two match.`);
+        return;
+      }
     } else {
       const res = resolveOurs(key, report, lines);
       if (!res.ok) {
@@ -156,6 +187,7 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
       }
       label = res.label;
       ours = res.ours;
+      percent = res.percent;
       if (row.ours !== undefined && row.ours !== null && (ours === null || Math.abs(row.ours - ours) >= TOLERANCE)) {
         problems.push(`"${key}": ours was given as ${row.ours}, but the stored report holds ${ours === null ? "no figure (not known)" : ours}. Leave ours out: it is read from the stored report.`);
         return;
@@ -184,13 +216,14 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
       return;
     }
 
-    rows.push({ seq: rows.length, key, figure: label, ours, theirs, difference, cause, explanation, ours_from_store: fromStore });
+    rows.push({ seq: rows.length, key, figure: label, ours, theirs, difference, cause, explanation, ours_from_store: fromStore, percent });
   });
 
   const by = Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>;
   for (const r of rows) by[r.cause]++;
   const unresolved = rows.filter((r) => r.cause === "unresolved");
-  if (rows.some((r) => !r.ours_from_store)) warnings.push(`${rows.filter((r) => !r.ours_from_store).length} row(s) use a figure of ours that is not read from the stored report ("other:"). Say where it came from in the explanation.`);
+  const typed = rows.filter((r) => !r.ours_from_store).length;
+  if (typed) warnings.push(`${typed} row(s) use a figure of ours that is not read from the stored report ("other:"). Each is saved marked as typed in.`);
 
   return {
     rows,
@@ -202,7 +235,9 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
       matched: by.match,
       explained: rows.length - by.match - by.unresolved,
       unresolved: by.unresolved,
-      total_abs_difference_unresolved: r2(unresolved.reduce((s, r) => s + Math.abs(r.difference ?? 0), 0)),
+      total_abs_difference_unresolved: r2(unresolved.filter((r) => !r.percent).reduce((s, r) => s + Math.abs(r.difference ?? 0), 0)),
+      unresolved_without_a_difference: unresolved.filter((r) => r.difference === null).length,
+      ours_typed_in: typed,
     },
   };
 }

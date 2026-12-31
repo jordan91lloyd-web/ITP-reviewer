@@ -66,10 +66,17 @@ export interface WriteToolSpec<S extends AnyObjectSchema> extends BaseToolSpec<S
    * only Holdpoint's own database; Procore is read, never changed.
    */
   target?: "procore" | "holdpoint";
+  /**
+   * Optional. Names the record the arguments resolve to right now (e.g. a
+   * report id when the caller gave a month). It is signed into the
+   * confirm_token and worked out again before apply: if the same arguments
+   * would now land on a different record, nothing is written. Must NOT write.
+   */
+  state?: (args: z.infer<S>, ctx: ToolContext) => Promise<string>;
   /** Validate + resolve + describe the change. Must NOT write. */
   preview: (args: z.infer<S>, ctx: ToolContext) => Promise<WritePreview>;
-  /** Perform the change, then read back to verify. Only called after a valid confirm_token. */
-  apply: (args: z.infer<S>, ctx: ToolContext) => Promise<WriteResult>;
+  /** Perform the change, then read back to verify. Only called after a valid confirm_token. `state` is the checked value from `state()`, when the tool has one. */
+  apply: (args: z.infer<S>, ctx: ToolContext, state?: string) => Promise<WriteResult>;
 }
 
 export type ToolDef =
@@ -123,6 +130,8 @@ async function runWrite(def: Extract<ToolDef, { kind: "write" }>, rawArgs: Recor
   try {
     // ── Phase 1: preview ────────────────────────────────────────────────────
     if (!confirm_token) {
+      // Read first: the token must name what the preview was drawn from.
+      const state = def.state ? await def.state(args as never, ctx) : undefined;
       const preview = await def.preview(args as never, ctx);
       const blocked = (preview.blockers ?? []).length > 0;
       log(def.name, ctx, blocked ? "preview-blocked" : "preview", t0);
@@ -130,7 +139,7 @@ async function runWrite(def: Extract<ToolDef, { kind: "write" }>, rawArgs: Recor
         phase: "preview",
         nothing_written: true,
         ...preview,
-        confirm_token: blocked ? null : issueConfirmToken(def.name, userKey(ctx), args),
+        confirm_token: blocked ? null : issueConfirmToken(def.name, userKey(ctx), args, Date.now(), state),
         next_step: blocked
           ? "Resolve the blockers, then preview again."
           : "Show this preview to the user. If they agree, call this tool again with the same arguments plus confirm_token.",
@@ -138,13 +147,14 @@ async function runWrite(def: Extract<ToolDef, { kind: "write" }>, rawArgs: Recor
     }
 
     // ── Phase 2: apply ──────────────────────────────────────────────────────
-    const check = verifyConfirmToken(confirm_token, def.name, userKey(ctx), args);
+    const state = def.state ? await def.state(args as never, ctx) : undefined;
+    const check = verifyConfirmToken(confirm_token, def.name, userKey(ctx), args, Date.now(), state);
     if (!check.ok) {
       log(def.name, ctx, "confirm-rejected", t0);
       return toolError(check.reason);
     }
 
-    const result = await def.apply(args as never, ctx);
+    const result = await def.apply(args as never, ctx, state);
     log(def.name, ctx, "applied", t0, `fully_confirmed=${result.fully_confirmed}`);
     void logAuditEvent({
       company_id: String(ctx.companyId),

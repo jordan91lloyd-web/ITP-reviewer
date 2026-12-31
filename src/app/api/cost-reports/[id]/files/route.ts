@@ -60,7 +60,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       details: { report_id: report.header.id, month: report.header.report_month, version: report.header.version, layout, files: saved.map((f) => f.file_name) },
     });
 
-    return NextResponse.json({ built: saved, summary: pack.summary, files: await listFiles(report.header.id) });
+    return NextResponse.json({ built: saved, summary: pack.summary, questions: pack.questions, files: await listFiles(report.header.id) });
   } catch (err) {
     return failed(err, "Building the report files");
   }

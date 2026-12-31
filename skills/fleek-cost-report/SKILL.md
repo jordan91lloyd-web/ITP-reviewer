@@ -95,7 +95,7 @@ When the user wants the month kept in Holdpoint (the Cost Reports tab), the repo
 
 1. `capture_cost_report` stores the month from Procore. Capture it from the month's own budget snapshot (`as_of`) once the CA has taken it, so it is cut off where the CA's report is. A live capture is an early look.
 2. Write the analysis as in steps 3 and 4 and save it with `save_cost_report_analysis`. It checks the groups and reasons against the stored cost codes, builds the Excel and Word files and records the questions. Read its preview: `ties` must be true and `not_grouped` empty.
-3. Last month's answers come from Holdpoint, not from a workbook. Record what the PM says with `answer_cost_report_questions`. `get_cost_report_review` shows the open questions.
+3. Last month's answers come from Holdpoint, not from a workbook. Record what the PM says with `answer_cost_report_questions`. `get_cost_report_review` shows the open questions. An answered question that comes back with a different figure is opened again with the earlier answer beside it, so check it still holds.
 4. To check against the CA's report, read their workbook, then save the comparison with `save_cost_report_comparison`. Give the CA's figure and name ours (for example `forecast_final_cost`, `code:20-01.S:forecast_final_cost`): Holdpoint reads our figure from the stored report. Every difference needs a cause and the evidence. Neither report is assumed to be right. Leave it unresolved if the cause is not known.
 5. `finalise_cost_report` marks the month final. It cannot be undone, so only when the user asks.
 

@@ -116,12 +116,14 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
     setBuilding(layout);
     setMessage(null);
     try {
-      const res = await getJson<{ built: StoredFile[]; files: StoredFile[]; summary: { open_items: number; ties: boolean; claimed_to_date_known: boolean; not_grouped: string[]; capture_complete: boolean | null; not_known: string[] } }>(
+      const res = await getJson<{ built: StoredFile[]; files: StoredFile[]; questions?: { reopened: number; recorded: boolean; note?: string; error?: string }; summary: { open_items: number; ties: boolean; claimed_to_date_known: boolean; not_grouped: string[]; capture_complete: boolean | null; not_known: string[] } }>(
         `/api/cost-reports/${report.header.id}/files`,
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ layout }) },
       );
       onBuilt(res.files);
       const s = res.summary;
+      const q = res.questions;
+      const aboutQuestions = q?.error ? ` ${q.error}` : (q?.note ? ` ${q.note}` : "") + (q?.reopened ? ` ${q.reopened} answered question${q.reopened === 1 ? " is" : "s are"} open again: the figure changed.` : "");
       const gaps = [
         ...(s.claimed_to_date_known ? [] : ["claimed to date (the cash cells are left to fill in)"]),
         ...s.not_known.filter((k) => k !== "money_to_chase").map((k) => k.replace(/_/g, " ")),
@@ -132,8 +134,9 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
               text:
                 `Built ${res.built.length} files. The workbook's cost codes add up to the stored figures. ${s.open_items} item${s.open_items === 1 ? "" : "s"} on its To confirm sheet.` +
                 (gaps.length ? ` Shown as Not known in the files: ${gaps.join(", ")}.` : "") +
-                (s.capture_complete === false ? " The capture itself is not complete: see the data check." : ""),
-              tone: s.capture_complete === false ? "bad" : "muted",
+                (s.capture_complete === false ? " The capture itself is not complete: see the data check." : "") +
+                aboutQuestions,
+              tone: s.capture_complete === false || q?.error ? "bad" : "muted",
             }
           : { text: `Built ${res.built.length} files, but the workbook's cost codes do not add up to the stored projected over/(under). Check the report's data check before using them.`, tone: "bad" },
       );
@@ -683,7 +686,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
     return { ...t, rows: t.rows.map((r) => { const c = r.split(" | "); return c[counted] === "none counted" ? c.map((x, i) => (blank.includes(i) ? "" : x)).join(" | ") : r; }) };
   })();
   const delayDays = numOrNull(program.delay_days);
-  const openItems = data.items.filter((i) => i.status === "open");
+  // Questions first raised in a later month are not this report's.
+  const openItems = data.items.filter((i) => i.status === "open" && (i.first_month ?? h.report_month) <= h.report_month);
   const openFromBefore = openItems.filter((i) => (i.first_month ?? h.report_month) < h.report_month).length;
   const variations = obj(derived.variations);
   const commitments = obj(derived.commitments);

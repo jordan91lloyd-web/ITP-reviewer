@@ -9,7 +9,8 @@
 import { Fragment, useMemo, useState } from "react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredItem } from "@/lib/cost-report-store/store";
 import type { AnalysisCheck } from "@/lib/cost-report-store/analysis";
-import { CAUSE_LABELS, type Cause } from "@/lib/cost-report-store/ca-comparison";
+import { CAUSE_LABELS, isTypedIn, type Cause } from "@/lib/cost-report-store/ca-comparison";
+import { raisedFor } from "@/lib/cost-report-store/store-rules";
 import { ApiError, Note, Pill, buttonStyle, dateTimeLabel, getJson, money, monthLabel, numStyle, obj, pct, primaryButtonStyle, signedMoney, strArr, tdStyle, thStyle, toneColor } from "./parts";
 
 const inputStyle = { fontSize: 12, padding: "6px 8px", borderRadius: 6, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-primary)", width: "100%" } as const;
@@ -226,7 +227,7 @@ export function QuestionsBody({ projectId, month, items, canEdit, onChanged }: {
   const [error, setError] = useState<string | null>(null);
 
   const shown = useMemo(
-    () => items.filter((i) => (filter === "all" ? true : filter === "month" ? i.last_month === month || i.first_month === month : i.status === "open")),
+    () => items.filter((i) => (filter === "all" ? true : filter === "month" ? raisedFor(i, month) : i.status === "open")),
     [items, filter, month],
   );
   const openCount = items.filter((i) => i.status === "open").length;
@@ -426,7 +427,7 @@ export function ComparisonBody({ rows }: { rows: StoredComparisonRow[] }) {
       </div>
       {unresolved > 0 && <Note tone="warn">{unresolved} difference{unresolved === 1 ? " has" : "s have"} no cause yet.</Note>}
       <Note>
-        Our figure is read from this stored report, never typed in. Timing = the two were read on different dates. Basis = both right, measured differently. An error on either side is only recorded with evidence.
+        Our figure is read from this stored report, never typed in{rows.some((r) => isTypedIn(r.figure)) ? ", except the rows marked as typed in: Holdpoint does not store those, so their evidence says where the figure came from" : ""}. Timing = the two were read on different dates. Basis = both right, measured differently. An error on either side is only recorded with evidence.
         {files.length ? ` CA file${files.length === 1 ? "" : "s"}: ${files.join("; ")}.` : ""}
       </Note>
     </div>
