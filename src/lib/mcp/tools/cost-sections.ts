@@ -97,8 +97,9 @@ export function summariseClaims(claims: ClientClaimRecord[], opts: { month?: str
           c.counted ? `claim ${c.counted.number ?? "?"}` : "none counted",
           c.counted ? monthLabel(c.counted.period_end) : "",
           c.counted?.status ?? (c.all_draft ? "all draft" : "none countable"),
-          c.counted ? d(c.counted.claimed_to_date) : "0",
-          c.counted ? d(c.counted.retention) : "0",
+          // No claim counted is blank, not nil: nothing is known to have been claimed on this contract.
+          c.counted ? d(c.counted.claimed_to_date) : "",
+          c.counted ? d(c.counted.retention) : "",
           c.counted?.created_at?.slice(0, 10) ?? "",
         ].join(" | "),
       ),

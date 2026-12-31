@@ -429,6 +429,8 @@ export interface StoredLine extends StoredFigures {
   /** "removed": in the comparison but gone from the budget at capture. "new": not in the comparison. */
   status: "current" | "new" | "removed";
   budgeted: boolean | null;
+  /** Procore's id for the budget line. Tells two lines with the same code apart from month to month. */
+  budget_line_item_id: number | null;
   /** Last month's figures (the comparison snapshot). Null when the capture had no comparison. */
   prev_revised_budget: number | null;
   prev_job_to_date: number | null;
@@ -442,7 +444,7 @@ export interface StoredLine extends StoredFigures {
 }
 
 const LINE_COLUMNS =
-  "seq, code, description, line_status, budgeted, original_budget, approved_budget_changes, approved_variations, revised_budget, pending_variations, pending_cost_changes, committed, direct_costs, job_to_date, forecast_to_complete, forecast_final_cost, over_under, " +
+  "seq, code, description, line_status, budgeted, budget_line_item_id, original_budget, approved_budget_changes, approved_variations, revised_budget, pending_variations, pending_cost_changes, committed, direct_costs, job_to_date, forecast_to_complete, forecast_final_cost, over_under, " +
   "prev_revised_budget, prev_job_to_date, prev_forecast_to_complete, prev_forecast_final_cost, prev_over_under, columns, forecast_notes, forecast_lines";
 
 /** Every cost code of a stored report, in code order. */
@@ -460,6 +462,7 @@ export async function getReportLines(reportId: string): Promise<StoredLine[]> {
         description: (r.description as string | null) ?? null,
         status: r.line_status === "new" || r.line_status === "removed" ? r.line_status : "current",
         budgeted: (r.budgeted as boolean | null) ?? null,
+        budget_line_item_id: nn(r.budget_line_item_id),
         original_budget: n(r.original_budget),
         approved_budget_changes: n(r.approved_budget_changes),
         approved_variations: n(r.approved_variations),
@@ -564,6 +567,29 @@ export async function saveFile(
     fail(`Recording ${file.name}`, error);
   }
   return toFile(data as unknown as Record<string, unknown>);
+}
+
+/**
+ * Takes back files saved by a build that then failed part way, so a report is
+ * never left with half a pack (a new workbook beside an older Word report).
+ * Best effort: returns what could not be removed.
+ */
+export async function removeFiles(reportId: string, fileIds: string[]): Promise<string[]> {
+  if (!fileIds.length) return [];
+  const client = db();
+  const { data, error } = await client.from("cost_report_files").select("id, file_name, storage_path").eq("report_id", reportId).in("id", fileIds);
+  if (error) return fileIds;
+  const rows = (data ?? []) as unknown as Array<{ id: string; file_name: string; storage_path: string }>;
+  const left: string[] = [];
+  for (const row of rows) {
+    const del = await client.from("cost_report_files").delete().eq("id", row.id).eq("report_id", reportId);
+    if (del.error) {
+      left.push(row.file_name);
+      continue;
+    }
+    await client.storage.from(BUCKET).remove([row.storage_path]);
+  }
+  return left;
 }
 
 /** One file's row and bytes, only if its report belongs to the company. Null when there is no such file. */

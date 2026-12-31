@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";
 import { AUDIT_ACTIONS, logAuditEvent, resolveAuditUser } from "@/lib/audit";
-import { getReport, getReportLines, listFiles, listReports, saveFile, type StoredFile } from "@/lib/cost-report-store/store";
+import { getReport, getReportLines, listFiles, listReports, removeFiles, saveFile, type StoredFile } from "@/lib/cost-report-store/store";
 import { buildReportPack, type PackLayout } from "@/lib/cost-report-store/pack";
 import { COST_REPORTS_COMPANY_ID, badRequest, failed, isUuid, notFound } from "@/lib/cost-report-store/web";
 
@@ -47,7 +47,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     // One folder per build, so a rebuild never overwrites an earlier file.
     const batch = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14);
     const saved: StoredFile[] = [];
-    for (const f of pack.files) saved.push(await saveFile(report.header, COST_REPORTS_COMPANY_ID, f, auth.email, batch));
+    try {
+      for (const f of pack.files) saved.push(await saveFile(report.header, COST_REPORTS_COMPANY_ID, f, auth.email, batch));
+    } catch (err) {
+      // All of a build or none of it: take back the files already saved.
+      const left = await removeFiles(report.header.id, saved.map((f) => f.id));
+      if (left.length) console.error(`[cost-reports] a failed build left files behind: ${left.join(", ")}`);
+      throw err;
+    }
 
     const user = await resolveAuditUser(auth.token);
     void logAuditEvent({

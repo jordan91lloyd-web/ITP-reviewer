@@ -110,6 +110,16 @@ export function Note({ children, tone = "muted" }: { children: ReactNode; tone?:
   return <p style={{ fontSize: 12, color, lineHeight: 1.5, marginTop: 6 }}>{children}</p>;
 }
 
+/** "Showing 10 of 14": for a list the stored summary keeps only part of. Nothing when the whole list is shown. */
+export function Shown({ rows, of, where = "Every record is under Registers in full, below." }: { rows: number; of: unknown; where?: string }) {
+  if (typeof of !== "number" || !Number.isFinite(of) || of <= rows) return null;
+  return (
+    <Note tone="warn">
+      Showing {rows} of {of}. {where}
+    </Note>
+  );
+}
+
 export function Loading({ what }: { what: string }) {
   return <div style={{ padding: 24, fontSize: 13, color: "var(--hp-text-muted)" }}>Loading {what}…</div>;
 }
@@ -141,10 +151,16 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
   if (!rows?.length) return <Note>{empty}</Note>;
   const headers = (format ?? "").split(" | ");
   const shown = max ? rows.slice(0, max) : rows;
+  // The free-text column: the title or description if there is one, else the last column.
+  const named = ["title", "description", "detail", "notes", "note"].map((name) => headers.findIndex((h) => h.trim().toLowerCase() === name)).find((i) => i >= 0) ?? -1;
+  const freeText = named >= 0 ? named : Math.max(headers.length - 1, 0);
   const cells = shown.map((r) => {
     const parts = r.split(" | ");
-    // A free-text last column may itself contain " | ": keep it whole.
-    return parts.length > headers.length && headers.length > 0 ? [...parts.slice(0, headers.length - 1), parts.slice(headers.length - 1).join(" | ")] : parts;
+    // A free-text column may itself contain " | ". Put the extra pieces back into
+    // it, so the figures after it stay under their own headings.
+    const extra = parts.length - headers.length;
+    if (extra <= 0 || headers.length === 0) return parts;
+    return [...parts.slice(0, freeText), parts.slice(freeText, freeText + extra + 1).join(" | "), ...parts.slice(freeText + extra + 1)];
   });
   const isMoney = headers.map((h, i) => !NOT_MONEY.test(h) && cells.some((r) => PLAIN_NUMBER.test(r[i] ?? "")) && cells.every((r) => !r[i] || PLAIN_NUMBER.test(r[i])));
   return (
@@ -164,6 +180,14 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
             <tr key={ri} style={{ borderTop: ri ? "1px solid var(--hp-border-light)" : "none" }}>
               {headers.map((_, i) => {
                 const v = r[i] ?? "";
+                // A blank in a money column is not known or not applicable: a dash under the figures, never $0.
+                if (isMoney[i] && !v) {
+                  return (
+                    <td key={i} style={{ ...numStyle, color: "var(--hp-text-muted)" }}>
+                      —
+                    </td>
+                  );
+                }
                 if (isMoney[i] && v) {
                   const n = Number(v);
                   return (

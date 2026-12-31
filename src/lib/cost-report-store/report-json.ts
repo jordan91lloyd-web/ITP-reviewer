@@ -13,6 +13,14 @@ const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v)
 const numOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const c2 = (n: number) => n.toFixed(2);
 
+/** The Sydney calendar date of a timestamp: a capture at 9am on the 1st is the 1st, not the day before. */
+export function sydneyDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function dayLabel(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
@@ -80,15 +88,20 @@ export function unapprovedRecoveries(lines: StoredLine[]): { total: number; coun
   return { total: Math.round(found.reduce((s, f) => s + f.amount, 0) * 100) / 100, count: found.length, format: "code | amount | description | updated", rows: found.map((f) => f.row) };
 }
 
-/** Month on month from the reports stored in Holdpoint: one row per month up to this report's month. */
-export function storedTrend(history: ReportHeader[], upToMonth: string) {
-  // One report per month: the final version if there is one, else the latest.
+/**
+ * Month on month from the reports stored in Holdpoint: one row per month up to
+ * this report's month. `self` is the report being built: its own month's row is
+ * always that report, so the trend never quotes a different version's figures.
+ */
+export function storedTrend(history: ReportHeader[], upToMonth: string, self?: ReportHeader) {
+  // One report per earlier month: the final version if there is one, else the latest.
   const byMonth = new Map<string, ReportHeader>();
   for (const h of [...history].sort((a, b) => a.version - b.version)) {
     if (h.report_month > upToMonth) continue;
     const cur = byMonth.get(h.report_month);
     if (!cur || h.status === "final" || cur.status !== "final") byMonth.set(h.report_month, h);
   }
+  if (self) byMonth.set(self.report_month, self);
   const rows = [...byMonth.values()].sort((a, b) => a.report_month.localeCompare(b.report_month));
   if (rows.length < 2) return null;
   const r0 = (v: number | null) => (v === null ? "" : String(Math.round(v)));
@@ -98,7 +111,7 @@ export function storedTrend(history: ReportHeader[], upToMonth: string) {
   return {
     format: "month | budget as at | revised budget | forecast final cost | spent to date | profit on approved figures | profit incl. pending variations | claimed to date",
     rows: rows.map((h) =>
-      [h.report_month, h.source === "snapshot" ? `snapshot ${h.as_of_snapshot_name ?? ""}`.trim() : `live ${h.captured_at.slice(0, 10)}`, r0(h.revised_budget), r0(h.forecast_final_cost), r0(h.job_to_date), r0(h.profit_approved), r0(h.profit_incl_pending), r0(h.claimed_to_date)].join(" | "),
+      [h.report_month, h.source === "snapshot" ? `snapshot ${h.as_of_snapshot_name ?? ""}`.trim() : `live ${sydneyDate(h.captured_at)}`, r0(h.revised_budget), r0(h.forecast_final_cost), r0(h.job_to_date), r0(h.profit_approved), r0(h.profit_incl_pending), r0(h.claimed_to_date)].join(" | "),
     ),
     summary:
       move === null
@@ -122,6 +135,50 @@ function contractSumCheck(derived: Obj, revisedBudget: number): string | null {
     : `No: head contracts total ${money(total)}, budget ${money(revisedBudget)} (gap ${money(gap)})`;
 }
 
+const SECTION_NAMES: Record<string, string> = {
+  variations: "client variations register",
+  commitments: "commitments register",
+  change_events: "change events register",
+  eots: "EOT and delay notice register",
+  client_claims: "client claims register",
+  forecast_lines: "forecast line items",
+};
+
+/**
+ * What the capture could not read, in words, keyed by the part of the report it
+ * leaves unknown. The builder prints "Not known" for these instead of "None" or
+ * nil, and raises each on the To confirm sheet.
+ */
+export function notKnown(report: StoredReport): Record<string, string> {
+  const derived = obj(report.derived);
+  const sections = Array.isArray(obj(report.completeness).sections) ? (obj(report.completeness).sections as Obj[]) : [];
+  const meta = (name: string) => sections.find((m) => m.section === name) ?? null;
+  const why = (name: string) => {
+    const m = meta(name);
+    const what = SECTION_NAMES[name] ?? name;
+    if (m?.status === "failed") return `the ${what} could not be read from Procore when this report was captured${m.error ? ` (${String(m.error)})` : ""}. Capture the month again.`;
+    return `the ${what} was not read in full when this report was captured${m?.note ? ` (${String(m.note)})` : ""}. Capture the month again.`;
+  };
+  const out: Record<string, string> = {};
+  if (!derived.variations) out.variations = why("variations");
+  if (!derived.commitments) out.commitments = why("commitments");
+  if (!derived.change_events) out.change_events = why("change_events");
+  if (!derived.eots) out.eots = why("eots");
+  const forecast = meta("forecast_lines");
+  if (report.header.source === "snapshot" || forecast?.status === "not_applicable") {
+    out.unapproved_recoveries = "Procore keeps forecast line items for the live budget only, so they are not held for a report taken from a budget snapshot.";
+  } else if (forecast && forecast.status !== "complete") {
+    out.unapproved_recoveries = why("forecast_lines");
+  }
+  // Money to chase is worked out from several registers: say which parts could not be checked.
+  const unchecked: string[] = [];
+  if (!derived.change_events) unchecked.push("change events with cost but no client revenue");
+  if (!derived.variations) unchecked.push("client variations not approved after 30 days");
+  if (numOrNull(obj(derived.cash_position).claimed_from_client_incl_retention) === null) unchecked.push("work done but not yet claimed (claimed to date is not known)");
+  if (unchecked.length) out.money_to_chase = `This list may be incomplete. Not checked: ${unchecked.join("; ")}.`;
+  return out;
+}
+
 export interface ReportObjectInput {
   report: StoredReport;
   lines: StoredLine[];
@@ -139,7 +196,11 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
   const checks = obj(derived.checks);
   const analysis = obj(report.analysis);
   const compared = prevTotals !== null;
-  const captured = h.captured_at.slice(0, 10);
+  const captured = sydneyDate(h.captured_at);
+  const completeness = obj(report.completeness);
+  const problems = Array.isArray(completeness.problems) ? (completeness.problems as unknown[]).map(String) : [];
+  const unknown = notKnown(report);
+  const profit = obj(totals.profit);
 
   const pair = (key: string) => ({ current: num(cur[key]), ...(prevTotals ? { previous: num(prevTotals[key]) } : {}) });
   const held = obj(checks.held_budget);
@@ -150,7 +211,7 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
   const program = obj(report.program);
   const starts = obj(program.starts);
   const pcOf = (v: unknown) => (v ? ((obj(v).date as string | undefined) ?? null) : null);
-  const trend = storedTrend(history, h.report_month);
+  const trend = storedTrend(history, h.report_month, h);
 
   const name = h.project_name ?? `Project ${h.project_id}`;
   const analysisProject = obj(analysis.project);
@@ -171,9 +232,10 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
     prepared: captured,
     prepared_by: `Holdpoint${h.captured_by ? ` (captured by ${h.captured_by})` : ""}`,
     basis:
-      h.source === "snapshot"
+      (h.source === "snapshot"
         ? `Budget figures from the Procore budget snapshot "${h.as_of_snapshot_name ?? "?"}"; registers (claims, variations, commitments) as Procore held them on ${dayLabel(captured)}. Ex GST.`
-        : `All figures from Procore, live on ${dayLabel(captured)}. Ex GST.`,
+        : `All figures from Procore, live on ${dayLabel(captured)}. Ex GST.`) +
+      (h.complete ? "" : ` NOT COMPLETE: ${problems.length || "some"} problem${problems.length === 1 ? "" : "s"} found when the figures were read from Procore. See the To confirm sheet before relying on this report.`),
     compared_to: h.compare_snapshot_name ? `the "${h.compare_snapshot_name}" budget snapshot` : null,
 
     headline: {
@@ -208,6 +270,10 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
       rows: findings.map((f) => [String(f.check ?? ""), String(f.code ?? ""), String(Math.round(num(f.amount))), String(f.detail ?? "").replace(/\s*\|\s*/g, " / ")].join(" | ")),
     },
     ...(checks.money_to_chase ? { money_to_chase: checks.money_to_chase } : {}),
+    // The reading of Procore itself: every register to its last row, and the cost codes against Procore's own totals.
+    data_check: { complete: h.complete, problems },
+    not_known: unknown,
+    ...(typeof profit.note === "string" && profit.procore_basis && profit.procore_basis !== "includes_pending_variations" && profit.procore_basis !== "no_pending_variations" ? { over_under_note: profit.note } : {}),
     cash_position: obj(derived.cash_position),
     ...(derived.claims ? { client_claims: derived.claims } : {}),
     ...(derived.variations ? { variations: obj(derived.variations).not_yet_approved } : {}),
@@ -221,8 +287,10 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
     program: {
       commencement: (starts.contract_start as string | null | undefined) ?? (starts.project_start as string | null | undefined) ?? null,
       contract_pc: pcOf(program.contract_pc),
+      // Approved extensions of time move the date for PC: delay is measured from this date where there is one.
+      revised_contract_pc: pcOf(program.revised_contract_pc) !== pcOf(program.contract_pc) ? pcOf(program.revised_contract_pc) : null,
       forecast_pc: pcOf(program.forecast_pc),
-      source: [program.contract_pc ? `Contract PC: ${obj(program.contract_pc).source}` : "Contract PC: not in Procore", program.forecast_pc ? `Forecast PC: ${obj(program.forecast_pc).source}` : "Forecast PC: not in Procore"].join(". ") + ".",
+      source: [program.contract_pc ? `Contract PC: ${obj(program.contract_pc).source}` : "Contract PC: not in Procore", ...(program.revised_contract_pc && pcOf(program.revised_contract_pc) !== pcOf(program.contract_pc) ? [`Revised PC: ${obj(program.revised_contract_pc).source}`] : []), program.forecast_pc ? `Forecast PC: ${obj(program.forecast_pc).source}` : "Forecast PC: not in Procore"].join(". ") + ".",
     },
 
     // The words. Saved with the report by the analysis step; until then the builder leaves them for the PM.

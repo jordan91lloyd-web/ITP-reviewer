@@ -25,6 +25,10 @@ export interface PackSummary {
   whole_project_under_over: number;
   ties: boolean;
   claimed_to_date_known: boolean;
+  /** Whether the capture read everything from Procore and tied to its totals. */
+  capture_complete: boolean | null;
+  /** Parts of the report the capture could not read: shown as Not known in the files. */
+  not_known: string[];
 }
 
 export type PackLayout = "fleek" | "current" | "both";

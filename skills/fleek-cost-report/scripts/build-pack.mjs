@@ -93,6 +93,12 @@ export async function buildPack(R, opts = {}) {
     const v = BT[name];
     return v && typeof v === "object" ? n(v[which]) : which === "current" ? n(v) : 0;
   };
+  /** Last month's figure, or null when there is no last month to compare with. A real nil stays 0. */
+  const btHasPrev = (name) => {
+    const v = BT[name];
+    return !!v && typeof v === "object" && v.previous !== undefined && v.previous !== null;
+  };
+  const btPrev = (name) => (btHasPrev(name) ? bt(name, "previous") : null);
 
   if (!R.cost_codes?.columns || !/original budget/.test(R.cost_codes.columns)) {
     throw new Error('The report needs cost_codes with every budget column (the table must include "original budget").');
@@ -137,15 +143,21 @@ export async function buildPack(R, opts = {}) {
   // Figures for the summary and Annex A.
   const contractOriginal = n(H.original_contract_sum) || bt("Original budget");
   const hcvNow = n(H.approved_variations) || bt("Approved Head Contract Variations");
-  const hcvPrev = bt("Approved Head Contract Variations", "previous");
   const abcNow = bt("Approved budget changes");
-  const abcPrev = bt("Approved budget changes", "previous");
   // Contract sum = revised budget: original + approved budget changes (provisional sum and other adjustments) + approved variations.
   const contractNow = n(H.revised_contract_sum) || contractOriginal + abcNow + hcvNow;
   const pendingNow = n(H.pending_variations) || bt("Pending VARs");
   const pendingPrev = bt("Pending VARs", "previous");
   const eacNow = n(H.forecast_cost_at_completion) || T.eac;
   const eacPrev = n(H.previous?.forecast_cost_at_completion);
+  const hasPrev = !!H.previous;
+  const heldPrev = R.held_budget && R.held_budget.previous !== undefined && R.held_budget.previous !== null ? n(R.held_budget.previous) : null;
+  // What the capture could not read: shown as "Not known", never as none or nil.
+  const NK = R.not_known ?? {};
+  const NK_LABELS = {
+    variations: "Client variations not yet approved", commitments: "Commitments (unsigned, and trade value let)", change_events: "Change events with cost but no client revenue",
+    eots: "Open EOTs and delay notices", unapproved_recoveries: "Unapproved recoveries in the forecast", money_to_chase: "Money to chase",
+  };
   const held = R.held_budget ?? null;
   const cash = R.cash_position ?? {};
   const claim = R.client_claims?.latest_claim ?? null;
@@ -191,7 +203,11 @@ export async function buildPack(R, opts = {}) {
     const an = pwb.getWorksheet("Annex A");
     an?.eachRow((row) => {
       const key = String(val(row.getCell(8)) ?? "").trim();
-      if (key) prevAnnex.set(key, n(val(row.getCell(3))));
+      if (!key) return;
+      // % let is in column D of its row; everything else is "this month" in column C.
+      const v = val(row.getCell(key === "trade_pct" ? 4 : 3));
+      // "Not known" or a blank is not nil: leave it out so last month shows blank.
+      if (typeof v === "number" && Number.isFinite(v)) prevAnnex.set(key, v);
     });
   }
 
@@ -207,6 +223,12 @@ export async function buildPack(R, opts = {}) {
   if (!claimedKnown) {
     addConfirm({ id: "data:claimed-not-known", area: "Cash position", item: "Claimed to date is not known", figure: null, why: cash.not_known ?? "No client claim in Procore could be counted, so the cash position cannot be worked out.", who: "CA" });
   }
+  for (const [key, why] of Object.entries(NK)) {
+    addConfirm({ id: `data:${key}-not-known`, area: "Data", item: `${NK_LABELS[key] ?? key}: not known`, figure: null, why: String(why), who: "CA" });
+  }
+  (R.data_check?.problems ?? []).forEach((problem, i) => {
+    addConfirm({ id: `data:problem:${String(problem).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50)}:${i + 1}`, area: "Data check", item: String(problem), figure: null, why: "Found when the figures were read from Procore. Capture the month again before relying on this report.", who: "Report preparer" });
+  });
   for (const c of R.confirm ?? []) addConfirm({ id: c.id ?? `pm:${c.item}`.slice(0, 80), area: c.area ?? "PM", item: c.item, figure: c.figure ?? null, why: c.why ?? "", who: c.who ?? "PM" });
   const checkLabels = {
     possible_double_count: "Possible double count", double_count_corrected: "Double count corrected since last month", negative_forecast: "Negative forecast",
@@ -214,7 +236,10 @@ export async function buildPack(R, opts = {}) {
     held_budget_released: "Held budget released", forecast_removed: "Forecast removed", moved_without_note: "Moved with no forecast note",
   };
   for (const f of parseTable(R.forecast_checks?.format ?? "check | code | amount | detail", R.forecast_checks?.rows)) {
-    addConfirm({ id: `check:${f.check}:${f.code}`, area: "Forecast check", item: `${f.code}: ${checkLabels[f.check] ?? f.check}`, figure: n(f.amount), why: f.detail, who: "PM" });
+    // Two budget lines can share a code (two "Uncoded" lines): each finding keeps its own item.
+    let id = `check:${f.check}:${f.code}`;
+    for (let k = 2; seen.has(id); k++) id = `check:${f.check}:${f.code}:${k}`;
+    addConfirm({ id, area: "Forecast check", item: `${f.code}: ${checkLabels[f.check] ?? f.check}`, figure: n(f.amount), why: f.detail, who: "PM" });
   }
   for (const m of parseTable(R.money_to_chase?.format ?? "item | amount | detail", R.money_to_chase?.rows)) {
     addConfirm({ id: `chase:${m.item}`.slice(0, 80), area: "Money to chase", item: m.item, figure: n(m.amount), why: m.detail, who: "PM / CA" });
@@ -551,13 +576,29 @@ export async function buildPack(R, opts = {}) {
     const ws = sheet(wb, "Registers", [14, 46, 24, 14, 14, 14, 14]);
     title(ws, `${projectTitle}: registers from Procore`, `Status as at ${fmtDate(R.prepared)}.`);
     let r = 4;
-    const block = (heading, format, rows, numericCols = []) => {
+    // x.notKnown: why the register is not known. x.incomplete: what was not checked.
+    // x.count / x.total: the whole register's count and total when only some rows are listed.
+    const block = (heading, format, rows, numericCols = [], x = {}) => {
       ws.getCell(`A${r}`).value = heading;
       style(ws.getCell(`A${r}`), { font: { bold: true, size: 11, color: { argb: C.navy } } });
       r++;
+      const remark = (text, fill) => {
+        ws.getCell(`A${r}`).value = text;
+        ws.mergeCells(`A${r}:G${r}`);
+        style(ws.getCell(`A${r}`), { font: { italic: !fill, bold: !!fill }, wrap: true, fill });
+        ws.getRow(r).height = text.length > 110 ? 26 : 14;
+        r++;
+      };
+      if (x.notKnown) {
+        remark(`Not known: ${x.notKnown}`, C.amber);
+        r++;
+        return;
+      }
       if (!rows?.length) {
         ws.getCell(`A${r}`).value = "None.";
-        r += 2;
+        r++;
+        if (x.incomplete) remark(x.incomplete, C.amber);
+        r++;
         return;
       }
       const cols = String(format).split("|").map((c) => c.trim());
@@ -572,22 +613,31 @@ export async function buildPack(R, opts = {}) {
         });
         r++;
       }
+      const end = r - 1;
+      const listed = end - start + 1;
+      const known = typeof x.count === "number" && Number.isFinite(x.count);
+      const more = known && x.count > listed ? x.count - listed : 0;
+      if (more) remark(`Plus ${more} more not listed here: the ${listed} shown are the largest or oldest. The whole register is kept in Holdpoint.`);
       const amountCol = cols.findIndex((c) => numericCols.includes(c));
       if (amountCol >= 0) {
         const L = ws.getColumn(amountCol + 1).letter;
-        ws.getCell(`A${r}`).value = "Total";
-        ws.getCell(`${L}${r}`).value = F(`SUM(${L}${start}:${L}${r - 1})`);
-        style(ws.getCell(`${L}${r}`), { font: { bold: true }, fmt: NUM, fill: C.grey });
+        ws.getCell(`A${r}`).value = known ? `Total (${x.count} item${x.count === 1 ? "" : "s"})` : "Total";
+        // The register's own total where it is known (to the cent, and it covers rows not listed); else the rows added up.
+        ws.getCell(`${L}${r}`).value = typeof x.total === "number" && Number.isFinite(x.total) ? r2(x.total) : F(`SUM(${L}${start}:${L}${end})`);
+        style(ws.getCell(`${L}${r}`), { font: { bold: true }, fmt: typeof x.total === "number" ? NUM2 : NUM, fill: C.grey });
         style(ws.getCell(`A${r}`), { font: { bold: true } });
+        r++;
       }
-      r += 2;
+      if (x.incomplete) remark(x.incomplete, C.amber);
+      r++;
     };
-    block("Money to chase", R.money_to_chase?.format ?? "item | amount | detail", R.money_to_chase?.rows, ["amount"]);
-    block("Client variations not yet approved", R.variations?.format, R.variations?.rows, ["amount"]);
-    block("Commitments not executed (unsigned)", R.commitments_not_executed?.format, R.commitments_not_executed?.rows, ["revised value"]);
-    block("Change events with cost but no client revenue", R.change_events_no_revenue?.format, R.change_events_no_revenue?.rows, ["cost", "revenue"]);
-    block("Open EOTs and delay notices", R.eots?.format, R.eots?.rows);
-    block("Unapproved recoveries in the forecast", R.unapproved_recoveries?.format ?? "line", R.unapproved_recoveries?.lines ?? R.unapproved_recoveries?.rows);
+    const numOr = (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+    block("Money to chase", R.money_to_chase?.format ?? "item | amount | detail", R.money_to_chase?.rows, ["amount"], { incomplete: NK.money_to_chase });
+    block("Client variations not yet approved", R.variations?.format, R.variations?.rows, ["amount"], { notKnown: NK.variations, count: numOr(R.variations?.total), total: numOr(R.variations?.value) });
+    block("Commitments not executed (unsigned)", R.commitments_not_executed?.format, R.commitments_not_executed?.rows, ["revised value"], { notKnown: NK.commitments, count: numOr(R.commitments_not_executed?.total), total: numOr(R.commitments_not_executed?.value) });
+    block("Change events with cost but no client revenue", R.change_events_no_revenue?.format, R.change_events_no_revenue?.rows, ["cost", "revenue"], { notKnown: NK.change_events, count: numOr(R.change_events_no_revenue?.count), total: numOr(R.change_events_no_revenue?.total) });
+    block("Open EOTs and delay notices", R.eots?.format, R.eots?.rows, [], { notKnown: NK.eots });
+    block("Unapproved recoveries in the forecast", R.unapproved_recoveries?.format ?? "line", R.unapproved_recoveries?.lines ?? R.unapproved_recoveries?.rows, [], { notKnown: NK.unapproved_recoveries });
   }
 
   /** Annex A, Monthly Project Status Report. Column H holds a key per row so next month can read it back. */
@@ -635,8 +685,14 @@ export async function buildPack(R, opts = {}) {
     dateCell(ws.getCell(`B${r}`), pg.commencement);
     dateCell(ws.getCell(`C${r}`), pg.contract_pc);
     dateCell(ws.getCell(`D${r}`), pg.forecast_pc);
-    ws.getCell(`E${r}`).value = F(`IF(AND(ISNUMBER(C${r}),ISNUMBER(D${r})),ROUND((D${r}-C${r})/30.44,1),"")`);
+    // Delay is measured from the revised date for PC (approved extensions of time) where there is one.
+    const base = `IF(ISNUMBER(C${r + 1}),C${r + 1},C${r})`;
+    ws.getCell(`E${r}`).value = F(`IF(AND(ISNUMBER(${base}),ISNUMBER(D${r})),ROUND((D${r}-${base})/30.44,1),"")`);
     ws.getCell(`F${r}`).value = pg.source ?? "";
+    r++;
+    ws.getCell(`A${r}`).value = "Revised date for PC (approved extensions of time)";
+    dateCell(ws.getCell(`C${r}`), pg.revised_contract_pc);
+    ws.getCell(`F${r}`).value = pg.revised_contract_pc ? "Delay is measured from this date." : "Leave blank if no extension of time is approved: delay is then measured from the original date.";
     r += 2;
 
     // Financial overview: one consistent basis (approved contract sum less forecast final cost).
@@ -658,18 +714,18 @@ export async function buildPack(R, opts = {}) {
       r++;
     };
     line("contract_original", "Contract sum (original)", contractOriginal, contractOriginal, last("contract_original", contractOriginal), "Should not change month to month. Variations go below.");
-    line("abc", "Provisional sum and other budget adjustments", 0, abcNow, last("abc", BT["Approved budget changes"] ? abcPrev : null), "Approved budget changes in Procore. Check each one is a real contract adjustment, not a cost transfer.");
-    line("hcv", "Approved head contract variations", 0, hcvNow, last("hcv", hcvPrev || null), "From the Procore budget.");
-    line("contract_total", "Total contract sum", F(`B${rows.contract_original}+B${rows.abc}+B${rows.hcv}`), F(`C${rows.contract_original}+C${rows.abc}+C${rows.hcv}`, contractNow), F(`IF(ISNUMBER(D${rows.hcv}),D${rows.contract_original}+D${rows.abc}+D${rows.hcv},"")`), "Must equal the head contract's revised contract sum.", { bold: true });
+    line("abc", "Provisional sum and other budget adjustments", 0, abcNow, last("abc", btPrev("Approved budget changes")), "Approved budget changes in Procore. Check each one is a real contract adjustment, not a cost transfer.");
+    line("hcv", "Approved head contract variations", 0, hcvNow, last("hcv", btPrev("Approved Head Contract Variations")), "From the Procore budget.");
+    line("contract_total", "Total contract sum", F(`B${rows.contract_original}+B${rows.abc}+B${rows.hcv}`), F(`C${rows.contract_original}+C${rows.abc}+C${rows.hcv}`, contractNow), F(`IF(AND(ISNUMBER(D${rows.contract_original}),ISNUMBER(D${rows.hcv})),D${rows.contract_original}+N(D${rows.abc})+D${rows.hcv},"")`), "Must equal the head contract's revised contract sum.", { bold: true });
     const marginRefs = codes.filter((c) => marginCodes.has(c.code)).map((c) => `${acQ}D${codeRow.get(c.code)}`);
     const marginOrig = codes.filter((c) => marginCodes.has(c.code)).reduce((s, c) => s + c.original, 0);
-    line("eac", "Forecast final cost (estimated cost at completion)", F(`${acQ}D${ac.total}${marginRefs.length ? "-" + marginRefs.join("-") : ""}`, T.original - marginOrig), F(`${acQ}P${ac.total}`, eacNow), last("eac", eacPrev || null), `Procore budget, all codes. Original = original budget less the margin code${marginRefs.length ? ` (${[...marginCodes].join(", ")})` : ""}.`);
-    line("gp", "Gross profit / (loss) on approved figures", F(`B${rows.contract_total}-B${rows.eac}`), F(`C${rows.contract_total}-C${rows.eac}`, contractNow - eacNow), F(`IF(ISNUMBER(D${rows.eac}),D${rows.contract_total}-D${rows.eac},"")`), "Contract sum less forecast final cost. Pending variations are not in this figure.", { bold: true });
+    line("eac", "Forecast final cost (estimated cost at completion)", F(`${acQ}D${ac.total}${marginRefs.length ? "-" + marginRefs.join("-") : ""}`, T.original - marginOrig), F(`${acQ}P${ac.total}`, eacNow), last("eac", hasPrev && H.previous.forecast_cost_at_completion !== undefined && H.previous.forecast_cost_at_completion !== null ? eacPrev : null), `Procore budget, all codes. Original = original budget less the margin code${marginRefs.length ? ` (${[...marginCodes].join(", ")})` : ""}.`);
+    line("gp", "Gross profit / (loss) on approved figures", F(`B${rows.contract_total}-B${rows.eac}`), F(`C${rows.contract_total}-C${rows.eac}`, contractNow - eacNow), F(`IF(AND(ISNUMBER(D${rows.eac}),ISNUMBER(D${rows.contract_total})),D${rows.contract_total}-D${rows.eac},"")`), "Contract sum less forecast final cost. Pending variations are not in this figure.", { bold: true });
     line("margin", "Margin on approved figures", F(`IF(B${rows.contract_total},B${rows.gp}/B${rows.contract_total},0)`), F(`IF(C${rows.contract_total},C${rows.gp}/C${rows.contract_total},0)`), F(`IF(AND(ISNUMBER(D${rows.gp}),D${rows.contract_total}<>0),D${rows.gp}/D${rows.contract_total},"")`), "Profit ÷ total contract sum.", { fmt: PCT });
-    line("pending", "Pending variations (not yet approved)", 0, pendingNow, last("pending", pendingPrev || null), "Included in Procore's projected over / under.");
-    line("gp_pending", "Gross profit / (loss) including pending variations", null, F(`C${rows.gp}+C${rows.pending}`, contractNow - eacNow + pendingNow), F(`IF(ISNUMBER(D${rows.gp}),D${rows.gp}+D${rows.pending},"")`), "Procore's projected over / under. Quote with the label.");
-    if (held) line("held", "Held budget still under spend (margin, contingency, insurance and similar)", null, n(held.under_budget), last("held", held.previous ?? null), `Codes: ${(held.codes ?? []).join(", ")}. Not a trade saving.`);
-    if (held) line("without_held", "Result without held budget", null, F(`C${rows.gp_pending}-C${rows.held}`, contractNow - eacNow + pendingNow - n(held.under_budget)), F(`IF(ISNUMBER(D${rows.gp_pending}),D${rows.gp_pending}-D${rows.held},"")`), "What the job makes from the work itself.", { bold: true });
+    line("pending", "Pending variations (not yet approved)", 0, pendingNow, last("pending", btPrev("Pending VARs")), "Included in Procore's projected over / under.");
+    line("gp_pending", "Gross profit / (loss) including pending variations", null, F(`C${rows.gp}+C${rows.pending}`, contractNow - eacNow + pendingNow), F(`IF(AND(ISNUMBER(D${rows.gp}),ISNUMBER(D${rows.pending})),D${rows.gp}+D${rows.pending},"")`), "Procore's projected over / under. Quote with the label.");
+    if (held) line("held", "Held budget still under spend (margin, contingency, insurance and similar)", null, n(held.under_budget), last("held", heldPrev), `Codes: ${(held.codes ?? []).join(", ")}. Not a trade saving.`);
+    if (held) line("without_held", "Result without held budget", null, F(`C${rows.gp_pending}-C${rows.held}`, contractNow - eacNow + pendingNow - n(held.under_budget)), F(`IF(AND(ISNUMBER(D${rows.gp_pending}),ISNUMBER(D${rows.held})),D${rows.gp_pending}-D${rows.held},"")`), "What the job makes from the work itself.", { bold: true });
     r++;
 
     sec("Cost summary");
@@ -721,7 +777,16 @@ export async function buildPack(R, opts = {}) {
     header(ws, r, ["Variation", "Status", "Value", "Age (days)", "", "Notes"], ["p", "p", "p", "p", "", "i"]);
     r++;
     const vStart = r;
-    for (const v of vars) {
+    const varsCount = typeof R.variations?.total === "number" ? R.variations.total : null;
+    const varsValue = typeof R.variations?.value === "number" ? R.variations.value : null;
+    if (NK.variations) {
+      ws.getCell(`A${r}`).value = `Not known: ${NK.variations}`;
+      ws.mergeCells(`A${r}:F${r}`);
+      style(ws.getCell(`A${r}`), { font: { bold: true }, wrap: true, fill: C.amber });
+      ws.getRow(r).height = 26;
+      r++;
+    }
+    for (const v of NK.variations ? [] : vars) {
       ws.getCell(`A${r}`).value = `${v.number} ${v.title}`;
       ws.getCell(`B${r}`).value = v.status;
       ws.getCell(`C${r}`).value = n(v.amount);
@@ -730,9 +795,16 @@ export async function buildPack(R, opts = {}) {
       for (let col = 1; col <= 4; col++) style(ws.getCell(r, col), { border: true, wrap: col === 1, fmt: col === 3 ? NUM2 : undefined });
       r++;
     }
-    ws.getCell(`A${r}`).value = "Total";
-    ws.getCell(`C${r}`).value = F(vars.length ? `SUM(C${vStart}:C${r - 1})` : "0");
-    style(ws.getCell(`C${r}`), { font: { bold: true }, fmt: NUM2, fill: C.grey });
+    if (!NK.variations && varsCount !== null && varsCount > vars.length) {
+      ws.getCell(`A${r}`).value = `Plus ${varsCount - vars.length} more not listed here (the oldest ${vars.length} are shown). The total below covers all ${varsCount}.`;
+      style(ws.getCell(`A${r}`), { font: { italic: true }, wrap: true });
+      r++;
+    }
+    ws.getCell(`A${r}`).value = varsCount !== null && !NK.variations ? `Total (${varsCount} variation${varsCount === 1 ? "" : "s"})` : "Total";
+    // Not known is left for the CA to fill in. Otherwise the register's own total, to the cent.
+    if (NK.variations) inputCell(ws.getCell(`C${r}`), null);
+    else ws.getCell(`C${r}`).value = varsValue !== null ? r2(varsValue) : F(vars.length ? `SUM(C${vStart}:C${r - 1})` : "0");
+    style(ws.getCell(`C${r}`), { font: { bold: true }, fmt: NUM2, fill: NK.variations ? C.yellow : C.grey });
     r += 2;
 
     // Contingencies, opportunities, risks: PM tables
@@ -802,10 +874,13 @@ export async function buildPack(R, opts = {}) {
     r++;
     ws.getCell(`A${r}`).value = "Trade lets";
     inputCell(ws.getCell(`B${r}`), A.trade_value_total ?? null);
-    ws.getCell(`C${r}`).value = A.trade_value_let ?? n(R.commitments_summary?.revised_value) ?? null;
-    ws.getCell(`D${r}`).value = F(`IF(N(B${r}),C${r}/B${r},"")`);
+    const tradeLet = A.trade_value_let ?? (R.commitments_summary && typeof R.commitments_summary.revised_value === "number" ? R.commitments_summary.revised_value : null);
+    // Not known (the commitments were not read) is left to fill in, never shown as nil.
+    if (tradeLet === null) inputCell(ws.getCell(`C${r}`), null);
+    else ws.getCell(`C${r}`).value = tradeLet;
+    ws.getCell(`D${r}`).value = F(`IF(AND(N(B${r})<>0,ISNUMBER(C${r})),C${r}/B${r},"")`);
     ws.getCell(`E${r}`).value = last("trade_pct");
-    ws.getCell(`F${r}`).value = "Trade value let = revised value of commitments in Procore.";
+    ws.getCell(`F${r}`).value = NK.commitments ? `Trade value let is not known: ${NK.commitments}` : "Trade value let = revised value of commitments in Procore.";
     ws.getCell(`H${r}`).value = "trade_pct";
     ws.getCell(`H${r}`).note = "Next month reads % let from column D of this row.";
     for (const col of ["B", "C"]) ws.getCell(`${col}${r}`).numFmt = NUM2;
@@ -869,9 +944,17 @@ export async function buildPack(R, opts = {}) {
       ["Items still open on the To confirm sheet", F(`'To confirm'!C3`, openCount), "Answer each one before the report is issued."],
       ["Every code's under / (over) matches Procore", F(`IF('All codes'!Q${ac.total + 2}=0,"Yes",'All codes'!Q${ac.total + 2}&" rows differ")`), "If not, the budget has columns the formulas do not cover. Check the All codes sheet."],
       ["Whole project ties to Procore's projected over / under", F(`IF(ABS('All codes'!Q${ac.total}-${n(H.forecast_profit_loss) || T.ou})<1,"Yes","No")`), "If not, the budget may have hit the 1,000 row limit or a code was missed."],
-      ["Annex A profit including pending equals Procore's projected over / under", F(`IF(ABS(${an("gp_pending", "C")}-'All codes'!Q${ac.total})<1,"Yes","No: check the contract sum lines in Annex A")`), "If not, a contract sum line is missing or typed wrongly."],
+      ["Annex A profit including pending equals Procore's projected over / under", F(`IF(ABS(${an("gp_pending", "C")}-'All codes'!Q${ac.total})<1,"Yes","No: check the contract sum lines in Annex A")`), R.over_under_note ?? "If not, a contract sum line is missing or typed wrongly."],
       ["Groups add up to the whole project", F(`IF(COUNTIF('All codes'!A${ac.first}:A${ac.last},"${UNGROUPED}")=0,"Yes",COUNTIF('All codes'!A${ac.first}:A${ac.last},"${UNGROUPED}")&" codes not grouped")`), "Give every code a group in column A of All codes."],
       ["Contract sum in the budget equals the head contract", R.contract_sum_check ?? "[PM to confirm]", "If not, find the gap before quoting margin."],
+      // The checks above compare this workbook with itself. This one is the reading of Procore: every register to its last row, and the cost codes against Procore's own budget totals.
+      ...(R.data_check
+        ? [[
+            "Everything was read from Procore in full and ties to Procore's own totals",
+            R.data_check.complete ? "Yes" : `No: ${(R.data_check.problems ?? []).length || "some"} problem${(R.data_check.problems ?? []).length === 1 ? "" : "s"}, listed on To confirm`,
+            "If not, capture the month again. Until then a figure marked Not known is missing, not nil.",
+          ]]
+        : []),
     ];
     for (const [label, value, todo] of checks) {
       ws.getCell(`A${r}`).value = label;
@@ -1000,9 +1083,21 @@ export async function buildPack(R, opts = {}) {
   const gpPending = gpApproved + pendingNow;
   const gpApprovedPrev = H.previous ? n(H.previous.revised_contract_sum) - eacPrev : null;
   // Last month on the same basis as this month: approved profit plus pending variations.
-  const gpPrev = H.previous ? gpApprovedPrev + pendingPrev : null;
+  // Where the budget totals do not carry last month's pending variations, fall back to Procore's projected over / under for last month.
+  const gpPrev = !H.previous ? null : btHasPrev("Pending VARs") ? gpApprovedPrev + pendingPrev : H.previous.forecast_profit_loss !== undefined && H.previous.forecast_profit_loss !== null ? n(H.previous.forecast_profit_loss) : null;
   const marginApproved = contractNow ? (gpApproved / (contractNow)) * 100 : 0;
   const delay = R.trend?.cost_of_one_month_delay?.per_month;
+  /** Delay or gain against the date for PC: the revised date (approved extensions of time) where there is one. Null when a date is missing. */
+  const programDelay = (() => {
+    const from = R.program?.revised_contract_pc ?? R.program?.contract_pc;
+    if (!from || !R.program?.forecast_pc) return null;
+    const a = new Date(from);
+    const b = new Date(R.program.forecast_pc);
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null;
+    const m = Math.round(((b - a) / 86400000 / 30.44) * 10) / 10;
+    const against = R.program?.revised_contract_pc ? "the revised date for PC" : "the contract date for PC";
+    return m > 0 ? `${m} months delay against ${against}` : m < 0 ? `${-m} months ahead of ${against}` : "On program";
+  })();
 
   async function buildFleekDoc(workbookName) {
     const groupRows = groups.map((g) => {
@@ -1023,11 +1118,11 @@ export async function buildPack(R, opts = {}) {
         ["", "This month", "Last month", "Movement"],
         [
           { cells: ["Total contract sum", money(contractNow), H.previous ? money(n(H.previous.revised_contract_sum)) : "", H.previous ? money(contractNow - n(H.previous.revised_contract_sum)) : ""] },
-          { cells: ["Forecast final cost", money(eacNow), eacPrev ? money(eacPrev) : "", eacPrev ? money(eacNow - eacPrev) : ""] },
+          { cells: ["Forecast final cost", money(eacNow), hasPrev ? money(eacPrev) : "", hasPrev ? money(eacNow - eacPrev) : ""] },
           { cells: ["Profit / (loss) on approved figures", money(gpApproved), H.previous ? money(gpApprovedPrev) : "", H.previous ? money(gpApproved - gpApprovedPrev) : ""], bold: true },
-          { cells: ["Pending variations", money(pendingNow), pendingPrev ? money(pendingPrev) : "", pendingPrev ? money(pendingNow - pendingPrev) : ""] },
+          { cells: ["Pending variations", money(pendingNow), btHasPrev("Pending VARs") ? money(pendingPrev) : "", btHasPrev("Pending VARs") ? money(pendingNow - pendingPrev) : ""] },
           { cells: ["Profit / (loss) including pending", money(gpPending), gpPrev !== null ? money(gpPrev) : "", gpPrev !== null ? money(gpPending - gpPrev) : ""], bold: true },
-          ...(held ? [{ cells: ["Held budget still under spend", money(held.under_budget), money(held.previous), money(n(held.under_budget) - n(held.previous))] }, { cells: ["Result without held budget", money(gpPending - n(held.under_budget)), gpPrev !== null ? money(gpPrev - n(held.previous)) : "", gpPrev !== null ? money(gpPending - n(held.under_budget) - (gpPrev - n(held.previous))) : ""], bold: true }] : []),
+          ...(held ? [{ cells: ["Held budget still under spend", money(held.under_budget), heldPrev !== null ? money(heldPrev) : "", heldPrev !== null ? money(n(held.under_budget) - heldPrev) : ""] }, { cells: ["Result without held budget", money(gpPending - n(held.under_budget)), gpPrev !== null && heldPrev !== null ? money(gpPrev - heldPrev) : "", gpPrev !== null && heldPrev !== null ? money(gpPending - n(held.under_budget) - (gpPrev - heldPrev)) : ""], bold: true }] : []),
         ],
         [4400, 1800, 1800, 1638],
         { right: [1, 2, 3] },
@@ -1070,7 +1165,7 @@ export async function buildPack(R, opts = {}) {
       ...labelled("Notices, EOTs and claims", A_.notices_eots),
 
       heading("7. Program and cost of delay"),
-      para(`Contract completion: ${fmtDate(R.program?.contract_pc) || "[PM to confirm]"}. Forecast completion: ${fmtDate(R.program?.forecast_pc) || "[PM to confirm]"}.`),
+      para(`Contract completion: ${fmtDate(R.program?.contract_pc) || "[PM to confirm]"}${R.program?.revised_contract_pc ? ` (revised to ${fmtDate(R.program.revised_contract_pc)} by approved extensions of time)` : ""}. Forecast completion: ${fmtDate(R.program?.forecast_pc) || "[PM to confirm]"}.${programDelay ? ` ${programDelay}.` : ""}`),
       ...labelled("On program", A_.on_program),
       ...labelled("Critical path", A_.critical_path),
       ...labelled("Forecast runs to the completion date", A_.forecast_reflects_pc),
@@ -1085,14 +1180,7 @@ export async function buildPack(R, opts = {}) {
   async function buildCurrentDoc() {
     const q = (text) => new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: `• ${text}`, font: FONT, bold: true, size: 20 })] });
     const field = (label, value) => new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: `${label}: `, font: FONT, bold: true, size: 20 }), ...runs(value || "[PM to confirm]")] });
-    const delayMonths = (() => {
-      if (!R.program?.contract_pc || !R.program?.forecast_pc) return "[PM to confirm: contract completion date]";
-      const a = new Date(R.program.contract_pc);
-      const b = new Date(R.program.forecast_pc);
-      if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return "[PM to confirm: contract completion date]";
-      const m = Math.round(((b - a) / 86400000 / 30.44) * 10) / 10;
-      return m > 0 ? `${m} months delay` : m < 0 ? `${-m} months ahead` : "On program";
-    })();
+    const delayMonths = programDelay ?? "[PM to confirm: contract completion date]";
     const children = [
       new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "Cost Report & Program Review", font: FONT, size: 16, color: "808080" })] }),
       new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: "MONTHLY COST REPORT, FORECAST & PROGRAM REVIEW", font: FONT, bold: true, size: 28 })] }),
@@ -1130,7 +1218,7 @@ export async function buildPack(R, opts = {}) {
       q("Please attach the current EOT Register."),
       para("[PM to confirm: attach the EOT register]"),
       heading("4. PROGRAM"),
-      field("Contract Completion", fmtDate(R.program?.contract_pc)),
+      field("Contract Completion", R.program?.revised_contract_pc ? `${fmtDate(R.program.revised_contract_pc)} (revised by approved extensions of time; originally ${fmtDate(R.program?.contract_pc) || "not known"})` : fmtDate(R.program?.contract_pc)),
       field("Forecast Completion", fmtDate(R.program?.forecast_pc)),
       field("Current Delay / Gain", delayMonths),
       q("Are we on program? If not what's causing delay?"),
@@ -1177,6 +1265,9 @@ export async function buildPack(R, opts = {}) {
       procore_projected_over_under: n(H.forecast_profit_loss),
       ties: Math.abs(T.ou - n(H.forecast_profit_loss || T.ou)) < 1,
       claimed_to_date_known: claimedKnown,
+      // The reading of Procore itself (null when the report did not come with a data check).
+      capture_complete: R.data_check ? !!R.data_check.complete : null,
+      not_known: Object.keys(NK),
     },
   };
 }

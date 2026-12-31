@@ -39,21 +39,50 @@ export interface ReportComparison {
 const FIGURE_KEYS: Array<keyof StoredFigures> = ["original_budget", "approved_budget_changes", "approved_variations", "revised_budget", "pending_variations", "pending_cost_changes", "committed", "direct_costs", "job_to_date", "forecast_to_complete", "forecast_final_cost", "over_under"];
 const figuresOf = (l: StoredLine): StoredFigures => Object.fromEntries(FIGURE_KEYS.map((k) => [k, l[k]])) as unknown as StoredFigures;
 
+/** A report's own cost codes. Lines marked "removed" are placeholders for last month's codes and are not the report's own. */
+const ownLines = (lines: StoredLine[]) => lines.filter((l) => l.status !== "removed");
+
 /**
- * A report's own cost codes, keyed so that two lines with the same code (two
- * "Uncoded" lines, say) stay apart: the second is "code #2". Lines marked
- * "removed" are placeholders for last month's codes and are not the report's own.
+ * Pairs the two reports' cost codes. A code that appears once on each side is
+ * paired by code. Where a code is repeated (two "Uncoded" lines, say), the
+ * lines are paired by Procore's budget line id, then by description, and only
+ * then by order, so a line that was removed is not mistaken for the one that
+ * stayed. Repeats are shown as "code", "code #2"…
  */
-function ownLines(lines: StoredLine[]): Map<string, StoredLine> {
-  const out = new Map<string, StoredLine>();
-  const seen = new Map<string, number>();
-  for (const l of lines) {
-    if (l.status === "removed") continue;
-    const n = (seen.get(l.code) ?? 0) + 1;
-    seen.set(l.code, n);
-    out.set(n === 1 ? l.code : `${l.code} #${n}`, l);
+export function pairLines(from: StoredLine[], to: StoredLine[]): Array<{ key: string; from: StoredLine | null; to: StoredLine | null }> {
+  const group = (lines: StoredLine[]) => {
+    const m = new Map<string, StoredLine[]>();
+    for (const l of lines) m.set(l.code, [...(m.get(l.code) ?? []), l]);
+    return m;
+  };
+  const gf = group(from);
+  const gt = group(to);
+  const out: Array<{ key: string; from: StoredLine | null; to: StoredLine | null }> = [];
+  for (const code of new Set([...gf.keys(), ...gt.keys()])) {
+    const xs = [...(gf.get(code) ?? [])];
+    const ys = [...(gt.get(code) ?? [])];
+    const pairs: Array<[StoredLine | null, StoredLine | null]> = [];
+    if (xs.length <= 1 && ys.length <= 1) pairs.push([xs[0] ?? null, ys[0] ?? null]);
+    else {
+      const take = (same: (x: StoredLine, y: StoredLine) => boolean) => {
+        for (let i = 0; i < xs.length; ) {
+          const j = ys.findIndex((y) => same(xs[i], y));
+          if (j < 0) i++;
+          else pairs.push([xs.splice(i, 1)[0], ys.splice(j, 1)[0]]);
+        }
+      };
+      take((x, y) => x.budget_line_item_id !== null && x.budget_line_item_id === y.budget_line_item_id);
+      // A line with an id that found no partner is a different budget line: it must not be paired by order.
+      const loose = (l: StoredLine) => l.budget_line_item_id === null;
+      take((x, y) => (loose(x) || loose(y)) && (x.description ?? "") === (y.description ?? ""));
+      take((x, y) => loose(x) && loose(y));
+      for (const x of xs) pairs.push([x, null]);
+      for (const y of ys) pairs.push([null, y]);
+      pairs.sort((a, b) => (a[1] ?? a[0])!.seq - (b[1] ?? b[0])!.seq);
+    }
+    pairs.forEach(([x, y], i) => out.push({ key: i === 0 ? code : `${code} #${i + 1}`, from: x, to: y }));
   }
-  return out;
+  return out.sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
 }
 
 export function compareReports(a: { header: ReportHeader; lines: StoredLine[] }, b: { header: ReportHeader; lines: StoredLine[] }): ReportComparison {
@@ -77,13 +106,8 @@ export function compareReports(a: { header: ReportHeader; lines: StoredLine[] },
     diff("Cash position", f.cash_position, t.cash_position),
   ];
 
-  const fromLines = ownLines(from.lines);
-  const toLines = ownLines(to.lines);
-  const keys = [...new Set([...fromLines.keys(), ...toLines.keys()])].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
   const codes: CodeDiff[] = [];
-  for (const key of keys) {
-    const x = fromLines.get(key) ?? null;
-    const y = toLines.get(key) ?? null;
+  for (const { key, from: x, to: y } of pairLines(ownLines(from.lines), ownLines(to.lines))) {
     const v = (l: StoredLine | null, k: keyof StoredFigures) => (l ? l[k] : 0);
     const change = {
       revised_budget: r2(v(y, "revised_budget") - v(x, "revised_budget")),
@@ -98,7 +122,8 @@ export function compareReports(a: { header: ReportHeader; lines: StoredLine[] },
   }
 
   const sum = (k: "forecast_final_cost" | "revised_budget") => r2(codes.reduce((s, c) => s + c.change[k], 0));
-  const within = (x: number, y: number | null) => y !== null && Math.abs(x - y) < 0.011;
+  // Each report may itself be a cent out against Procore and still be complete, so two reports can differ by two.
+  const within = (x: number, y: number | null) => y !== null && Math.abs(x - y) < 0.021;
   return {
     from: f,
     to: t,

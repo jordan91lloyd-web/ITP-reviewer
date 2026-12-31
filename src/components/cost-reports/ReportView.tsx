@@ -9,8 +9,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
 import type { ReportHeader, StoredFile, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
+import { notKnown } from "@/lib/cost-report-store/report-json";
 import {
-  ApiError, ErrorBox, Loading, Note, Pill, PipeTable, Section, StatusPill,
+  ApiError, ErrorBox, Loading, Note, Pill, PipeTable, Section, Shown, StatusPill,
   buttonStyle, cardStyle, dateTimeLabel, dayLabel, getJson, money, monthLabel, numOrNull, numStyle, obj, pct, pipe, primaryButtonStyle,
   signedMoney, signedPct, strArr, tdStyle, thStyle, toneColor,
 } from "./parts";
@@ -104,15 +105,25 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
     setBuilding(layout);
     setMessage(null);
     try {
-      const res = await getJson<{ built: StoredFile[]; files: StoredFile[]; summary: { open_items: number; ties: boolean; claimed_to_date_known: boolean; not_grouped: string[] } }>(
+      const res = await getJson<{ built: StoredFile[]; files: StoredFile[]; summary: { open_items: number; ties: boolean; claimed_to_date_known: boolean; not_grouped: string[]; capture_complete: boolean | null; not_known: string[] } }>(
         `/api/cost-reports/${report.header.id}/files`,
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ layout }) },
       );
       onBuilt(res.files);
       const s = res.summary;
+      const gaps = [
+        ...(s.claimed_to_date_known ? [] : ["claimed to date (the cash cells are left to fill in)"]),
+        ...s.not_known.filter((k) => k !== "money_to_chase").map((k) => k.replace(/_/g, " ")),
+      ];
       setMessage(
         s.ties
-          ? { text: `Built ${res.built.length} files. The workbook's cost codes add up to the stored figures. ${s.open_items} item${s.open_items === 1 ? "" : "s"} on its To confirm sheet.${s.claimed_to_date_known ? "" : " Claimed to date is not known, so the cash cells are left to fill in."}`, tone: "muted" }
+          ? {
+              text:
+                `Built ${res.built.length} files. The workbook's cost codes add up to the stored figures. ${s.open_items} item${s.open_items === 1 ? "" : "s"} on its To confirm sheet.` +
+                (gaps.length ? ` Shown as Not known in the files: ${gaps.join(", ")}.` : "") +
+                (s.capture_complete === false ? " The capture itself is not complete: see the data check." : ""),
+              tone: s.capture_complete === false ? "bad" : "muted",
+            }
           : { text: `Built ${res.built.length} files, but the workbook's cost codes do not add up to the stored projected over/(under). Check the report's data check before using them.`, tone: "bad" },
       );
     } catch (e) {
@@ -171,7 +182,12 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
       {message && <Note tone={message.tone}>{message.text}</Note>}
       {!report.analysis && (
         <Note>
-          The reasons, groups and answers have not been written for this month yet, so those parts of the files are left for the PM. The figures, registers and checks are complete.
+          The reasons, groups and answers have not been written for this month yet, so those parts of the files are left for the PM.{report.header.complete ? " The figures, registers and checks are complete." : ""}
+        </Note>
+      )}
+      {!report.header.complete && (
+        <Note tone="bad">
+          This capture is not complete. In the files, anything that was not read from Procore shows as Not known, and each problem is listed on the To confirm sheet. Capture the month again before issuing them.
         </Note>
       )}
       <div style={{ marginTop: 8 }}>
@@ -201,7 +217,7 @@ const blank = (l: StoredLine) =>
 /** Over/(under) movement since last month: positive is better. Null when there was no comparison. */
 const movement = (l: StoredLine) => (l.prev_over_under === null ? null : Math.round((l.over_under - l.prev_over_under) * 100) / 100);
 
-function LineDetail({ l }: { l: StoredLine }) {
+function LineDetail({ l, forecastLinesNote }: { l: StoredLine; forecastLinesNote: string | null }) {
   const small: Array<[string, number | null]> = [
     ["Original budget", l.original_budget],
     ["Approved budget changes", l.approved_budget_changes],
@@ -254,8 +270,10 @@ function LineDetail({ l }: { l: StoredLine }) {
       </div>
 
       <div>
-        <div style={head}>Forecast lines ({lines.length})</div>
-        {lines.length === 0 ? (
+        <div style={head}>Forecast lines{forecastLinesNote ? "" : ` (${lines.length})`}</div>
+        {forecastLinesNote ? (
+          <div style={{ fontSize: 12, color: "var(--hp-text-muted)", maxWidth: 520 }}>Not known: {forecastLinesNote}</div>
+        ) : lines.length === 0 ? (
           <div style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>None.</div>
         ) : (
           <table style={{ borderCollapse: "collapse", minWidth: 520 }}>
@@ -301,7 +319,7 @@ function LineDetail({ l }: { l: StoredLine }) {
   );
 }
 
-function CostCodes({ lines, compared }: { lines: StoredLine[]; compared: boolean }) {
+function CostCodes({ lines, compared, forecastLinesNote, overUnderNote }: { lines: StoredLine[]; compared: boolean; forecastLinesNote: string | null; overUnderNote: string }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<CodeView>("figures");
   const [sort, setSort] = useState<CodeSort>("code");
@@ -405,7 +423,7 @@ function CostCodes({ lines, compared }: { lines: StoredLine[]; compared: boolean
                   {isOpen && (
                     <tr>
                       <td colSpan={cols.length + 3 + (compared ? 2 : 0)} style={{ padding: 0 }}>
-                        <LineDetail l={l} />
+                        <LineDetail l={l} forecastLinesNote={forecastLinesNote} />
                       </td>
                     </tr>
                   )}
@@ -442,7 +460,7 @@ function CostCodes({ lines, compared }: { lines: StoredLine[]; compared: boolean
           </tfoot>
         </table>
       </div>
-      <Note>Click a code for its budget build-up, last month&apos;s figures, forecast notes and every forecast line. Over / (under) is Procore&apos;s projected figure, which counts pending variations as income.</Note>
+      <Note>Click a code for its budget build-up, last month&apos;s figures, forecast notes and every forecast line. {overUnderNote}</Note>
     </div>
   );
 }
@@ -574,7 +592,8 @@ function KeyValues({ value, depth = 0 }: { value: unknown; depth?: number }) {
             </div>
           );
         }
-        const text = v === null || v === undefined ? "Not known" : typeof v === "number" ? (Number.isInteger(v) && Math.abs(v) < 1000 && !/total|column|difference|value|amount|claimed/.test(k) ? String(v) : money(v)) : typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("; ") || "None" : String(v);
+        const notMoney = /days|months|weeks|percent|pct|count|number|rows|calls|records|items|_id$|^id$/.test(k);
+        const text = v === null || v === undefined ? "Not known" : typeof v === "number" ? (notMoney ? `${v}${/percent|pct/.test(k) ? "%" : ""}` : Number.isInteger(v) && Math.abs(v) < 1000 && !/total|column|difference|value|amount|claimed/.test(k) ? String(v) : money(v)) : typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("; ") || "None" : String(v);
         return (
           <div key={k} className="flex gap-3" style={{ fontSize: 12, padding: "1px 0" }}>
             <span style={{ color: "var(--hp-text-secondary)", minWidth: 220 }}>{label}</span>
@@ -635,6 +654,24 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const problems = strArr(completeness.problems);
   const failedTies = ties.filter((t) => t.ok !== true).length;
   const notRead = strArr(derived.not_read_in_full);
+  // What the capture could not read, in the same words the built files use.
+  const unknown = notKnown(data);
+  // Procore's projected over / (under) usually counts pending variations as income, but that depends on the budget view.
+  const overUnderNote =
+    profit.procore_basis === "includes_pending_variations" || profit.procore_basis === undefined
+      ? "Over / (under) is Procore's projected figure, which counts pending variations as income."
+      : `Over / (under) is Procore's projected figure. ${typeof profit.note === "string" ? profit.note : ""}`;
+  // No counted claim is not nil: the three claim figures are then not known.
+  const claimsKnown = !!derived.claims && claims.nothing_counted !== true;
+  const headContractRows = (() => {
+    const t = pipe(claims.by_head_contract);
+    const cols = (t.format ?? "").split(" | ");
+    const counted = cols.indexOf("claim counted");
+    const blank = [cols.indexOf("claimed to date incl. retention"), cols.indexOf("retention")];
+    if (counted < 0) return t;
+    return { ...t, rows: t.rows.map((r) => { const c = r.split(" | "); return c[counted] === "none counted" ? c.map((x, i) => (blank.includes(i) ? "" : x)).join(" | ") : r; }) };
+  })();
+  const delayDays = numOrNull(program.delay_days);
   const variations = obj(derived.variations);
   const commitments = obj(derived.commitments);
   const changeEvents = obj(derived.change_events);
@@ -703,7 +740,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           <Stat label="Profit incl. pending variations" value={money(numOrNull(inclPending.profit))} sub={`Margin ${pct(numOrNull(inclPending.margin_pct))}, counts ${money(numOrNull(inclPending.pending_variations), false)} not yet approved`} change={compared ? change(inclPending.profit, obj(prevProfit?.including_pending).profit) : null} />
           <Stat label="Contract sum (revised budget)" value={money(numOrNull(cur.revised_budget))} sub={`Original ${money(numOrNull(cur.original_budget), false)}`} change={compared ? change(cur.revised_budget, prev?.revised_budget) : null} />
           <Stat label="Forecast final cost" value={money(numOrNull(cur.estimated_cost_at_completion))} sub={`Spent ${money(numOrNull(cur.job_to_date), false)}, to complete ${money(numOrNull(cur.forecast_to_complete), false)}`} change={compared ? change(cur.estimated_cost_at_completion, prev?.estimated_cost_at_completion) : null} changeIs="bad" />
-          <Stat label="Claimed to date incl. retention" value={money(h.claimed_to_date)} sub={h.claimed_to_date === null ? "No client claim could be counted" : latestClaim.number !== undefined ? `To claim ${latestClaim.number} (${String(latestClaim.period ?? "")})` : undefined} />
+          <Stat label="Claimed to date incl. retention" value={money(h.claimed_to_date)} sub={h.claimed_to_date === null ? (derived.claims ? "No client claim could be counted" : "The client claims were not read in full") : latestClaim.number !== undefined ? `To claim ${latestClaim.number} (${String(latestClaim.period ?? "")})` : undefined} />
           <Stat label="Cash position" value={money(h.cash_position)} sub={h.cash_position === null ? "Needs claimed to date" : `Claimed less costs to date. Retention held ${money(h.retention_held, false)}`} />
         </div>
 
@@ -765,12 +802,12 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
               </tbody>
             </table>
           </div>
-          <Note>Profit on approved figures is the revised budget less forecast final cost. Procore&apos;s projected over / (under) also counts pending variations as income, so quote it with that label.</Note>
+          <Note>Profit on approved figures is the revised budget less forecast final cost. {typeof profit.note === "string" ? profit.note : "Procore's projected over / (under) also counts pending variations as income, so quote it with that label."}</Note>
         </Section>
 
         {/* Cost codes */}
         <Section title="Cost codes" count={data.lines.length} open={open.has("codes")} onToggle={() => toggle("codes")}>
-          <CostCodes lines={data.lines} compared={compared} />
+          <CostCodes lines={data.lines} compared={compared} forecastLinesNote={unknown.unapproved_recoveries ?? null} overUnderNote={overUnderNote} />
         </Section>
 
         {/* Checks */}
@@ -815,7 +852,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           </div>
           <Note>Codes: {strArr(held.codes).join(", ") || "none"}. Margin, contingency, insurance and similar codes are not trade savings.</Note>
           <div style={{ marginTop: 10 }}>
-            <PipeTable format={chase.format} rows={chase.rows} empty="Nothing to chase was found." />
+            <PipeTable format={chase.format} rows={chase.rows} empty={unknown.money_to_chase ? "Nothing to chase was found in what could be checked." : "Nothing to chase was found."} />
+            {unknown.money_to_chase && <Note tone="bad">{unknown.money_to_chase}</Note>}
           </div>
         </Section>
 
@@ -832,10 +870,10 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
               ))}
               <div className="flex gap-x-8 gap-y-1 flex-wrap" style={{ fontSize: 12, margin: "8px 0" }}>
                 {([
-                  ["Claimed to date incl. retention", claims.claimed_to_date_incl_retention],
-                  ["Retention held by client", claims.retention_held_by_client],
-                  ["Earned less retention", claims.earned_less_retention],
-                  ["Paid to date", claims.paid_to_date],
+                  ["Claimed to date incl. retention", claimsKnown ? claims.claimed_to_date_incl_retention : null],
+                  ["Retention held by client", claimsKnown ? claims.retention_held_by_client : null],
+                  ["Earned less retention", claimsKnown ? claims.earned_less_retention : null],
+                  ["Paid to date", claimsKnown ? claims.paid_to_date : null],
                   ["Costs to date", cash.costs_to_date],
                   ["Cash position", cash.cash_position],
                   ["Balance to claim", cash.balance_to_claim],
@@ -854,7 +892,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                 </span>
               </div>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-secondary)", marginTop: 8 }}>By head contract</div>
-              <PipeTable {...pipe(claims.by_head_contract)} />
+              <PipeTable {...headContractRows} />
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-secondary)", marginTop: 12 }}>Claims not counted (draft, sent back, or for a later period)</div>
               <PipeTable {...pipe(claims.draft_or_under_review)} empty="None." />
               {numOrNull(obj(claims.draft_or_under_review).total) !== null && (obj(claims.draft_or_under_review).total as number) > pipe(claims.draft_or_under_review).rows.length && (
@@ -874,6 +912,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                 {money(numOrNull(obj(variations.not_yet_approved).value))} not yet approved; {String(obj(variations.not_yet_approved).over_30_days ?? 0)} older than 30 days worth {money(numOrNull(obj(variations.not_yet_approved).over_30_days_value))}.
               </Note>
               <PipeTable {...pipe(variations.not_yet_approved)} />
+              <Shown rows={pipe(variations.not_yet_approved).rows.length} of={obj(variations.not_yet_approved).total} />
             </>
           )}
         </Section>
@@ -888,8 +927,10 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
               </Note>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-secondary)", marginTop: 8 }}>Not executed ({String(obj(commitments.not_executed).total ?? 0)}, {money(numOrNull(obj(commitments.not_executed).value))})</div>
               <PipeTable {...pipe(commitments.not_executed)} />
+              <Shown rows={pipe(commitments.not_executed).rows.length} of={obj(commitments.not_executed).total} />
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-secondary)", marginTop: 12 }}>Largest approved variations</div>
               <PipeTable {...pipe(commitments.largest_variations)} />
+              <Shown rows={pipe(commitments.largest_variations).rows.length} of={obj(commitments.largest_variations).total} />
             </>
           )}
         </Section>
@@ -903,8 +944,10 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                 Cost with no client revenue ({String(obj(changeEvents.cost_without_revenue).count ?? 0)}, {money(numOrNull(obj(changeEvents.cost_without_revenue).total))})
               </div>
               <PipeTable format={typeof changeEvents.format === "string" ? changeEvents.format : undefined} rows={strArr(obj(changeEvents.cost_without_revenue).rows)} />
+              <Shown rows={strArr(obj(changeEvents.cost_without_revenue).rows).length} of={obj(changeEvents.cost_without_revenue).count} where="The largest are listed; the total above covers all of them. Every change event is under Registers in full, below." />
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--hp-text-secondary)", marginTop: 12 }}>Raised in the last 45 days ({String(obj(changeEvents.recent_45_days).count ?? 0)})</div>
               <PipeTable format={typeof changeEvents.format === "string" ? changeEvents.format : undefined} rows={strArr(obj(changeEvents.recent_45_days).rows)} />
+              <Shown rows={strArr(obj(changeEvents.recent_45_days).rows).length} of={obj(changeEvents.recent_45_days).count} />
               {typeof changeEvents.note === "string" && <Note>{changeEvents.note}</Note>}
             </>
           )}
@@ -930,11 +973,12 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
             <>
               <Note>Awaiting review: {String(obj(subInvoices.awaiting_review).total ?? 0)} worth {money(numOrNull(obj(subInvoices.awaiting_review).claimed))}. Retention held from subcontractors {money(numOrNull(subInvoices.retention_held_from_subcontractors))}.</Note>
               <PipeTable {...pipe(subInvoices.awaiting_review)} />
+              <Shown rows={pipe(subInvoices.awaiting_review).rows.length} of={obj(subInvoices.awaiting_review).total} />
             </>
           )}
         </Section>
 
-        <Section title="Program dates" open={open.has("program")} onToggle={() => toggle("program")} note={numOrNull(program.delay_days) !== null ? `${program.delay_days} days (${program.delay_months} months) late on Procore's dates` : undefined}>
+        <Section title="Program dates" open={open.has("program")} onToggle={() => toggle("program")} note={delayDays === null ? undefined : delayDays > 0 ? `${delayDays} days (${program.delay_months} months) late on Procore's dates` : delayDays < 0 ? `${-delayDays} days (${Math.abs(Number(program.delay_months))} months) ahead on Procore's dates` : "On program on Procore's dates"}>
           {!data.program ? (
             <Note>Program dates were not captured with this report.</Note>
           ) : (
@@ -1024,7 +1068,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                   <tr key={i} style={{ borderTop: "1px solid var(--hp-border-light)" }}>
                     <td style={tdStyle}>{String(s.section ?? "").replace(/_/g, " ")}</td>
                     <td style={tdStyle}>
-                      <Pill tone={s.status === "complete" ? "good" : s.status === "not_available" || s.status === "skipped" ? "neutral" : "bad"}>{String(s.status ?? "").replace(/_/g, " ")}</Pill>
+                      <Pill tone={s.status === "complete" ? "good" : s.status === "not_applicable" ? "neutral" : "bad"}>{String(s.status ?? "").replace(/_/g, " ")}</Pill>
                     </td>
                     <td style={numStyle}>{numOrNull(s.rows) ?? "—"}</td>
                     <td style={numStyle}>{numOrNull(s.procore_total) ?? "—"}</td>

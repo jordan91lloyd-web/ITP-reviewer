@@ -204,7 +204,7 @@ export default function CompareView({ a, b, onBack, onOpen }: Props) {
               ? "The cost code changes add up to the headline changes in forecast final cost and revised budget."
               : "The cost code changes do not add up to the headline changes. One of the two reports is incomplete: open its data check."}
           </div>
-          <Note>Over / (under) is Procore&apos;s projected figure for each code, which counts pending variations as income.</Note>
+          <Note>Over / (under) is Procore&apos;s projected figure for each code. On most budget views it counts pending variations as income: each report&apos;s own page says which basis its view uses.</Note>
         </div>
       </div>
     </div>

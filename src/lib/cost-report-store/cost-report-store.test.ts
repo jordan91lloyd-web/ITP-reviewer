@@ -4,9 +4,10 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import type { ReportHeader, StoredLine, StoredReport } from "./store";
-import { costCodeTable, isActiveStoredLine, storedTrend, toReportObject, unapprovedRecoveries } from "./report-json";
-import { compareReports } from "./compare";
+import { costCodeTable, isActiveStoredLine, notKnown, storedTrend, sydneyDate, toReportObject, unapprovedRecoveries } from "./report-json";
+import { compareReports, pairLines } from "./compare";
 import { buildReportPack } from "./pack";
+import { buildPack } from "../../../skills/fleek-cost-report/scripts/build-pack.mjs";
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -20,6 +21,7 @@ function line(code: string, f: Partial<StoredLine> = {}): StoredLine {
     description: `${code} description`,
     status: "current",
     budgeted: true,
+    budget_line_item_id: null,
     original_budget: revised,
     approved_budget_changes: 0,
     approved_variations: 0,
@@ -100,8 +102,8 @@ function stored(f: { claimed?: number | null } = {}): { report: StoredReport; li
         ? { claimed_from_client_incl_retention: null, costs_to_date: 400, cash_position: null, retention_held_by_client: null, not_known: "The client claims could not be read in full." }
         : { claimed_from_client_incl_retention: claimed, costs_to_date: 400, cash_position: claimed - 400, retention_held_by_client: 25 },
       ...(claimed === null ? {} : { claims: { latest_claim: { number: 3, period: "2026-11-01 to 2026-11-30" } } }),
-      variations: { not_yet_approved: { format: "number | title | status | amount | created | age days", rows: ["007 | Steel | pending | 50 | 2026-11-01 | 60"], total: 1 } },
-      commitments: { count: 2, revised_value: 600, not_executed: { format: "number | title | vendor | status | revised value", rows: ["SC-1 | FRP | Opal | Approved | 400"], total: 1 } },
+      variations: { not_yet_approved: { format: "number | title | status | amount | created | age days", rows: ["007 | Steel | pending | 50 | 2026-11-01 | 60"], total: 1, value: 50.4 } },
+      commitments: { count: 2, revised_value: 600, not_executed: { format: "number | title | vendor | status | revised value", rows: ["SC-1 | FRP | Opal | Approved | 400"], total: 1, value: 400 } },
       change_events: { format: "number | title | status | type | cost | revenue | created", cost_without_revenue: { count: 0, total: 0, rows: [] } },
       eots: { format: "type | number | title | status | issued | due", head_contract: { open: [], closed_count: 0 } },
       head_contracts: [{ status: "Approved", revised_contract_sum: 1000 }],
@@ -328,5 +330,218 @@ describe("buildReportPack", () => {
     expect(annex).not.toMatch(/Head contract claims[^\n]*¦ 0 ¦ 400/);
     const confirm = (await sheetText(pack.files[0].buffer, "To confirm")).join("\n");
     expect(confirm).toContain("Claimed to date is not known");
+  });
+});
+
+// ── What the capture could not read: not known, never none or nil ────────────
+
+/** A cell of the Annex A sheet, found by the row's hidden key in column H. */
+async function annexCell(buffer: Buffer, key: string, col: string): Promise<unknown> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+  const ws = wb.getWorksheet("Annex A")!;
+  let found: unknown = "(no such row)";
+  ws.eachRow((row, i) => {
+    if (String(row.getCell(8).value ?? "") === key) found = ws.getCell(`${col}${i}`).value;
+  });
+  return found;
+}
+
+describe("a report with registers that were not read", () => {
+  function unread() {
+    const { report, lines } = stored();
+    const d = report.derived as Record<string, unknown>;
+    d.variations = null;
+    d.commitments = null;
+    d.change_events = null;
+    d.eots = null;
+    report.header = { ...report.header, complete: false };
+    report.completeness = {
+      sections: [
+        { section: "variations", status: "failed", error: "Procore 503" },
+        { section: "commitments", status: "partial", note: "200 of 340 rows" },
+        { section: "forecast_lines", status: "complete" },
+      ],
+      problems: ["variations: not read (Procore 503)", "commitments: 200 of 340 rows"],
+    };
+    return { report, lines };
+  }
+
+  it("says why each part is not known", () => {
+    const { report } = unread();
+    const nk = notKnown(report);
+    expect(Object.keys(nk).sort()).toEqual(["change_events", "commitments", "eots", "money_to_chase", "variations"]);
+    expect(nk.variations).toContain("could not be read from Procore");
+    expect(nk.variations).toContain("Procore 503");
+    expect(nk.commitments).toContain("not read in full");
+    expect(nk.money_to_chase).toContain("change events with cost but no client revenue");
+    // Everything read: nothing is unknown.
+    expect(notKnown(stored().report)).toEqual({});
+  });
+
+  it("does not count work-not-yet-claimed as checked when claimed to date is not known", () => {
+    expect(notKnown(stored({ claimed: null }).report).money_to_chase).toContain("claimed to date is not known");
+  });
+
+  it("treats forecast lines as not held for a snapshot report", () => {
+    const { report } = stored();
+    report.header = { ...report.header, source: "snapshot", as_of_snapshot_name: "December" };
+    expect(notKnown(report).unapproved_recoveries).toContain("live budget only");
+  });
+
+  it("prints Not known in the files, not None or nil, and raises each on To confirm", async () => {
+    const { report, lines } = unread();
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    expect(pack.summary.capture_complete).toBe(false);
+    expect(pack.summary.not_known).toContain("variations");
+
+    const registers = (await sheetText(pack.files[0].buffer, "Registers")).join("\n");
+    expect(registers).toMatch(/Client variations not yet approved\nNot known: the client variations register could not be read/);
+    expect(registers).toMatch(/Commitments not executed \(unsigned\)\nNot known:/);
+    expect(registers).toMatch(/Change events with cost but no client revenue\nNot known:/);
+    expect(registers).toMatch(/Open EOTs and delay notices\nNot known:/);
+    expect(registers).toContain("This list may be incomplete");
+
+    const annex = (await sheetText(pack.files[0].buffer, "Annex A")).join("\n");
+    expect(annex).toContain("Not known: the client variations register");
+    expect(annex).toContain("Trade value let is not known");
+    expect(await annexCell(pack.files[0].buffer, "trade_pct", "C")).toBeNull();
+
+    const confirm = (await sheetText(pack.files[0].buffer, "To confirm")).join("\n");
+    expect(confirm).toContain("Client variations not yet approved: not known");
+    expect(confirm).toContain("variations: not read (Procore 503)");
+    expect(confirm).toContain("commitments: 200 of 340 rows");
+
+    const summary = (await sheetText(pack.files[0].buffer, "Summary")).join("\n");
+    expect(summary).toContain("NOT COMPLETE: 2 problems");
+    expect(summary).toMatch(/Everything was read from Procore in full[^\n]*No: 2 problems/);
+  });
+
+  it("says Yes on the data check row for a complete capture", async () => {
+    const { report, lines } = stored();
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    expect(pack.summary).toMatchObject({ capture_complete: true, not_known: [] });
+    expect((await sheetText(pack.files[0].buffer, "Summary")).join("\n")).toMatch(/Everything was read from Procore in full[^\n]*¦ Yes/);
+    // The register's own total, to the cent, with its count.
+    expect((await sheetText(pack.files[0].buffer, "Registers")).join("\n")).toMatch(/Total \(1 item\) ¦ 50\.4/);
+  });
+});
+
+describe("lists the stored summary keeps only part of", () => {
+  it("shows how many are not listed and totals all of them", async () => {
+    const { report, lines } = stored();
+    const rows = Array.from({ length: 10 }, (_, i) => `CE-${i + 1} | Event ${i + 1} | Open | TBD | 1000 | 0 | 2026-11-01`);
+    (report.derived as Record<string, unknown>).change_events = { format: "number | title | status | type | cost | revenue | created", cost_without_revenue: { count: 12, total: 12000.55, rows } };
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    const registers = (await sheetText(pack.files[0].buffer, "Registers")).join("\n");
+    expect(registers).toContain("Plus 2 more not listed here");
+    expect(registers).toMatch(/Total \(12 items\) ¦ 12000\.55/);
+  });
+});
+
+describe("last month's column", () => {
+  it("is blank, not nil, when the capture had nothing to compare with", async () => {
+    const { report, lines } = stored();
+    (report.totals as Record<string, unknown>).previous = null;
+    (report.derived as { checks: { held_budget: Record<string, unknown> } }).checks.held_budget.previous = null;
+    const flat = lines.map((l) => ({ ...l, prev_revised_budget: null, prev_job_to_date: null, prev_forecast_to_complete: null, prev_forecast_final_cost: null, prev_over_under: null }));
+    const pack = await buildReportPack({ report, lines: flat, history: [] }, "fleek");
+    for (const key of ["abc", "hcv", "eac", "pending", "held"]) expect(await annexCell(pack.files[0].buffer, key, "D"), key).toBeNull();
+  });
+
+  it("keeps a real nil as 0 when there is a comparison", async () => {
+    const { report, lines } = stored();
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    // No approved variations last month: 0, so the totals below it still calculate.
+    expect(await annexCell(pack.files[0].buffer, "hcv", "D")).toBe(0);
+    expect(await annexCell(pack.files[0].buffer, "abc", "D")).toBe(0);
+    expect(await annexCell(pack.files[0].buffer, "pending", "D")).toBe(50);
+    expect(await annexCell(pack.files[0].buffer, "eac", "D")).toBe(850);
+  });
+
+  it("does not carry a Not known or an uncalculated cell forward as 0", async () => {
+    const R = toReportObject({ ...stored({ claimed: null }), history: [] });
+    const first = await buildPack(R, { layout: "fleek" });
+    const next = await buildPack(R, { layout: "fleek", previous: first.files[0].buffer });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(next.files[0].buffer as unknown as ArrayBuffer);
+    const ws = wb.getWorksheet("Annex A")!;
+    const lastMonth: Record<string, unknown> = {};
+    ws.eachRow((row, i) => {
+      const key = String(row.getCell(8).value ?? "");
+      if (["claim_pct", "cost_pct", "program_pct"].includes(key)) lastMonth[key] = ws.getCell(`B${i}`).value;
+    });
+    expect(lastMonth).toEqual({ claim_pct: null, cost_pct: null, program_pct: null });
+    // A typed figure does carry: last month's contract sum.
+    expect(await annexCell(next.files[0].buffer, "contract_original", "D")).toBe(1000);
+  });
+});
+
+describe("the report's own version in the trend", () => {
+  it("uses the report being built for its own month, not another version", () => {
+    const v1 = header("2026-12", { version: 1, profit_approved: 177 });
+    const v2 = header("2026-12", { version: 2, profit_approved: 999 });
+    const nov = header("2026-11", { profit_approved: 100 });
+    const t = storedTrend([nov, v1, v2], "2026-12", v1)!;
+    expect(t.rows[1].split(" | ")[5]).toBe("177");
+    expect(t.summary).toContain("risen $77");
+    // A draft v2 built while v1 is final still shows v2's own figures.
+    const final1 = { ...v1, status: "final" as const };
+    expect(storedTrend([nov, final1, v2], "2026-12", v2)!.rows[1].split(" | ")[5]).toBe("999");
+  });
+});
+
+describe("program dates in the files", () => {
+  it("measures delay from the revised date for PC and keeps the original date", async () => {
+    const { report, lines } = stored();
+    report.program = { ...(report.program as object), revised_contract_pc: { date: "2026-06-18", source: "head contract variations" } };
+    const R = toReportObject({ report, lines, history: [] }) as Record<string, any>;
+    expect(R.program).toMatchObject({ contract_pc: "2025-12-18", revised_contract_pc: "2026-06-18", forecast_pc: "2027-04-29" });
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    const annex = (await sheetText(pack.files[0].buffer, "Annex A")).join("\n");
+    expect(annex).toContain("Revised date for PC (approved extensions of time)");
+    expect(annex).toContain("Delay is measured from this date.");
+  });
+
+  it("has no revised date when nothing moved it", () => {
+    const { report, lines } = stored();
+    report.program = { ...(report.program as object), revised_contract_pc: { date: "2025-12-18", source: "same" } };
+    expect((toReportObject({ report, lines, history: [] }) as Record<string, any>).program.revised_contract_pc).toBeNull();
+  });
+});
+
+describe("dates", () => {
+  it("uses the Sydney day, not the UTC day", () => {
+    expect(sydneyDate("2026-12-31T22:00:00Z")).toBe("2027-01-01");
+    expect(sydneyDate("2026-12-31T02:00:00Z")).toBe("2026-12-31");
+  });
+});
+
+describe("repeated cost codes", () => {
+  it("pairs them by Procore's budget line id, so the removed one is the one shown as removed", () => {
+    const a = line("U", { budget_line_item_id: 1, revised_budget: 10, forecast_final_cost: 10 });
+    const b = line("U", { budget_line_item_id: 2, revised_budget: 20, forecast_final_cost: 20 });
+    const bLater = line("U", { budget_line_item_id: 2, revised_budget: 20, forecast_final_cost: 20 });
+    const pairs = pairLines([a, b], [bLater]);
+    expect(pairs.find((p) => p.to === bLater)!.from).toBe(b);
+    expect(pairs.find((p) => p.from === a)!.to).toBeNull();
+
+    const c = compareReports({ header: header("2026-11"), lines: [a, b] }, { header: header("2026-12"), lines: [bLater] });
+    const unchanged = c.codes.find((x) => x.presence === "both")!;
+    expect(unchanged.change.forecast_final_cost).toBe(0);
+    const removed = c.codes.find((x) => x.presence === "only_from")!;
+    expect(removed.change.forecast_final_cost).toBe(-10);
+  });
+
+  it("keeps a To confirm item for each finding on a repeated code", async () => {
+    const { report, lines } = stored();
+    (report.derived as { checks: Record<string, unknown> }).checks.forecast = [
+      { check: "cost_without_budget", code: "Uncoded", amount: 5000, detail: "first line" },
+      { check: "cost_without_budget", code: "Uncoded", amount: 9000, detail: "second line" },
+    ];
+    const pack = await buildReportPack({ report, lines, history: [] }, "fleek");
+    const confirm = (await sheetText(pack.files[0].buffer, "To confirm")).join("\n");
+    expect(confirm).toContain("first line");
+    expect(confirm).toContain("second line");
   });
 });
