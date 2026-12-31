@@ -142,7 +142,7 @@ function Moves({ title, rows, showMove, empty, reasons = true }: { title: string
         <View key={m.code} style={s.row} wrap={false}>
           <View style={{ width: "76%" }}>
             <Text><Text style={s.bold}>{m.code}</Text> {m.description}</Text>
-            {reasons ? <Text style={s.small}>{m.reason ? brief(m.reason, 170) : "No reason saved yet."}</Text> : null}
+            {reasons ? <Text style={s.small}>{m.reason ? brief(m.reason, 120) : "No reason saved yet."}</Text> : null}
           </View>
           <Text style={[s.num, { width: "24%" }, neg(showMove ? m.movement : m.over_under)]}>{money(showMove ? m.movement : m.over_under)}</Text>
         </View>
@@ -168,17 +168,23 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
   const r = d.risk;
   const g = d.program;
   const delay = g.delay_days === null ? "Not known" : g.delay_days > 0 ? `${g.delay_days} days late` : g.delay_days < 0 ? `${Math.abs(g.delay_days)} days ahead` : "On time";
-  const sort = d.to_sort_out.slice(0, d.readiness.outstanding > 2 ? 3 : 4);
-  const diffs = d.ca?.differences.slice(0, 3) ?? [];
+  // The page must stay one page: the more the month-end box holds, the fewer rows the last two sections get.
+  const tight = d.readiness.outstanding >= 4 && !!d.ca;
+  const sort = d.to_sort_out.slice(0, d.ca ? 2 : d.readiness.outstanding > 2 ? 3 : 4);
+  // With the CA's section to fit as well, one row fewer in each list above it.
+  const nMovers = d.ca ? 4 : 5;
+  const nOverruns = d.ca ? 5 : 6;
+  const diffs = d.ca?.differences.slice(0, tight ? 2 : 3) ?? [];
   return (
     <Document title={`${p.name} cost summary ${p.month}`} author="Holdpoint">
       <Page size="A4" style={s.page}>
         <Header d={d} title="Cost report summary" />
         <View style={{ borderWidth: 0.75, borderStyle: "solid", borderColor: d.readiness.ready ? C.rule : C.red, paddingVertical: 3, paddingHorizontal: 5, marginTop: 5 }}>
-          <Text style={s.bold}>Month end: {d.readiness.summary}</Text>
+          {/* One line a thing, so the page stays a page: the labels are in the lines below, not repeated in the heading. */}
+          <Text style={s.bold}>Month end: {d.readiness.ready ? d.readiness.summary : `not reconciled in Procore yet, ${d.readiness.outstanding} thing${d.readiness.outstanding === 1 ? "" : "s"} outstanding.`}</Text>
           {d.readiness.items.filter((x) => x.state === "todo").slice(0, 5).map((x) => (
             <Text key={x.key} style={s.small}>
-              {x.label}: {brief(x.detail, 150)}{x.who ? ` (${x.who})` : ""}
+              {x.label}: {brief(x.detail, 118)}
             </Text>
           ))}
         </View>
@@ -190,19 +196,11 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
           <View style={{ width: "49%", marginRight: "2%" }}>
             <Moves
               title={`2. Why it moved${d.movement.total !== null ? `: ${money(d.movement.total)} in all` : ""}`}
-              rows={d.movers.slice(0, 5)}
+              rows={d.movers.slice(0, nMovers)}
               showMove
               empty={p.compared_to ? "No cost code moved $1,000 or more." : "No earlier month to compare with."}
             />
-            {d.movement.codes_moved > 5 ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.movement.codes_moved} codes moved $1,000 or more; the five largest are shown.</Text> : null}
-          </View>
-          <View style={{ width: "49%" }}>
-            <Moves title="3. Biggest overruns as they stand" rows={d.overruns.slice(0, 8)} showMove={false} reasons={false} empty="No cost code is over budget by $1,000 or more." />
-          </View>
-        </View>
-
-        <View style={s.cols}>
-          <View style={{ width: "49%", marginRight: "2%" }}>
+            {d.movement.codes_moved > nMovers ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.movement.codes_moved} codes moved $1,000 or more; the {nMovers === 5 ? "five" : "four"} largest are shown.</Text> : null}
             <Text style={s.band}>4. What is uncertain</Text>
             <Fact label="Pending client variations" v={money(r.pending_variations)} note={r.pending_variations_count !== null ? `${r.pending_variations_count} not yet approved. Not in profit on approved figures.` : undefined} />
             <Fact
@@ -215,7 +213,9 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
             <Fact label="Result without held budget" v={money(r.result_without_held)} note="What the job makes from the work itself, including pending variations." />
             <Fact label="Forecast checks raised" v={String(r.checks_count)} note={r.checks.slice(0, 2).map((c) => `${c.check}${c.code ? ` (${c.code})` : ""}${c.amount !== null ? ` ${money(c.amount)}` : ""}`).join("; ") || undefined} />
           </View>
+          {/* Two columns that each run on: 2 and 4 on the left, 3, 5 and 6 on the right, so neither waits for the other. */}
           <View style={{ width: "49%" }}>
+            <Moves title="3. Biggest overruns as they stand" rows={d.overruns.slice(0, nOverruns)} showMove={false} reasons={false} empty="No cost code is over budget by $1,000 or more." />
             <Text style={s.band}>5. Cash{d.cash_as_at ? ` (as at ${d.cash_as_at.replace(/ for the period.*$/, "")})` : ""}</Text>
             {d.cash.map((l) => (
               <View key={l.key} style={[s.row, l.total ? { backgroundColor: C.grey } : {}]} wrap={false}>
@@ -227,7 +227,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
               <View>
                 <Fact label={`Client claims not yet issued (${d.cash_to_come.draft_claims.count})`} v={money(d.cash_to_come.draft_claims.amount)} />
                 <Fact label={`Subcontractor invoices not yet approved (${d.cash_to_come.pending_invoices.count})`} v={money(d.cash_to_come.pending_invoices.amount === 0 ? 0 : -d.cash_to_come.pending_invoices.amount)} />
-                <Fact label="Cash if both go through" v={money(d.cash_to_come.cash_if_all_lands)} note="An estimate: takes those invoices as not yet in costs to date." />
+                <Fact label="Cash if both go through" v={money(d.cash_to_come.cash_if_all_lands)} note="An estimate." />
               </View>
             ) : null}
             <Text style={s.band}>6. Program</Text>
@@ -243,7 +243,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
         {sort.map((t, i) => (
           <View key={i} style={s.row} wrap={false}>
             <Text style={[{ width: "16%" }, s.bold]}>{t.area}</Text>
-            <Text style={{ width: "70%" }}>{brief(t.item, 150)}</Text>
+            <Text style={{ width: "70%" }}>{brief(t.item, 92)}</Text>
             <Text style={[s.num, { width: "14%" }]}>{t.amount === null ? "" : money(t.amount)}</Text>
           </View>
         ))}
@@ -256,7 +256,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
               <View key={i} style={s.row} wrap={false}>
                 <View style={{ width: "52%" }}>
                   <Text>{x.figure}</Text>
-                  <Text style={s.small}>{brief(`${x.cause.replace(/_/g, " ")}${x.explanation ? `: ${x.explanation}` : ""}`, 140)}</Text>
+                  <Text style={s.small}>{brief(`${x.cause.replace(/_/g, " ")}${x.explanation ? `: ${x.explanation}` : ""}`, 80)}</Text>
                 </View>
                 <Text style={[s.num, { width: "16%" }]}>{x.percent ? pctText(x.ours) : money(x.ours)}</Text>
                 <Text style={[s.num, { width: "16%" }]}>{x.percent ? pctText(x.theirs) : money(x.theirs)}</Text>

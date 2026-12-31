@@ -6,7 +6,7 @@
 // month, our figures beside the CA's report, and marking the report final.
 // Reads and writes Holdpoint only (/api/cost-reports/…), never Procore.
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredItem } from "@/lib/cost-report-store/store";
 import type { AnalysisCheck } from "@/lib/cost-report-store/analysis";
 import { CAUSE_LABELS, isTypedIn, type Cause } from "@/lib/cost-report-store/ca-comparison";
@@ -385,10 +385,137 @@ export function QuestionsBody({ projectId, month, items, canEdit, onChanged }: {
 const CAUSE_TONE: Record<Cause, "good" | "warn" | "bad" | "info" | "neutral"> = { match: "good", timing: "info", basis: "info", ca_error: "bad", our_error: "bad", missing_in_procore: "warn", unresolved: "warn" };
 const SHORT_CAUSE: Record<Cause, string> = { match: "Match", timing: "Timing", basis: "Basis", ca_error: "CA error", our_error: "Our error", missing_in_procore: "Missing in Procore", unresolved: "Unresolved" };
 
+interface CaPackResult {
+  saved: boolean;
+  file: { name: string; sheet: string; project_name: string | null; report_month_text: string | null; prepared_by: string | null; date_prepared: string | null; columns: { current: string | null } };
+  warnings: string[];
+  not_found: string[];
+  rows: Array<{ figure: string; ours: number | null; theirs: number | null; difference: number | null; cause: string; percent: boolean; cell: string | null }>;
+  matched: number;
+  already_saved: number;
+  would_add: number;
+  changed_since_saved: Array<{ figure: string; saved: number | null; file: number | null }>;
+  comparison?: StoredComparisonRow[];
+}
+
+/**
+ * Reads the CA's Excel status report: shows what it found beside our figures,
+ * and saves the figures not yet compared. A cause is never guessed, and a row
+ * already saved is never changed.
+ */
+export function CaPackReader({ reportId, onSaved }: { reportId: string; onSaved: (rows: StoredComparisonRow[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [found, setFound] = useState<CaPackResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async (f: File, save: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.set("file", f);
+      if (save) body.set("save", "1");
+      const res = await getJson<CaPackResult>(`/api/cost-reports/${reportId}/ca-pack`, { method: "POST", body });
+      if (save && res.comparison) {
+        onSaved(res.comparison);
+        setFound(null);
+        setFile(null);
+      } else setFound(res);
+    } catch (e) {
+      setError(errorOf(e));
+      if (!save) setFound(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const show = (r: CaPackResult["rows"][number], v: number | null) => (v === null ? "Not known" : r.percent ? pct(v) : money(v));
+
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <input
+        ref={input}
+        type="file"
+        accept=".xlsx"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          e.target.value = "";
+          setFile(f);
+          if (f) void send(f, false);
+        }}
+      />
+      <div className="flex items-center gap-2 flex-wrap">
+        <button type="button" onClick={() => input.current?.click()} disabled={busy} style={buttonStyle}>
+          {busy && !found ? "Reading…" : "Read the CA's Excel file…"}
+        </button>
+        <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Their Monthly Project Status Report (.xlsx). The figures are read from it and set beside ours; the file is not kept.</span>
+      </div>
+      {error && <div style={{ marginTop: 6 }}><Note tone="bad">{error}</Note></div>}
+      {found && file && (
+        <div style={{ marginTop: 8, border: "1px solid var(--hp-border)", borderRadius: 8, padding: 10 }}>
+          <div style={{ fontSize: 12, color: "var(--hp-text-secondary)", marginBottom: 6 }}>
+            <strong style={{ color: "var(--hp-text-primary)" }}>{found.file.name}</strong>: {found.file.project_name ?? "no project name"}, report month {found.file.report_month_text ?? "not given"}
+            {found.file.prepared_by ? `, prepared by ${found.file.prepared_by}` : ""}
+            {found.file.date_prepared ? ` on ${found.file.date_prepared}` : ""}. {found.matched} of {found.rows.length} figures match ours.
+          </div>
+          {found.warnings.map((w) => (
+            <div key={w} style={{ marginBottom: 4 }}><Note tone="warn">{w}</Note></div>
+          ))}
+          {found.not_found.length > 0 && <div style={{ marginBottom: 4 }}><Note>Not in this file: {found.not_found.join("; ")}.</Note></div>}
+          {found.changed_since_saved.map((c) => (
+            <div key={c.figure} style={{ marginBottom: 4 }}>
+              <Note tone="warn">
+                {c.figure}: the saved comparison has the CA at {c.saved === null ? "not shown" : money(c.saved)}, and this file shows {c.file === null ? "nothing" : money(c.file)}. The saved row is left as it is.
+              </Note>
+            </div>
+          ))}
+          <div style={{ overflowX: "auto" }}>
+            <table className="w-full" style={{ borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ backgroundColor: "var(--hp-warm-50)" }}>
+                  <th style={thStyle}>Figure</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Ours (Holdpoint)</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Theirs (CA)</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Ours less theirs</th>
+                  <th style={thStyle}>Their cell</th>
+                  <th style={thStyle}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {found.rows.map((r) => (
+                  <tr key={r.figure} style={{ borderTop: "1px solid var(--hp-border)" }}>
+                    <td style={{ ...tdStyle, fontWeight: 500 }}>{r.figure}</td>
+                    <td style={numStyle}>{show(r, r.ours)}</td>
+                    <td style={numStyle}>{show(r, r.theirs)}</td>
+                    <td style={{ ...numStyle, color: r.cause === "match" ? "var(--hp-text-muted)" : undefined }}>{r.difference === null ? "—" : r.percent ? `${r.difference > 0 ? "+" : ""}${r.difference.toFixed(2)} pts` : signedMoney(r.difference)}</td>
+                    <td style={{ ...tdStyle, color: "var(--hp-text-muted)" }}>{r.cell ?? ""}</td>
+                    <td style={tdStyle}><Pill tone={r.cause === "match" ? "good" : "warn"}>{r.cause === "match" ? "Match" : "Differs"}</Pill></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 8 }}>
+            <button type="button" onClick={() => void send(file, true)} disabled={busy || found.would_add === 0} style={found.would_add === 0 ? buttonStyle : primaryButtonStyle}>
+              {busy ? "Saving…" : found.would_add === 0 ? "Nothing new to save" : `Save ${found.would_add} figure${found.would_add === 1 ? "" : "s"}`}
+            </button>
+            <button type="button" onClick={() => { setFound(null); setFile(null); }} disabled={busy} style={buttonStyle}>Cancel</button>
+            <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>
+              {found.already_saved > 0 ? `${found.already_saved} figures are already saved for this report and stay as they are. ` : ""}A figure that differs is saved as unresolved: the cause is for a person (or Claude) to give, with the evidence.
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Our stored figures beside the contract administrator's report, each difference with its cause. */
 export function ComparisonBody({ rows }: { rows: StoredComparisonRow[] }) {
   if (!rows.length) {
-    return <Note>Not compared with the CA&apos;s report yet. Ask Claude to compare this month with the CA&apos;s pack in SharePoint: each figure is set beside theirs here, with the cause of any difference.</Note>;
+    return <Note>Not compared with the CA&apos;s report yet. Read their Excel file above, or ask Claude to compare this month with the CA&apos;s pack in SharePoint: each figure is set beside theirs here, with the cause of any difference.</Note>;
   }
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(r.cause, (counts.get(r.cause) ?? 0) + 1);

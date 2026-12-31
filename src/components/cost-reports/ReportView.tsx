@@ -11,7 +11,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, Chevr
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
 import SummaryView from "./SummaryView";
 import TrendView from "./TrendView";
-import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
+import { AnalysisBody, CaPackReader, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
 import { comparisonIsLastMonth, snapshotInWords } from "@/lib/cost-report-store/store-rules";
 import {
@@ -941,6 +941,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
           id="cr-comparison" open={open.has("comparison")}
           onToggle={() => toggle("comparison")}
         >
+          {canEdit && <CaPackReader reportId={h.id} onSaved={(comparison) => setData((d) => (d ? { ...d, comparison } : d))} />}
           <ComparisonBody rows={data.comparison} />
         </Section>
 

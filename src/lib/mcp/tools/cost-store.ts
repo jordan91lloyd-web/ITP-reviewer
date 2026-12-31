@@ -23,6 +23,7 @@ export function readinessOfCapture(c: CostCapture): ReturnType<typeof monthEndRe
   const whole = (register: "client_claims" | "subcontractor_invoices") => (c.completeness.sections.find((s) => s.section === register)?.status === "complete" ? c.registers[register] : null);
   const input: ReadinessInput = {
     month: c.report_month,
+    captured_at: c.captured_at,
     source: c.source,
     as_of_snapshot: c.as_of_snapshot?.name ?? null,
     compare_snapshot: c.compare_snapshot?.name ?? null,

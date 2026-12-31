@@ -77,6 +77,9 @@ export function MonthlyView() {
           <option value={24}>Last 24 months</option>
           <option value={1000}>Every month</option>
         </select>
+        <a href={`/api/cost-reports/monthly?format=pdf&metric=${metric}&months=${Math.min(span, 12)}`} target="_blank" rel="noreferrer" style={{ ...buttonStyle, textDecoration: "none" }} title="One landscape page: this table for the last 12 months (or 6), with a total for the period">
+          PDF
+        </a>
       </div>
       <Note>
         {meta[2]} Each job&apos;s figures are from its most recent capture, which holds every claim and invoice the job has had, so a month can be shown even where no report was captured for it. Ex GST.

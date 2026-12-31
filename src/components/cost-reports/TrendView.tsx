@@ -22,7 +22,25 @@ function MarginChart({ points }: { points: TrendPoint[] }) {
   const lo = Math.min(0, ...known.map((k) => k.v));
   const hi = Math.max(0, ...known.map((k) => k.v));
   const span = hi - lo || 1;
-  const x = (i: number) => pad.l + (points.length === 1 ? 0 : (i / (points.length - 1)) * (W - pad.l - pad.r));
+  // Placed by date, so a gap of five months looks like five months. The opening comparison
+  // snapshot has no month of its own: it sits one month before the first stored month.
+  const count = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  const firstMonth = points.find((p) => p.month)?.month ?? null;
+  const at = points.map((p, i) => (p.month ? count(p.month) : firstMonth ? count(firstMonth) - 1 : i));
+  const t0 = Math.min(...at);
+  const t1 = Math.max(...at);
+  const x = (i: number) => pad.l + (t1 === t0 ? 0 : ((at[i] - t0) / (t1 - t0)) * (W - pad.l - pad.r));
+  // Axis labels from the newest back, dropping any that would sit on top of the one after it.
+  const labelled = new Set<number>();
+  let nextLeft = Infinity;
+  for (let i = points.length - 1; i >= 0; i--) {
+    const width = i === 0 && !points[i].month ? 96 : 40;
+    if (x(i) + width / 2 <= nextLeft - 6 || i === points.length - 1) {
+      labelled.add(i);
+      nextLeft = x(i) - width / 2;
+    }
+  }
+  const edge = (i: number, side: -1 | 1) => { const j = i + side; return j < 0 ? 0 : j >= points.length ? W : (x(i) + x(j)) / 2; };
   const y = (v: number) => pad.t + (1 - (v - lo) / span) * (H - pad.t - pad.b);
   const ticks = [lo, lo + span / 2, hi];
   const last = known[known.length - 1];
@@ -42,9 +60,11 @@ function MarginChart({ points }: { points: TrendPoint[] }) {
           <circle key={k.i} cx={x(k.i)} cy={y(k.v)} r={hover === k.i ? 5 : 4} fill="var(--hp-warm-800)" stroke="var(--hp-surface)" strokeWidth={2} />
         ))}
         <text x={x(last.i) + 8} y={y(last.v) + 4} fontSize={11} fontWeight={600} fill="var(--hp-text-primary)">{last.v.toFixed(2)}%</text>
-        {points.map((p, i) => (
-          <text key={i} x={x(i)} y={H - 10} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize={10} fill="var(--hp-text-muted)">{labelOf(p).slice(0, 22)}</text>
-        ))}
+        {points.map((p, i) =>
+          labelled.has(i) ? (
+            <text key={i} x={x(i)} y={H - 10} textAnchor={i === 0 ? "start" : "middle"} fontSize={10} fill="var(--hp-text-muted)">{labelOf(p).slice(0, 18)}</text>
+          ) : null,
+        )}
         {hover !== null && points[hover].margin_approved_pct !== null && (
           <g pointerEvents="none">
             <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="var(--hp-border)" strokeWidth={1} />
@@ -55,7 +75,7 @@ function MarginChart({ points }: { points: TrendPoint[] }) {
         )}
         {/* Hit areas wider than the marks. */}
         {points.map((_, i) => (
-          <rect key={i} x={x(i) - (W - pad.l - pad.r) / Math.max(1, points.length - 1) / 2} y={0} width={(W - pad.l - pad.r) / Math.max(1, points.length - 1)} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
+          <rect key={i} x={edge(i, -1)} y={0} width={Math.max(1, edge(i, 1) - edge(i, -1))} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
         ))}
       </svg>
     </div>
