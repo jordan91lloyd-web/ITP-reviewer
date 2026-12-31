@@ -504,6 +504,51 @@ export async function getRegister(reportId: string, register: string, offset = 0
   return { total: count ?? 0, items: (data ?? []).map((r) => r.data) };
 }
 
+/**
+ * Every record of one register of a stored report, or null when the capture
+ * did not read that register to its last row (a part of a register must never
+ * be added up as if it were the whole).
+ */
+export async function getRegisterWhole<T = unknown>(report: Pick<StoredReport, "header" | "completeness">, register: string): Promise<T[] | null> {
+  const sections = (report.completeness as { sections?: Array<{ section?: string; status?: string }> }).sections;
+  const meta = Array.isArray(sections) ? sections.find((s) => s.section === register) : undefined;
+  if (!meta || meta.status !== "complete") return null;
+  const out: unknown[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const page = await getRegister(report.header.id, register, from, PAGE);
+    out.push(...page.items);
+    if (page.items.length < PAGE || out.length >= page.total) break;
+  }
+  return out as T[];
+}
+
+/**
+ * Chosen fields of one register across several stored reports, as text (the
+ * caller turns amounts into numbers). For tables that add a register up over
+ * every job without loading each record whole.
+ */
+export async function registerFields(reportIds: string[], register: string, fields: string[]): Promise<Array<Record<string, string | null> & { report_id: string }>> {
+  if (!reportIds.length) return [];
+  if (fields.some((f) => !/^[a-z_]+$/.test(f))) throw new CostStoreError("Register field names are lower-case words.");
+  const select = ["report_id", ...fields.map((f) => `${f}:data->>${f}`)].join(", ");
+  const out: Array<Record<string, string | null> & { report_id: string }> = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db()
+      .from("cost_report_registers")
+      .select(select)
+      .in("report_id", reportIds)
+      .eq("register", register)
+      .order("report_id", { ascending: true })
+      .order("seq", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) fail(`Reading the stored ${register} registers`, error);
+    const rows = (data ?? []) as unknown as Array<Record<string, string | null> & { report_id: string }>;
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+
 // ─── Report files (private bucket) ───────────────────────────────────────────
 // The built Excel and Word files. The bytes are in the private "cost-reports"
 // bucket: there are no public or signed links, a download always goes through

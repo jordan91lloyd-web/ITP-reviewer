@@ -20,7 +20,7 @@ const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).to
  */
 /** How to name a snapshot in a sentence: "April 25" snapshot, but "November Snapshot" as it is (not "... Snapshot" snapshot). */
 /** Which page of the Cost Reports tab is open. */
-export type CostReportsView = { kind: "grid" } | { kind: "report"; id: string } | { kind: "compare"; a: string; b: string };
+export type CostReportsView = { kind: "grid" } | { kind: "monthly" } | { kind: "scorecard" } | { kind: "month-end" } | { kind: "report"; id: string } | { kind: "compare"; a: string; b: string };
 
 const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const COST_REPORTS_HASH = "#cost-reports";
@@ -29,6 +29,7 @@ export const COST_REPORTS_HASH = "#cost-reports";
 export function viewToHash(view: CostReportsView): string {
   if (view.kind === "report") return `${COST_REPORTS_HASH}/report/${view.id}`;
   if (view.kind === "compare") return `${COST_REPORTS_HASH}/compare/${view.a}/${view.b}`;
+  if (view.kind === "monthly" || view.kind === "scorecard" || view.kind === "month-end") return `${COST_REPORTS_HASH}/${view.kind}`;
   return COST_REPORTS_HASH;
 }
 
@@ -38,6 +39,7 @@ export function hashToView(hash: string): CostReportsView | null {
   const [kind, a, b, ...more] = hash.slice(COST_REPORTS_HASH.length + 1).split("/");
   if (kind === "report" && a && REPORT_ID.test(a) && b === undefined) return { kind: "report", id: a };
   if (kind === "compare" && a && b && REPORT_ID.test(a) && REPORT_ID.test(b) && more.length === 0) return { kind: "compare", a, b };
+  if ((kind === "monthly" || kind === "scorecard" || kind === "month-end") && a === undefined) return { kind };
   return { kind: "grid" };
 }
 

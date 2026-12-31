@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredFile, StoredItem, StoredLine, StoredReport } from "@/lib/cost-report-store/store";
 import SummaryView from "./SummaryView";
+import TrendView from "./TrendView";
 import { AnalysisBody, ComparisonBody, FinalControl, QuestionsBody, type AnalysisCheckData } from "./ReviewSections";
 import { notKnown } from "@/lib/cost-report-store/report-json";
 import { comparisonIsLastMonth, snapshotInWords } from "@/lib/cost-report-store/store-rules";
@@ -652,7 +653,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
   const [open, setOpen] = useState<Set<string>>(new Set(["overview", "codes", "checks"]));
   const [reload, setReload] = useState(0);
   // Summary first: the full detail is the working papers behind it.
-  const [view, setView] = useState<"summary" | "annex" | "full">("summary");
+  const [view, setView] = useState<"summary" | "annex" | "trend" | "full">("summary");
 
   useEffect(() => {
     let cancelled = false;
@@ -838,7 +839,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
         </div>
 
         <div role="tablist" aria-label="How much of the report to show" className="flex items-center gap-1 flex-wrap">
-          {([["summary", "Summary"], ["annex", "Annex A (CA layout)"], ["full", "Full detail"]] as const).map(([key, label]) => (
+          {([["summary", "Summary"], ["annex", "Annex A (CA layout)"], ["trend", "Trend"], ["full", "Full detail"]] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -851,11 +852,13 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
             </button>
           ))}
           <span style={{ fontSize: 11, color: "var(--hp-text-muted)", marginLeft: 6 }}>
-            {view === "summary" ? "The month on one page." : view === "annex" ? "Line for line as the contract administrators submit it." : "Every cost code, register and check behind the figures."}
+            {view === "summary" ? "The month on one page." : view === "annex" ? "Line for line as the contract administrators submit it." : view === "trend" ? "This job over its stored months." : "Every cost code, register and check behind the figures."}
           </span>
         </div>
 
-        {view !== "full" ? (
+        {view === "trend" ? (
+          <TrendView projectId={h.project_id} onOpen={onOpen} />
+        ) : view !== "full" ? (
           <SummaryView
             reportId={h.id}
             view={view}

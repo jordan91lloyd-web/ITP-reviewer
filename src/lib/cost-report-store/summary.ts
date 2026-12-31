@@ -14,6 +14,8 @@
 import type { ReportHeader, StoredItem, StoredLine, StoredReport } from "./store";
 import { isActiveStoredLine, sydneyDate, unapprovedRecoveries } from "./report-json";
 import { comparisonIsLastMonth, raisedFor, snapshotInWords } from "./store-rules";
+import { monthEndReadiness, pendingCash, readinessInputFromStored, type InvoiceRecord, type PendingCash, type Readiness } from "./readiness";
+import type { ClaimRecord } from "../mcp/tools/cost-position";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -116,6 +118,10 @@ export interface CostSummary {
   };
   cash: SummaryLine[];
   cash_as_at: string | null;
+  /** Whether the month looks reconciled in Procore, item by item. */
+  readiness: Readiness;
+  /** What is still to land on the cash position, and the position if it all goes through (an estimate). */
+  cash_to_come: PendingCash & { cash_if_all_lands: number | null };
   program: {
     commencement: string | null;
     contract_pc: string | null;
@@ -142,6 +148,9 @@ export interface SummaryInput {
   items?: StoredItem[];
   /** The saved comparison with the CA's report. */
   comparison?: Array<{ figure: string; ours: number | null; theirs: number | null; difference: number | null; cause: string; explanation: string | null }>;
+  /** The client claims and subcontractor invoices registers. Null (or left out) when not read in full. */
+  claims?: ClaimRecord[] | null;
+  invoices?: InvoiceRecord[] | null;
 }
 
 /** The month before YYYY-MM. */
@@ -165,7 +174,7 @@ function splitPipe(row: unknown): string[] {
   return typeof row === "string" ? row.split(" | ").map((s) => s.trim()) : [];
 }
 
-export function buildSummary({ report, lines, history = [], items = [], comparison }: SummaryInput): CostSummary {
+export function buildSummary({ report, lines, history = [], items = [], comparison, claims = null, invoices = null }: SummaryInput): CostSummary {
   const h = report.header;
   const totals = obj(report.totals);
   const cur = obj(obj(totals.current).figures);
@@ -229,6 +238,8 @@ export function buildSummary({ report, lines, history = [], items = [], comparis
   // Last month's costs to date: the comparison snapshot, else last month's stored report.
   const costsPrev = jtdPrev ?? prior?.job_to_date ?? null;
   const cashPos = less(claimed, jtd);
+  const readinessInput = readinessInputFromStored(report, lines, { claims, invoices });
+  const toCome = pendingCash(readinessInput);
   const cashPosPrev = less(claimedPrev, costsPrev);
   const earned = jtd === null || eac === null || contract === null || eac === 0 ? null : r2((jtd / eac) * contract);
   const earnedPrev = costsPrev === null || eacPrev === null || contractPrev === null || eacPrev === 0 ? null : r2((costsPrev / eacPrev) * contractPrev);
@@ -383,6 +394,12 @@ export function buildSummary({ report, lines, history = [], items = [], comparis
       { key: "retention_subs", label: "Retention held from subcontractors", now: numOrNull(cash.retention_held_from_subcontractors), prev: null },
     ],
     cash_as_at: strOrNull(cash.as_at_claim),
+    readiness: monthEndReadiness(readinessInput),
+    cash_to_come: {
+      ...toCome,
+      // An estimate: it takes invoices not yet approved as not yet in costs to date.
+      cash_if_all_lands: toCome.known && cashPos !== null ? Math.round((cashPos + toCome.draft_claims.amount - toCome.pending_invoices.amount) * 100) / 100 : null,
+    },
     program: {
       commencement: strOrNull(starts.contract_start) ?? strOrNull(starts.project_start),
       contract_pc: contractPc,

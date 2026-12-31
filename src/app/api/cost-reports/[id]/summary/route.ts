@@ -11,7 +11,9 @@ import React from "react";
 import { NextRequest, NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { requirePermission } from "@/lib/route-auth";
-import { getComparison, getReport, getReportLines, listItems, listReports } from "@/lib/cost-report-store/store";
+import { getComparison, getRegisterWhole, getReport, getReportLines, listItems, listReports } from "@/lib/cost-report-store/store";
+import type { ClaimRecord } from "@/lib/mcp/tools/cost-position";
+import type { InvoiceRecord } from "@/lib/cost-report-store/readiness";
 import { buildSummary } from "@/lib/cost-report-store/summary";
 import { COST_REPORTS_COMPANY_ID, badRequest, failed, isUuid, notFound } from "@/lib/cost-report-store/web";
 import { AnnexMatchPDF, SummaryPDF } from "@/components/cost-reports/SummaryPDF";
@@ -28,13 +30,15 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   try {
     const report = await getReport(COST_REPORTS_COMPANY_ID, { id });
     if (!report) return notFound();
-    const [lines, history, items, comparison] = await Promise.all([
+    const [lines, history, items, comparison, claims, invoices] = await Promise.all([
       getReportLines(report.header.id),
       listReports(COST_REPORTS_COMPANY_ID, { projectId: report.header.project_id }),
       listItems(COST_REPORTS_COMPANY_ID, report.header.project_id),
       getComparison(report.header.id),
+      getRegisterWhole<ClaimRecord>(report, "client_claims"),
+      getRegisterWhole<InvoiceRecord>(report, "subcontractor_invoices"),
     ]);
-    const summary = buildSummary({ report, lines, history, items, comparison });
+    const summary = buildSummary({ report, lines, history, items, comparison, claims, invoices });
     if (format === null) return NextResponse.json(summary);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -168,12 +168,20 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
   const r = d.risk;
   const g = d.program;
   const delay = g.delay_days === null ? "Not known" : g.delay_days > 0 ? `${g.delay_days} days late` : g.delay_days < 0 ? `${Math.abs(g.delay_days)} days ahead` : "On time";
-  const sort = d.to_sort_out.slice(0, 5);
-  const diffs = d.ca?.differences.slice(0, 4) ?? [];
+  const sort = d.to_sort_out.slice(0, d.readiness.outstanding > 2 ? 3 : 4);
+  const diffs = d.ca?.differences.slice(0, 3) ?? [];
   return (
     <Document title={`${p.name} cost summary ${p.month}`} author="Holdpoint">
       <Page size="A4" style={s.page}>
         <Header d={d} title="Cost report summary" />
+        <View style={{ borderWidth: 0.75, borderStyle: "solid", borderColor: d.readiness.ready ? C.rule : C.red, paddingVertical: 3, paddingHorizontal: 5, marginTop: 5 }}>
+          <Text style={s.bold}>Month end: {d.readiness.summary}</Text>
+          {d.readiness.items.filter((x) => x.state === "todo").slice(0, 5).map((x) => (
+            <Text key={x.key} style={s.small}>
+              {x.label}: {brief(x.detail, 150)}{x.who ? ` (${x.who})` : ""}
+            </Text>
+          ))}
+        </View>
 
         <Text style={s.band}>1. The result</Text>
         <Lines lines={d.result} d={d} cents={false} />
@@ -215,6 +223,13 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
                 <Text style={[s.num, { width: "36%" }, l.total ? s.bold : {}, neg(l.now)]}>{money(l.now)}</Text>
               </View>
             ))}
+            {d.cash_to_come.known && (d.cash_to_come.draft_claims.count > 0 || d.cash_to_come.pending_invoices.count > 0) ? (
+              <View>
+                <Fact label={`Client claims not yet issued (${d.cash_to_come.draft_claims.count})`} v={money(d.cash_to_come.draft_claims.amount)} />
+                <Fact label={`Subcontractor invoices not yet approved (${d.cash_to_come.pending_invoices.count})`} v={money(d.cash_to_come.pending_invoices.amount === 0 ? 0 : -d.cash_to_come.pending_invoices.amount)} />
+                <Fact label="Cash if both go through" v={money(d.cash_to_come.cash_if_all_lands)} note="An estimate: takes those invoices as not yet in costs to date." />
+              </View>
+            ) : null}
             <Text style={s.band}>6. Program</Text>
             <Fact label="Contract date for PC" v={day(g.contract_pc)} />
             {g.revised_pc ? <Fact label="Revised date for PC" v={day(g.revised_pc)} note={g.approved_eot_days ? `${g.approved_eot_days} days on approved variations.` : undefined} /> : null}

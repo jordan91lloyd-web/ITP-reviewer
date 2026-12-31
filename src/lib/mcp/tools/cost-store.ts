@@ -14,7 +14,30 @@ import { ToolError } from "../core/errors";
 import { requireCostReports } from "../../cost-report-store/access";
 import { CostStoreError, expectedCounts, getRegister, getReport, getReportLines, listReports, saveCapture, type ReportHeader } from "../../cost-report-store/store";
 import { collectCostReport, REGISTERS, resolveCapturePlan, type CaptureOptions } from "./cost-capture";
-import { monthEnd, monthLabel } from "./cost-position";
+import { monthEnd, monthLabel, type ClaimRecord } from "./cost-position";
+import { monthEndReadiness, type InvoiceRecord, type ReadinessInput } from "../../cost-report-store/readiness";
+import type { CostCapture } from "./cost-capture";
+
+/** The month-end readiness of a capture fresh from Procore (the same check a stored report gets). */
+export function readinessOfCapture(c: CostCapture): ReturnType<typeof monthEndReadiness> {
+  const whole = (register: "client_claims" | "subcontractor_invoices") => (c.completeness.sections.find((s) => s.section === register)?.status === "complete" ? c.registers[register] : null);
+  const input: ReadinessInput = {
+    month: c.report_month,
+    source: c.source,
+    as_of_snapshot: c.as_of_snapshot?.name ?? null,
+    compare_snapshot: c.compare_snapshot?.name ?? null,
+    complete: c.completeness.complete,
+    problems: c.completeness.problems,
+    snapshots: c.snapshots.map((s) => ({ name: s.name, created: s.created })),
+    derived: c.derived,
+    lines: c.lines
+      .filter((l) => l.status !== "removed")
+      .map((l) => ({ ftc: l.figures.forecast_to_complete, prev_ftc: l.previous ? l.previous.figures.forecast_to_complete : null, forecast_edits: l.forecast_lines.map((f) => f.updated_at ?? f.created_at ?? "").filter(Boolean) })),
+    claims: whole("client_claims") as ClaimRecord[] | null,
+    invoices: whole("subcontractor_invoices") as InvoiceRecord[] | null,
+  };
+  return monthEndReadiness(input);
+}
 
 const MONTH = z
   .string()
@@ -178,6 +201,10 @@ export const costStoreTools = [
           compared_to: capture.compare_snapshot?.name ?? null,
           complete: c.complete,
           problems: c.problems,
+          month_end_readiness: (() => {
+            const r = readinessOfCapture(capture);
+            return { ready: r.ready, summary: r.summary, format: "item | state | detail | who can fix it", rows: r.items.map((x) => [x.label, x.state, x.detail, x.who ?? ""].join(" | ")) };
+          })(),
           headline: capture.headline,
           profit_note: capture.profit.note,
           claim_warnings: (capture.derived.claims as { warnings?: string[] } | null)?.warnings ?? [],

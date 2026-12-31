@@ -8,6 +8,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { ReadinessList } from "./PortfolioViews";
 import { brief, type CodeMove, type CostSummary, type SummaryLine } from "@/lib/cost-report-store/summary";
 import { ApiError, ErrorBox, Loading, Note, buttonStyle, cardStyle, dayLabel, getJson, money, numStyle, pct, signedMoney, signedPct, tdStyle, thStyle, toneColor } from "./parts";
 
@@ -173,6 +174,10 @@ export default function SummaryView({ reportId, view, onFullDetail }: { reportId
         {pdf("summary-pdf", "Print summary (PDF)")}
       </div>
 
+      <Card title="Ready for month end?" note={d.readiness.summary}>
+        <ReadinessList readiness={d.readiness} />
+      </Card>
+
       <Card title="1. The result" note={d.project.compared_to ? `against ${d.project.compared_to}` : "no earlier month to compare with"}>
         <LinesTable lines={d.result} comparedLabel={d.project.compared_label} cents={false} />
       </Card>
@@ -227,6 +232,13 @@ export default function SummaryView({ reportId, view, onFullDetail }: { reportId
                     <td style={{ ...numStyle, fontWeight: l.total ? 600 : 400, color: l.total ? toneColor(l.now) : undefined }}>{money(l.now, false)}</td>
                   </tr>
                 ))}
+                {d.cash_to_come.known && (d.cash_to_come.draft_claims.count > 0 || d.cash_to_come.pending_invoices.count > 0) && (
+                  <>
+                    <Fact label={`Client claims not yet issued (${d.cash_to_come.draft_claims.count})`} value={signedMoney(d.cash_to_come.draft_claims.amount, false)} note={d.cash_to_come.draft_claims.rows.map((c) => `Claim ${c.number ?? "?"}, ${(c.status ?? "").replace(/_/g, " ")}`).slice(0, 3).join("; ") || undefined} />
+                    <Fact label={`Subcontractor invoices not yet approved (${d.cash_to_come.pending_invoices.count})`} value={signedMoney(-d.cash_to_come.pending_invoices.amount, false)} />
+                    <Fact label="Cash if both go through" value={money(d.cash_to_come.cash_if_all_lands, false)} note="An estimate, not the actual position: it takes those invoices as not yet in costs to date." tone={toneColor(d.cash_to_come.cash_if_all_lands)} />
+                  </>
+                )}
               </tbody>
             </table>
           </Card>

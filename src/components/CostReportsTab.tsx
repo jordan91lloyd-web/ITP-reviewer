@@ -13,6 +13,7 @@ import type { ReportHeader, ReportMarks } from "@/lib/cost-report-store/store";
 import { COST_REPORTS_HASH, hashToView, viewToHash, type CostReportsView } from "@/lib/cost-report-store/store-rules";
 import ReportView from "./cost-reports/ReportView";
 import CompareView from "./cost-reports/CompareView";
+import { MonthEndView, MonthlyView, ScorecardView } from "./cost-reports/PortfolioViews";
 import { ApiError, ErrorBox, Loading, Note, StatusPill, buttonStyle, cardStyle, dayLabel, getJson, money, monthLabel, pct, signedMoney, thStyle, toneColor } from "./cost-reports/parts";
 
 interface ListResponse {
@@ -142,6 +143,44 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
   if (error) return <ErrorBox message={error.message} hint={error.hint} onRetry={refresh} />;
   if (!data) return <Loading what="the cost reports" />;
 
+  const PAGES = [
+    ["grid", "Reports"],
+    ["monthly", "All jobs by month"],
+    ["scorecard", "Against the CAs"],
+    ["month-end", "Month end"],
+  ] as const;
+  const pageTabs = (
+    <div role="tablist" aria-label="Cost Reports pages" className="flex items-center gap-1 flex-wrap">
+      {PAGES.map(([kind, label]) => (
+        <button key={kind} type="button" role="tab" aria-selected={view.kind === kind} onClick={() => setView({ kind })} style={{ ...buttonStyle, border: "none", backgroundColor: view.kind === kind ? "var(--hp-warm-100)" : "transparent", color: view.kind === kind ? "var(--hp-warm-900)" : "var(--hp-text-secondary)", fontWeight: view.kind === kind ? 600 : 400 }}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (view.kind === "monthly" || view.kind === "scorecard" || view.kind === "month-end") {
+    const intro =
+      view.kind === "monthly"
+        ? "Work invoiced to clients and claimed against us, job by job, month by month."
+        : view.kind === "scorecard"
+          ? "How Holdpoint's figures have stood up against the contract administrators' reports."
+          : "Check each job is reconciled in Procore, then capture the month.";
+    return (
+      <div className="flex-1 overflow-y-auto" style={{ padding: "20px 24px" }}>
+        <div className="mx-auto flex flex-col gap-4" style={{ maxWidth: 1400 }}>
+          <div>
+            <h1 style={{ fontSize: 20, fontWeight: 600, color: "var(--hp-warm-900)" }}>Cost Reports</h1>
+            <p style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 4 }}>{intro}</p>
+          </div>
+          {pageTabs}
+          {view.kind === "monthly" && <MonthlyView />}
+          {view.kind === "scorecard" && <ScorecardView onOpen={(id) => setView({ kind: "report", id })} />}
+          {view.kind === "month-end" && <MonthEndView reports={data.reports} canEdit={data.can_edit} onOpen={(id) => setView({ kind: "report", id })} onCaptured={refresh} />}
+        </div>
+      </div>
+    );
+  }
+
   const months = grid.months.slice(0, MAX_MONTHS);
   const profitOf = (r: ReportHeader) => (basis === "approved" ? r.profit_approved : r.profit_incl_pending);
   const marginOf = (r: ReportHeader) => (basis === "approved" ? r.margin_approved_pct : r.margin_incl_pending_pct);
@@ -173,6 +212,8 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
             </button>
           </div>
         </div>
+
+        {pageTabs}
 
         {picked.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap" style={{ ...cardStyle, padding: "8px 12px" }}>
