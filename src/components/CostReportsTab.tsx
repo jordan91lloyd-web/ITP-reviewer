@@ -202,14 +202,14 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
                 <tr>
                   <th style={{ ...thStyle, position: "sticky", left: 0, minWidth: 280, zIndex: 1 }}>Project</th>
                   {months.map((m) => (
-                    <th key={m} style={{ ...thStyle, textAlign: "right", width: 210, minWidth: 210 }}>{monthLabel(m)}</th>
+                    <th key={m} style={{ ...thStyle, textAlign: "right", width: 236, minWidth: 236 }}>{monthLabel(m)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {grid.projects.map((p) => (
                   <tr key={p.id} style={{ borderTop: "1px solid var(--hp-border-light)" }}>
-                    <td style={{ padding: "10px 12px", fontSize: 13, fontWeight: 500, color: "var(--hp-text-primary)", position: "sticky", left: 0, backgroundColor: "var(--hp-surface)", verticalAlign: "top" }}>
+                    <td style={{ padding: "12px 12px", fontSize: 13, fontWeight: 500, color: "var(--hp-text-primary)", position: "sticky", left: 0, backgroundColor: "var(--hp-surface)", verticalAlign: "top" }}>
                       {p.name}
                       <div style={{ fontSize: 11, fontWeight: 400, color: "var(--hp-text-muted)" }}>
                         {p.byMonth.size} month{p.byMonth.size === 1 ? "" : "s"} stored
@@ -228,39 +228,38 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
                       const was = before ? profitOf(before) : null;
                       const move = now !== null && was !== null ? Math.round((now - was) * 100) / 100 : null;
                       const isPicked = picked.includes(r.id);
+                      const source = r.source === "snapshot" ? `Budget figures from the Procore budget snapshot "${(r.as_of_snapshot_name ?? "").trim()}"` : "Budget figures live from Procore on the day of capture";
                       return (
-                        <td key={m} style={{ padding: 6, verticalAlign: "top" }}>
+                        <td key={m} style={{ padding: "5px 6px", verticalAlign: "top" }}>
                           <div
                             role="button"
                             tabIndex={0}
                             onClick={() => setView({ kind: "report", id: r.id })}
                             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setView({ kind: "report", id: r.id }); } }}
                             title={`Open ${p.name}, ${monthLabel(m)}`}
-                            style={{ borderRadius: 8, padding: "8px 10px", textAlign: "right", cursor: "pointer", border: `1px solid ${isPicked ? "var(--hp-warm-800)" : "var(--hp-border-light)"}`, backgroundColor: isPicked ? "var(--hp-warm-100)" : "var(--hp-bg)" }}
+                            style={{ borderRadius: 8, padding: "7px 10px", textAlign: "right", cursor: "pointer", border: `1px solid ${isPicked ? "var(--hp-warm-800)" : "var(--hp-border-light)"}`, backgroundColor: isPicked ? "var(--hp-warm-100)" : "var(--hp-bg)" }}
                           >
-                            <div style={{ fontSize: 14, fontWeight: 600, color: toneColor(now), fontVariantNumeric: "tabular-nums" }}>{money(now, false)}</div>
-                            <div style={{ fontSize: 12, color: "var(--hp-text-secondary)" }}>Margin {pct(marginOf(r))}</div>
+                            <div className="flex items-baseline justify-end gap-2">
+                              <span style={{ fontSize: 15, fontWeight: 600, color: toneColor(now), fontVariantNumeric: "tabular-nums" }}>{money(now, false)}</span>
+                              <span style={{ fontSize: 12, color: "var(--hp-text-secondary)", fontVariantNumeric: "tabular-nums" }} title="Margin on the contract sum">{pct(marginOf(r))}</span>
+                            </div>
                             <div style={{ fontSize: 11, color: move === null ? "var(--hp-text-muted)" : toneColor(move) }}>
                               {move === null ? (before ? "Movement not known" : "First month stored") : `${signedMoney(move, false)} since ${monthLabel(before!.report_month, true)}`}
                             </div>
-                            <div className="flex items-center justify-end gap-1 flex-wrap" style={{ marginTop: 4 }}>
+                            <div className="flex items-center justify-end gap-1" style={{ marginTop: 4, minWidth: 0 }} title={`Version ${r.version}. ${source}, captured ${dayLabel(r.captured_at)}`}>
                               {!r.complete && (
-                                <span title="This capture did not pass its data check" className="inline-flex items-center gap-1" style={{ fontSize: 11, color: "var(--hp-critical)" }}>
+                                <span title="This capture did not pass its data check" className="inline-flex items-center gap-1 shrink-0" style={{ fontSize: 11, color: "var(--hp-critical)" }}>
                                   <AlertTriangle className="h-3 w-3" /> Incomplete
                                 </span>
                               )}
-                              <StatusPill status={r.status} />
-                              <span style={{ fontSize: 11, color: "var(--hp-text-muted)" }}>v{r.version}</span>
-                              <label onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1" style={{ fontSize: 11, color: "var(--hp-text-muted)", cursor: "pointer" }} title="Tick two months of one project to compare them">
-                                <input type="checkbox" checked={isPicked} onChange={() => togglePick(r.id)} /> Compare
-                              </label>
+                              <span className="shrink-0"><StatusPill status={r.status} /></span>
+                              <span style={{ fontSize: 10, color: "var(--hp-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                v{r.version} · {r.source === "snapshot" ? `snapshot "${(r.as_of_snapshot_name ?? "").trim()}"` : `live, ${dayLabel(r.captured_at)}`}
+                              </span>
                             </div>
-                            <div style={{ fontSize: 10, color: "var(--hp-text-muted)", marginTop: 3 }} title={r.source === "snapshot" ? "Budget figures from this Procore budget snapshot" : "Budget figures live from Procore on the day of capture"}>
-                              {r.source === "snapshot" ? `From snapshot "${(r.as_of_snapshot_name ?? "").trim()}"` : "Live budget"} · {dayLabel(r.captured_at)}
-                            </div>
-                            {marks && (
-                              <div className="flex items-center justify-end gap-2 flex-wrap" style={{ fontSize: 10, marginTop: 3 }}>
-                                {MARKS.map(([key, label, title]) => {
+                            <div className="flex items-center justify-end gap-2" style={{ fontSize: 10, marginTop: 3 }}>
+                              {marks &&
+                                MARKS.map(([key, label, title]) => {
                                   const has = marks[r.id]?.[key] === true;
                                   return (
                                     <span key={key} title={`${title}: ${has ? "yes" : "not yet"}`} className="inline-flex items-center gap-0.5" style={{ color: has ? "var(--hp-compliant)" : "var(--hp-text-muted)", opacity: has ? 1 : 0.55 }}>
@@ -268,8 +267,10 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
                                     </span>
                                   );
                                 })}
-                              </div>
-                            )}
+                              <label onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1" style={{ fontSize: 10, color: "var(--hp-text-muted)", cursor: "pointer", marginLeft: 2 }} title="Tick two months of one project to compare them">
+                                <input type="checkbox" checked={isPicked} onChange={() => togglePick(r.id)} style={{ width: 12, height: 12 }} /> Compare
+                              </label>
+                            </div>
                           </div>
                         </td>
                       );
@@ -287,7 +288,7 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
             : "Profit including pending variations: counts client variations that are not yet approved as income, as Procore's projected over / (under) does."}{" "}
           {grid.months.length > MAX_MONTHS ? `Showing the latest ${MAX_MONTHS} of ${grid.months.length} months. ` : ""}
           {data.capped ? "More than 2,000 report versions are stored; the oldest are not listed here. " : ""}
-          {marks ? "Under each figure: whether the written analysis is saved, the Excel and Word files are built, and the report is set against the CA's. " : ""}
+          The percentage beside each figure is the margin on the contract sum. {marks ? "Under it: whether the written analysis is saved, the Excel and Word files are built, and the report is set against the CA's. " : ""}
           To add a month, ask Claude to capture the cost report for the project.
         </Note>
       </div>
