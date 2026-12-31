@@ -6,7 +6,7 @@ import ExcelJS from "exceljs";
 import type { ReportHeader, StoredItem, StoredLine, StoredReport } from "./store";
 import { analysisSchema, checkAnalysis, codesNeedingReasons, groupTotals, type CostAnalysis } from "./analysis";
 import { buildComparison, isTypedIn, resolveOurs, savedFigureName } from "./ca-comparison";
-import { amountChanged, comparisonIsLastMonth, snapshotInWords, finalsToSupersede, planRaise, questionsFollow, raisedFor } from "./store-rules";
+import { amountChanged, comparisonIsLastMonth, snapshotInWords, finalsToSupersede, planRaise, questionsFollow, raisedFor, hashToView, viewToHash } from "./store-rules";
 import { nameMentionsMonth } from "../mcp/tools/financials";
 import { itemsToCarry, keptAnswers } from "./build";
 import { costCodeTable, isActiveStoredLine, notKnown, storedTrend, sydneyDate, toReportObject, unapprovedRecoveries } from "./report-json";
@@ -1000,5 +1000,32 @@ describe("which version of a month stays final", () => {
     const same = "2026-12-31T01:00:00+00:00";
     expect(finalsToSupersede([f("v1", 1, same), f("v2", 2, same)])).toEqual(["v1"]);
     expect(finalsToSupersede([f("v2", 2, same), f("v1", 1, same)])).toEqual(["v1"]);
+  });
+});
+
+describe("the Cost Reports tab's page address", () => {
+  const a = "4e82a726-592e-489d-87d3-ca175cea2aaa";
+  const b = "1de5c63a-0c2f-4a9d-aecb-70a84ba920ee";
+
+  it("round-trips each page", () => {
+    for (const view of [{ kind: "grid" }, { kind: "report", id: a }, { kind: "compare", a, b }] as const) {
+      expect(hashToView(viewToHash(view))).toEqual(view);
+    }
+    expect(viewToHash({ kind: "report", id: a })).toBe(`#cost-reports/report/${a}`);
+  });
+
+  it("leaves other addresses to the dashboard", () => {
+    expect(hashToView("")).toBeNull();
+    expect(hashToView("#permissions")).toBeNull();
+    expect(hashToView("#cost-reportsx")).toBeNull();
+  });
+
+  it("opens the grid for anything malformed, never a made-up report", () => {
+    expect(hashToView("#cost-reports/")).toEqual({ kind: "grid" });
+    expect(hashToView("#cost-reports/report/not-an-id")).toEqual({ kind: "grid" });
+    expect(hashToView(`#cost-reports/report/${a}/extra`)).toEqual({ kind: "grid" });
+    expect(hashToView(`#cost-reports/compare/${a}`)).toEqual({ kind: "grid" });
+    expect(hashToView(`#cost-reports/compare/${a}/${b}/more`)).toEqual({ kind: "grid" });
+    expect(hashToView(`#cost-reports/report/../../api`)).toEqual({ kind: "grid" });
   });
 });

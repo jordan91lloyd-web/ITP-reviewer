@@ -19,6 +19,28 @@ const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).to
  * kept here so the files can say "Last month" only when it is.
  */
 /** How to name a snapshot in a sentence: "April 25" snapshot, but "November Snapshot" as it is (not "... Snapshot" snapshot). */
+/** Which page of the Cost Reports tab is open. */
+export type CostReportsView = { kind: "grid" } | { kind: "report"; id: string } | { kind: "compare"; a: string; b: string };
+
+const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const COST_REPORTS_HASH = "#cost-reports";
+
+/** The page address for a view of the Cost Reports tab, so Back, Forward and a refresh keep their place. */
+export function viewToHash(view: CostReportsView): string {
+  if (view.kind === "report") return `${COST_REPORTS_HASH}/report/${view.id}`;
+  if (view.kind === "compare") return `${COST_REPORTS_HASH}/compare/${view.a}/${view.b}`;
+  return COST_REPORTS_HASH;
+}
+
+/** The view an address names, or null when the address is not the Cost Reports tab's. Anything malformed opens the grid. */
+export function hashToView(hash: string): CostReportsView | null {
+  if (hash !== COST_REPORTS_HASH && !hash.startsWith(`${COST_REPORTS_HASH}/`)) return null;
+  const [kind, a, b, ...more] = hash.slice(COST_REPORTS_HASH.length + 1).split("/");
+  if (kind === "report" && a && REPORT_ID.test(a) && b === undefined) return { kind: "report", id: a };
+  if (kind === "compare" && a && b && REPORT_ID.test(a) && REPORT_ID.test(b) && more.length === 0) return { kind: "compare", a, b };
+  return { kind: "grid" };
+}
+
 export function snapshotInWords(name: string): string {
   const n = name.trim();
   return /snapshot$/i.test(n) ? `"${n}"` : `"${n}" snapshot`;

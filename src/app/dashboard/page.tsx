@@ -469,6 +469,26 @@ export default function DashboardPage() {
   const [userPerms, setUserPerms] = useState<Record<string, string> | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
+  // A saved link, a refresh or the browser's Back that names a cost report (#cost-reports/…) opens the
+  // Cost Reports tab, once the caller's access is known. The tab keeps the address in step from there.
+  const canSeeCostReports = isSuperAdmin || (!!userPerms && (userPerms.cost_reports ?? "none") !== "none");
+  useEffect(() => {
+    if (!canSeeCostReports) return;
+    const open = () => {
+      const hash = window.location.hash;
+      if (hash !== "#cost-reports" && !hash.startsWith("#cost-reports/")) return;
+      setDashboardView("cost_reports");
+      setVisitedTabs(prev => (prev.has("cost_reports") ? prev : new Set(prev).add("cost_reports")));
+    };
+    open();
+    window.addEventListener("popstate", open);
+    window.addEventListener("hashchange", open);
+    return () => {
+      window.removeEventListener("popstate", open);
+      window.removeEventListener("hashchange", open);
+    };
+  }, [canSeeCostReports]);
+
   // ── Auth + company discovery ────────────────────────────────────────────────
 
   useEffect(() => {
@@ -1359,7 +1379,7 @@ export default function DashboardPage() {
       </div>}
 
       {visitedTabs.has("cost_reports") && <div style={{ display: dashboardView === "cost_reports" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <CostReportsTab />
+        <CostReportsTab active={dashboardView === "cost_reports"} />
       </div>}
 
       {visitedTabs.has("claude_tools") && <div style={{ display: dashboardView === "claude_tools" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>

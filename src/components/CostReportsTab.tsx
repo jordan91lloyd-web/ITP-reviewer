@@ -7,9 +7,10 @@
 // Reports are captured through Claude (capture_cost_report); this tab only
 // reads what is stored.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, Minus, RefreshCw } from "lucide-react";
 import type { ReportHeader, ReportMarks } from "@/lib/cost-report-store/store";
+import { COST_REPORTS_HASH, hashToView, viewToHash, type CostReportsView } from "@/lib/cost-report-store/store-rules";
 import ReportView from "./cost-reports/ReportView";
 import CompareView from "./cost-reports/CompareView";
 import { ApiError, ErrorBox, Loading, Note, StatusPill, buttonStyle, cardStyle, dayLabel, getJson, money, monthLabel, pct, signedMoney, thStyle, toneColor } from "./cost-reports/parts";
@@ -22,7 +23,11 @@ interface ListResponse {
   capped: boolean;
 }
 
-type View = { kind: "grid" } | { kind: "report"; id: string } | { kind: "compare"; a: string; b: string };
+type View = CostReportsView;
+
+const sameView = (x: View, y: View) => viewToHash(x) === viewToHash(y);
+/** The address without its # part. */
+const pageUrl = () => window.location.pathname + window.location.search;
 
 /** The report that stands for a project's month: the final version if there is one, else the latest. */
 function pickForMonth(versions: ReportHeader[]): ReportHeader {
@@ -39,10 +44,51 @@ const MARKS: Array<[keyof ReportMarks, string, string]> = [
   ["compared", "CA", "Set against the CA's report"],
 ];
 
-export default function CostReportsTab() {
+export default function CostReportsTab({ active = true }: { active?: boolean }) {
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState<{ message: string; hint: string | null } | null>(null);
-  const [view, setView] = useState<View>({ kind: "grid" });
+  // The page that is open is kept in the address (#cost-reports/report/<id>), so the browser's Back and Forward
+  // step between the grid and a report, and a refresh or a saved link comes back to the same report.
+  const [view, setViewState] = useState<View>(() => (typeof window === "undefined" ? null : hashToView(window.location.hash)) ?? { kind: "grid" });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const activeRef = useRef(active);
+  activeRef.current = active;
+
+  /** Opens a page of the tab and adds it to the browser's history. */
+  const setView = useCallback((next: View) => {
+    if (sameView(viewRef.current, next)) return;
+    window.history.pushState(null, "", pageUrl() + viewToHash(next));
+    setViewState(next);
+  }, []);
+
+  // Back and Forward: show what the address names. An address that is not this tab's is the dashboard's to handle.
+  useEffect(() => {
+    const follow = () => {
+      const named = hashToView(window.location.hash);
+      if (named) setViewState((prev) => (sameView(prev, named) ? prev : named));
+      else if (activeRef.current) window.history.replaceState(null, "", pageUrl() + viewToHash(viewRef.current));
+    };
+    window.addEventListener("popstate", follow);
+    window.addEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("popstate", follow);
+      window.removeEventListener("hashchange", follow);
+    };
+  }, []);
+
+  // The address names this tab only while the tab is the one showing. Coming back to the tab through Back or
+  // Forward, the address already names a page: it wins (the dashboard shows the tab before this tab has read it).
+  useEffect(() => {
+    const here = window.location.hash;
+    if (active) {
+      const named = hashToView(here);
+      if (named) setViewState((prev) => (sameView(prev, named) ? prev : named));
+      else window.history.replaceState(null, "", pageUrl() + viewToHash(viewRef.current));
+    } else if (here === COST_REPORTS_HASH || here.startsWith(`${COST_REPORTS_HASH}/`)) {
+      window.history.replaceState(null, "", pageUrl());
+    }
+  }, [active]);
   const [reload, setReload] = useState(0);
   const [basis, setBasis] = useState<"approved" | "pending">("approved");
   const [picked, setPicked] = useState<string[]>([]);
