@@ -141,10 +141,10 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
                                      "text-red-500";
 
   const scoreLabel: Record<string, string> = {
-    compliant:         "Compliant — strong evidence",
-    minor_gaps:        "Minor gaps — mostly complete",
+    compliant:         "Compliant: strong evidence",
+    minor_gaps:        "Minor gaps: mostly complete",
     significant_gaps:  "Significant gaps present",
-    critical_risk:     "Critical risk — major gaps",
+    critical_risk:     "Critical risk: major gaps",
   };
 
   const statusBadge = (status: string) => {
@@ -175,12 +175,12 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
       <div className="hidden print:block mb-6 border-b border-gray-300 pb-4">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">QA Report — Fleek Constructions</p>
+            <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">QA Report: Fleek Constructions</p>
             <h1 className="text-xl font-bold text-gray-900">
               {h.project_name ?? "Project not identified"}
             </h1>
             <p className="text-sm text-gray-600">
-              {[h.itp_number, h.itp_name].filter(Boolean).join(" — ") || "ITP details not identified"}
+              {[h.itp_number, h.itp_name].filter(Boolean).join(": ") || "ITP details not identified"}
             </p>
           </div>
           <div className="text-right">
@@ -274,7 +274,7 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
             />
             <HeaderField
               label="Tier"
-              value={field(h.tier ? (h.tier_subgroup ? `${h.tier} — ${h.tier_subgroup}` : h.tier) : null)}
+              value={field(h.tier ? (h.tier_subgroup ? `${h.tier}: ${h.tier_subgroup}` : h.tier) : null)}
             />
             {description && (
               <div className="col-span-2 sm:col-span-3">
@@ -396,7 +396,7 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
         {result.missing_evidence.length > 0 ? (
           <ResultCard
             title="Missing Evidence"
-            subtitle="Items that appear to be absent — review status before acting"
+            subtitle="Items that appear to be absent, review status before acting"
             accent="red"
             collapsible
             open={sections.missing_evidence}
@@ -521,7 +521,7 @@ export default function ReviewResults({ result, onReset, skippedFiles, descripti
         {skippedFiles && skippedFiles.length > 0 && (
           <ResultCard
             title={`${skippedFiles.length} file${skippedFiles.length !== 1 ? "s" : ""} skipped`}
-            subtitle="Files excluded from this review — not sent to Claude"
+            subtitle="Files excluded from this review, not sent to Claude"
             accent="yellow"
             collapsible
             open={sections.skipped_files}
@@ -715,7 +715,7 @@ function ScoreBreakdownCard({
         {(["D1_engineer_verification", "D2_technical_testing", "D3_itp_form_completeness", "D4_material_traceability", "D5_physical_evidence"] as const).map((d, i) => (
           <CategoryBar
             key={d}
-            label={`D${i + 1} — ${DIMENSION_LABELS[d]}`}
+            label={`D${i + 1}: ${DIMENSION_LABELS[d]}`}
             cat={breakdown.category_scores[d]}
             assessment={assessment?.[d]}
             bordered={i < 4}
@@ -798,7 +798,7 @@ function ScoreRing({ score }: { score: number }) {
                   "#dc2626";
   return (
     <svg width="96" height="96" viewBox="0 0 96 96" className="mx-auto">
-      <circle cx="48" cy="48" r={r} fill="none" stroke="#e5e7eb" strokeWidth="8" />
+      <circle cx="48" cy="48" r={r} fill="none" stroke="#D3DAD9" strokeWidth="8" />
       <circle
         cx="48" cy="48" r={r} fill="none"
         stroke={strokeColour} strokeWidth="8"

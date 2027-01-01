@@ -4,7 +4,7 @@
 // What sits on top of the captured figures: the written analysis (groups,
 // reasons, section answers), the questions the project carries from month to
 // month, our figures beside the CA's report, and marking the report final.
-// Reads and writes Holdpoint only (/api/cost-reports/…), never Procore.
+// Reads and writes Holdpoint only (/api/cost-reports/...), never Procore.
 
 import { Fragment, useMemo, useRef, useState } from "react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredItem } from "@/lib/cost-report-store/store";
@@ -55,7 +55,7 @@ export function FinalControl({ header, final, canEdit, onDone }: { header: Repor
     return (
       <div style={{ marginTop: 8 }}>
         <button type="button" onClick={() => setAsking(true)} style={buttonStyle}>
-          Mark final…
+          Mark final...
         </button>
       </div>
     );
@@ -75,7 +75,7 @@ export function FinalControl({ header, final, canEdit, onDone }: { header: Repor
       {error && <Note tone="bad">{error}</Note>}
       <div className="flex items-center gap-2" style={{ marginTop: 10 }}>
         <button type="button" onClick={submit} disabled={busy || (!header.complete && !reason.trim())} style={{ ...primaryButtonStyle, opacity: busy || (!header.complete && !reason.trim()) ? 0.6 : 1 }}>
-          {busy ? "Saving…" : "Mark final"}
+          {busy ? "Saving..." : "Mark final"}
         </button>
         <button type="button" onClick={() => setAsking(false)} disabled={busy} style={buttonStyle}>
           Cancel
@@ -183,8 +183,8 @@ export function AnalysisBody({ analysis, check }: { analysis: unknown; check: An
                   <tr key={i} style={{ borderTop: "1px solid var(--hp-border)" }}>
                     <td style={{ ...tdStyle, fontWeight: 500, whiteSpace: "nowrap" }}>{String(g.name ?? "")}</td>
                     <td style={numStyle}>{t ? t.codes : strArr(g.codes).length}</td>
-                    <td style={{ ...numStyle, color: toneColor(t?.over_under ?? null) }}>{t ? money(t.over_under) : "—"}</td>
-                    {hasMovement && <td style={{ ...numStyle, color: toneColor(t?.movement ?? null) }}>{t && t.movement !== null ? signedMoney(t.movement) : "—"}</td>}
+                    <td style={{ ...numStyle, color: toneColor(t?.over_under ?? null) }}>{t ? money(t.over_under) : "-"}</td>
+                    {hasMovement && <td style={{ ...numStyle, color: toneColor(t?.movement ?? null) }}>{t && t.movement !== null ? signedMoney(t.movement) : "-"}</td>}
                     <td style={{ ...tdStyle, lineHeight: 1.5 }}>{String(g.reason ?? "")}</td>
                   </tr>
                 );
@@ -316,10 +316,10 @@ export function QuestionsBody({ projectId, month, items, canEdit, onChanged }: {
                       {i.question}
                       <div style={{ fontSize: 11, color: "var(--hp-text-muted)" }}>{i.ref}</div>
                     </td>
-                    <td style={numStyle}>{i.amount === null ? "—" : money(i.amount, false)}</td>
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{i.first_month ? monthLabel(i.first_month, true) : "—"}</td>
+                    <td style={numStyle}>{i.amount === null ? "-" : money(i.amount, false)}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{i.first_month ? monthLabel(i.first_month, true) : "-"}</td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap", color: i.last_month && i.last_month < month ? "var(--hp-text-muted)" : undefined }} title={i.last_month && i.last_month < month ? "This month's report did not raise it again" : undefined}>
-                      {i.last_month ? monthLabel(i.last_month, true) : "—"}
+                      {i.last_month ? monthLabel(i.last_month, true) : "-"}
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
                       <Pill tone={STATUS_TONE[i.status]}>{STATUS_LABEL[i.status]}</Pill>
@@ -359,7 +359,7 @@ export function QuestionsBody({ projectId, month, items, canEdit, onChanged }: {
                           {error && <Note tone="bad">{error}</Note>}
                           <div className="flex items-center gap-2">
                             <button type="button" onClick={() => save(i.ref)} disabled={busy || (status !== "open" && !answer.trim())} style={{ ...primaryButtonStyle, opacity: busy || (status !== "open" && !answer.trim()) ? 0.6 : 1 }}>
-                              {busy ? "Saving…" : "Save"}
+                              {busy ? "Saving..." : "Save"}
                             </button>
                             <button type="button" onClick={() => setEditing(null)} disabled={busy} style={buttonStyle}>
                               Cancel
@@ -448,7 +448,7 @@ export function CaPackReader({ reportId, onSaved }: { reportId: string; onSaved:
       />
       <div className="flex items-center gap-2 flex-wrap">
         <button type="button" onClick={() => input.current?.click()} disabled={busy} style={buttonStyle}>
-          {busy && !found ? "Reading…" : "Read the CA's Excel file…"}
+          {busy && !found ? "Reading..." : "Read the CA's Excel file..."}
         </button>
         <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Their Monthly Project Status Report (.xlsx). The figures are read from it and set beside ours; the file is not kept.</span>
       </div>
@@ -489,7 +489,7 @@ export function CaPackReader({ reportId, onSaved }: { reportId: string; onSaved:
                     <td style={{ ...tdStyle, fontWeight: 500 }}>{r.figure}</td>
                     <td style={numStyle}>{show(r, r.ours)}</td>
                     <td style={numStyle}>{show(r, r.theirs)}</td>
-                    <td style={{ ...numStyle, color: r.cause === "match" ? "var(--hp-text-muted)" : undefined }}>{r.difference === null ? "—" : r.percent ? `${r.difference > 0 ? "+" : ""}${r.difference.toFixed(2)} pts` : signedMoney(r.difference)}</td>
+                    <td style={{ ...numStyle, color: r.cause === "match" ? "var(--hp-text-muted)" : undefined }}>{r.difference === null ? "-" : r.percent ? `${r.difference > 0 ? "+" : ""}${r.difference.toFixed(2)} pts` : signedMoney(r.difference)}</td>
                     <td style={{ ...tdStyle, color: "var(--hp-text-muted)" }}>{r.cell ?? ""}</td>
                     <td style={tdStyle}><Pill tone={r.cause === "match" ? "good" : "warn"}>{r.cause === "match" ? "Match" : "Differs"}</Pill></td>
                   </tr>
@@ -499,7 +499,7 @@ export function CaPackReader({ reportId, onSaved }: { reportId: string; onSaved:
           </div>
           <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 8 }}>
             <button type="button" onClick={() => void send(file, true)} disabled={busy || found.would_add === 0} style={found.would_add === 0 ? buttonStyle : primaryButtonStyle}>
-              {busy ? "Saving…" : found.would_add === 0 ? "Nothing new to save" : `Save ${found.would_add} figure${found.would_add === 1 ? "" : "s"}`}
+              {busy ? "Saving..." : found.would_add === 0 ? "Nothing new to save" : `Save ${found.would_add} figure${found.would_add === 1 ? "" : "s"}`}
             </button>
             <button type="button" onClick={() => { setFound(null); setFile(null); }} disabled={busy} style={buttonStyle}>Cancel</button>
             <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>
@@ -558,7 +558,7 @@ export function ComparisonBody({ rows }: { rows: StoredComparisonRow[] }) {
                   <td style={{ ...tdStyle, fontWeight: 500 }}>{r.figure}</td>
                   <td style={{ ...numStyle, color: r.ours === null ? "var(--hp-text-muted)" : undefined }}>{show(r.figure, r.ours)}</td>
                   <td style={{ ...numStyle, color: r.theirs === null ? "var(--hp-text-muted)" : undefined }}>{r.theirs === null ? "Not shown" : show(r.figure, r.theirs)}</td>
-                  <td style={{ ...numStyle, color: cause === "match" ? "var(--hp-text-muted)" : undefined }}>{r.difference === null ? "—" : isPct(r.figure) ? `${r.difference > 0 ? "+" : ""}${r.difference.toFixed(2)} pts` : signedMoney(r.difference)}</td>
+                  <td style={{ ...numStyle, color: cause === "match" ? "var(--hp-text-muted)" : undefined }}>{r.difference === null ? "-" : isPct(r.figure) ? `${r.difference > 0 ? "+" : ""}${r.difference.toFixed(2)} pts` : signedMoney(r.difference)}</td>
                   <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
                     <Pill tone={CAUSE_TONE[cause]} title={CAUSE_LABELS[cause]}>
                       {SHORT_CAUSE[cause]}

@@ -289,10 +289,10 @@ function renderApprovePage(params: {
     .user strong { display: block; }
     .actions { display: flex; gap: 0.75rem; }
     button { flex: 1; padding: 0.75rem; border-radius: 8px; font-size: 0.95rem; cursor: pointer; border: none; }
-    .approve { background: #2563eb; color: white; font-weight: 600; }
+    .approve { background: #0B5563; color: white; font-weight: 600; }
     .approve:hover { background: #1d4ed8; }
-    .deny { background: #e5e7eb; color: #374151; }
-    .deny:hover { background: #d1d5db; }
+    .deny { background: #D3DAD9; color: #24383E; }
+    .deny:hover { background: #B9C6C5; }
   </style>
 </head>
 <body>

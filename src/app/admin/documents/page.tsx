@@ -28,14 +28,14 @@ interface AuditEntry {
 }
 
 function formatBytes(bytes: number | null): string {
-  if (bytes == null) return "—";
+  if (bytes == null) return "-";
   if (bytes < 1024)          return `${bytes} B`;
   if (bytes < 1024 * 1024)   return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleString("en-AU", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
@@ -154,8 +154,8 @@ export default function AdminDocumentsPage() {
 
   if (!adminChecked) {
     return (
-      <div className="flex-1 bg-[#F9FAFB] flex items-center justify-center py-24">
-        <div className="h-6 w-6 border-2 border-gray-300 border-t-[#1F3864] rounded-full animate-spin" />
+      <div className="flex-1 bg-[#F6F8F7] flex items-center justify-center py-24">
+        <div className="h-6 w-6 border-2 border-gray-300 border-t-[#0B3A42] rounded-full animate-spin" />
       </div>
     );
   }
@@ -169,20 +169,20 @@ export default function AdminDocumentsPage() {
   // ── Main ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-full bg-[#F9FAFB]">
+    <div className="min-h-full bg-[#F6F8F7]">
 
       {/* Sub-header */}
       <div className="border-b border-gray-200 bg-white px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3 text-xs text-gray-500">
-          <Link href="/how-it-works" className="hover:text-[#1F3864] transition-colors font-medium">
+          <Link href="/how-it-works" className="hover:text-[#0B3A42] transition-colors font-medium">
             How it Works
           </Link>
           <span className="text-gray-300">/</span>
-          <span className="font-semibold text-[#1F3864]">Document Management</span>
+          <span className="font-semibold text-[#0B3A42]">Document Management</span>
         </div>
         <Link
           href="/admin/users"
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-[#1F3864] transition-colors"
+          className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-[#0B3A42] transition-colors"
         >
           <Users className="h-3.5 w-3.5" />
           Manage admin users →
@@ -191,7 +191,7 @@ export default function AdminDocumentsPage() {
 
       <div className="mx-auto max-w-2xl px-6 py-10">
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-[#1F3864]">Scoring Document Management</h1>
+          <h1 className="text-xl font-bold text-[#0B3A42]">Scoring Document Management</h1>
           <p className="text-sm text-gray-500 mt-1">
             Upload a new version of the ITP QA Scoring Guidelines.
             {companyId && <span className="ml-1 text-gray-400">Company: {companyId}</span>}
@@ -206,7 +206,7 @@ export default function AdminDocumentsPage() {
             <p className="mt-0.5 text-blue-700">
               Every QA review uses a scoring guidelines document to determine tier weights, dimension
               definitions, and scoring states. When a document is uploaded here, it replaces the
-              built-in scoring rules for all future reviews — no code change required.
+              built-in scoring rules for all future reviews, no code change required.
               Reviews fall back to the built-in rules if no document is uploaded.
             </p>
           </div>
@@ -224,7 +224,7 @@ export default function AdminDocumentsPage() {
           <div className="text-sm">
             <span className="font-semibold text-gray-700">Active scoring source: </span>
             {!configured ? (
-              <span className="text-gray-400">Supabase not configured — using built-in rules</span>
+              <span className="text-gray-400">Supabase not configured, using built-in rules</span>
             ) : documents.length > 0 ? (
               <span className="text-green-700">Company document in Supabase Storage</span>
             ) : (
@@ -281,8 +281,8 @@ export default function AdminDocumentsPage() {
           {documents.map(doc => (
             <div key={doc.name} className="px-5 py-4 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1F3864]/5 shrink-0">
-                  <FileText className="h-5 w-5 text-[#1F3864]" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B3A42]/5 shrink-0">
+                  <FileText className="h-5 w-5 text-[#0B3A42]" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-gray-800">scoring-guidelines.docx</p>
@@ -324,13 +324,13 @@ export default function AdminDocumentsPage() {
               onClick={() => fileRef.current?.click()}
               className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 cursor-pointer transition-colors ${
                 dragOver
-                  ? "border-[#D97706] bg-amber-50"
+                  ? "border-[#0B5563] bg-blue-50"
                   : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
               } ${uploading ? "pointer-events-none opacity-60" : ""}`}
             >
-              <Upload className={`h-8 w-8 mb-3 ${dragOver ? "text-[#D97706]" : "text-gray-300"}`} />
+              <Upload className={`h-8 w-8 mb-3 ${dragOver ? "text-[#0B5563]" : "text-gray-300"}`} />
               <p className="text-sm font-semibold text-gray-700">
-                {uploading ? "Uploading…" : "Drop file here or click to select"}
+                {uploading ? "Uploading..." : "Drop file here or click to select"}
               </p>
               <p className="text-xs text-gray-400 mt-1">Supports .docx, .doc, .pdf · Max 50 MB</p>
               <input
@@ -402,8 +402,8 @@ export default function AdminDocumentsPage() {
         {/* Discipline scoring guides */}
         <div className="mt-10">
           <div className="mb-4 flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-[#1F3864]" />
-            <h2 className="text-base font-bold text-[#1F3864]">Discipline Scoring Guides</h2>
+            <BookOpen className="h-5 w-5 text-[#0B3A42]" />
+            <h2 className="text-base font-bold text-[#0B3A42]">Discipline Scoring Guides</h2>
           </div>
           <p className="text-sm text-gray-500 mb-4">
             Each guide provides targeted evidence requirements for a specific construction discipline.
@@ -417,13 +417,13 @@ export default function AdminDocumentsPage() {
                 className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1F3864]/5">
-                    <FileText className="h-4 w-4 text-[#1F3864]" />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B3A42]/5">
+                    <FileText className="h-4 w-4 text-[#0B3A42]" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-800 truncate">{guide.name}</p>
                     <p className="text-[10px] text-gray-400 mt-0.5">
-                      Keywords: {guide.keywords.slice(0, 3).join(", ")}{guide.keywords.length > 3 ? "…" : ""}
+                      Keywords: {guide.keywords.slice(0, 3).join(", ")}{guide.keywords.length > 3 ? "..." : ""}
                     </p>
                   </div>
                 </div>

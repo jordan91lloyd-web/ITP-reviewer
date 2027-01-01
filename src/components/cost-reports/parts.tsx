@@ -43,12 +43,12 @@ export function monthLabel(month: string, short = false): string {
 
 export function dayLabel(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
-  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1].slice(0, 3)} ${m[1]}` : "—";
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1].slice(0, 3)} ${m[1]}` : "-";
 }
 
 /** Date and time in Sydney, for "captured at". */
 export function dateTimeLabel(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -63,11 +63,11 @@ export function toneColor(v: number | null | undefined, positiveIs: "good" | "ba
 
 // ── Building blocks ──────────────────────────────────────────────────────────
 
-export const cardStyle: CSSProperties = { border: "1px solid var(--hp-border)", borderRadius: 10, backgroundColor: "var(--hp-surface)" };
+export const cardStyle: CSSProperties = { border: "1px solid var(--hp-border)", borderRadius: 0, backgroundColor: "var(--hp-surface)" };
 export const thStyle: CSSProperties = { padding: "6px 10px", fontWeight: 500, fontSize: 11, color: "var(--hp-text-muted)", textAlign: "left", whiteSpace: "nowrap", borderBottom: "1px solid var(--hp-border)", backgroundColor: "var(--hp-bg)" };
 export const tdStyle: CSSProperties = { padding: "6px 10px", fontSize: 12, color: "var(--hp-text-primary)", verticalAlign: "top" };
 export const numStyle: CSSProperties = { ...tdStyle, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
-export const buttonStyle: CSSProperties = { fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" };
+export const buttonStyle: CSSProperties = { fontSize: 12, padding: "5px 14px", borderRadius: 999, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" };
 export const primaryButtonStyle: CSSProperties = { ...buttonStyle, border: "1px solid var(--hp-warm-800)", backgroundColor: "var(--hp-warm-800)", color: "#fff", fontWeight: 500 };
 
 export function Pill({ children, tone = "neutral", title }: { children: ReactNode; tone?: "good" | "warn" | "bad" | "info" | "neutral"; title?: string }) {
@@ -129,7 +129,7 @@ export function Shown({ rows, of, where = "Every record is under Registers in fu
 }
 
 export function Loading({ what }: { what: string }) {
-  return <div style={{ padding: 24, fontSize: 13, color: "var(--hp-text-muted)" }}>Loading {what}…</div>;
+  return <div style={{ padding: 24, fontSize: 13, color: "var(--hp-text-muted)" }}>Loading {what}...</div>;
 }
 
 export function ErrorBox({ message, hint, onRetry }: { message: string; hint?: string | null; onRetry?: () => void }) {
@@ -192,7 +192,7 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
                 if (isMoney[i] && !v) {
                   return (
                     <td key={i} style={{ ...numStyle, color: "var(--hp-text-muted)" }}>
-                      —
+                      -
                     </td>
                   );
                 }
@@ -206,7 +206,7 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
                 }
                 return (
                   <td key={i} style={{ ...tdStyle, minWidth: v.length > 60 ? 260 : undefined }}>
-                    {v === "null" || v === "" ? "—" : v}
+                    {v === "null" || v === "" ? "-" : v}
                   </td>
                 );
               })}

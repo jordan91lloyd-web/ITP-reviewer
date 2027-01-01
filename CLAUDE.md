@@ -69,7 +69,7 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
 ## Tech stack
 
 - **Next.js 15** (App Router, TypeScript), **React 19**, Node.js runtime everywhere (never `runtime = "edge"` — mammoth/msgreader need Node)
-- **Tailwind CSS 3** + **HP CSS custom properties** (`--hp-*` in `globals.css`) applied via inline `style={{}}`
+- **Tailwind CSS 3** + **HP CSS custom properties** (`--hp-*` in `globals.css`) applied via inline `style={{}}`. Look (Jan 2027): deep petrol and petrol with one orange accent (`--hp-orange`, text on it `--hp-on-orange`, never white), Archivo font, square panels; Tailwind `gray` and `blue` are remapped to petrol tones in `tailwind.config.ts`. Red, amber and green are for status only. Follow `docs/STYLE-GUIDE.md` for any screen work
 - **Anthropic SDK** (`@anthropic-ai/sdk` 1.x) + **sharp** (photo resizing)
 - **Procore REST API** (OAuth 2.0)
 - **Supabase** — database + Storage
@@ -249,6 +249,7 @@ The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/
 
 | Doc | Read when... |
 |-----|-------------|
+| `docs/STYLE-GUIDE.md` | Adding or changing anything on screen: colours, type, buttons, corners, wording |
 | `docs/MCP-OAUTH-GOTCHAS.md` | Debugging MCP auth, OAuth flow, token issues, connector problems |
 | `docs/PROCORE-BULK-ITP-API.md` | Bulk ITP creation, tracker linking, test records, assigning parties (useful for new MCP tools) |
 | `docs/BULK-ITP-BUILDER-DESIGN.md` | Planning a bulk ITP run on any project |

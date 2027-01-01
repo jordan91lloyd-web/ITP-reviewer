@@ -111,7 +111,7 @@ function ScoringDocDownload() {
         Download ITP QA Scoring Guidelines
       </a>
       <div className="text-xs text-gray-400 space-y-1">
-        <p>Version 1.0 — April 2026</p>
+        <p>Version 1.0, April 2026</p>
         <p>
           This document is updated periodically. The version above reflects the current
           scoring methodology used by the tool.
@@ -154,7 +154,7 @@ function DisciplineGuidesSection() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch {
-      setDownloadError("Network error — please try again.");
+      setDownloadError("Network error, please try again.");
     } finally {
       setDownloading(null);
     }
@@ -165,7 +165,7 @@ function DisciplineGuidesSection() {
       <p className="text-sm text-gray-600 leading-relaxed mb-4">
         Holdpoint automatically detects the construction discipline from the ITP name and injects
         a targeted evidence guide into the review. Each guide lists the critical evidence required
-        for full marks across D1–D5 for that discipline, plus common scoring triggers.
+        for full marks across D1 to D5 for that discipline, plus common scoring triggers.
       </p>
       {downloadError && (
         <p className="mb-3 text-xs text-red-600 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
@@ -183,7 +183,7 @@ function DisciplineGuidesSection() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center",
                             width: 28, height: 28, borderRadius: 8, background: "#fff",
-                            border: "1px solid #e5e7eb", flexShrink: 0 }}>
+                            border: "1px solid #D3DAD9", flexShrink: 0 }}>
                 <FileText className="h-3.5 w-3.5" style={{ color: "var(--hp-warm-800)" }} />
               </div>
               <p style={{ fontSize: 13, fontWeight: 500, color: "var(--hp-text-primary)",
@@ -195,8 +195,8 @@ function DisciplineGuidesSection() {
               onClick={() => handleDownload(guide.id)}
               disabled={downloading === guide.id}
               style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4,
-                       borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff",
-                       padding: "4px 10px", fontSize: 12, fontWeight: 500, color: "#4b5563",
+                       borderRadius: 8, border: "1px solid #D3DAD9", background: "#fff",
+                       padding: "4px 10px", fontSize: 12, fontWeight: 500, color: "#3B4E54",
                        cursor: downloading === guide.id ? "not-allowed" : "pointer",
                        opacity: downloading === guide.id ? 0.5 : 1 }}
             >
@@ -268,7 +268,7 @@ export default function HowItWorksPage() {
     <div className="min-h-full" style={{ backgroundColor: "var(--hp-bg)" }}>
 
       {/* Page hero */}
-      <div className="text-white" style={{ background: "linear-gradient(135deg, #5C4733 0%, #8C7258 100%)" }}>
+      <div className="text-white" style={{ background: "linear-gradient(135deg, #0B3A42 0%, #0B3A42 100%)" }}>
         <div className="mx-auto max-w-6xl px-6 py-10">
           <Link
             href="/dashboard"
@@ -279,12 +279,12 @@ export default function HowItWorksPage() {
           </Link>
           <div className="flex items-start gap-4">
             <div className="rounded-xl bg-white/10 p-3 shrink-0">
-              <BookOpen className="h-6 w-6 text-[#D97706]" />
+              <BookOpen className="h-6 w-6 text-[#0B3A42]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold mb-1">How It Works</h1>
               <p className="text-sm max-w-xl" style={{ color: "rgba(255,255,255,0.8)" }}>
-                Everything you need to know to use Holdpoint — scoring methodology,
+                Everything you need to know to use Holdpoint: scoring methodology,
                 dashboard features, report interpretation, and tips for better QA records.
               </p>
             </div>
@@ -334,16 +334,16 @@ export default function HowItWorksPage() {
                   Holdpoint is a construction QA platform that uses Claude AI to review
                   ITP inspection packages and produce structured quality assessments.
                   It reads the documents attached to a Procore ITP inspection and returns a numeric
-                  score, a risk rating, identified evidence gaps, and concrete next actions —
+                  score, a risk rating, identified evidence gaps, and concrete next actions,
                   giving every inspection a consistent, evidence-based rating.
                 </p>
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { icon: <BarChart2 className="h-5 w-5 text-[#D97706]" />, stat: "5", label: "Scoring Dimensions" },
-                    { icon: <Layers className="h-5 w-5 text-[#D97706]" />,    stat: "3", label: "Risk Tiers" },
-                    { icon: <Shield className="h-5 w-5 text-[#D97706]" />,    stat: "4", label: "Rating Bands" },
+                    { icon: <BarChart2 className="h-5 w-5 text-[#0B3A42]" />, stat: "5", label: "Scoring Dimensions" },
+                    { icon: <Layers className="h-5 w-5 text-[#0B3A42]" />,    stat: "3", label: "Risk Tiers" },
+                    { icon: <Shield className="h-5 w-5 text-[#0B3A42]" />,    stat: "4", label: "Rating Bands" },
                   ].map(({ icon, stat, label }) => (
-                    <div key={label} className="text-center rounded-xl bg-[#F9FAFB] border border-gray-100 py-5 px-3">
+                    <div key={label} className="text-center rounded-xl bg-[#F6F8F7] border border-gray-100 py-5 px-3">
                       <div className="flex justify-center mb-2">{icon}</div>
                       <p className="text-2xl font-bold" style={{ color: "var(--hp-warm-800)" }}>{stat}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{label}</p>
@@ -377,17 +377,17 @@ export default function HowItWorksPage() {
                     {
                       icon: <Eye className="h-4 w-4 text-white" />,
                       title: "Find an ITP",
-                      desc: "Click any ITP row to open the detail panel. You can see its current score (if reviewed), the D1–D5 breakdown, and any missing evidence.",
+                      desc: "Click any ITP row to open the detail panel. You can see its current score (if reviewed), the D1 to D5 breakdown, and any missing evidence.",
                     },
                     {
                       icon: <TrendingUp className="h-4 w-4 text-white" />,
                       title: "Run Review",
-                      desc: "Click Run Review in the panel. The tool fetches the ITP form and all attached PDFs from Procore, sends them to Claude, and returns a full QA assessment. This takes 30–90 seconds.",
+                      desc: "Click Run Review in the panel. The tool fetches the ITP form and all attached PDFs from Procore, sends them to Claude, and returns a full QA assessment. This takes 30-90 seconds.",
                     },
                     {
                       icon: <FileText className="h-4 w-4 text-white" />,
                       title: "Read the Report",
-                      desc: "Click View Full Report to see the complete report: score, rating band, commercial confidence, D1–D5 breakdown, missing evidence, key issues, and next actions.",
+                      desc: "Click View Full Report to see the complete report: score, rating band, commercial confidence, D1 to D5 breakdown, missing evidence, key issues, and next actions.",
                     },
                     {
                       icon: <Download className="h-4 w-4 text-white" />,
@@ -397,7 +397,7 @@ export default function HowItWorksPage() {
                   ].map((step, i) => (
                     <div key={i} className="flex gap-4">
                       <div className="flex flex-col items-center shrink-0">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D97706] text-xs font-bold text-white shrink-0">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3A42] text-xs font-bold text-white shrink-0">
                           {i + 1}
                         </div>
                         {i < 6 && <div className="w-px flex-1 bg-gray-100 mt-2" />}
@@ -418,9 +418,9 @@ export default function HowItWorksPage() {
                 <SectionHeading>The Scoring System</SectionHeading>
 
                 {/* 3a: Tier Classification */}
-                <SubHeading>3a — Tier Classification</SubHeading>
+                <SubHeading>3a: Tier Classification</SubHeading>
                 <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                  Claude classifies each ITP into one of three tiers based on the nature of the work —
+                  Claude classifies each ITP into one of three tiers based on the nature of the work:
                   not the ITP number. Tier determines how dimension weights are distributed.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
@@ -462,7 +462,7 @@ export default function HowItWorksPage() {
                 </div>
 
                 {/* 3b: Five dimensions */}
-                <SubHeading>3b — Five Scoring Dimensions</SubHeading>
+                <SubHeading>3b: Five Scoring Dimensions</SubHeading>
                 <p className="text-sm text-gray-600 mb-4 leading-relaxed">
                   Each ITP is scored across five evidence dimensions. The available points per dimension
                   depend on the tier. Points are added up and divided by the total applicable points
@@ -484,7 +484,7 @@ export default function HowItWorksPage() {
                         {
                           code: "D1",
                           label: "Engineer & Inspector Verification",
-                          desc: "Engineer certificates, inspection sign-offs, hold point releases. Any format counts — signed PDF, email, photo of document.",
+                          desc: "Engineer certificates, inspection sign-offs, hold point releases. Any format counts: signed PDF, email, photo of document.",
                           t1: 35, t2: 30, t3: 20,
                         },
                         {
@@ -528,18 +528,18 @@ export default function HowItWorksPage() {
                 </div>
 
                 {/* 3c: Scoring States */}
-                <SubHeading>3c — Scoring States</SubHeading>
+                <SubHeading>3c: Scoring States</SubHeading>
                 <p className="text-sm text-gray-600 mb-3 leading-relaxed">
                   Within each dimension, Claude assigns one of five scoring states based on what evidence
                   is present in the document bundle.
                 </p>
                 <div className="rounded-xl border border-gray-100 overflow-hidden mb-6">
                   {[
-                    { state: "Full",                pct: "100%", color: "bg-green-100 text-green-800",  desc: "Complete, clear evidence — nothing missing." },
+                    { state: "Full",                pct: "100%", color: "bg-green-100 text-green-800",  desc: "Complete, clear evidence, nothing missing." },
                     { state: "Declared No Evidence", pct: "70%",  color: "bg-amber-100 text-amber-800",  desc: "ITP item marked Yes/Pass but no supporting document attached." },
-                    { state: "Partial",             pct: "40–75%",color: "bg-orange-100 text-orange-800",desc: "Some evidence exists but gaps remain. Lean generous when intent is clear." },
+                    { state: "Partial",             pct: "40-75%",color: "bg-orange-100 text-orange-800",desc: "Some evidence exists but gaps remain. Lean generous when intent is clear." },
                     { state: "Missing",             pct: "0%",   color: "bg-red-100 text-red-800",      desc: "No evidence of any kind in the bundle. Only used when truly nothing is present." },
-                    { state: "N/A",                 pct: "—",    color: "bg-gray-100 text-gray-600",    desc: "Not applicable to this inspection. Excluded from the denominator entirely." },
+                    { state: "N/A",                 pct: "-",    color: "bg-gray-100 text-gray-600",    desc: "Not applicable to this inspection. Excluded from the denominator entirely." },
                   ].map(s => (
                     <div key={s.state} className="flex items-center gap-4 px-4 py-3 border-b border-gray-50 last:border-0">
                       <span className={`text-xs font-bold rounded-full px-2.5 py-0.5 shrink-0 w-16 text-center ${s.color}`}>
@@ -554,7 +554,7 @@ export default function HowItWorksPage() {
                 </div>
 
                 {/* 3d: Rating Bands */}
-                <SubHeading>3d — Rating Bands</SubHeading>
+                <SubHeading>3d: Rating Bands</SubHeading>
                 <p className="text-sm text-gray-600 mb-3 leading-relaxed">
                   Once scored, the result falls into one of four rating bands. These determine the overall
                   QA status shown in the dashboard and report.
@@ -562,25 +562,25 @@ export default function HowItWorksPage() {
                 <div className="rounded-xl border border-gray-100 p-4">
                   <RatingBadge
                     band="compliant"
-                    score="85–100"
+                    score="85-100"
                     label="Compliant"
                     description="Strong evidence package. Low audit risk. Suitable for handover or regulatory sign-off."
                   />
                   <RatingBadge
                     band="minor_gaps"
-                    score="70–84"
+                    score="70-84"
                     label="Minor Gaps"
                     description="Good evidence but some gaps remain. Acceptable in most cases with minor follow-up actions."
                   />
                   <RatingBadge
                     band="significant_gaps"
-                    score="50–69"
+                    score="50-69"
                     label="Significant Gaps"
                     description="Notable evidence missing. Requires remediation before the package can be considered complete."
                   />
                   <RatingBadge
                     band="critical_risk"
-                    score="0–49"
+                    score="0-49"
                     label="Critical Risk"
                     description="Major evidence absent. High audit risk. Do not close the ITP without addressing the gaps identified."
                   />
@@ -595,10 +595,10 @@ export default function HowItWorksPage() {
 
                 <div className="space-y-5">
                   <div>
-                    <SubHeading>Status Tabs — Closed / In Review / Open</SubHeading>
+                    <SubHeading>Status Tabs: Closed / In Review / Open</SubHeading>
                     <p className="text-sm text-gray-600 leading-relaxed">
                       The three tabs filter which inspections are shown. <strong>Closed</strong> ITPs are
-                      the primary target for review — these are complete inspections with all hold points
+                      the primary target for review, these are complete inspections with all hold points
                       released. <strong>In Review</strong> shows inspections currently being processed.
                       <strong> Open</strong> shows active inspections that are not yet closed.
                     </p>
@@ -610,7 +610,7 @@ export default function HowItWorksPage() {
                       ITPs with the same name are grouped together (e.g. all instances of &ldquo;ITP 014 Slab on Ground&rdquo;
                       across different pours). Click the group header to collapse or expand it. The coloured
                       dot next to the group name shows the <em>worst</em> rating among reviewed ITPs in that
-                      group — so a red dot means at least one ITP in the group has Critical Risk.
+                      group, so a red dot means at least one ITP in the group has Critical Risk.
                     </p>
                   </div>
 
@@ -638,7 +638,7 @@ export default function HowItWorksPage() {
                     <SubHeading>Human Score Override</SubHeading>
                     <p className="text-sm text-gray-600 leading-relaxed">
                       Open an ITP detail panel and scroll to Human Override. You can enter an adjusted
-                      score (0–100) and a reason. Use this when you have context the AI couldn&apos;t see —
+                      score (0-100) and a reason. Use this when you have context the AI couldn&apos;t see,
                       for example, verbal confirmation from an engineer, or documents attached after the
                       ITP was closed. The original AI score is always retained for reference.
                     </p>
@@ -664,43 +664,43 @@ export default function HowItWorksPage() {
                 <div className="space-y-5">
                   {[
                     {
-                      icon: <ClipboardList className="h-4 w-4 text-[#D97706]" />,
+                      icon: <ClipboardList className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Inspection Header",
-                      desc: "Project name, ITP number, tier classification, who closed it, and the inspection reference. Extracted automatically from your documents — Claude reads the forms and certificates to identify these.",
+                      desc: "Project name, ITP number, tier classification, who closed it, and the inspection reference. Extracted automatically from your documents, Claude reads the forms and certificates to identify these.",
                     },
                     {
-                      icon: <BarChart2 className="h-4 w-4 text-[#D97706]" />,
+                      icon: <BarChart2 className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Score and Rating Band",
-                      desc: "The numeric score (0–100) reflects the weighted average across all applicable dimensions. The rating band (Compliant → Critical Risk) is what matters most for day-to-day QA decisions.",
+                      desc: "The numeric score (0-100) reflects the weighted average across all applicable dimensions. The rating band (Compliant → Critical Risk) is what matters most for day-to-day QA decisions.",
                     },
                     {
-                      icon: <Layers className="h-4 w-4 text-[#D97706]" />,
-                      title: "D1–D5 Breakdown",
+                      icon: <Layers className="h-4 w-4 text-[#0B3A42]" />,
+                      title: "D1 to D5 Breakdown",
                       desc: "Each dimension shows the scoring state, how many points were achieved out of how many were applicable, and the percentage. N/A dimensions are excluded from the total.",
                     },
                     {
-                      icon: <AlertTriangle className="h-4 w-4 text-[#D97706]" />,
+                      icon: <AlertTriangle className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Missing Evidence",
-                      desc: "Specific evidence types that are absent from the bundle — not vague complaints. Each gap identifies what is missing and why it matters. Up to 6 items are listed in priority order.",
+                      desc: "Specific evidence types that are absent from the bundle, not vague complaints. Each gap identifies what is missing and why it matters. Up to 6 items are listed in priority order.",
                     },
                     {
-                      icon: <Eye className="h-4 w-4 text-[#D97706]" />,
+                      icon: <Eye className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Key Issues",
                       desc: "The most significant problems found, each with a title and explanation. These are the issues most likely to cause problems in an audit or defect liability dispute.",
                     },
                     {
-                      icon: <CheckSquare className="h-4 w-4 text-[#D97706]" />,
+                      icon: <CheckSquare className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Next Actions",
-                      desc: "Concrete steps to improve the score — not generic advice. Each action is specific to what was found in this inspection package.",
+                      desc: "Concrete steps to improve the score, not generic advice. Each action is specific to what was found in this inspection package.",
                     },
                     {
-                      icon: <Shield className="h-4 w-4 text-[#D97706]" />,
+                      icon: <Shield className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Commercial Confidence",
                       desc: "An independent audit readiness rating (High / Medium / Low) that is separate from the numeric score. High means low audit risk; Low means engineer evidence is missing or major gaps exist. A package can score 85+ but still have Low commercial confidence if engineer sign-off is absent.",
                     },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F9FAFB] border border-gray-100 shrink-0">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F6F8F7] border border-gray-100 shrink-0">
                         {item.icon}
                       </div>
                       <div>
@@ -721,7 +721,7 @@ export default function HowItWorksPage() {
                   {[
                     {
                       icon: <Package className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Attach engineer certificates directly to the hold point item they relate to — not just to the ITP at the top level. Claude can find them either way, but direct attachment is clearest.",
+                      tip: "Attach engineer certificates directly to the hold point item they relate to, not just to the ITP at the top level. Claude can find them either way, but direct attachment is clearest.",
                     },
                     {
                       icon: <HardHat className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
@@ -729,22 +729,22 @@ export default function HowItWorksPage() {
                     },
                     {
                       icon: <Eye className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Photos should be taken before concealment — not after. A photo of finished concrete tells Claude less than a photo of the steel before the pour. Pre-pour and pre-concealment photos are what count for D5.",
+                      tip: "Photos should be taken before concealment, not after. A photo of finished concrete tells Claude less than a photo of the steel before the pour. Pre-pour and pre-concealment photos are what count for D5.",
                     },
                     {
                       icon: <Users className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Close subcontractor ITPs before closing the main ITP. D3 scoring checks whether the subcontractor ITP is also responded to and closed — an open sub ITP will reduce your D3 score.",
+                      tip: "Close subcontractor ITPs before closing the main ITP. D3 scoring checks whether the subcontractor ITP is also responded to and closed, an open sub ITP will reduce your D3 score.",
                     },
                     {
                       icon: <FileText className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "If something was done verbally and paperwork is coming, add a note in the ITP inspection item. Claude reads notes and understands context — a note explaining a verbal sign-off is better than silence.",
+                      tip: "If something was done verbally and paperwork is coming, add a note in the ITP inspection item. Claude reads notes and understands context, a note explaining a verbal sign-off is better than silence.",
                     },
                     {
                       icon: <TrendingUp className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
                       tip: "A partially completed ITP with strong evidence scores better than a fully ticked ITP with nothing attached. Evidence quality matters more than checkbox completion.",
                     },
                   ].map((item, i) => (
-                    <div key={i} className="flex gap-3 rounded-xl border border-gray-100 bg-[#F9FAFB] p-4">
+                    <div key={i} className="flex gap-3 rounded-xl border border-gray-100 bg-[#F6F8F7] p-4">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-gray-200 shrink-0">
                         {item.icon}
                       </div>

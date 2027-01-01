@@ -168,14 +168,14 @@ export default function CompareView({ a, b, onBack, onOpen }: Props) {
                       {c.presence === "only_from" && <Pill tone="bad" title={`Not in ${title(to)}`}>Removed</Pill>}
                     </td>
                     <td style={{ ...tdStyle, minWidth: 150 }}>{c.description}</td>
-                    <td style={numStyle}>{c.from ? money(fig(c, "from", "forecast_final_cost")) : "—"}</td>
-                    <td style={numStyle}>{c.to ? money(fig(c, "to", "forecast_final_cost")) : "—"}</td>
+                    <td style={numStyle}>{c.from ? money(fig(c, "from", "forecast_final_cost")) : "-"}</td>
+                    <td style={numStyle}>{c.to ? money(fig(c, "to", "forecast_final_cost")) : "-"}</td>
                     <td style={{ ...numStyle, fontWeight: 500, color: toneColor(c.change.forecast_final_cost, "bad") }}>{signedMoney(c.change.forecast_final_cost)}</td>
                     <td style={numStyle}>{signedMoney(c.change.revised_budget)}</td>
                     <td style={numStyle}>{signedMoney(c.change.job_to_date)}</td>
                     <td style={numStyle}>{signedMoney(c.change.forecast_to_complete)}</td>
-                    <td style={numStyle}>{c.from ? money(fig(c, "from", "over_under")) : "—"}</td>
-                    <td style={numStyle}>{c.to ? money(fig(c, "to", "over_under")) : "—"}</td>
+                    <td style={numStyle}>{c.from ? money(fig(c, "from", "over_under")) : "-"}</td>
+                    <td style={numStyle}>{c.to ? money(fig(c, "to", "over_under")) : "-"}</td>
                     <td style={{ ...numStyle, fontWeight: 500, color: toneColor(c.change.over_under) }}>{signedMoney(c.change.over_under)}</td>
                   </tr>
                 ))}

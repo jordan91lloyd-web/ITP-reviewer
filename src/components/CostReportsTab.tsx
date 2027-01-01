@@ -259,7 +259,7 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
                     {months.map((m) => {
                       const versions = p.byMonth.get(m);
                       if (!versions) {
-                        return <td key={m} style={{ padding: "10px 12px", textAlign: "right", fontSize: 12, color: "var(--hp-text-muted)", verticalAlign: "top" }}>—</td>;
+                        return <td key={m} style={{ padding: "10px 12px", textAlign: "right", fontSize: 12, color: "var(--hp-text-muted)", verticalAlign: "top" }}>-</td>;
                       }
                       const r = pickForMonth(versions);
                       // Movement against the month stored before this one, whichever it is.

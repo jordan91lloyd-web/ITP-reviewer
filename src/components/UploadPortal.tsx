@@ -93,7 +93,7 @@ export default function UploadPortal() {
               {files.length} file{files.length !== 1 ? "s" : ""} selected
             </span>
             <span className="text-xs text-gray-500">
-              — all will be reviewed together as one bundle
+             , all will be reviewed together as one bundle
             </span>
           </div>
         )}
@@ -117,7 +117,7 @@ export default function UploadPortal() {
           {isLoading ? (
             <span className="flex items-center justify-center gap-3">
               <Spinner />
-              Reviewing {files.length} file{files.length !== 1 ? "s" : ""} — this takes 30–90 seconds…
+              Reviewing {files.length} file{files.length !== 1 ? "s" : ""}, this takes 30-90 seconds...
             </span>
           ) : (
             "Run QA Review"

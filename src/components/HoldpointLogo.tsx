@@ -16,7 +16,7 @@ export default function HoldpointLogo({
   // Outer circle stroke — large dark version uses softer opacity
   const strokeColor =
     variant === "light"
-      ? "#5C4733"
+      ? "#0B3A42"
       : isLarge
       ? "rgba(255,255,255,0.45)"
       : "rgba(255,255,255,0.85)";
@@ -24,12 +24,12 @@ export default function HoldpointLogo({
   // Tick mark stroke — slightly more opaque than outer ring on large
   const tickColor =
     variant === "light"
-      ? "#5C4733"
+      ? "#0B3A42"
       : isLarge
       ? "rgba(255,255,255,0.5)"
       : "rgba(255,255,255,0.85)";
 
-  const accentColor = variant === "light" ? "#C4924A" : "#C4924A";
+  const accentColor = "#FF5A1F";
   const holdBarWidth = isLarge ? 2.5 : 1.5;
 
   // Inner dashed ring — only on large dark variant
