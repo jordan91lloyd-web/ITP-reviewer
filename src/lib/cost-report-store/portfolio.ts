@@ -251,7 +251,32 @@ export interface TrendCode {
   worse_running: number;
 }
 
+/** The same profit at several points while the cost codes underneath moved against each other. */
+export interface HeldProfit {
+  profit: number;
+  /** Indexes into points where the profit was this figure, to the dollar. */
+  at: number[];
+  points_with_profit: number;
+  /** Over the steps that arrived at it: how much codes got worse, and how much others got better. */
+  worse: number;
+  better: number;
+}
+
+/** A code that showed a saving at one step and gave it back later. */
+export interface SavingNotHeld {
+  code: string;
+  description: string | null;
+  /** Index into points of the step where it got better. */
+  improved_at: number;
+  improved: number;
+  given_back: number;
+}
+
 export interface Trend {
+  /** Null unless the same profit shows at three or more points and $50,000 or more of codes got worse on the way. */
+  held_profit: HeldProfit | null;
+  /** Savings of $25,000 or more of which half or more was later given back. A budget added before its cost is forecast reads the same way. */
+  savings_not_held: SavingNotHeld[];
   points: TrendPoint[];
   /** Codes that got worse at every one of the last two or more steps. */
   keeps_getting_worse: TrendCode[];
@@ -262,13 +287,16 @@ export interface Trend {
 }
 
 const STEP = 1000;
+const HELD_POINTS = 3;
+const HELD_MOVED = 50000;
+const SAVING = 25000;
 const pctOf = (part: number | null, whole: number | null) => (part === null || !whole ? null : Math.round((part / whole) * 10000) / 100);
 const n = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** `months` is one stored report per month, any order. */
 export function trendOf(months: TrendInput[]): Trend {
   const sorted = [...months].sort((a, b) => a.header.report_month.localeCompare(b.header.report_month));
-  if (!sorted.length) return { points: [], keeps_getting_worse: [], biggest_falls: [], steps: 0 };
+  if (!sorted.length) return { held_profit: null, savings_not_held: [], points: [], keeps_getting_worse: [], biggest_falls: [], steps: 0 };
   const points: TrendPoint[] = [];
   const codeAt: Array<Map<string, { code: string; description: string | null; over_under: number }>> = [];
   const keyOf = (l: TrendLine) => (l.budget_line_item_id !== null ? `id:${l.budget_line_item_id}` : `code:${l.code}`);
@@ -324,10 +352,26 @@ export function trendOf(months: TrendInput[]): Trend {
   const keys = new Set<string>();
   for (const at of codeAt) for (const k of at.keys()) keys.add(k);
   const codes: TrendCode[] = [];
+  const notHeld: SavingNotHeld[] = [];
   for (const k of keys) {
     const series = codeAt.map((at) => at.get(k)?.over_under ?? null);
     const present = series.filter((v): v is number => v !== null);
     if (present.length < 2) continue;
+    // The largest saving this code showed at one step, and how much of it later went.
+    let best: SavingNotHeld | null = null;
+    for (let i = 1; i < series.length - 1; i++) {
+      const a = series[i - 1];
+      const b = series[i];
+      if (a === null || b === null || b - a < SAVING) continue;
+      const later = series.slice(i + 1).filter((v): v is number => v !== null);
+      if (!later.length) continue;
+      const back = Math.min(b - a, b - Math.min(...later));
+      if (back >= (b - a) / 2 && (!best || back > best.given_back)) {
+        const at = [...codeAt].reverse().find((m) => m.has(k))!.get(k)!;
+        best = { code: at.code, description: at.description, improved_at: i, improved: r2(b - a), given_back: r2(back) };
+      }
+    }
+    if (best) notHeld.push(best);
     let running = 0;
     for (let i = series.length - 1; i > 0; i--) {
       const a = series[i - 1];
@@ -338,7 +382,28 @@ export function trendOf(months: TrendInput[]): Trend {
     const latest = [...codeAt].reverse().find((at) => at.has(k))!.get(k)!;
     codes.push({ code: latest.code, description: latest.description, series, change: r2(present[present.length - 1] - present[0]), worse_running: running });
   }
+  // The profit figure seen most often, to the dollar.
+  let held: HeldProfit | null = null;
+  const withProfit = points.map((p, i) => ({ i, v: p.profit_approved })).filter((x): x is { i: number; v: number } => x.v !== null);
+  for (const ref of withProfit) {
+    const at = withProfit.filter((x) => Math.abs(x.v - ref.v) <= 1).map((x) => x.i);
+    if (at.length < HELD_POINTS || (held && held.at.length >= at.length)) continue;
+    let worse = 0;
+    let better = 0;
+    for (const i of at.slice(1)) {
+      for (const [k, now] of codeAt[i]) {
+        const before = codeAt[i - 1].get(k);
+        if (!before) continue;
+        const d = now.over_under - before.over_under;
+        if (d <= -STEP) worse += -d;
+        else if (d >= STEP) better += d;
+      }
+    }
+    if (worse >= HELD_MOVED && better >= HELD_MOVED) held = { profit: r2(ref.v), at, points_with_profit: withProfit.length, worse: r2(worse), better: r2(better) };
+  }
   return {
+    held_profit: held,
+    savings_not_held: notHeld.sort((a, b) => b.given_back - a.given_back).slice(0, 8),
     points,
     keeps_getting_worse: codes.filter((c) => c.worse_running >= 2).sort((a, b) => a.change - b.change).slice(0, 15),
     biggest_falls: codes.filter((c) => c.change <= -STEP).sort((a, b) => a.change - b.change).slice(0, 10),
