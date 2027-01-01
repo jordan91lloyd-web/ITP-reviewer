@@ -273,9 +273,9 @@ function AuditPageInner() {
 
   if (authenticated === false) {
     return (
-      <div className="flex-1 bg-[#F9FAFB] flex flex-col items-center justify-center gap-4 py-24">
+      <div className="flex-1 bg-[#F6F8F7] flex flex-col items-center justify-center gap-4 py-24">
         <p className="text-sm text-gray-600">Connect to Procore to view the audit log.</p>
-        <a href="/api/auth/login" className="rounded-lg bg-[#1F3864] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#253f77] transition-colors">
+        <a href="/api/auth/login" className="rounded-lg bg-[#0B3A42] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3038] transition-colors">
           Connect to Procore
         </a>
       </div>
@@ -284,7 +284,7 @@ function AuditPageInner() {
 
   if (authenticated === null) {
     return (
-      <div className="flex-1 bg-[#F9FAFB] flex items-center justify-center py-24">
+      <div className="flex-1 bg-[#F6F8F7] flex items-center justify-center py-24">
         <Spinner />
       </div>
     );
@@ -293,16 +293,16 @@ function AuditPageInner() {
   // ── Page ──────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex h-full flex-col bg-[#F9FAFB] overflow-hidden">
+    <div className="flex h-full flex-col bg-[#F6F8F7] overflow-hidden">
 
       {/* Sub-header: breadcrumb + company selector */}
       <div className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3 shrink-0">
         <div className="flex items-center gap-3 text-xs text-gray-500">
-          <Link href="/dashboard" className="hover:text-[#1F3864] transition-colors font-medium">
+          <Link href="/dashboard" className="hover:text-[#0B3A42] transition-colors font-medium">
             Dashboard
           </Link>
           <span className="text-gray-300">/</span>
-          <span className="font-semibold text-[#1F3864]">Audit Log</span>
+          <span className="font-semibold text-[#0B3A42]">Audit Log</span>
           {projectName && (
             <>
               <span className="text-gray-300">/</span>
@@ -584,7 +584,7 @@ export default function AuditPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex-1 bg-[#F9FAFB] flex items-center justify-center py-24">
+        <div className="flex-1 bg-[#F6F8F7] flex items-center justify-center py-24">
           <Spinner />
         </div>
       }

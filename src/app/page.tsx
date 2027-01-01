@@ -25,16 +25,16 @@ export default async function Home({
 
         {/* ── Hero ──────────────────────────────────────────────────────────── */}
         <section
-          className="flex flex-col items-center justify-center text-center"
+          className="flex flex-col items-start justify-center"
           style={{
-            background: "linear-gradient(160deg, #3D2E1E 0%, #6B5A42 60%, #8C7258 100%)",
+            background: "linear-gradient(160deg, #06191D 0%, #0B3A42 100%)",
             minHeight: 520,
-            padding: "80px 40px",
+            padding: "80px max(40px, 8vw)",
           }}
         >
           {isUnauthorized && (
             <div
-              className="mb-10 rounded-xl px-5 py-3 text-sm max-w-sm mx-auto"
+              className="mb-10 px-5 py-3 text-sm max-w-sm"
               style={{ border: "1px solid rgba(255,100,100,0.3)", backgroundColor: "rgba(220,50,50,0.15)" }}
             >
               <p className="font-semibold" style={{ color: "rgba(255,180,180,1)" }}>Access restricted.</p>
@@ -52,73 +52,72 @@ export default async function Home({
           {/* Wordmark */}
           <h1
             className="mt-5 text-white"
-            style={{ fontSize: 58, fontWeight: 700, letterSpacing: "-2px", lineHeight: 1 }}
+            style={{ fontSize: "clamp(48px, 8vw, 88px)", fontWeight: 300, fontStretch: "112%", letterSpacing: "-0.03em", lineHeight: 1 }}
           >
             Holdpoint
           </h1>
 
           {/* Tagline */}
           <p
-            className="mt-3 uppercase"
+            className="mt-4"
             style={{
-              fontSize: 13,
-              color: "rgba(255,255,255,0.5)",
-              letterSpacing: "2px",
-              fontWeight: 300,
+              fontSize: 18,
+              color: "#D5E2E2",
+              fontWeight: 400,
             }}
           >
-            Quality Assurance Platform
+            Quality assurance for Procore inspections
           </p>
 
           {/* Amber divider */}
           <div
             style={{
-              width: 40,
+              width: 56,
               height: 2,
-              backgroundColor: "#C4924A",
-              margin: "24px auto",
-              borderRadius: 1,
+              backgroundColor: "var(--hp-orange)",
+              margin: "28px 0",
             }}
           />
 
           {/* Description */}
           <p
-            className="mx-auto"
             style={{
-              fontSize: 16,
-              color: "rgba(255,255,255,0.65)",
-              maxWidth: 440,
-              lineHeight: 1.7,
-              fontWeight: 300,
+              fontSize: 17,
+              color: "#D5E2E2",
+              maxWidth: 520,
+              lineHeight: 1.6,
+              fontWeight: 400,
             }}
           >
             Automated ITP scoring for Procore inspection packages. Know
             what&apos;s missing, what needs fixing, and what can be
-            closed — automatically.
+            closed.
           </p>
 
           {/* CTA */}
           <a
             href="/api/auth/login"
-            className="mt-8 inline-block font-semibold text-white transition-opacity hover:opacity-90"
+            className="mt-8 inline-block transition-opacity hover:opacity-90"
             style={{
-              backgroundColor: "#C4924A",
-              fontSize: 14,
-              padding: "14px 32px",
-              borderRadius: 8,
+              backgroundColor: "var(--hp-orange)",
+              color: "var(--hp-on-orange)",
+              fontSize: 15,
+              fontWeight: 500,
+              padding: "16px 28px",
+              borderRadius: 99,
             }}
           >
-            Connect to Procore to Get Started
+            Connect to Procore
           </a>
         </section>
 
         {/* ── Stats strip ───────────────────────────────────────────────────── */}
         <div
-          className="flex items-start justify-center flex-wrap gap-16"
+          className="flex items-start flex-wrap gap-16"
           style={{
             backgroundColor: "var(--hp-surface)",
             borderBottom: "1px solid var(--hp-border)",
-            padding: "40px 48px",
+            padding: "40px max(40px, 8vw)",
           }}
         >
           {[
@@ -127,13 +126,13 @@ export default async function Home({
             { number: "4",    label: "Rating bands" },
             { number: "<60s", label: "Per ITP review" },
           ].map(({ number, label }) => (
-            <div key={label} className="text-center">
+            <div key={label} style={{ borderTop: "2px solid var(--hp-petrol)", paddingTop: 12, minWidth: 150 }}>
               <p
                 style={{
-                  fontSize: 32,
-                  fontWeight: 600,
-                  color: "var(--hp-warm-900)",
-                  letterSpacing: "-1px",
+                  fontSize: 40,
+                  fontWeight: 300,
+                  color: "var(--hp-petrol)",
+                  letterSpacing: "-0.03em",
                   lineHeight: 1,
                 }}
               >
@@ -141,10 +140,9 @@ export default async function Home({
               </p>
               <p
                 style={{
-                  fontSize: 12,
-                  color: "var(--hp-text-muted)",
-                  marginTop: 4,
-                  letterSpacing: "0.3px",
+                  fontSize: 13,
+                  color: "var(--hp-text-secondary)",
+                  marginTop: 6,
                 }}
               >
                 {label}
@@ -177,7 +175,7 @@ export default async function Home({
           }}
         >
           <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Holdpoint</span>
-          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Quality Assurance Platform</span>
+          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Quality assurance for Procore inspections</span>
         </footer>
 
       </div>

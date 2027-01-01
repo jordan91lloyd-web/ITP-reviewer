@@ -112,8 +112,8 @@ export default function AdminUsersPage() {
 
   if (!adminChecked) {
     return (
-      <div className="flex-1 bg-[#F9FAFB] flex items-center justify-center py-24">
-        <div className="h-6 w-6 border-2 border-gray-300 border-t-[#1F3864] rounded-full animate-spin" />
+      <div className="flex-1 bg-[#F6F8F7] flex items-center justify-center py-24">
+        <div className="h-6 w-6 border-2 border-gray-300 border-t-[#0B3A42] rounded-full animate-spin" />
       </div>
     );
   }
@@ -126,20 +126,20 @@ export default function AdminUsersPage() {
   // ── Main ─────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-full bg-[#F9FAFB]">
+    <div className="min-h-full bg-[#F6F8F7]">
 
       {/* Sub-header */}
       <div className="border-b border-gray-200 bg-white px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3 text-xs text-gray-500">
-          <Link href="/admin/documents" className="hover:text-[#1F3864] transition-colors font-medium">
+          <Link href="/admin/documents" className="hover:text-[#0B3A42] transition-colors font-medium">
             Document Management
           </Link>
           <span className="text-gray-300">/</span>
-          <span className="font-semibold text-[#1F3864]">Admin Users</span>
+          <span className="font-semibold text-[#0B3A42]">Admin Users</span>
         </div>
         <Link
           href="/admin/documents"
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-[#1F3864] transition-colors"
+          className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-[#0B3A42] transition-colors"
         >
           <FileText className="h-3.5 w-3.5" />
           Document Management →
@@ -149,7 +149,7 @@ export default function AdminUsersPage() {
       <div className="mx-auto max-w-2xl px-6 py-10">
 
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-[#1F3864]">Admin Users</h1>
+          <h1 className="text-xl font-bold text-[#0B3A42]">Admin Users</h1>
           <p className="text-sm text-gray-500 mt-1">
             Admins can upload scoring documents and manage other admins. You cannot remove yourself.
           </p>
@@ -177,8 +177,8 @@ export default function AdminUsersPage() {
               return (
                 <div key={admin.id} className="px-5 py-3.5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1F3864]/10 shrink-0">
-                      <Shield className="h-4 w-4 text-[#1F3864]" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3A42]/10 shrink-0">
+                      <Shield className="h-4 w-4 text-[#0B3A42]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -186,7 +186,7 @@ export default function AdminUsersPage() {
                           {admin.name ?? admin.email}
                         </p>
                         {isSelf && (
-                          <span className="text-[10px] bg-[#1F3864]/10 text-[#1F3864] font-semibold rounded-full px-2 py-0.5 shrink-0">
+                          <span className="text-[10px] bg-[#0B3A42]/10 text-[#0B3A42] font-semibold rounded-full px-2 py-0.5 shrink-0">
                             You
                           </span>
                         )}
@@ -265,7 +265,7 @@ export default function AdminUsersPage() {
             <button
               type="submit"
               disabled={adding || !newEmail.trim()}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#1F3864] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#253f77] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B3A42] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3038] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <UserPlus className="h-4 w-4" />
               {adding ? "Adding…" : "Add Admin"}

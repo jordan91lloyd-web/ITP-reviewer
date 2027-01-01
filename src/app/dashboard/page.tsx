@@ -89,9 +89,9 @@ function buildIssuesSummary(insp: DashboardInspection): string {
   return "Reviewed — no issues noted";
 }
 
-// Holdpoint brand: all D1-D5 bars use amber (#D97706 = amber-600)
+// All D1-D5 bars use petrol
 function scoreBarColour(_pct: number): string {
-  return "bg-amber-600";
+  return "bg-[#0B3A42]";
 }
 
 function fmtDate(iso: string | null | undefined): string {
@@ -178,14 +178,14 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
     minor_gaps:       "#d97706",
     significant_gaps: "#ea580c",
     critical_risk:    "#dc2626",
-  } as Record<string, string>)[band ?? ""] ?? "#6b7280";
+  } as Record<string, string>)[band ?? ""] ?? "#51646A";
 
   const bandBg = ({
     compliant:        "#f0fdf4",
     minor_gaps:       "#fffbeb",
     significant_gaps: "#fff7ed",
     critical_risk:    "#fef2f2",
-  } as Record<string, string>)[band ?? ""] ?? "#f9fafb";
+  } as Record<string, string>)[band ?? ""] ?? "#F6F8F7";
 
   const cc   = rd.commercial_confidence;
   const ccColor = cc?.rating === "high" ? "#16a34a" : cc?.rating === "medium" ? "#d97706" : "#dc2626";
@@ -204,15 +204,15 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 
   const issueRows = (rd.key_issues ?? []).slice(0, 5).map((issue, i) =>
     `<div style="margin-bottom:6px;padding:8px 10px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:4px">
-      <span style="font-size:11px;color:#6b7280;font-weight:600">${i + 1}. ${esc(issue.title)}</span>
+      <span style="font-size:11px;color:#51646A;font-weight:600">${i + 1}. ${esc(issue.title)}</span>
       <p style="margin:4px 0 0 0;font-size:11px;color:#dc2626">${esc(issue.explanation)}</p>
     </div>`
   ).join("");
 
   const actionRows = (rd.next_actions ?? []).slice(0, 5).map((a, i) =>
-    `<div style="margin-bottom:6px;padding:8px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:4px">
-      <span style="font-size:11px;color:#6b7280;font-weight:600">${i + 1}.</span>
-      <span style="font-size:12px;color:#1a1a1a;margin-left:6px">${esc(a)}</span>
+    `<div style="margin-bottom:6px;padding:8px 10px;background:#eff6ff;border-left:3px solid #0B5563;border-radius:4px">
+      <span style="font-size:11px;color:#51646A;font-weight:600">${i + 1}.</span>
+      <span style="font-size:12px;color:#0B1D21;margin-left:6px">${esc(a)}</span>
     </div>`
   ).join("");
 
@@ -221,16 +221,16 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
     const pct = cat.applicable_points > 0
       ? Math.round((cat.achieved_points / cat.applicable_points) * 100)
       : null;
-    const barColor = pct == null ? "#e5e7eb" : pct >= 80 ? "#4ade80" : pct >= 55 ? "#fbbf24" : "#f87171";
+    const barColor = pct == null ? "#D3DAD9" : pct >= 80 ? "#4ade80" : pct >= 55 ? "#fbbf24" : "#f87171";
     const stateText = assess ? `${STATE_LABELS[assess.state] ?? assess.state} · ` : "";
     return `
       <div style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-          <span style="font-size:11px;font-weight:600;color:#374151">${esc(code)} — ${esc(label)}</span>
-          <span style="font-size:11px;color:#6b7280">${esc(stateText)}${pct != null ? `${pct}% (${cat.achieved_points}/${cat.applicable_points} pts)` : "Excluded"}</span>
+          <span style="font-size:11px;font-weight:600;color:#24383E">${esc(code)} — ${esc(label)}</span>
+          <span style="font-size:11px;color:#51646A">${esc(stateText)}${pct != null ? `${pct}% (${cat.achieved_points}/${cat.applicable_points} pts)` : "Excluded"}</span>
         </div>
-        ${assess?.reason ? `<div style="font-size:10px;color:#6b7280;margin-bottom:3px">${esc(assess.reason)}</div>` : ""}
-        <div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden">
+        ${assess?.reason ? `<div style="font-size:10px;color:#51646A;margin-bottom:3px">${esc(assess.reason)}</div>` : ""}
+        <div style="height:6px;background:#D3DAD9;border-radius:3px;overflow:hidden">
           ${pct != null ? `<div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px"></div>` : ""}
         </div>
       </div>`;
@@ -238,8 +238,8 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 
   const docObs = (rd.document_observations ?? []).map(o =>
     `<tr>
-      <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;font-size:11px;color:#374151;font-weight:600;vertical-align:top;max-width:180px;word-break:break-word">${esc(o.filename)}</td>
-      <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;font-size:11px;color:#4b5563;vertical-align:top;white-space:pre-wrap">${esc(o.observation)}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid #EDF0EE;font-size:11px;color:#24383E;font-weight:600;vertical-align:top;max-width:180px;word-break:break-word">${esc(o.filename)}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid #EDF0EE;font-size:11px;color:#3B4E54;vertical-align:top;white-space:pre-wrap">${esc(o.observation)}</td>
     </tr>`
   ).join("");
 
@@ -251,7 +251,7 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
     ["Closed by",   header.closed_by],
     ["Reference",   header.inspection_reference],
   ].filter(([, v]) => v).map(([k, v]) =>
-    `<tr><td style="padding:4px 8px;font-size:11px;color:#6b7280;font-weight:600;white-space:nowrap">${esc(k)}</td><td style="padding:4px 8px;font-size:11px;color:#1a1a1a">${esc(v)}</td></tr>`
+    `<tr><td style="padding:4px 8px;font-size:11px;color:#51646A;font-weight:600;white-space:nowrap">${esc(k)}</td><td style="padding:4px 8px;font-size:11px;color:#0B1D21">${esc(v)}</td></tr>`
   ).join("") : "";
 
   return `<!DOCTYPE html>
@@ -262,22 +262,22 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 <style>
   @page { margin: 18mm 20mm; }
   * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #1a1a1a; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #0B1D21; margin: 0; padding: 0; }
   h2 { font-size: 15px; font-weight: 700; margin: 0 0 4px 0; }
-  h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin: 0 0 10px 0; }
+  h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #51646A; margin: 0 0 10px 0; }
   table { width: 100%; border-collapse: collapse; }
   @media print { .no-print { display: none; } }
 </style>
 </head>
 <body>
 <!-- Header -->
-<div style="border-bottom:2px solid #8C7258;padding-bottom:12px;margin-bottom:16px">
+<div style="border-bottom:2px solid #0B3A42;padding-bottom:12px;margin-bottom:16px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start">
     <div>
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8C7258;margin-bottom:4px">Holdpoint — ITP QA Report</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#0B3A42;margin-bottom:4px">Holdpoint — ITP QA Report</div>
       <h2>${esc(insp.name)}${insp.inspection_number_of_type != null ? ` — Inspection #${insp.inspection_number_of_type}` : ""}</h2>
-      <div style="font-size:10px;color:#6b7280;margin-top:2px">Generated ${new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "long", year: "numeric" })}</div>
-      ${companyId > 0 && projectId > 0 ? `<div style="font-size:10px;color:#2563eb;margin-top:2px">View in Procore: https://us02.procore.com/webclients/host/companies/${companyId}/projects/${projectId}/tools/inspections/${insp.id}</div>` : ""}
+      <div style="font-size:10px;color:#51646A;margin-top:2px">Generated ${new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "long", year: "numeric" })}</div>
+      ${companyId > 0 && projectId > 0 ? `<div style="font-size:10px;color:#0B5563;margin-top:2px">View in Procore: https://us02.procore.com/webclients/host/companies/${companyId}/projects/${projectId}/tools/inspections/${insp.id}</div>` : ""}
     </div>
     <div style="text-align:right">
       <div style="font-size:36px;font-weight:700;color:${bandColor};line-height:1">${displayScore ?? "—"}</div>
@@ -289,26 +289,26 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 
 ${headerRows ? `
 <!-- Inspection metadata -->
-<div style="margin-bottom:16px;padding:10px;background:#f9fafb;border-radius:6px;border:1px solid #e5e7eb">
+<div style="margin-bottom:16px;padding:10px;background:#F6F8F7;border-radius:6px;border:1px solid #D3DAD9">
   <table style="width:auto"><tbody>${headerRows}</tbody></table>
 </div>` : ""}
 
 <!-- Executive summary -->
 ${rd.executive_summary ? `
-<div style="margin-bottom:16px;padding:10px 12px;background:#eff6ff;border-radius:6px;border-left:4px solid #2563eb">
+<div style="margin-bottom:16px;padding:10px 12px;background:#eff6ff;border-radius:6px;border-left:4px solid #0B5563">
   <h3>Executive Summary</h3>
   <p style="margin:0;font-size:12px;color:#1e40af;line-height:1.5">${esc(rd.executive_summary)}</p>
 </div>` : ""}
 
 <!-- Commercial confidence -->
 ${cc ? `
-<div style="margin-bottom:16px;padding:10px 12px;border-radius:6px;border:1px solid #e5e7eb;background:#f9fafb">
+<div style="margin-bottom:16px;padding:10px 12px;border-radius:6px;border:1px solid #D3DAD9;background:#F6F8F7">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <div>
       <h3 style="margin-bottom:4px">Commercial Confidence</h3>
       <div style="font-size:16px;font-weight:700;color:${ccColor}">${esc(cc.rating)}</div>
     </div>
-    <div style="max-width:340px;font-size:11px;color:#4b5563;line-height:1.4;text-align:right">${esc(cc.reason)}</div>
+    <div style="max-width:340px;font-size:11px;color:#3B4E54;line-height:1.4;text-align:right">${esc(cc.reason)}</div>
   </div>
 </div>` : ""}
 
@@ -354,9 +354,9 @@ ${docObs ? `
   <h3>Document Observations</h3>
   <table style="font-size:11px">
     <thead>
-      <tr style="background:#f3f4f6">
-        <th style="padding:6px 8px;text-align:left;font-weight:700;color:#374151;width:30%">File</th>
-        <th style="padding:6px 8px;text-align:left;font-weight:700;color:#374151;width:70%">Observation</th>
+      <tr style="background:#EDF0EE">
+        <th style="padding:6px 8px;text-align:left;font-weight:700;color:#24383E;width:30%">File</th>
+        <th style="padding:6px 8px;text-align:left;font-weight:700;color:#24383E;width:70%">Observation</th>
       </tr>
     </thead>
     <tbody>${docObs}</tbody>
@@ -366,25 +366,25 @@ ${docObs ? `
 <!-- Action items for site manager -->
 ${(rd.action_items ?? []).length > 0 ? (() => {
   const rows = (rd.action_items ?? []).map(item => {
-    const pBg  = item.priority === "high" ? "#fee2e2" : item.priority === "medium" ? "#fef9c3" : "#f3f4f6";
-    const pClr = item.priority === "high" ? "#b91c1c" : item.priority === "medium" ? "#92400e" : "#6b7280";
+    const pBg  = item.priority === "high" ? "#fee2e2" : item.priority === "medium" ? "#fef9c3" : "#EDF0EE";
+    const pClr = item.priority === "high" ? "#b91c1c" : item.priority === "medium" ? "#92400e" : "#51646A";
     const icon = item.category === "evidence" ? "📎" : item.category === "signoff" ? "✍" : item.category === "close" ? "✓" : "⚠";
     return `<tr>
-      <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;white-space:nowrap;vertical-align:top">
+      <td style="padding:6px 8px;border-bottom:1px solid #EDF0EE;white-space:nowrap;vertical-align:top">
         <span style="display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;background:${pBg};color:${pClr}">${item.priority.toUpperCase()}</span>
       </td>
-      <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;font-size:11px;color:#1a1a1a;vertical-align:top">${icon} ${esc(item.action)}</td>
-      <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;font-size:11px;color:#6b7280;vertical-align:top;white-space:nowrap">${esc(item.category)}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid #EDF0EE;font-size:11px;color:#0B1D21;vertical-align:top">${icon} ${esc(item.action)}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid #EDF0EE;font-size:11px;color:#51646A;vertical-align:top;white-space:nowrap">${esc(item.category)}</td>
     </tr>`;
   }).join("");
   return `<div style="margin-bottom:16px">
   <h3>Action Items for Site Manager</h3>
   <table style="font-size:12px">
     <thead>
-      <tr style="background:#f3f4f6">
-        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.05em;width:14%">Priority</th>
-        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.05em">Action</th>
-        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.05em;width:14%">Category</th>
+      <tr style="background:#EDF0EE">
+        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#24383E;text-transform:uppercase;letter-spacing:0.05em;width:14%">Priority</th>
+        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#24383E;text-transform:uppercase;letter-spacing:0.05em">Action</th>
+        <th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:700;color:#24383E;text-transform:uppercase;letter-spacing:0.05em;width:14%">Category</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>

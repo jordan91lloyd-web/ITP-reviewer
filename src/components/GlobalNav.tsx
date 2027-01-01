@@ -24,38 +24,38 @@ export default function GlobalNav() {
   }, []);
 
   return (
-    <nav className="bg-white h-14 flex items-center px-6 shrink-0 z-10 print:hidden" style={{ borderBottom: "1px solid var(--hp-border)" }}>
+    <nav className="h-14 flex items-center px-6 shrink-0 z-10 print:hidden" style={{ backgroundColor: "var(--hp-deep)" }}>
       <div className="flex items-center justify-between w-full max-w-screen-2xl mx-auto">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5">
-          <HoldpointLogo variant="light" size={24} />
-          <span style={{ fontSize: 15, fontWeight: 600, color: "var(--hp-warm-900)" }}>Holdpoint</span>
+          <HoldpointLogo variant="dark" size={24} />
+          <span style={{ fontSize: 16, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em" }}>Holdpoint</span>
         </Link>
 
         {/* Nav links + auth */}
         <div className="flex items-center gap-5">
           <Link
             href="/dashboard"
-            className="text-sm text-gray-500 hover:text-[#1F3864] transition-colors font-medium"
+            className="text-sm transition-colors font-medium text-[#D5E2E2] hover:text-white"
           >
             Dashboard
           </Link>
           <Link
             href="/how-it-works"
-            className="text-sm text-gray-500 hover:text-[#1F3864] transition-colors font-medium"
+            className="text-sm transition-colors font-medium text-[#D5E2E2] hover:text-white"
           >
-            How it Works
+            How it works
           </Link>
 
           {checked && (
             user ? (
-              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
-                <span className="text-xs text-gray-500 font-medium">
+              <div className="flex items-center gap-3 pl-4" style={{ borderLeft: "1px solid rgba(255,255,255,0.18)" }}>
+                <span className="text-xs font-medium text-[#D5E2E2]">
                   {user.name ?? user.login ?? "Connected"}
                 </span>
                 <a
                   href="/api/auth/logout"
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                  className="text-xs transition-colors text-[#D5E2E2]/70 hover:text-white"
                 >
                   Disconnect
                 </a>
@@ -63,8 +63,8 @@ export default function GlobalNav() {
             ) : (
               <a
                 href="/api/auth/login"
-                className="rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors"
-                style={{ backgroundColor: "var(--hp-warm-800)" }}
+                className="rounded-full px-4 py-2 text-xs font-medium transition-opacity hover:opacity-90"
+                style={{ backgroundColor: "var(--hp-orange)", color: "var(--hp-on-orange)" }}
               >
                 Connect to Procore
               </a>

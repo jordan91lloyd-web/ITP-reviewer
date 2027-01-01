@@ -63,11 +63,11 @@ export function toneColor(v: number | null | undefined, positiveIs: "good" | "ba
 
 // ── Building blocks ──────────────────────────────────────────────────────────
 
-export const cardStyle: CSSProperties = { border: "1px solid var(--hp-border)", borderRadius: 10, backgroundColor: "var(--hp-surface)" };
+export const cardStyle: CSSProperties = { border: "1px solid var(--hp-border)", borderRadius: 0, backgroundColor: "var(--hp-surface)" };
 export const thStyle: CSSProperties = { padding: "6px 10px", fontWeight: 500, fontSize: 11, color: "var(--hp-text-muted)", textAlign: "left", whiteSpace: "nowrap", borderBottom: "1px solid var(--hp-border)", backgroundColor: "var(--hp-bg)" };
 export const tdStyle: CSSProperties = { padding: "6px 10px", fontSize: 12, color: "var(--hp-text-primary)", verticalAlign: "top" };
 export const numStyle: CSSProperties = { ...tdStyle, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
-export const buttonStyle: CSSProperties = { fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" };
+export const buttonStyle: CSSProperties = { fontSize: 12, padding: "5px 14px", borderRadius: 999, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text-secondary)", cursor: "pointer" };
 export const primaryButtonStyle: CSSProperties = { ...buttonStyle, border: "1px solid var(--hp-warm-800)", backgroundColor: "var(--hp-warm-800)", color: "#fff", fontWeight: 500 };
 
 export function Pill({ children, tone = "neutral", title }: { children: ReactNode; tone?: "good" | "warn" | "bad" | "info" | "neutral"; title?: string }) {

@@ -798,7 +798,7 @@ function ScoreRing({ score }: { score: number }) {
                   "#dc2626";
   return (
     <svg width="96" height="96" viewBox="0 0 96 96" className="mx-auto">
-      <circle cx="48" cy="48" r={r} fill="none" stroke="#e5e7eb" strokeWidth="8" />
+      <circle cx="48" cy="48" r={r} fill="none" stroke="#D3DAD9" strokeWidth="8" />
       <circle
         cx="48" cy="48" r={r} fill="none"
         stroke={strokeColour} strokeWidth="8"

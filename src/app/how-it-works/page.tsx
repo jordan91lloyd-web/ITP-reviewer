@@ -183,7 +183,7 @@ function DisciplineGuidesSection() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center",
                             width: 28, height: 28, borderRadius: 8, background: "#fff",
-                            border: "1px solid #e5e7eb", flexShrink: 0 }}>
+                            border: "1px solid #D3DAD9", flexShrink: 0 }}>
                 <FileText className="h-3.5 w-3.5" style={{ color: "var(--hp-warm-800)" }} />
               </div>
               <p style={{ fontSize: 13, fontWeight: 500, color: "var(--hp-text-primary)",
@@ -195,8 +195,8 @@ function DisciplineGuidesSection() {
               onClick={() => handleDownload(guide.id)}
               disabled={downloading === guide.id}
               style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4,
-                       borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff",
-                       padding: "4px 10px", fontSize: 12, fontWeight: 500, color: "#4b5563",
+                       borderRadius: 8, border: "1px solid #D3DAD9", background: "#fff",
+                       padding: "4px 10px", fontSize: 12, fontWeight: 500, color: "#3B4E54",
                        cursor: downloading === guide.id ? "not-allowed" : "pointer",
                        opacity: downloading === guide.id ? 0.5 : 1 }}
             >
@@ -268,7 +268,7 @@ export default function HowItWorksPage() {
     <div className="min-h-full" style={{ backgroundColor: "var(--hp-bg)" }}>
 
       {/* Page hero */}
-      <div className="text-white" style={{ background: "linear-gradient(135deg, #5C4733 0%, #8C7258 100%)" }}>
+      <div className="text-white" style={{ background: "linear-gradient(135deg, #0B3A42 0%, #0B3A42 100%)" }}>
         <div className="mx-auto max-w-6xl px-6 py-10">
           <Link
             href="/dashboard"
@@ -279,7 +279,7 @@ export default function HowItWorksPage() {
           </Link>
           <div className="flex items-start gap-4">
             <div className="rounded-xl bg-white/10 p-3 shrink-0">
-              <BookOpen className="h-6 w-6 text-[#D97706]" />
+              <BookOpen className="h-6 w-6 text-[#0B3A42]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold mb-1">How It Works</h1>
@@ -339,11 +339,11 @@ export default function HowItWorksPage() {
                 </p>
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { icon: <BarChart2 className="h-5 w-5 text-[#D97706]" />, stat: "5", label: "Scoring Dimensions" },
-                    { icon: <Layers className="h-5 w-5 text-[#D97706]" />,    stat: "3", label: "Risk Tiers" },
-                    { icon: <Shield className="h-5 w-5 text-[#D97706]" />,    stat: "4", label: "Rating Bands" },
+                    { icon: <BarChart2 className="h-5 w-5 text-[#0B3A42]" />, stat: "5", label: "Scoring Dimensions" },
+                    { icon: <Layers className="h-5 w-5 text-[#0B3A42]" />,    stat: "3", label: "Risk Tiers" },
+                    { icon: <Shield className="h-5 w-5 text-[#0B3A42]" />,    stat: "4", label: "Rating Bands" },
                   ].map(({ icon, stat, label }) => (
-                    <div key={label} className="text-center rounded-xl bg-[#F9FAFB] border border-gray-100 py-5 px-3">
+                    <div key={label} className="text-center rounded-xl bg-[#F6F8F7] border border-gray-100 py-5 px-3">
                       <div className="flex justify-center mb-2">{icon}</div>
                       <p className="text-2xl font-bold" style={{ color: "var(--hp-warm-800)" }}>{stat}</p>
                       <p className="text-xs text-gray-500 mt-0.5">{label}</p>
@@ -397,7 +397,7 @@ export default function HowItWorksPage() {
                   ].map((step, i) => (
                     <div key={i} className="flex gap-4">
                       <div className="flex flex-col items-center shrink-0">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D97706] text-xs font-bold text-white shrink-0">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3A42] text-xs font-bold text-white shrink-0">
                           {i + 1}
                         </div>
                         {i < 6 && <div className="w-px flex-1 bg-gray-100 mt-2" />}
@@ -664,43 +664,43 @@ export default function HowItWorksPage() {
                 <div className="space-y-5">
                   {[
                     {
-                      icon: <ClipboardList className="h-4 w-4 text-[#D97706]" />,
+                      icon: <ClipboardList className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Inspection Header",
                       desc: "Project name, ITP number, tier classification, who closed it, and the inspection reference. Extracted automatically from your documents — Claude reads the forms and certificates to identify these.",
                     },
                     {
-                      icon: <BarChart2 className="h-4 w-4 text-[#D97706]" />,
+                      icon: <BarChart2 className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Score and Rating Band",
                       desc: "The numeric score (0–100) reflects the weighted average across all applicable dimensions. The rating band (Compliant → Critical Risk) is what matters most for day-to-day QA decisions.",
                     },
                     {
-                      icon: <Layers className="h-4 w-4 text-[#D97706]" />,
+                      icon: <Layers className="h-4 w-4 text-[#0B3A42]" />,
                       title: "D1–D5 Breakdown",
                       desc: "Each dimension shows the scoring state, how many points were achieved out of how many were applicable, and the percentage. N/A dimensions are excluded from the total.",
                     },
                     {
-                      icon: <AlertTriangle className="h-4 w-4 text-[#D97706]" />,
+                      icon: <AlertTriangle className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Missing Evidence",
                       desc: "Specific evidence types that are absent from the bundle — not vague complaints. Each gap identifies what is missing and why it matters. Up to 6 items are listed in priority order.",
                     },
                     {
-                      icon: <Eye className="h-4 w-4 text-[#D97706]" />,
+                      icon: <Eye className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Key Issues",
                       desc: "The most significant problems found, each with a title and explanation. These are the issues most likely to cause problems in an audit or defect liability dispute.",
                     },
                     {
-                      icon: <CheckSquare className="h-4 w-4 text-[#D97706]" />,
+                      icon: <CheckSquare className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Next Actions",
                       desc: "Concrete steps to improve the score — not generic advice. Each action is specific to what was found in this inspection package.",
                     },
                     {
-                      icon: <Shield className="h-4 w-4 text-[#D97706]" />,
+                      icon: <Shield className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Commercial Confidence",
                       desc: "An independent audit readiness rating (High / Medium / Low) that is separate from the numeric score. High means low audit risk; Low means engineer evidence is missing or major gaps exist. A package can score 85+ but still have Low commercial confidence if engineer sign-off is absent.",
                     },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F9FAFB] border border-gray-100 shrink-0">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F6F8F7] border border-gray-100 shrink-0">
                         {item.icon}
                       </div>
                       <div>
@@ -744,7 +744,7 @@ export default function HowItWorksPage() {
                       tip: "A partially completed ITP with strong evidence scores better than a fully ticked ITP with nothing attached. Evidence quality matters more than checkbox completion.",
                     },
                   ].map((item, i) => (
-                    <div key={i} className="flex gap-3 rounded-xl border border-gray-100 bg-[#F9FAFB] p-4">
+                    <div key={i} className="flex gap-3 rounded-xl border border-gray-100 bg-[#F6F8F7] p-4">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-gray-200 shrink-0">
                         {item.icon}
                       </div>
