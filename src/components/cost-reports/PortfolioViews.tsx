@@ -116,11 +116,11 @@ export function MonthlyView() {
                     const v = by === null ? null : (by[m] ?? 0);
                     return (
                       <td key={m} style={{ ...numStyle, color: v === 0 ? "var(--hp-text-muted)" : v !== null && v < 0 ? "var(--hp-critical)" : undefined }}>
-                        {v === null ? "Not known" : v === 0 ? "—" : money(v, false)}
+                        {v === null ? "Not known" : v === 0 ? "-" : money(v, false)}
                       </td>
                     );
                   })}
-                  <td style={{ ...numStyle, color: "var(--hp-text-secondary)" }}>{pending === null ? "Not known" : pending === 0 ? "—" : money(pending, false)}</td>
+                  <td style={{ ...numStyle, color: "var(--hp-text-secondary)" }}>{pending === null ? "Not known" : pending === 0 ? "-" : money(pending, false)}</td>
                 </tr>
               );
             })}
@@ -200,7 +200,7 @@ export function ScorecardView({ onOpen }: { onOpen: (reportId: string) => void }
                   {r.matched} of {r.figures} <span style={{ color: "var(--hp-text-muted)" }}>({pct(r.match_pct)})</span>
                 </td>
                 {causes.map((c) => (
-                  <td key={c} style={{ ...numStyle, color: r.by_cause[c] ? (c === "our_error" || c === "unresolved" ? "var(--hp-critical)" : undefined) : "var(--hp-text-muted)" }}>{r.by_cause[c] ?? "—"}</td>
+                  <td key={c} style={{ ...numStyle, color: r.by_cause[c] ? (c === "our_error" || c === "unresolved" ? "var(--hp-critical)" : undefined) : "var(--hp-text-muted)" }}>{r.by_cause[c] ?? "-"}</td>
                 ))}
                 <td style={tdStyle}>
                   {r.largest ? (
@@ -369,7 +369,7 @@ export function MonthEndView({ reports, canEdit, onOpen, onCaptured }: { reports
                       {s.phase === "idle" && <span style={{ color: "var(--hp-text-muted)" }}>Not checked</span>}
                       {s.phase === "working" && (
                         <span className="inline-flex items-center gap-1" style={{ color: "var(--hp-text-secondary)" }}>
-                          <Loader2 className="h-3 w-3 animate-spin" /> {s.doing === "check" ? "Reading Procore…" : "Reading Procore and saving…"}
+                          <Loader2 className="h-3 w-3 animate-spin" /> {s.doing === "check" ? "Reading Procore..." : "Reading Procore and saving..."}
                         </span>
                       )}
                       {s.phase === "failed" && (

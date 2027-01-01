@@ -28,14 +28,14 @@ interface AuditEntry {
 }
 
 function formatBytes(bytes: number | null): string {
-  if (bytes == null) return "—";
+  if (bytes == null) return "-";
   if (bytes < 1024)          return `${bytes} B`;
   if (bytes < 1024 * 1024)   return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleString("en-AU", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
@@ -206,7 +206,7 @@ export default function AdminDocumentsPage() {
             <p className="mt-0.5 text-blue-700">
               Every QA review uses a scoring guidelines document to determine tier weights, dimension
               definitions, and scoring states. When a document is uploaded here, it replaces the
-              built-in scoring rules for all future reviews — no code change required.
+              built-in scoring rules for all future reviews, no code change required.
               Reviews fall back to the built-in rules if no document is uploaded.
             </p>
           </div>
@@ -224,7 +224,7 @@ export default function AdminDocumentsPage() {
           <div className="text-sm">
             <span className="font-semibold text-gray-700">Active scoring source: </span>
             {!configured ? (
-              <span className="text-gray-400">Supabase not configured — using built-in rules</span>
+              <span className="text-gray-400">Supabase not configured, using built-in rules</span>
             ) : documents.length > 0 ? (
               <span className="text-green-700">Company document in Supabase Storage</span>
             ) : (
@@ -330,7 +330,7 @@ export default function AdminDocumentsPage() {
             >
               <Upload className={`h-8 w-8 mb-3 ${dragOver ? "text-[#0B5563]" : "text-gray-300"}`} />
               <p className="text-sm font-semibold text-gray-700">
-                {uploading ? "Uploading…" : "Drop file here or click to select"}
+                {uploading ? "Uploading..." : "Drop file here or click to select"}
               </p>
               <p className="text-xs text-gray-400 mt-1">Supports .docx, .doc, .pdf · Max 50 MB</p>
               <input
@@ -423,7 +423,7 @@ export default function AdminDocumentsPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-800 truncate">{guide.name}</p>
                     <p className="text-[10px] text-gray-400 mt-0.5">
-                      Keywords: {guide.keywords.slice(0, 3).join(", ")}{guide.keywords.length > 3 ? "…" : ""}
+                      Keywords: {guide.keywords.slice(0, 3).join(", ")}{guide.keywords.length > 3 ? "..." : ""}
                     </p>
                   </div>
                 </div>

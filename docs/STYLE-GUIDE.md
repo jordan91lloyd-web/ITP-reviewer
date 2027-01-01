@@ -50,10 +50,12 @@ Archivo, loaded in `src/app/layout.tsx` (`--font-archivo`), fallback Arial.
 ## Words on screen
 
 - Short sentences, plain words, Australian English.
-- No em dashes, exclamation marks or emoji.
+- Punctuation a person would type: full stops, commas, colons, plain hyphens, three full stops. Never an em dash or en dash, in any text a user can read (screens, PDFs, emails, reports). Write ranges as "30-90" or "30 to 90", and an empty cell as "-".
+- No exclamation marks or emoji.
 - Do not follow a heading with a caption that repeats it.
 
 ## Still to bring into line
 
 - Section headings in capitals (ITP group headings, "PROJECTS" in the sidebar).
-- Em dashes and title case in older page text, mostly on How it works.
+- Title case in older page text, mostly on How it works.
+- Em dashes in text that comes from the server: error messages, Claude tool descriptions, and the wording of ITP reviews that Claude writes.

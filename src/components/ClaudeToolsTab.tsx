@@ -199,7 +199,7 @@ export default function ClaudeToolsTab() {
     return <div style={{ padding: 24, fontSize: 14, color: "var(--hp-critical)" }}>{error}</div>;
   }
   if (!data) {
-    return <div style={{ padding: 24, fontSize: 14, color: "var(--hp-text-muted)" }}>Loading tools…</div>;
+    return <div style={{ padding: 24, fontSize: 14, color: "var(--hp-text-muted)" }}>Loading tools...</div>;
   }
 
   return (

@@ -226,7 +226,7 @@ export default async function Home({
       <UploadPortal />
 
       <footer className="mt-12 text-center text-xs" style={{ color: "var(--hp-text-muted)" }}>
-        Your documents are sent to Claude for analysis only — nothing is stored on
+        Your documents are sent to Claude for analysis only, nothing is stored on
         this server.
       </footer>
     </main>

@@ -86,7 +86,7 @@ function detailsSummary(row: AuditLogRow): string {
     return d.error ? `Error: ${String(d.error).slice(0, 80)}` : "";
   }
   if (row.action === "score_override") {
-    return `${d.old_score} → ${d.new_score}${d.note ? ` — "${String(d.note).slice(0, 60)}"` : ""}`;
+    return `${d.old_score} → ${d.new_score}${d.note ? `: "${String(d.note).slice(0, 60)}"` : ""}`;
   }
   if (row.action === "pdf_exported") {
     return `${d.inspection_count} report${Number(d.inspection_count) !== 1 ? "s" : ""}, ${d.export_type}`;
@@ -319,7 +319,7 @@ function AuditPageInner() {
             }}
             className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-400"
           >
-            <option value="">— Select company —</option>
+            <option value="">Select company</option>
             {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
@@ -429,7 +429,7 @@ function AuditPageInner() {
                 {/* Spacer + count + export */}
                 <div className="ml-auto flex items-end gap-3">
                   <span className="text-xs text-gray-400 pb-1.5">
-                    {loading ? "Loading…" : `${total.toLocaleString()} event${total !== 1 ? "s" : ""}`}
+                    {loading ? "Loading..." : `${total.toLocaleString()} event${total !== 1 ? "s" : ""}`}
                   </span>
                   <button
                     type="button"
@@ -448,22 +448,22 @@ function AuditPageInner() {
               <div className={`rounded-xl border border-gray-100 bg-white px-5 py-3 mb-5 shadow-sm grid grid-cols-4 gap-4 ${statsLoading ? "opacity-60" : ""}`}>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">Reviews run</p>
-                  <p className="text-xl font-bold text-gray-900">{stats?.total_reviews ?? "—"}</p>
+                  <p className="text-xl font-bold text-gray-900">{stats?.total_reviews ?? "-"}</p>
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">Score overrides</p>
-                  <p className="text-xl font-bold text-gray-900">{stats?.total_overrides ?? "—"}</p>
+                  <p className="text-xl font-bold text-gray-900">{stats?.total_overrides ?? "-"}</p>
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">Last activity</p>
                   <p className="text-sm font-semibold text-gray-700">
-                    {stats?.last_activity ? fmtDate(stats.last_activity) : "—"}
+                    {stats?.last_activity ? fmtDate(stats.last_activity) : "-"}
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-0.5">Most active user</p>
                   <p className="text-sm font-semibold text-gray-700 truncate">
-                    {stats?.most_active_user ?? "—"}
+                    {stats?.most_active_user ?? "-"}
                   </p>
                 </div>
               </div>
@@ -480,7 +480,7 @@ function AuditPageInner() {
             <div className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
               {loading && events.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
-                  <Spinner /> Loading events…
+                  <Spinner /> Loading events...
                 </div>
               ) : events.length === 0 ? (
                 <div className="py-16 text-center text-sm text-gray-400">No audit events found.</div>
@@ -515,12 +515,12 @@ function AuditPageInner() {
                         </td>
                         <td className="px-3 py-3">
                           <p className="text-xs text-gray-700 truncate max-w-[220px]">
-                            {row.entity_name ?? "—"}
+                            {row.entity_name ?? "-"}
                           </p>
                         </td>
                         <td className="px-3 py-3">
                           <p className="text-xs text-gray-500 truncate max-w-[160px]">
-                            {row.project_name ?? "—"}
+                            {row.project_name ?? "-"}
                           </p>
                         </td>
                         <td className="px-3 py-3">

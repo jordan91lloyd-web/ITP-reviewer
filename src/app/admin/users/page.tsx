@@ -206,7 +206,7 @@ export default function AdminUsersPage() {
                       className="shrink-0 flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <Trash2 className="h-3 w-3" />
-                      {removing === admin.email ? "Removing…" : "Remove"}
+                      {removing === admin.email ? "Removing..." : "Remove"}
                     </button>
                   )}
                 </div>
@@ -268,7 +268,7 @@ export default function AdminUsersPage() {
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0B3A42] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3038] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <UserPlus className="h-4 w-4" />
-              {adding ? "Adding…" : "Add Admin"}
+              {adding ? "Adding..." : "Add Admin"}
             </button>
           </form>
         </div>

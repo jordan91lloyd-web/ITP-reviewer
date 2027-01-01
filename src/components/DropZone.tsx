@@ -29,9 +29,9 @@ export default function DropZone({ files, onFilesAdded, onRemove, disabled }: Pr
 
       for (const file of arr) {
         if (!isAllowedType(file.type)) {
-          errors.push(`"${file.name}" — unsupported type. Use PDF, JPG, or PNG.`);
+          errors.push(`"${file.name}": unsupported type. Use PDF, JPG, or PNG.`);
         } else if (isTooLarge(file.size)) {
-          errors.push(`"${file.name}" — over the 20 MB limit.`);
+          errors.push(`"${file.name}": over the 20 MB limit.`);
         } else {
           valid.push(file);
         }
@@ -109,7 +109,7 @@ export default function DropZone({ files, onFilesAdded, onRemove, disabled }: Pr
           <span className="text-blue-600 underline">click to browse</span>
         </p>
         <p className="mt-1 text-xs text-gray-500">
-          PDF, JPG, or PNG — max 20 MB per file, 50 MB total bundle
+          PDF, JPG, or PNG, max 20 MB per file, 50 MB total bundle
         </p>
 
         {/* Hidden native file picker — triggered by clicking the drop area */}

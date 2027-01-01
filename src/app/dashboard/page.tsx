@@ -78,7 +78,7 @@ function buildIssuesSummary(insp: DashboardInspection): string {
   const rd = insp.review_data;
   if (rd.executive_summary) {
     const clean = stripMarkdown(rd.executive_summary);
-    return clean.length > 200 ? clean.slice(0, 197) + "…" : clean;
+    return clean.length > 200 ? clean.slice(0, 197) + "..." : clean;
   }
   if (rd.key_issues?.length) {
     return rd.key_issues.map(i => stripMarkdown(i.title)).join("; ");
@@ -86,7 +86,7 @@ function buildIssuesSummary(insp: DashboardInspection): string {
   if (rd.missing_evidence?.length) {
     return `${rd.missing_evidence.length} missing evidence item${rd.missing_evidence.length === 1 ? "" : "s"}`;
   }
-  return "Reviewed — no issues noted";
+  return "Reviewed, no issues noted";
 }
 
 // All D1-D5 bars use petrol
@@ -95,7 +95,7 @@ function scoreBarColour(_pct: number): string {
 }
 
 function fmtDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleDateString("en-AU", {
     day: "2-digit", month: "short", year: "numeric",
   });
@@ -226,7 +226,7 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
     return `
       <div style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-          <span style="font-size:11px;font-weight:600;color:#24383E">${esc(code)} — ${esc(label)}</span>
+          <span style="font-size:11px;font-weight:600;color:#24383E">${esc(code)}: ${esc(label)}</span>
           <span style="font-size:11px;color:#51646A">${esc(stateText)}${pct != null ? `${pct}% (${cat.achieved_points}/${cat.applicable_points} pts)` : "Excluded"}</span>
         </div>
         ${assess?.reason ? `<div style="font-size:10px;color:#51646A;margin-bottom:3px">${esc(assess.reason)}</div>` : ""}
@@ -258,7 +258,7 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc(insp.name)} — QA Report</title>
+<title>${esc(insp.name)}: QA Report</title>
 <style>
   @page { margin: 18mm 20mm; }
   * { box-sizing: border-box; }
@@ -274,13 +274,13 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 <div style="border-bottom:2px solid #0B3A42;padding-bottom:12px;margin-bottom:16px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start">
     <div>
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#0B3A42;margin-bottom:4px">Holdpoint — ITP QA Report</div>
-      <h2>${esc(insp.name)}${insp.inspection_number_of_type != null ? ` — Inspection #${insp.inspection_number_of_type}` : ""}</h2>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#0B3A42;margin-bottom:4px">Holdpoint: ITP QA Report</div>
+      <h2>${esc(insp.name)}${insp.inspection_number_of_type != null ? `: Inspection #${insp.inspection_number_of_type}` : ""}</h2>
       <div style="font-size:10px;color:#51646A;margin-top:2px">Generated ${new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "long", year: "numeric" })}</div>
       ${companyId > 0 && projectId > 0 ? `<div style="font-size:10px;color:#0B5563;margin-top:2px">View in Procore: https://us02.procore.com/webclients/host/companies/${companyId}/projects/${projectId}/tools/inspections/${insp.id}</div>` : ""}
     </div>
     <div style="text-align:right">
-      <div style="font-size:36px;font-weight:700;color:${bandColor};line-height:1">${displayScore ?? "—"}</div>
+      <div style="font-size:36px;font-weight:700;color:${bandColor};line-height:1">${displayScore ?? "-"}</div>
       <div style="font-size:10px;font-weight:600;color:${bandColor};background:${bandBg};border-radius:20px;padding:2px 8px;display:inline-block;margin-top:4px">${esc(bandLabel)}</div>
       ${insp.override_score != null ? `<div style="font-size:10px;color:#7c3aed;margin-top:2px">Human reviewed (AI: ${insp.last_score})</div>` : ""}
     </div>
@@ -469,7 +469,7 @@ export default function DashboardPage() {
   const [userPerms, setUserPerms] = useState<Record<string, string> | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  // A saved link, a refresh or the browser's Back that names a cost report (#cost-reports/…) opens the
+  // A saved link, a refresh or the browser's Back that names a cost report (#cost-reports/...) opens the
   // Cost Reports tab, once the caller's access is known. The tab keeps the address in step from there.
   const canSeeCostReports = isSuperAdmin || (!!userPerms && (userPerms.cost_reports ?? "none") !== "none");
   useEffect(() => {
@@ -983,7 +983,7 @@ export default function DashboardPage() {
           await delay(15000);
           res = await runImport();
           if (res.status === 429) {
-            throw new Error("Rate limit — please retry this ITP manually");
+            throw new Error("Rate limit, please retry this ITP manually");
           }
           setBulkStatus(prev => new Map(prev).set(insp.id, "processing"));
         }
@@ -1168,11 +1168,11 @@ export default function DashboardPage() {
       const displayScore = insp.override_score ?? insp.last_score;
       const band         = insp.last_score_band ?? (displayScore !== null ? scoreBand(displayScore) : null);
       const bandLabel    = band ? scoreBandLabel(band) : "Not reviewed";
-      const scoreStr     = displayScore !== null ? String(displayScore) : "—";
+      const scoreStr     = displayScore !== null ? String(displayScore) : "-";
       const issues       = buildIssuesSummary(insp);
       const itpNumber    = insp.inspection_number_of_type != null
         ? `#${insp.inspection_number_of_type}`
-        : "—";
+        : "-";
 
       const base = [
         csvField(itpNumber),
@@ -1278,7 +1278,7 @@ export default function DashboardPage() {
       <div className="bg-white overflow-y-auto min-h-full">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-white border-b border-gray-200 px-6 py-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            Full Report — {fullReportInsp.name}
+            Full Report: {fullReportInsp.name}
           </p>
           <button
             onClick={() => setFullReportInsp(null)}
@@ -1413,7 +1413,7 @@ export default function DashboardPage() {
                 className="w-full rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                 style={{ backgroundColor: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.20)" }}
               >
-                <option value="">— Select company —</option>
+                <option value="">Select company</option>
                 {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             )}
@@ -1430,7 +1430,7 @@ export default function DashboardPage() {
           )}
           {selectedCompany && projectsLoading && (
             <div className="flex items-center gap-2 px-4 py-4 text-xs text-white/50">
-              <Spinner className="h-3 w-3 text-white/40" /> Loading…
+              <Spinner className="h-3 w-3 text-white/40" /> Loading...
             </div>
           )}
           {selectedCompany && !projectsLoading && projects.length === 0 && (
@@ -1457,7 +1457,7 @@ export default function DashboardPage() {
                 onClick={() => setShowHidden(v => !v)}
                 className="text-[10px] text-white/40 hover:text-white/60 transition-colors"
               >
-                {showHidden ? "Hide hidden projects" : `${hiddenCount} hidden — show`}
+                {showHidden ? "Hide hidden projects" : `${hiddenCount} hidden, show`}
               </button>
             </div>
           )}
@@ -1542,7 +1542,7 @@ export default function DashboardPage() {
                   bulkSummary.failed > 0 ? "bg-amber-50 border-amber-200" : "bg-green-50 border-green-200"
                 }`}>
                   <span className={`text-xs font-semibold ${bulkSummary.failed > 0 ? "text-amber-700" : "text-green-700"}`}>
-                    Bulk review complete — {bulkSummary.completed} succeeded{bulkSummary.failed > 0 ? `, ${bulkSummary.failed} failed` : ""}
+                    Bulk review complete, {bulkSummary.completed} succeeded{bulkSummary.failed > 0 ? `, ${bulkSummary.failed} failed` : ""}
                   </span>
                   <button onClick={() => setBulkSummary(null)} className="text-xs text-gray-400 hover:text-gray-600 ml-4">✕</button>
                 </div>
@@ -1551,7 +1551,7 @@ export default function DashboardPage() {
               {/* ITP table */}
               {inspectionsLoading && (
                 <div className="flex items-center gap-2 px-6 py-6 text-sm text-gray-400">
-                  <Spinner className="h-4 w-4 text-[var(--hp-text-muted)]" /> Loading inspections…
+                  <Spinner className="h-4 w-4 text-[var(--hp-text-muted)]" /> Loading inspections...
                 </div>
               )}
 
@@ -2179,10 +2179,10 @@ function InspectionRow({
       {/* Col 5: Score */}
       <div style={{ textAlign: "right", whiteSpace: "nowrap", minWidth: 34 }}>
         {insp.review_status === "not_reviewed" || isReset ? (
-          <span style={{ fontSize: 13, color: "var(--hp-text-muted)" }}>—</span>
+          <span style={{ fontSize: 13, color: "var(--hp-text-muted)" }}>-</span>
         ) : (
           <>
-            <span style={{ fontSize: 18, fontWeight: 500, color: scoreClr }}>{displayScore ?? "—"}</span>
+            <span style={{ fontSize: 18, fontWeight: 500, color: scoreClr }}>{displayScore ?? "-"}</span>
             {insp.override_score !== null && (
               <span style={{ fontSize: 11, color: "var(--hp-text-muted)", textDecoration: "line-through", marginLeft: 4 }}>
                 {insp.last_score}
@@ -2218,14 +2218,14 @@ function InspectionRow({
               : { backgroundColor: "rgba(106,140,94,0.15)", color: "var(--hp-compliant)" }
           )
         }}>
-          {insp.status ?? "—"}
+          {insp.status ?? "-"}
         </span>
       </div>
 
       {/* Col 8: Reviewed date + Procore link */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-end", whiteSpace: "nowrap" }}>
         <span style={{ fontSize: 11, color: "var(--hp-text-muted)" }}>
-          {insp.last_reviewed_at ? fmtDate(insp.last_reviewed_at) : "—"}
+          {insp.last_reviewed_at ? fmtDate(insp.last_reviewed_at) : "-"}
           {insp.review_status === "changed" && (
             <span style={{ marginLeft: 4, color: "var(--hp-significant)" }}>⚠</span>
           )}
@@ -2267,7 +2267,7 @@ function BulkStatusBadge({ status }: { status: BulkItemStatus }) {
   if (status === "rate_limited") {
     return (
       <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
-        <Spinner className="h-2.5 w-2.5 text-amber-500" /> Rate limited — retrying in 15s
+        <Spinner className="h-2.5 w-2.5 text-amber-500" /> Rate limited, retrying in 15s
       </span>
     );
   }
@@ -2350,7 +2350,7 @@ function ActionItemsSection({ items }: { items: ActionItem[] }) {
               </div>
             </div>
           ))}
-          <p className="mt-1 text-[10px] text-gray-300 italic">Scratch pad only — checkboxes reset on navigation.</p>
+          <p className="mt-1 text-[10px] text-gray-300 italic">Scratch pad only, checkboxes reset on navigation.</p>
         </div>
       )}
     </div>
@@ -2493,7 +2493,7 @@ function InspectionPanel({
                     (displayScore ?? 0) >= BAND_THRESHOLDS.significant_gaps ? "text-orange-500" :
                                                                               "text-red-500"
                   }`}>
-                    {displayScore ?? "—"}
+                    {displayScore ?? "-"}
                   </span>
                   {hasOverride && (
                     <div className="flex flex-col">
@@ -2547,7 +2547,7 @@ function InspectionPanel({
                 return (
                   <div key={code} title={assess?.reason ?? undefined}>
                     <div className="flex justify-between items-baseline mb-1 gap-2">
-                      <span className="text-xs font-semibold text-gray-700">{code} — {label}</span>
+                      <span className="text-xs font-semibold text-gray-700">{code}: {label}</span>
                       <span className="text-xs text-gray-400 tabular-nums shrink-0">
                         {assess ? `${STATE_LABELS[assess.state] ?? assess.state}${pct !== null ? ` · ${pct}%` : ""}` : pct !== null ? `${pct}%` : "N/A"}
                       </span>
@@ -2599,7 +2599,7 @@ function InspectionPanel({
           >
             {reviewRunning ? (
               <span className="flex items-center justify-center gap-2">
-                <Spinner className="h-3 w-3 text-white" /> Running…
+                <Spinner className="h-3 w-3 text-white" /> Running...
               </span>
             ) : "Run Review"}
           </button>
@@ -2651,7 +2651,7 @@ function InspectionPanel({
           {insp.review_record_id ? (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Override score (0–100)</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Override score (0-100)</label>
                 <input
                   type="number"
                   min={0}
@@ -2668,7 +2668,7 @@ function InspectionPanel({
                   value={overrideNote}
                   onChange={onOverrideNoteChange}
                   instanceKey={String(insp.id)}
-                  placeholder="Explain why the score is being adjusted…&#10;• Use Enter for new lines&#10;• Start a line with - for bullet points"
+                  placeholder="Explain why the score is being adjusted...&#10;• Use Enter for new lines&#10;• Start a line with - for bullet points"
                 />
               </div>
               {overrideError && (
@@ -2680,7 +2680,7 @@ function InspectionPanel({
                 disabled={overrideSaving || !overrideScore}
                 className="w-full rounded-lg bg-amber-600 px-3 py-2.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
               >
-                {overrideSaving ? "Saving…" : "Save Override"}
+                {overrideSaving ? "Saving..." : "Save Override"}
               </button>
             </div>
           ) : (

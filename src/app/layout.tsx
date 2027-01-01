@@ -6,7 +6,7 @@ import GlobalNav from "@/components/GlobalNav";
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Holdpoint — Fleek Constructions",
+  title: "Holdpoint | Fleek Constructions",
   description: "AI-powered ITP quality assurance for construction projects",
 };
 

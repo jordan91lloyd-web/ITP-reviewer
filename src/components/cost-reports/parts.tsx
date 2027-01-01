@@ -43,12 +43,12 @@ export function monthLabel(month: string, short = false): string {
 
 export function dayLabel(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
-  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1].slice(0, 3)} ${m[1]}` : "—";
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1].slice(0, 3)} ${m[1]}` : "-";
 }
 
 /** Date and time in Sydney, for "captured at". */
 export function dateTimeLabel(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -129,7 +129,7 @@ export function Shown({ rows, of, where = "Every record is under Registers in fu
 }
 
 export function Loading({ what }: { what: string }) {
-  return <div style={{ padding: 24, fontSize: 13, color: "var(--hp-text-muted)" }}>Loading {what}…</div>;
+  return <div style={{ padding: 24, fontSize: 13, color: "var(--hp-text-muted)" }}>Loading {what}...</div>;
 }
 
 export function ErrorBox({ message, hint, onRetry }: { message: string; hint?: string | null; onRetry?: () => void }) {
@@ -192,7 +192,7 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
                 if (isMoney[i] && !v) {
                   return (
                     <td key={i} style={{ ...numStyle, color: "var(--hp-text-muted)" }}>
-                      —
+                      -
                     </td>
                   );
                 }
@@ -206,7 +206,7 @@ export function PipeTable({ format, rows, empty = "None.", max }: { format: stri
                 }
                 return (
                   <td key={i} style={{ ...tdStyle, minWidth: v.length > 60 ? 260 : undefined }}>
-                    {v === "null" || v === "" ? "—" : v}
+                    {v === "null" || v === "" ? "-" : v}
                   </td>
                 );
               })}

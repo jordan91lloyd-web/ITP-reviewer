@@ -73,7 +73,7 @@ function MetricPage({ data, metric, months, printed }: { data: MonthlyActivity; 
         const pending = pendingOf(p);
         return (
           <View key={p.project_id} style={s.row} wrap={false}>
-            <Text style={{ width: W.name }}>{p.project_name.length > 38 ? `${p.project_name.slice(0, 37)}…` : p.project_name}</Text>
+            <Text style={{ width: W.name }}>{p.project_name.length > 38 ? `${p.project_name.slice(0, 37)}...` : p.project_name}</Text>
             {months.map((m) => <React.Fragment key={m}>{cell(by === null ? null : (by[m] ?? 0))}</React.Fragment>)}
             <Text style={[s.num, s.bold, { width: W.total }]}>{by === null ? "n/k" : money(sum(by))}</Text>
             <Text style={[s.num, { width: W.pending, color: C.muted }]}>{pending === null ? "n/k" : money(pending)}</Text>

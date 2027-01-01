@@ -479,7 +479,7 @@ export default function PermissionsTab({ companyId }: Props) {
             <p style={{ fontSize: 14 }}>
               {selectedEmails.size === 0
                 ? "Select users on the left to bulk assign a template"
-                : `${selectedEmails.size} selected — choose a template from the left panel`}
+                : `${selectedEmails.size} selected, choose a template from the left panel`}
             </p>
           </div>
         )}

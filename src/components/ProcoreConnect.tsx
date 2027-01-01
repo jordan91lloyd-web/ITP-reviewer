@@ -25,14 +25,14 @@ export default function ProcoreConnect() {
           setUser(data.user);
         }
       })
-      .catch(() => {/* not connected — that's fine */})
+      .catch(() => {/* not connected, that's fine */})
       .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
-        <span className="animate-pulse">Checking Procore connection…</span>
+        <span className="animate-pulse">Checking Procore connection...</span>
       </div>
     );
   }

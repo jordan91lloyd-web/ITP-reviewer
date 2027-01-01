@@ -4,7 +4,7 @@
 // Everything Holdpoint holds for a project's month: headline on both profit
 // bases, every cost code against last month, the checks and registers, the
 // tie-outs that show the capture was complete, and the Excel and Word files.
-// Reads Holdpoint only (/api/cost-reports/…); nothing here touches Procore.
+// Reads Holdpoint only (/api/cost-reports/...); nothing here touches Procore.
 
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
@@ -197,10 +197,10 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
         {canEdit && (
           <div className="flex items-center gap-2" style={{ marginLeft: "auto" }}>
             <button type="button" disabled={building !== null} onClick={() => build("fleek")} style={{ ...primaryButtonStyle, opacity: building ? 0.6 : 1 }}>
-              {building === "fleek" ? "Building…" : latest.some((f) => f.kind === "workbook") ? "Rebuild Excel and Word" : "Build Excel and Word"}
+              {building === "fleek" ? "Building..." : latest.some((f) => f.kind === "workbook") ? "Rebuild Excel and Word" : "Build Excel and Word"}
             </button>
             <button type="button" disabled={building !== null} onClick={() => build("current")} style={{ ...buttonStyle, opacity: building ? 0.6 : 1 }} title="The five-section CR form and Annex A the CAs use today">
-              {building === "current" ? "Building…" : "Build in the current template"}
+              {building === "current" ? "Building..." : "Build in the current template"}
             </button>
           </div>
         )}
@@ -331,7 +331,7 @@ function LineDetail({ l, forecastLinesNote, words }: { l: StoredLine; forecastLi
               {lines.map((f, i) => (
                 <tr key={i} style={{ borderTop: "1px solid var(--hp-border-light)" }}>
                   <td style={{ ...tdStyle, maxWidth: 520 }}>{String(f.description ?? "(no description)")}</td>
-                  <td style={numStyle}>{numOrNull(f.quantity) ?? "—"}</td>
+                  <td style={numStyle}>{numOrNull(f.quantity) ?? "-"}</td>
                   <td style={tdStyle}>{String(f.uom ?? "")}</td>
                   <td style={numStyle}>{money(numOrNull(f.unit_cost))}</td>
                   <td style={{ ...numStyle, color: (numOrNull(f.amount) ?? 0) < 0 ? "var(--hp-critical)" : "var(--hp-text-primary)" }}>{money(numOrNull(f.amount))}</td>
@@ -457,8 +457,8 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote, words }:
                         </td>
                       );
                     })}
-                    {compared && <td style={numStyle}>{l.prev_over_under === null ? "—" : money(l.prev_over_under)}</td>}
-                    {compared && <td style={{ ...numStyle, color: toneColor(mv), fontWeight: 500 }}>{mv === null ? "—" : signedMoney(mv)}</td>}
+                    {compared && <td style={numStyle}>{l.prev_over_under === null ? "-" : money(l.prev_over_under)}</td>}
+                    {compared && <td style={{ ...numStyle, color: toneColor(mv), fontWeight: 500 }}>{mv === null ? "-" : signedMoney(mv)}</td>}
                   </tr>
                   {isOpen && (
                     <tr>
@@ -508,7 +508,7 @@ function CostCodes({ lines, compared, forecastLinesNote, overUnderNote, words }:
 // ── A register in full ───────────────────────────────────────────────────────
 
 function cell(v: unknown): { text: string; numeric: boolean } {
-  if (v === null || v === undefined || v === "") return { text: "—", numeric: false };
+  if (v === null || v === undefined || v === "") return { text: "-", numeric: false };
   if (typeof v === "number") return { text: v.toLocaleString("en-AU", { maximumFractionDigits: 2 }), numeric: true };
   if (typeof v === "boolean") return { text: v ? "Yes" : "No", numeric: false };
   if (typeof v === "string") return { text: /^\d{4}-\d{2}-\d{2}T/.test(v) ? v.slice(0, 10) : v, numeric: false };
@@ -549,7 +549,7 @@ function RegisterViewer({ reportId, counts }: { reportId: string; counts: Record
         ))}
       </div>
       {error && <Note tone="bad">{error}</Note>}
-      {!data && !error && <Note>Loading…</Note>}
+      {!data && !error && <Note>Loading...</Note>}
       {data && (
         <>
           <div style={{ overflowX: "auto", maxHeight: 460, border: "1px solid var(--hp-border-light)", borderRadius: 8 }}>
@@ -810,7 +810,7 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
               )}
               {others.length > 0 && (
                 <select value="" onChange={(e) => e.target.value && onCompare(e.target.value, h.id)} style={{ ...buttonStyle, cursor: "default" }} aria-label="Compare with another report">
-                  <option value="">Compare with…</option>
+                  <option value="">Compare with...</option>
                   {others.map((r) => (
                     <option key={r.id} value={r.id}>
                       {monthLabel(r.report_month)} v{r.version} ({r.status})
@@ -1264,8 +1264,8 @@ export default function ReportView({ reportId, allReports, canEdit, onBack, onOp
                     <td style={tdStyle}>
                       <Pill tone={s.status === "complete" ? "good" : s.status === "not_applicable" ? "neutral" : "bad"}>{String(s.status ?? "").replace(/_/g, " ")}</Pill>
                     </td>
-                    <td style={numStyle}>{numOrNull(s.rows) ?? "—"}</td>
-                    <td style={numStyle}>{numOrNull(s.procore_total) ?? "—"}</td>
+                    <td style={numStyle}>{numOrNull(s.rows) ?? "-"}</td>
+                    <td style={numStyle}>{numOrNull(s.procore_total) ?? "-"}</td>
                     <td style={{ ...tdStyle, color: s.error ? "var(--hp-critical)" : "var(--hp-text-secondary)" }}>{String(s.error ?? s.note ?? "")}</td>
                   </tr>
                 ))}
