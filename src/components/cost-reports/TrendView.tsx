@@ -192,6 +192,43 @@ export default function TrendView({ projectId, onOpen }: { projectId: number; on
           Only {stored} month{stored === 1 ? " is" : "s are"} stored for this job{d.points.length > stored ? ", plus the snapshot the first one was compared with" : ""}. A trend needs more: capture each month end, or capture earlier months from their Procore budget snapshots.
         </Note>
       )}
+      {(d.held_profit || d.savings_not_held.length > 0) && (
+        <section style={cardStyle}>
+          <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>Forecast worth a second look</h3>
+          {d.held_profit && (
+            <p style={{ margin: "0 0 8px", fontSize: 13 }}>
+              <strong>The same profit at {d.held_profit.at.length} of {d.held_profit.points_with_profit} points.</strong> Profit on approved figures was {money(d.held_profit.profit, false)} at{" "}
+              {d.held_profit.at.map((i) => labelOf(d.points[i])).join(", ")}. On the way to those points cost codes got worse by {money(d.held_profit.worse, false)} and others got better by{" "}
+              {money(d.held_profit.better, false)}. A forecast rarely lands on the same profit twice: check the savings below are real.
+            </p>
+          )}
+          {d.savings_not_held.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+                <thead>
+                  <tr>
+                    <th style={thStyle}>Savings that did not hold</th>
+                    <th style={thStyle}>Shown at</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Saving shown</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Later given back</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.savings_not_held.map((c) => (
+                    <tr key={c.code}>
+                      <td style={tdStyle}><strong>{c.code}</strong> {c.description}</td>
+                      <td style={tdStyle}>{labelOf(d.points[c.improved_at])}</td>
+                      <td style={numStyle}>{money(c.improved, false)}</td>
+                      <td style={{ ...numStyle, color: "var(--hp-critical)" }}>{money(c.given_back, false)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--hp-text-muted)" }}>A code whose over / (under) improved by $25,000 or more at one point and lost half or more of that later. Budget added before its cost is forecast reads the same way.</p>
+            </div>
+          )}
+        </section>
+      )}
       {d.steps >= 2 && <CodeTable title="Cost codes that keep getting worse" note="over / (under) fell by $1,000 or more at each of the last two or more steps" codes={d.keeps_getting_worse} points={d.points} running />}
       <CodeTable title="Biggest falls over the period" note="over / (under) at each point; change from the first to the last" codes={d.biggest_falls} points={d.points} />
     </div>

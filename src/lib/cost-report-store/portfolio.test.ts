@@ -97,6 +97,25 @@ describe("one job over its months", () => {
     expect(t.biggest_falls.map((c) => c.code)).toEqual(["C", "A"]);
   });
 
+  it("flags the same profit at several months while codes moved against each other, and savings given back", () => {
+    const m = (month: string, profit: number, lines: TrendLine[]) => ({ header: header({ id: month, report_month: month, profit_approved: profit }), previous: null, lines, contingency_left: null });
+    const t = trendOf([
+      m("2026-07", 500000, [line("LAB", 0, null), line("FORM", 0, null)]),
+      m("2026-08", 500000.4, [line("LAB", -60000, null), line("FORM", 60000, null)]),
+      m("2026-09", 500000, [line("LAB", -120000, null), line("FORM", 120000, null)]),
+      m("2026-10", 300000, [line("LAB", -150000, null), line("FORM", -50000, null)]),
+    ]);
+    expect(t.held_profit).toMatchObject({ profit: 500000, at: [0, 1, 2], points_with_profit: 4, worse: 120000, better: 120000 });
+    expect(t.savings_not_held).toEqual([{ code: "FORM", description: "FORM", improved_at: 1, improved: 60000, given_back: 60000 }]);
+  });
+
+  it("does not flag a flat profit when nothing moved underneath, or a saving that held", () => {
+    const m = (month: string, lines: TrendLine[]) => ({ header: header({ id: month, report_month: month, profit_approved: 500000 }), previous: null, lines, contingency_left: null });
+    const t = trendOf([m("2026-07", [line("A", 0, null)]), m("2026-08", [line("A", 40000, null)]), m("2026-09", [line("A", 35000, null)])]);
+    expect(t.held_profit).toBeNull();
+    expect(t.savings_not_held).toEqual([]);
+  });
+
   it("is empty with nothing stored", () => {
     expect(trendOf([])).toMatchObject({ points: [], steps: 0 });
   });
