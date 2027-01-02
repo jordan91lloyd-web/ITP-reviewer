@@ -5,6 +5,7 @@
 //
 // Body: { company_id, inspection_count, export_type, inspection_names }
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
 import { requirePermission } from "@/lib/route-auth";
@@ -27,6 +28,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { company_id, inspection_count, export_type, inspection_names } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!company_id || inspection_count == null || !export_type) {
     return NextResponse.json(
       { error: "company_id, inspection_count, and export_type are required." },

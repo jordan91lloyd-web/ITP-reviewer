@@ -5,6 +5,7 @@
 //   last_activity    — ISO timestamp of the most recent event
 //   most_active_user — user_name with the most events
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { requirePermission } from "@/lib/route-auth";
@@ -20,6 +21,10 @@ export async function GET(request: NextRequest) {
 
   const sp         = request.nextUrl.searchParams;
   const company_id = sp.get("company_id");
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   const project_id = sp.get("project_id") ?? null;
 
   if (!company_id) {

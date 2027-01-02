@@ -19,6 +19,7 @@
 // If some files fail to download, the review continues with whatever was
 // imported. The import only aborts if the inspection itself cannot be loaded.
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";
 import {
@@ -135,6 +136,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { project_id, inspection_id, company_id } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!project_id || !inspection_id || !company_id) {
     return NextResponse.json(
       { error: "project_id, inspection_id, and company_id are required." },

@@ -95,6 +95,9 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
 
   Modules (`src/lib/permissions.ts`): `itp_reviews`, `admin`, `permissions`, `audit`, `cost_reports`. Levels `none < view < edit < admin`, default `none` (fail closed).
 - Server-side fetches of URLs from requests or Procore data: use `isSafeFetchUrl()` and only attach the Procore token when `shouldSendProcoreAuth()` is true (`src/lib/safe-url.ts`). Never substring-match hostnames.
+- **A company id sent by the browser is never trusted.** Holdpoint serves one company: a route that takes `company_id` calls `wrongCompany()` (`src/lib/own-company.ts`) and refuses anything but `FLEEK_COMPANY_ID`. A change to a review (override, reset) also calls `projectRefusal()`: the caller must be able to see the review's project in Procore (403 if not, 503 if Procore cannot say).
+- **Disconnect Claude for one user:** Permissions tab, or `POST /api/permissions/connector { email }` (`permissions` admin). It deletes that user's connector tokens and unused approval codes only; they can connect again while they still have access.
+- The scoring guide sits in the private `documents` bucket and is only served by `/api/documents/download` after the permission check. No bucket is public: never use `getPublicUrl`.
 - Never log `Authorization`, cookies or tokens.
 
 ---
@@ -203,7 +206,7 @@ The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/
 ### MCP rules
 1. **Tools never throw** — the `define-tool` wrapper converts errors to `{ isError: true }` with actionable hints. Don't bypass it.
 2. **Every Procore call goes through `ctx.procore()`** (`core/procore-client.ts`) — never raw `fetch`.
-3. **Writes only via `defineWriteTool`** (preview → confirm_token → apply → read-back → audit). No generic write tool.
+3. **Writes only via `defineWriteTool`** (preview → confirm_token → apply → read-back → audit). No generic write tool. A confirm token is single use: its hash is written to `mcp_used_confirm_tokens` before the write (`core/used-tokens.ts`), so a repeated apply call writes nothing.
 4. **Cap every list result.** Default 50, hard max 200. Inspection detail caps items at 300.
 5. **Never return attachment or photo URLs.** `toolOk()` strips them; don't work around it. To show a picture, return its shrunken bytes with `ResultWithImages` (`core/result.ts`).
 

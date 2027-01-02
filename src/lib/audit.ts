@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = {
   COST_REPORT_QUESTION_ANSWERED: "cost_report_question_answered",
   COST_REPORT_CAPTURED:        "cost_report_captured",
   COST_REPORT_CA_PACK_READ:    "cost_report_ca_pack_read",
+  CLAUDE_CONNECTOR_DISCONNECTED: "claude_connector_disconnected",
 } as const;
 
 export type AuditAction = typeof AUDIT_ACTIONS[keyof typeof AUDIT_ACTIONS];

@@ -2,6 +2,7 @@
 // Returns distinct (user_id, user_name) pairs recorded in the audit log for
 // a company. Used to populate the user filter dropdown on the audit log page.
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { requirePermission } from "@/lib/route-auth";
@@ -16,6 +17,10 @@ export async function GET(request: NextRequest) {
   if (auth.error) return auth.error;
 
   const company_id = request.nextUrl.searchParams.get("company_id");
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!company_id) {
     return NextResponse.json({ error: "company_id is required." }, { status: 400 });
   }

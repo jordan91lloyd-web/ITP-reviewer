@@ -15,6 +15,7 @@ import type { ToolContext } from "./context";
 import { describeError } from "./errors";
 import { ResultWithImages, toolError, toolOk, toolOkWithImages, type ToolResult } from "./result";
 import { issueConfirmToken, verifyConfirmToken } from "./write-guard";
+import { claimConfirmToken } from "./used-tokens";
 
 /** The `server` object handed to the createMcpHandler callback. */
 export type McpServerArg = Parameters<Parameters<typeof createMcpHandler>[0]>[0];
@@ -152,6 +153,10 @@ async function runWrite(def: Extract<ToolDef, { kind: "write" }>, rawArgs: Recor
     if (!check.ok) {
       log(def.name, ctx, "confirm-rejected", t0);
       return toolError(check.reason);
+    }
+    if ((await claimConfirmToken(confirm_token, def.name)) === "already_used") {
+      log(def.name, ctx, "confirm-reused", t0);
+      return toolError("This confirm_token has already been used, so nothing more was written. Run the tool again without confirm_token to get a fresh preview.");
     }
 
     const result = await def.apply(args as never, ctx, state);

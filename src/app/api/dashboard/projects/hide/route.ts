@@ -5,6 +5,7 @@
 // DELETE { company_id, project_id }                — unhide a project
 // GET    ?company_id=X                             — list hidden project_ids
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";
 import { createClient } from "@supabase/supabase-js";
@@ -19,8 +20,9 @@ function getServiceSupabase() {
 
 // Hidden projects are shared by everyone in the company, so any of these
 // calls needs ITP Reviews access (CLAUDE.md: every route uses requirePermission).
-async function getAccessToken(request: NextRequest): Promise<string | undefined> {
-  const auth = await requirePermission(request, "itp_reviews", "view");
+// Reading the list needs view; changing it needs edit.
+async function getAccessToken(request: NextRequest, level: "view" | "edit" = "view"): Promise<string | undefined> {
+  const auth = await requirePermission(request, "itp_reviews", level);
   return auth.error ? undefined : auth.token;
 }
 
@@ -33,6 +35,10 @@ export async function GET(request: NextRequest) {
   }
 
   const companyId = request.nextUrl.searchParams.get("company_id");
+  {
+    const refused = companyId ? wrongCompany(companyId) : null;
+    if (refused) return refused;
+  }
   if (!companyId) {
     return NextResponse.json({ error: "company_id is required." }, { status: 400 });
   }
@@ -61,7 +67,7 @@ export async function GET(request: NextRequest) {
 // ── POST — hide a project ──────────────────────────────────────────────────────
 
 export async function POST(request: NextRequest) {
-  const accessToken = await getAccessToken(request);
+  const accessToken = await getAccessToken(request, "edit");
   if (!accessToken) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -74,6 +80,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { company_id, project_id, project_name } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!company_id || !project_id) {
     return NextResponse.json({ error: "company_id and project_id are required." }, { status: 400 });
   }
@@ -112,7 +122,7 @@ export async function POST(request: NextRequest) {
 // ── DELETE — unhide a project ──────────────────────────────────────────────────
 
 export async function DELETE(request: NextRequest) {
-  const accessToken = await getAccessToken(request);
+  const accessToken = await getAccessToken(request, "edit");
   if (!accessToken) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
@@ -125,6 +135,10 @@ export async function DELETE(request: NextRequest) {
   }
 
   const { company_id, project_id, project_name } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!company_id || !project_id) {
     return NextResponse.json({ error: "company_id and project_id are required." }, { status: 400 });
   }

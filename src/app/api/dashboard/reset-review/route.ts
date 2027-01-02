@@ -2,6 +2,8 @@
 // Nulls out a review record so the ITP is treated as unreviewed.
 // Restricted to company admins only.
 
+import { projectRefusal } from "@/lib/own-company";
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { resolveAuditUser, logAuditEvent, AUDIT_ACTIONS } from "@/lib/audit";
@@ -25,6 +27,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { review_record_id, company_id } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!review_record_id || !company_id) {
     return NextResponse.json(
       { error: "review_record_id and company_id are required." },
@@ -39,7 +45,7 @@ export async function POST(request: NextRequest) {
   // Verify the record belongs to this company (security check)
   const { data: record, error: fetchError } = await supabase
     .from("review_records")
-    .select("id, company_id")
+    .select("id, company_id, procore_project_id")
     .eq("id", review_record_id)
     .single();
 
@@ -53,6 +59,11 @@ export async function POST(request: NextRequest) {
   if (record.company_id !== company_id) {
     console.error("[reset-review] company_id mismatch — record:", record.company_id, "request:", company_id);
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
+  }
+
+  {
+    const refused = await projectRefusal(accessToken, record.procore_project_id);
+    if (refused) return refused;
   }
 
   // Reset review fields — use sentinel values for NOT NULL columns

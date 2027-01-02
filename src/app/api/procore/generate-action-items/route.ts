@@ -6,6 +6,7 @@
 // -- ALTER TABLE review_records
 // --    ADD COLUMN IF NOT EXISTS action_items jsonb DEFAULT '[]';
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import Anthropic from "@anthropic-ai/sdk";
@@ -67,6 +68,10 @@ export async function POST(request: NextRequest) {
 
   console.log("[generate-action-items] called for:", itp_name, inspection_id);
 
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!inspection_id || !company_id || !itp_name) {
     return NextResponse.json({ action_items: [], error: "Missing required fields." });
   }
