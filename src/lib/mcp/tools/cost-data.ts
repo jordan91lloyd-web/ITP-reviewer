@@ -736,7 +736,14 @@ export async function fetchDirectCosts(ctx: ToolContext, projectId: number, opts
     lines: byHolder.get(String(h.id)) ?? [],
   }));
   const orphans = lines.items.filter((l) => !heads.items.some((h) => String(h.id) === String(l.holder?.id ?? ""))).length;
-  const meta = mergeMeta("direct_costs", [heads.meta, lines.meta], items.length, orphans ? `${orphans} cost lines belong to a direct cost that was not in the list, so their amounts are missing.` : undefined);
+  // Procore began listing subcontractor invoices as direct costs of type "subcontractor_invoice" (changelog 14 Dec 2026).
+  // None appear in Fleek data yet. If they do, say so: the same money is also in the subcontractor invoices register.
+  const asInvoices = items.filter((i) => i.type === "subcontractor_invoice").length;
+  const notes = [
+    orphans ? `${orphans} cost lines belong to a direct cost that was not in the list, so their amounts are missing.` : null,
+    asInvoices ? `${asInvoices} direct costs are of type subcontractor_invoice. Check they are not also counted as subcontractor invoices.` : null,
+  ].filter(Boolean).join(" ");
+  const meta = mergeMeta("direct_costs", [heads.meta, lines.meta], items.length, notes || undefined);
   meta.procore_total = heads.meta.procore_total;
   if (orphans && meta.status === "complete") meta.status = "partial";
   return { items, meta };

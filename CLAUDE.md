@@ -211,7 +211,7 @@ The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/
 
 ## Procore API rules
 
-1. **Always use `view=extended`** on `/rest/v1.0/checklist/lists/{id}` (`getInspectionDetail`). Without it: scores of 18/100.
+1. **Always use `view=extended`** on `/rest/v1.0/checklist/lists/{id}` (`getInspectionDetail`). Without it: scores of 18/100. Procore has marked this path deprecated since 2022 (no removal date) and names `/rest/v1.0/projects/{project_id}/checklist/lists/{id}` as the replacement. **Do not switch to it**: tested 2 Jan 2027, it returns the header only, with no sections or items, with or without `view=extended`. A move off the old path needs sections and items read separately and a review that scores the same before and after.
 2. **Send `company_id` as both a query param AND the `Procore-Company-Id` header** on project/inspection endpoints. (Several helpers in `procore.ts` currently send only the header — fix when touching them.)
 3. **Never send `Authorization` to S3 presigned URLs** (S3 returns 400). Use `shouldSendProcoreAuth()`.
 4. `procoreGet` retries 429/502/503/504 with backoff; `procoreGetAllPages` pages until a short page (logs if it hits its cap).
@@ -219,6 +219,8 @@ The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/
 6. `getValidToken` in `token-store.ts` must not be modified casually — the web app and MCP tools both depend on it. It is the only place that refreshes Procore tokens: single-flight per user, re-reads the row if another instance won the refresh race, retries the save of a refreshed pair (and keeps it in memory if Supabase still refuses), and keeps a 60 s in-memory cache. Never refresh a Procore token anywhere else.
 7. Procore rotates refresh tokens: a refresh must be saved with `upsertToken` (awaited) or the user has to log in again.
 8. The Claude connector's own OAuth tokens (`/oauth/token`): access 1 h, refresh 90 days sliding; a rotated refresh token (`rotated_at`) is honoured ONCE more within 60 s so a retried refresh doesn't disconnect Claude, then deleted.
+9. **Check Procore's changes when the monthly "API Changelog" email arrives**: `node scripts/procore-api-check.mjs --refresh` downloads Procore's current specification into `docs/procore-api`, says what was added, removed or newly deprecated, and lists every deprecated endpoint Holdpoint's own code calls with its removal date. Then `npm run build:procore-index`. Never swap an endpoint for its named replacement on the strength of the notice: fetch the same record both ways and compare first (rule 1 and rule 10 are why).
+10. **Budget rows move to v2.0 before 30 Sep 2027.** Procore removes `/rest/v1.0/budget_views/{id}/detail_rows`, `/rest/v1.0/budget_view_snapshots/{id}/detail_rows` and both `summary_rows` on that date. The replacement, `/rest/v2.0/companies/{company_id}/projects/{project_id}/budget_views/{id}/detail_rows` (snapshot by `source_snapshot_id`), is a different shape: values sit under `column_<id>` as `{ reference }` and need the v2.0 Budget View to name them, `wbs_code` carries ids only (no code or description), it pages at 100, and on one job it returned 94 rows where v1.0 returned 86. Every cost report figure comes through these calls, so the move is a new reader plus an adapter to today's row shape, run beside the old reader on every live job and several snapshots until the figures agree to the cent. Not started.
 
 ---
 
