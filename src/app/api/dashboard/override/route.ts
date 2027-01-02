@@ -78,13 +78,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { review_record_id, company_id, original_score, override_score, note, created_by } = body;
+  const { review_record_id, company_id, original_score, override_score, note } = body;
 
   if (!review_record_id || !company_id || original_score == null || override_score == null) {
     return NextResponse.json(
       { error: "review_record_id, company_id, original_score, and override_score are required." },
       { status: 400 }
     );
+  }
+
+  if (typeof original_score !== "number" || typeof override_score !== "number" || !Number.isFinite(original_score) || !Number.isFinite(override_score)) {
+    return NextResponse.json({ error: "original_score and override_score must be numbers." }, { status: 400 });
   }
 
   if (override_score < 0 || override_score > 100) {
@@ -114,7 +118,7 @@ export async function POST(request: NextRequest) {
       original_score,
       override_score,
       note: note ?? null,
-      created_by: created_by ?? null,
+      created_by: auth.email,
     })
     .select()
     .single();

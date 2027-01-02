@@ -2,7 +2,8 @@
 // Syncs the Procore company directory into saas_users.
 // Only fetches users matching ALLOWED_EMAIL_DOMAINS (e.g. fleekconstructions.au).
 // Creates new saas_users records for anyone not already in the table.
-// Never removes users or modifies existing permissions.
+// Removes users who are no longer active in the Procore directory (never a
+// super admin), but only after the whole directory was read without error.
 // Requires permissions-admin access.
 
 import { NextRequest, NextResponse } from "next/server";
@@ -55,7 +56,13 @@ export async function POST(request: NextRequest) {
       `${PROCORE_BASE}/rest/v1.0/companies/${COMPANY_ID}/users?per_page=250&page=${page}&filters[is_active]=true`,
       { headers: { Authorization: `Bearer ${accessToken}`, "Procore-Company-Id": COMPANY_ID } },
     );
-    if (!res.ok) break;
+    if (!res.ok) {
+      // Stop before anything is changed: a part-read directory would look like everyone on the unread pages had left.
+      return NextResponse.json(
+        { error: `Procore's directory could not be read (status ${res.status}). Nothing was changed. Try again shortly.` },
+        { status: 502 },
+      );
+    }
     const data: ProcoreCompanyUser[] = await res.json();
     if (!Array.isArray(data) || data.length === 0) break;
     allUsers.push(...data);
@@ -114,7 +121,8 @@ export async function POST(request: NextRequest) {
   }
 
   // Remove inactive users (not in active Procore directory) — but never remove super admins
-  for (const existingUser of (existing ?? [])) {
+  // An empty directory is never a reason to remove everyone.
+  for (const existingUser of (domainUsers.length === 0 ? [] : existing ?? [])) {
     if (!activeEmails.has(existingUser.email.toLowerCase()) && !existingUser.is_super_admin) {
       // Delete their permissions first
       await supabase

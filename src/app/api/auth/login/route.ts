@@ -16,7 +16,7 @@ export async function GET() {
   const cookieStore = await cookies();
   cookieStore.set("procore_oauth_state", state, {
     httpOnly: true,
-    secure: false,         // false for localhost (http)
+    secure: process.env.NODE_ENV === "production", // localhost is http
     sameSite: "lax",
     maxAge: 60 * 10,       // 10 minutes
     path: "/",

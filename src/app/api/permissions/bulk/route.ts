@@ -30,6 +30,19 @@ export async function POST(request: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
+  // Only a Super Admin can make someone a permissions admin (same rule as /api/permissions).
+  if (permissions.permissions === "admin") {
+    const { data: callerUser } = await supabase
+      .from("saas_users")
+      .select("is_super_admin")
+      .eq("company_id", COMPANY_ID)
+      .eq("email", auth.email.toLowerCase().trim())
+      .maybeSingle();
+    if (!callerUser?.is_super_admin) {
+      return NextResponse.json({ error: "Only Super Admin can grant permissions-admin access" }, { status: 403 });
+    }
+  }
+
   // Prevent modifying super admins
   const { data: superAdmins } = await supabase
     .from("saas_users")

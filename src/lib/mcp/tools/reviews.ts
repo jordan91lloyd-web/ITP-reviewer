@@ -15,6 +15,23 @@ import { ToolError } from "../core/errors";
 import { capList } from "../core/result";
 import { errorMessage, mapLimit, resolveProjects } from "./shared";
 import { SCORING_FRAMEWORK_VERSION } from "@/lib/prompt";
+import { checkPermission } from "@/lib/permissions";
+import { ProcoreApiError } from "../core/errors";
+
+/**
+ * Reviews are Holdpoint's own records, read with the service key, so each call
+ * is checked against the caller's Holdpoint permission for ITP Reviews. The
+ * caller is whoever Procore says the connector's token belongs to. Fails closed.
+ */
+async function requireItpReviews(ctx: ToolContext): Promise<void> {
+  const procore = await ctx.procore();
+  const me = await procore.get<{ login?: string }>("/rest/v1.0/me");
+  const email = (me?.login ?? "").toLowerCase().trim();
+  if (!email) throw new ToolError("Could not confirm who this connector is signed in as in Procore.", "Run whoami, and sign in to Holdpoint again if it fails.");
+  if (!(await checkPermission(String(ctx.companyId), email, "itp_reviews", "view"))) {
+    throw new ToolError(`${email} does not have view access to ITP Reviews in Holdpoint.`, "A Holdpoint admin can grant it on the Permissions page (module: ITP Reviews).");
+  }
+}
 
 interface ReviewRow {
   id: string;
@@ -93,6 +110,7 @@ export const reviewTools = [
       limit: z.number().int().min(1).max(200).optional().describe("Max ITPs to list (default 50)."),
     }),
     handler: async ({ project_ids, list, limit }, ctx) => {
+      await requireItpReviews(ctx);
       const projects = await resolveProjects(ctx, project_ids);
       const procore = await ctx.procore();
       const reviews = await latestReviews(ctx.companyId, projects.map((p) => p.id));
@@ -197,6 +215,20 @@ export const reviewTools = [
       // like every other data tool: a user whose Procore access has gone
       // can't read reviews through the connector.
       const procore = await ctx.procore();
+      await requireItpReviews(ctx);
+      // The caller must be able to see this ITP in Procore. A refusal or "not
+      // found" ends the call before any review is read; any other failure
+      // (Procore down, slow) still returns the review, without the comparison.
+      let procoreNow: { updated_at: string | null; status: string | null } | null = null;
+      try {
+        const insp = await procore.get<ProcoreInspection>(`/rest/v1.0/checklist/lists/${inspection_id}`, { query: { project_id } });
+        procoreNow = { updated_at: insp.updated_at ?? null, status: (insp.status as string) ?? null };
+      } catch (err) {
+        if (err instanceof ProcoreApiError && [401, 403, 404].includes(err.status)) {
+          throw new ToolError(`ITP ${inspection_id} on project ${project_id} was not found in Procore for this account.`, "Check the ids with list_inspections, and that this account can see the project.");
+        }
+        procoreNow = null;
+      }
       const db = supabase();
       const { data, error } = await db
         .from("review_records")
@@ -218,14 +250,7 @@ export const reviewTools = [
       const r = latest.review_data as ReviewResult | null;
       const dims = r?.score_breakdown?.category_scores;
 
-      // Has the ITP changed in Procore since this review? (one Procore call, best effort)
-      let procoreNow: { updated_at: string | null; status: string | null } | null = null;
-      try {
-        const insp = await procore.get<ProcoreInspection>(`/rest/v1.0/checklist/lists/${inspection_id}`, { query: { project_id } });
-        procoreNow = { updated_at: insp.updated_at ?? null, status: (insp.status as string) ?? null };
-      } catch {
-        procoreNow = null;
-      }
+      // Has the ITP changed in Procore since this review? (read above)
       const reviewedVersion = latest.procore_updated_at as string | null;
       const changed =
         procoreNow?.updated_at && reviewedVersion ? Date.parse(procoreNow.updated_at) > Date.parse(reviewedVersion) : null;

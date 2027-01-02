@@ -88,10 +88,10 @@ export const costAnalysisTools = [
         totals.push({ p, t: figures(sum.columns, sum.ftc) });
       };
       for (const s of snaps) {
-        const rows = await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${s.id}/detail_rows`, projectId);
+        const rows = await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: s.id });
         addPoint(s.name, s.created_at, rows.lines);
       }
-      const live = await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+      const live = await fetchBudgetRows(ctx, { projectId, viewId: view.id });
       const now = new Date().toISOString();
       addPoint("Live", now, live.lines);
 
@@ -228,7 +228,7 @@ export const costAnalysisTools = [
         }
         try {
           const { view } = await resolveBudgetView(ctx, p.id);
-          const live = await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, p.id);
+          const live = await fetchBudgetRows(ctx, { projectId: p.id, viewId: view.id });
           const cur = (() => {
             const t = sumColumns(live.lines);
             return figures(t.columns, t.ftc);
@@ -239,7 +239,7 @@ export const costAnalysisTools = [
           }
           const snaps = await listSnapshots(ctx, p.id, view.id);
           const latest: SnapshotRef | null = [...snaps].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
-          const prevRows = latest ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${latest.id}/detail_rows`, p.id) : null;
+          const prevRows = latest ? await fetchBudgetRows(ctx, { projectId: p.id, viewId: view.id, snapshotId: latest.id }) : null;
           const lines = compareLines(live.lines, prevRows?.lines ?? null).filter(isActiveLine);
           const prev = prevRows ? (() => { const t = sumColumns(prevRows.lines); return figures(t.columns, t.ftc); })() : null;
           const snapAge = latest ? Math.round((Date.now() - Date.parse(latest.created_at)) / 86_400_000) : null;
