@@ -5,6 +5,7 @@
 //
 // Columns: Date, Time, User, Email, Action, Project, ITP / Entity, Details
 
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import type { AuditLogRow } from "@/lib/audit";
@@ -67,6 +68,10 @@ export async function GET(request: NextRequest) {
 
   const sp         = request.nextUrl.searchParams;
   const company_id = sp.get("company_id");
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
   if (!company_id) {
     return new NextResponse("company_id is required.", { status: 400 });
   }

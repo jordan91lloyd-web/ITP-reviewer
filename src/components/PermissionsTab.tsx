@@ -32,6 +32,8 @@ export default function PermissionsTab({ companyId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [connected, setConnected] = useState<Set<string>>(new Set());
+  const [disconnecting, setDisconnecting] = useState(false);
 
   const [selectedUser, setSelectedUser] = useState<UserWithPerms | null>(null);
   const [editedPerms, setEditedPerms] = useState<Record<string, string>>({});
@@ -62,6 +64,8 @@ export default function PermissionsTab({ companyId }: Props) {
         const tmplData = await templatesRes.json();
         setTemplates(tmplData.templates ?? []);
       }
+      const connRes = await fetch("/api/permissions/connector");
+      if (connRes.ok) setConnected(new Set<string>((await connRes.json()).connected ?? []));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load");
     } finally { setLoading(false); }
@@ -73,12 +77,25 @@ export default function PermissionsTab({ companyId }: Props) {
     setSyncing(true); setError(null); setSuccess(null);
     try {
       const res = await fetch("/api/permissions/sync", { method: "POST" });
-      if (!res.ok) throw new Error("Sync failed");
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Sync failed");
       setSuccess(`Synced: ${data.domain_matched} active users (${data.created} new, ${data.deactivated ?? 0} removed)`);
       await fetchData();
     } catch (err) { setError(err instanceof Error ? err.message : "Sync failed"); }
     finally { setSyncing(false); }
+  };
+
+  const disconnectClaude = async (user: UserWithPerms) => {
+    if (!window.confirm(`Disconnect Claude for ${user.name ?? user.email}? Their Holdpoint login is not affected, and they can connect Claude again while they still have access.`)) return;
+    setDisconnecting(true); setError(null); setSuccess(null);
+    try {
+      const res = await fetch("/api/permissions/connector", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: user.email }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not disconnect Claude");
+      setConnected((prev) => { const next = new Set(prev); next.delete(user.email.toLowerCase()); return next; });
+      setSuccess(`Claude disconnected for ${user.name ?? user.email}.`);
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not disconnect Claude"); }
+    finally { setDisconnecting(false); }
   };
 
   const selectUser = (user: UserWithPerms) => {
@@ -399,6 +416,15 @@ export default function PermissionsTab({ companyId }: Props) {
                 <p style={{ fontSize: 12, color: "var(--hp-text-secondary)", marginTop: 4 }}>{selectedUser.email}</p>
                 <p style={{ fontSize: 11, color: "var(--hp-text-muted)", marginTop: 2 }}>
                   First login: {fmtDate(selectedUser.first_login)} · Last login: {fmtDate(selectedUser.last_login)}
+                </p>
+                <p style={{ fontSize: 11, color: "var(--hp-text-muted)", marginTop: 2, display: "flex", alignItems: "center", gap: 8 }}>
+                  Claude connector: {connected.has(selectedUser.email.toLowerCase()) ? "connected" : "not connected"}
+                  {connected.has(selectedUser.email.toLowerCase()) && (
+                    <button onClick={() => disconnectClaude(selectedUser)} disabled={disconnecting}
+                      style={{ padding: "2px 8px", fontSize: 11, border: "1px solid var(--hp-border)", backgroundColor: "var(--hp-surface)", color: "var(--hp-text)", cursor: disconnecting ? "not-allowed" : "pointer" }}>
+                      {disconnecting ? "Disconnecting..." : "Disconnect Claude"}
+                    </button>
+                  )}
                 </p>
               </div>
               <div style={{ display: "flex", gap: 8 }}>

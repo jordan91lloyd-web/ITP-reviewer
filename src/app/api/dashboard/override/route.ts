@@ -2,6 +2,8 @@
 // GET  ?review_record_id=X  — fetch the latest override for a record
 // POST                      — create a new override
 
+import { projectRefusal } from "@/lib/own-company";
+import { wrongCompany } from "@/lib/own-company";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { logAuditEvent, resolveAuditUser, AUDIT_ACTIONS } from "@/lib/audit";
@@ -23,6 +25,10 @@ export async function GET(request: NextRequest) {
   }
 
   const companyId = request.nextUrl.searchParams.get("company_id");
+  {
+    const refused = companyId ? wrongCompany(companyId) : null;
+    if (refused) return refused;
+  }
   if (!companyId) {
     return NextResponse.json({ error: "company_id is required." }, { status: 400 });
   }
@@ -79,6 +85,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { review_record_id, company_id, original_score, override_score, note } = body;
+  {
+    const refused = company_id ? wrongCompany(company_id) : null;
+    if (refused) return refused;
+  }
 
   if (!review_record_id || !company_id || original_score == null || override_score == null) {
     return NextResponse.json(
@@ -98,7 +108,7 @@ export async function POST(request: NextRequest) {
   // Verify the review_record belongs to the specified company before writing
   const { data: record, error: recordError } = await supabase
     .from("review_records")
-    .select("id")
+    .select("id, procore_project_id")
     .eq("id", review_record_id)
     .eq("company_id", company_id)
     .maybeSingle();
@@ -108,6 +118,11 @@ export async function POST(request: NextRequest) {
   }
   if (!record) {
     return NextResponse.json({ error: "review_record_id does not belong to this company." }, { status: 403 });
+  }
+
+  {
+    const refused = await projectRefusal(auth.token, record.procore_project_id);
+    if (refused) return refused;
   }
 
   const { data, error } = await supabase

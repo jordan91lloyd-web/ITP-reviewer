@@ -38,15 +38,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ documents: [], configured: true, company_id: companyId });
     }
 
-    const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-
     return NextResponse.json({
       documents: [{
         name:          file.name,
         path:          storagePath,
         size:          file.metadata?.size ?? null,
         last_modified: file.updated_at ?? file.created_at ?? null,
-        url:           urlData.publicUrl,
+        url:           "/api/documents/download",
       }],
       configured: true,
       company_id: companyId,

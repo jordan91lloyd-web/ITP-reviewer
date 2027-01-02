@@ -91,8 +91,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Upload failed: ${uploadError.message}` }, { status: 500 });
   }
 
-  const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
-
   // Bust the in-memory scoring cache so the next review picks up the new doc
   invalidateScoringCache(companyId);
 
@@ -153,7 +151,7 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     success:        true,
-    url:            urlData.publicUrl,
+    url:            "/api/documents/download",
     name:           storagePath,
     company_id:     companyId,
     version_number: newVersionNumber,
