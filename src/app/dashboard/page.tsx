@@ -4,11 +4,10 @@
 // Project → ITP overview with review history, score overrides, and side panel.
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Shield, Plug, CircleDollarSign } from "lucide-react";
+import { Download, ArrowUpDown, ArrowDown, ArrowUp, ExternalLink, Paperclip, PenLine, CheckCircle, AlertTriangle, ChevronDown, FileText, RefreshCw, RotateCcw, Plug, CircleDollarSign } from "lucide-react";
 import type { ActionItem } from "@/lib/types";
 import Link from "next/link";
 import ReviewResults from "@/components/ReviewResults";
-import PermissionsTab from "@/components/PermissionsTab";
 import ClaudeToolsTab from "@/components/ClaudeToolsTab";
 import CostReportsTab from "@/components/CostReportsTab";
 import HoldpointLogo from "@/components/HoldpointLogo";
@@ -458,7 +457,7 @@ export default function DashboardPage() {
   const [reviewError, setReviewError]     = useState<string | null>(null);
 
   // Top-level tab
-  type DashboardView = "itp_reviews" | "cost_reports" | "claude_tools" | "permissions";
+  type DashboardView = "itp_reviews" | "cost_reports" | "claude_tools";
   const [dashboardView, setDashboardView] = useState<DashboardView>("itp_reviews");
   const [visitedTabs, setVisitedTabs] = useState<Set<DashboardView>>(new Set(["itp_reviews"]));
 
@@ -1310,7 +1309,6 @@ export default function DashboardPage() {
           ["itp_reviews",     "ITP Reviews",     null],
           ["cost_reports",    "Cost Reports",    "dollar"],
           ["claude_tools",    "Claude Tools",    "plug"],
-          ["permissions",     "Permissions",     "shield"],
           // Other features (Company, Insights, Hold Points, Report, Queue,
           // Action Plans, Inspections, Resourcing, Digest, Drawing Changes,
           // Photo Classifier) were removed in Dec 2026 to focus Holdpoint on
@@ -1350,7 +1348,6 @@ export default function DashboardPage() {
                 color: dashboardView === view ? "var(--hp-warm-800)" : "var(--hp-text-secondary)",
               }}
             >
-              {icon === "shield" && <Shield className="h-3 w-3" />}
               {icon === "plug" && <Plug className="h-3 w-3" />}
               {icon === "dollar" && <CircleDollarSign className="h-3 w-3" />}
               {label}
@@ -1373,10 +1370,6 @@ export default function DashboardPage() {
       )}
 
       {/* ── Tabs: mount on first visit, hide with display:none to preserve state ── */}
-
-      {visitedTabs.has("permissions") && <div style={{ display: dashboardView === "permissions" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
-        <PermissionsTab />
-      </div>}
 
       {visitedTabs.has("cost_reports") && <div style={{ display: dashboardView === "cost_reports" ? "flex" : "none", flexDirection: "column", flex: 1, overflow: "hidden" }}>
         <CostReportsTab active={dashboardView === "cost_reports"} />

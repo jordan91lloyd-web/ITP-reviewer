@@ -1,5 +1,6 @@
 // ─── /api/permissions/connector ──────────────────────────────────────────────
-// The Claude connector, per user. Permissions admins only.
+// The Claude connector, per user. The owner only (admin module). No screen uses
+// it since the Permissions tab was removed: call it by hand when needed.
 // GET  → { connected: string[] }   emails that have a live Claude connector
 // POST { email } → ends that user's Claude connector: every connector token and
 //      unused approval code issued for them is deleted. Their website login
@@ -18,7 +19,7 @@ function db() {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requirePermission(request, "permissions", "admin");
+  const auth = await requirePermission(request, "admin", "admin");
   if (auth.error) return auth.error;
 
   const supabase = db();
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requirePermission(request, "permissions", "admin");
+  const auth = await requirePermission(request, "admin", "admin");
   if (auth.error) return auth.error;
 
   let body: { email?: unknown };
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
   if (userError) return NextResponse.json({ error: userError.message }, { status: 500 });
   if (!user) return NextResponse.json({ error: "No such user." }, { status: 404 });
   if (!user.procore_user_id) {
-    return NextResponse.json({ error: "This user has no Procore id on record. Run Sync, then try again." }, { status: 409 });
+    return NextResponse.json({ error: "This user has no Procore id on record. They need to log in to Holdpoint once first." }, { status: 409 });
   }
 
   const id = String(user.procore_user_id);

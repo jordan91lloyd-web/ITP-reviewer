@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Upload, FileText, CheckCircle, AlertCircle, RefreshCw, Clock, Users, Info, Download, BookOpen } from "lucide-react";
+import { Upload, FileText, CheckCircle, AlertCircle, RefreshCw, Clock, Info, Download, BookOpen } from "lucide-react";
 import { DISCIPLINE_GUIDES } from "@/lib/discipline-guides";
 
 interface StorageDocument {
@@ -180,13 +180,6 @@ export default function AdminDocumentsPage() {
           <span className="text-gray-300">/</span>
           <span className="font-semibold text-[#0B3A42]">Document Management</span>
         </div>
-        <Link
-          href="/admin/users"
-          className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-[#0B3A42] transition-colors"
-        >
-          <Users className="h-3.5 w-3.5" />
-          Manage admin users →
-        </Link>
       </div>
 
       <div className="mx-auto max-w-2xl px-6 py-10">

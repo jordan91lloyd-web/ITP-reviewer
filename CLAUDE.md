@@ -93,10 +93,10 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
   // auth.token, auth.email are available
   ```
 
-  Modules (`src/lib/permissions.ts`): `itp_reviews`, `admin`, `permissions`, `audit`, `cost_reports`. Levels `none < view < edit < admin`, default `none` (fail closed).
+  Modules (`src/lib/permissions.ts`): `itp_reviews`, `admin`, `audit`, `cost_reports`. Levels `none < view < edit < admin`. **There is no per-user permission screen** (the Permissions tab, templates, bulk screen and directory sync were removed in Jan 2027). The rule is one pure function, `levelFor`: the owner (`saas_users.is_super_admin`) has admin on everything; everyone else who passes the login policy has what `EVERYONE` says (ITP Reviews, edit) and nothing else. Cost Reports, the audit log and admin are the owner's only, because Cost Reports reads Holdpoint's own tables and Procore's permissions do not guard it. To open a module to everyone, add it to `EVERYONE`. `saas_permissions` and the template tables are left in Supabase, unused.
 - Server-side fetches of URLs from requests or Procore data: use `isSafeFetchUrl()` and only attach the Procore token when `shouldSendProcoreAuth()` is true (`src/lib/safe-url.ts`). Never substring-match hostnames.
 - **A company id sent by the browser is never trusted.** Holdpoint serves one company: a route that takes `company_id` calls `wrongCompany()` (`src/lib/own-company.ts`) and refuses anything but `FLEEK_COMPANY_ID`. A change to a review (override, reset) also calls `projectRefusal()`: the caller must be able to see the review's project in Procore (403 if not, 503 if Procore cannot say).
-- **Disconnect Claude for one user:** Permissions tab, or `POST /api/permissions/connector { email }` (`permissions` admin). It deletes that user's connector tokens and unused approval codes only; they can connect again while they still have access.
+- **Disconnect Claude for one user:** `POST /api/permissions/connector { email }` (owner only; no screen). It deletes that user's connector tokens and unused approval codes only; they can connect again while they still have access.
 - The scoring guide sits in the private `documents` bucket and is only served by `/api/documents/download` after the permission check. No bucket is public: never use `getPublicUrl`.
 - Never log `Authorization`, cookies or tokens.
 
