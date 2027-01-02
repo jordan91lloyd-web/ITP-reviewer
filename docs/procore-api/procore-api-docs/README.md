@@ -1,7 +1,7 @@
 # Procore API Reference (offline copy for Claude Code)
 
 Snapshot of https://developers.procore.com. `openapi-raw/` was refreshed on 2027-01-02 (686 resources, 3,459 operations) and is the copy to trust. `guides/` and the condensed `endpoints/` files are still from 2026-09-16: where they disagree with `openapi-raw/`, the raw spec wins.
-Guides come from Procore's open-source docs repo (github.com/procore/documentation, last commit 7 Sep 2026).
+Guides come from Procore's open-source docs repo (github.com/procore/documentation, last commit 7 Sep 2026). On 2 Jan 2027 that repo was no longer public, so the guides could not be refreshed; check a guide against developers.procore.com/documentation before relying on it for sign-in, tokens or rate limits.
 Endpoint reference comes from the same OpenAPI JSON that powers developers.procore.com/reference/rest.
 
 ## How to use this folder (read this first, Claude)
