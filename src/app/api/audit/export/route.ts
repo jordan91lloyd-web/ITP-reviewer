@@ -27,7 +27,9 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 function csvCell(value: unknown): string {
-  const str = value == null ? "" : String(value);
+  let str = value == null ? "" : String(value);
+  // Excel runs a cell that starts with = + - @ as a formula. A leading quote makes it text.
+  if (/^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?$/.test(str)) str = `'${str}`;
   // Quote if contains comma, double-quote, or newline
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
     return `"${str.replace(/"/g, '""')}"`;

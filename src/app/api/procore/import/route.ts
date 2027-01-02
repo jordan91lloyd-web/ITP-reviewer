@@ -100,6 +100,19 @@ async function extractDocxText(buffer: Buffer): Promise<string> {
   }
 }
 
+/** A copy with every link removed (keys named like a URL, and http values), for the debug block. */
+function withoutLinks(value: unknown, depth = 0): unknown {
+  if (depth > 6) return null;
+  if (typeof value === "string") return /^https?:\/\//i.test(value) ? "[link removed]" : value;
+  if (Array.isArray(value)) return value.map((v) => withoutLinks(v, depth + 1));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = /url|href|link/i.test(k) ? "[link removed]" : withoutLinks(v, depth + 1);
+    return out;
+  }
+  return value;
+}
+
 export async function POST(request: NextRequest) {
   console.log("[procore/import] POST handler called");
 
@@ -736,7 +749,7 @@ async function runImport(
       attachments_seen_without_url: attachmentsSeenWithoutUrl,
       attachments_dropped_for_size: droppedForSize,
       attachments_total_bytes: totalBytes,
-      first_raw_attachment: firstRawAttachment,
+      first_raw_attachment: withoutLinks(firstRawAttachment),
       project_loaded: !!project,
       project_load_error: projectLoadError,
       project_name:   project?.name ?? null,
