@@ -29,7 +29,7 @@ async function requireItpReviews(ctx: ToolContext): Promise<void> {
   const email = (me?.login ?? "").toLowerCase().trim();
   if (!email) throw new ToolError("Could not confirm who this connector is signed in as in Procore.", "Run whoami, and sign in to Holdpoint again if it fails.");
   if (!(await checkPermission(String(ctx.companyId), email, "itp_reviews", "view"))) {
-    throw new ToolError(`${email} does not have view access to ITP Reviews in Holdpoint.`, "A Holdpoint admin can grant it on the Permissions page (module: ITP Reviews).");
+    throw new ToolError(`${email} does not have view access to ITP Reviews in Holdpoint.`, "Log in to Holdpoint once, then try again.");
   }
 }
 

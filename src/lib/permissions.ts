@@ -3,10 +3,13 @@
 //
 // Identity: Procore email (user.login)
 // Levels:   none < view < edit < admin
-// Default:  none (fail closed)
-// Super Admin: bypasses all checks
+// The owner (saas_users.is_super_admin) has everything. Everyone else who can
+// log in has what EVERYONE (below) says. There is no per-user screen.
 //
-// ── Supabase tables (run these in SQL Editor) ──────────────────────────────────
+// ── Supabase tables ──
+// Only saas_users is read (for the owner flag; a row is written at each login).
+// saas_permissions, saas_permission_audit and the templates table are left in
+// Supabase but unused since Jan 2027.
 //
 // CREATE TABLE saas_users (
 //   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -74,8 +77,7 @@ export function meetsLevel(userLevel: string, required: AccessLevel): boolean {
 }
 
 // ── Module registry ───────────────────────────────────────────────────────────
-// Add new modules here. They automatically appear in the Permissions UI
-// and default to "none" for all users.
+// Add new modules here. A module not named in EVERYONE below is the owner's only.
 
 export interface ModuleDef {
   key: string;
@@ -88,7 +90,6 @@ export interface ModuleDef {
 export const MODULES: ModuleDef[] = [
   { key: "itp_reviews",        label: "ITP Reviews",      description: "ITP scoring, review, and score overrides",   tabKey: "itp_reviews" },
   { key: "admin",              label: "Admin",            description: "User and document management",                tabKey: null },
-  { key: "permissions",        label: "Permissions",      description: "Manage user permissions",                     tabKey: null },
   { key: "audit",              label: "Audit Log",        description: "System audit trail",                          tabKey: null },
   { key: "cost_reports",       label: "Cost Reports",     description: "Monthly cost reports captured from Procore and kept in Holdpoint", tabKey: "cost_reports" },
 ];
@@ -101,12 +102,25 @@ for (const m of MODULES) {
   if (m.tabKey) TAB_TO_MODULE[m.tabKey] = m.key;
 }
 
-// ── User + permission lookups ─────────────────────────────────────────────────
+// ── Who gets what ────────────────────────────────────────────────────────────
+// There is no per-user permission screen (removed Jan 2027). Who may log in at
+// all is decided by the login policy (lib/access-policy.ts): the email
+// allowlist and membership of the company in Procore. Inside Holdpoint:
+//   • the owner (saas_users.is_super_admin) has admin on every module;
+//   • everyone else has exactly what EVERYONE says, and nothing else.
+// To open a module to everyone who can log in, add it to EVERYONE.
+
+export const EVERYONE: Readonly<Record<string, AccessLevel>> = {
+  itp_reviews: "edit",
+};
+
+/** The access level a user has on a module. Pure. */
+export function levelFor(isOwner: boolean, moduleKey: string): AccessLevel {
+  if (isOwner) return "admin";
+  return EVERYONE[moduleKey] ?? "none";
+}
 
 interface SaasUser {
-  id: string;
-  company_id: string;
-  procore_user_id: string | null;
   email: string;
   name: string | null;
   is_super_admin: boolean;
@@ -117,60 +131,34 @@ export interface UserPermissions {
   permissions: Record<string, AccessLevel>; // module_key → level
 }
 
-/**
- * Loads a user and all their permissions. Returns null if user doesn't exist.
- * Super admins get "admin" on everything.
- */
-export async function getUserPermissions(
-  companyId: string,
-  email: string,
-): Promise<UserPermissions | null> {
+/** Is this email the owner? False when there is no such user or the lookup fails (fail closed). */
+async function isOwner(companyId: string, email: string): Promise<{ owner: boolean; name: string | null }> {
   try {
-    const normalEmail = email.toLowerCase().trim();
-
-    // Fetch user
-    const { data: user, error: userErr } = await supabase
+    const { data } = await supabase
       .from("saas_users")
-      .select("id, company_id, procore_user_id, email, name, is_super_admin")
+      .select("name, is_super_admin")
       .eq("company_id", companyId)
-      .eq("email", normalEmail)
-      .single();
-
-    if (userErr || !user) return null;
-
-    // Super admin → admin on everything
-    if (user.is_super_admin) {
-      const permissions: Record<string, AccessLevel> = {};
-      for (const m of MODULES) permissions[m.key] = "admin";
-      return { user: user as SaasUser, permissions };
-    }
-
-    // Fetch permissions
-    const { data: perms } = await supabase
-      .from("saas_permissions")
-      .select("module_key, access_level")
-      .eq("company_id", companyId)
-      .eq("user_email", normalEmail);
-
-    const permissions: Record<string, AccessLevel> = {};
-    for (const m of MODULES) permissions[m.key] = "none"; // default
-    if (perms) {
-      for (const p of perms) {
-        if (ACCESS_LEVELS.includes(p.access_level as AccessLevel)) {
-          permissions[p.module_key] = p.access_level as AccessLevel;
-        }
-      }
-    }
-
-    return { user: user as SaasUser, permissions };
+      .eq("email", email.toLowerCase().trim())
+      .maybeSingle();
+    return { owner: data?.is_super_admin === true, name: data?.name ?? null };
   } catch {
-    return null; // fail closed
+    return { owner: false, name: null };
   }
+}
+
+/** A user and their level on every module. */
+export async function getUserPermissions(companyId: string, email: string): Promise<UserPermissions> {
+  const normalEmail = email.toLowerCase().trim();
+  const { owner, name } = await isOwner(companyId, normalEmail);
+  const permissions: Record<string, AccessLevel> = {};
+  for (const m of MODULES) permissions[m.key] = levelFor(owner, m.key);
+  return { user: { email: normalEmail, name, is_super_admin: owner }, permissions };
 }
 
 /**
  * Checks if a user has at least `required` access to `moduleKey`.
- * Returns false on any error (fail closed).
+ * What everyone gets needs no lookup; anything more needs the owner flag,
+ * and a failed lookup counts as not the owner (fail closed).
  */
 export async function checkPermission(
   companyId: string,
@@ -178,34 +166,9 @@ export async function checkPermission(
   moduleKey: string,
   required: AccessLevel,
 ): Promise<boolean> {
-  try {
-    const normalEmail = email.toLowerCase().trim();
-
-    // Quick super admin check
-    const { data: user } = await supabase
-      .from("saas_users")
-      .select("is_super_admin")
-      .eq("company_id", companyId)
-      .eq("email", normalEmail)
-      .single();
-
-    if (!user) return false;
-    if (user.is_super_admin) return true;
-
-    // Check specific permission
-    const { data: perm } = await supabase
-      .from("saas_permissions")
-      .select("access_level")
-      .eq("company_id", companyId)
-      .eq("user_email", normalEmail)
-      .eq("module_key", moduleKey)
-      .single();
-
-    if (!perm) return false;
-    return meetsLevel(perm.access_level, required);
-  } catch {
-    return false; // fail closed
-  }
+  if (meetsLevel(levelFor(false, moduleKey), required)) return true;
+  const { owner } = await isOwner(companyId, email);
+  return meetsLevel(levelFor(owner, moduleKey), required);
 }
 
 /**

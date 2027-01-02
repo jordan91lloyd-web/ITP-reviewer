@@ -19,7 +19,7 @@ export async function requireCostReports(ctx: ToolContext, level: AccessLevel): 
   if (!ok) {
     throw new ToolError(
       `${email} does not have ${level} access to Cost Reports in Holdpoint.`,
-      "A Holdpoint admin can grant it on the Permissions page (module: Cost Reports).",
+      "Cost Reports is open to Holdpoint's owner only.",
     );
   }
   return { email };
