@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
   }
 
   // ── Check Procore session ───────────────────────────────────────────────
-  // Holdpoint session → the token store's token (refreshed there if needed).
+  // Signal session → the token store's token (refreshed there if needed).
   // No session, or its stored tokens are dead → normal Procore login, which
   // saves fresh tokens and comes back here via mcp_oauth_return_to.
   const accessToken = await resolveAccessToken();
@@ -278,27 +278,31 @@ function renderApprovePage(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Authorize — Holdpoint</title>
+  <title>Authorise Claude | Signal</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .card { background: white; border-radius: 12px; padding: 2rem; max-width: 420px; width: 100%; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    h1 { font-size: 1.25rem; margin-bottom: 0.5rem; }
-    .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
-    .user { background: #f0f7ff; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
+    body { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; background: #F6F8F7; color: #0B1D21; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .card { background: #fff; border: 1px solid #D3DAD9; padding: 2rem; max-width: 420px; width: 100%; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 1.75rem; }
+    .brand span { font-size: 20px; font-weight: 700; line-height: .95; letter-spacing: -.02em; }
+    .brand small { display: block; font-size: 10.5px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
+    h1 { font-size: 1.6rem; font-weight: 300; letter-spacing: -.02em; margin-bottom: 0.5rem; }
+    .subtitle { color: #51646A; font-size: 0.95rem; margin-bottom: 1.5rem; }
+    .user { background: #EDF0EE; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
     .user strong { display: block; }
     .actions { display: flex; gap: 0.75rem; }
-    button { flex: 1; padding: 0.75rem; border-radius: 8px; font-size: 0.95rem; cursor: pointer; border: none; }
-    .approve { background: #0B5563; color: white; font-weight: 600; }
-    .approve:hover { background: #1d4ed8; }
-    .deny { background: #D3DAD9; color: #24383E; }
-    .deny:hover { background: #B9C6C5; }
+    button { flex: 1; min-height: 48px; border-radius: 99px; font-family: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer; border: none; }
+    .approve { background: #FF5A1F; color: #201003; }
+    .approve:hover { background: #0B1D21; color: #fff; }
+    .deny { background: #E1E7E5; color: #0B1D21; }
+    .deny:hover { background: #D3DAD9; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Authorize Claude</h1>
-    <p class="subtitle">Claude wants to access Holdpoint on your behalf.</p>
+    <div class="brand"><svg width="27" height="28" viewBox="0 0 92 96" aria-hidden="true"><path fill="#0b3a42" d="M0 62h24v34H0zM34 34h24v62H34z"/><path fill="#ff5a1f" d="M68 0h24v96H68z"/></svg><span>Signal<small>Building Consultants</small></span></div>
+    <h1>Authorise Claude</h1>
+    <p class="subtitle">Claude wants to access Signal on your behalf.</p>
     <div class="user">
       <strong>${escapeHtml(params.userName)}</strong>
       Signed in via Procore
@@ -326,19 +330,23 @@ function renderAccessDenied(email: string) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Access Denied — Holdpoint</title>
+  <title>Access denied | Signal</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .card { background: white; border-radius: 12px; padding: 2rem; max-width: 420px; width: 100%; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; }
-    h1 { font-size: 1.25rem; color: #dc2626; margin-bottom: 0.5rem; }
-    p { color: #666; font-size: 0.9rem; }
+    body { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; background: #F6F8F7; color: #0B1D21; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .card { background: #fff; border: 1px solid #D3DAD9; padding: 2rem; max-width: 420px; width: 100%; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 1.75rem; }
+    .brand span { font-size: 20px; font-weight: 700; line-height: .95; letter-spacing: -.02em; }
+    .brand small { display: block; font-size: 10.5px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
+    h1 { font-size: 1.6rem; font-weight: 300; letter-spacing: -.02em; color: #B42318; margin-bottom: 0.5rem; }
+    p { color: #51646A; font-size: 0.95rem; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Access Denied</h1>
-    <p>${escapeHtml(email)} is not authorized to use Holdpoint.</p>
+    <div class="brand"><svg width="27" height="28" viewBox="0 0 92 96" aria-hidden="true"><path fill="#0b3a42" d="M0 62h24v34H0zM34 34h24v62H34z"/><path fill="#ff5a1f" d="M68 0h24v96H68z"/></svg><span>Signal<small>Building Consultants</small></span></div>
+    <h1>Access denied</h1>
+    <p>${escapeHtml(email)} is not authorised to use Signal.</p>
   </div>
 </body>
 </html>`;

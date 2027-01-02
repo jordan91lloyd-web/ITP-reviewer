@@ -64,7 +64,7 @@ export interface WriteToolSpec<S extends AnyObjectSchema> extends BaseToolSpec<S
   destructive: boolean;
   /**
    * What the tool changes. "procore" (default): live Procore data. "holdpoint":
-   * only Holdpoint's own database; Procore is read, never changed.
+   * only Signal's own database; Procore is read, never changed.
    */
   target?: "procore" | "holdpoint";
   /**
@@ -97,7 +97,7 @@ const WRITE_STEPS =
   "2) Show the preview to the user. Only if they agree, call again with the SAME arguments plus confirm_token.\n" +
   "Never invent or reuse a confirm_token; it is tied to these exact arguments and expires after 15 minutes.";
 const WRITE_PROTOCOL = "\n\nWRITES TO LIVE PROCORE — two-step:\n" + WRITE_STEPS;
-const HOLDPOINT_WRITE_PROTOCOL = "\n\nSAVES TO HOLDPOINT ONLY (Procore is read, never changed) — two-step:\n" + WRITE_STEPS;
+const HOLDPOINT_WRITE_PROTOCOL = "\n\nSAVES TO SIGNAL ONLY (Procore is read, never changed) — two-step:\n" + WRITE_STEPS;
 
 function log(tool: string, ctx: ToolContext, phase: string, startedAt: number, extra = "") {
   const s = ctx.procoreStats?.();

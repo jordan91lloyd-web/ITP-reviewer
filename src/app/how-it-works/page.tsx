@@ -15,7 +15,7 @@ import { DISCIPLINE_GUIDES } from "@/lib/discipline-guides";
 // ── Section config ─────────────────────────────────────────────────────────────
 
 const SECTIONS = [
-  { id: "what-is-it",      label: "What is Holdpoint?" },
+  { id: "what-is-it",      label: "What is Signal?" },
   { id: "getting-started", label: "Getting Started" },
   { id: "scoring-system",  label: "The Scoring System" },
   { id: "using-dashboard", label: "Using the Dashboard" },
@@ -97,7 +97,7 @@ function ScoringDocDownload() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 leading-relaxed">
-        The full scoring methodology used by this tool is documented in the Holdpoint
+        The full scoring methodology used by this tool is documented in the Signal
         ITP QA Scoring Guidelines. This document defines all dimension weights, scoring states,
         tier classifications, and calibration decisions.
       </p>
@@ -163,7 +163,7 @@ function DisciplineGuidesSection() {
   return (
     <div className="mt-6">
       <p className="text-sm text-gray-600 leading-relaxed mb-4">
-        Holdpoint automatically detects the construction discipline from the ITP name and injects
+        Signal automatically detects the construction discipline from the ITP name and injects
         a targeted evidence guide into the review. Each guide lists the critical evidence required
         for full marks across D1 to D5 for that discipline, plus common scoring triggers.
       </p>
@@ -284,7 +284,7 @@ export default function HowItWorksPage() {
             <div>
               <h1 className="text-2xl font-bold mb-1">How It Works</h1>
               <p className="text-sm max-w-xl" style={{ color: "rgba(255,255,255,0.8)" }}>
-                Everything you need to know to use Holdpoint: scoring methodology,
+                Everything you need to know to use Signal: scoring methodology,
                 dashboard features, report interpretation, and tips for better QA records.
               </p>
             </div>
@@ -329,9 +329,9 @@ export default function HowItWorksPage() {
             {/* ── 1. What is it ── */}
             <section id="what-is-it" className="scroll-mt-6">
               <Card>
-                <SectionHeading>What is Holdpoint?</SectionHeading>
+                <SectionHeading>What is Signal?</SectionHeading>
                 <p className="text-sm text-gray-600 leading-relaxed mb-6">
-                  Holdpoint is a construction QA platform that uses Claude AI to review
+                  Signal is a construction QA platform that uses Claude AI to review
                   ITP inspection packages and produce structured quality assessments.
                   It reads the documents attached to a Procore ITP inspection and returns a numeric
                   score, a risk rating, identified evidence gaps, and concrete next actions,

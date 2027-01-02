@@ -24,7 +24,7 @@ export interface CatalogTool {
   max_items?: number;
   /** Write tools only: hard-to-undo change. */
   destructive?: boolean;
-  /** Write tools only: "holdpoint" when the tool saves to Holdpoint's own database and never changes Procore. */
+  /** Write tools only: "holdpoint" when the tool saves to Signal's own database and never changes Procore. */
   target?: "procore" | "holdpoint";
 }
 

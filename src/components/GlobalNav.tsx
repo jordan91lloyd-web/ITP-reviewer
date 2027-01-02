@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import HoldpointLogo from "@/components/HoldpointLogo";
+import { SignalBrand } from "@/components/SignalLogo";
 
 interface ProcoreUser {
   name?: string;
@@ -27,9 +27,8 @@ export default function GlobalNav() {
     <nav className="h-14 flex items-center px-6 shrink-0 z-10 print:hidden" style={{ backgroundColor: "var(--hp-deep)" }}>
       <div className="flex items-center justify-between w-full max-w-screen-2xl mx-auto">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5">
-          <HoldpointLogo variant="dark" size={24} />
-          <span style={{ fontSize: 16, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em" }}>Holdpoint</span>
+        <Link href="/" className="flex items-center" aria-label="Signal Building Consultants">
+          <SignalBrand variant="dark" size={26} />
         </Link>
 
         {/* Nav links + auth */}

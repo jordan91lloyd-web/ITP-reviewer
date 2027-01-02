@@ -2,7 +2,7 @@
 // A final report is the version of the month that stands: it is never changed
 // or overwritten. A report whose capture was not complete needs a reason,
 // which is recorded with it. Body: { reason?: string }. Needs edit access.
-// Holdpoint's own data only: nothing here reads or changes Procore.
+// Signal's own data only: nothing here reads or changes Procore.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";

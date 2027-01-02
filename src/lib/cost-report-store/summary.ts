@@ -3,7 +3,7 @@
 // the PDFs can never disagree:
 //   1. The Annex A lines as the contract administrators lay them out, this
 //      month beside last month, for ticking off against their report.
-//   2. Holdpoint's own summary: the result, why it moved, what is uncertain,
+//   2. Signal's own summary: the result, why it moved, what is uncertain,
 //      cash, program and what needs sorting out.
 // Every figure comes from the stored capture. A figure that could not be read
 // is null ("not known"), never nil. Pure: no database and no Procore.

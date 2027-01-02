@@ -1,7 +1,7 @@
 "use client";
 
 // ─── Cost Reports tab ─────────────────────────────────────────────────────────
-// The monthly cost reports captured from Procore and kept in Holdpoint:
+// The monthly cost reports captured from Procore and kept in Signal:
 // projects down the side, months across the top. Open a month for the full
 // report and its Excel and Word files, or set two months against each other.
 // Reports are captured through Claude (capture_cost_report); this tab only
@@ -163,7 +163,7 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
       view.kind === "monthly"
         ? "Work invoiced to clients and claimed against us, job by job, month by month."
         : view.kind === "scorecard"
-          ? "How Holdpoint's figures have stood up against the contract administrators' reports."
+          ? "How Signal's figures have stood up against the contract administrators' reports."
           : "Check each job is reconciled in Procore, then capture the month.";
     return (
       <div className="flex-1 overflow-y-auto" style={{ padding: "20px 24px" }}>
@@ -195,7 +195,7 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
           <div className="flex-1" style={{ minWidth: 280 }}>
             <h1 style={{ fontSize: 20, fontWeight: 600, color: "var(--hp-warm-900)" }}>Cost Reports</h1>
             <p style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 4, lineHeight: 1.5 }}>
-              Monthly cost reports captured from Procore and kept in Holdpoint, separate from the CA&apos;s report. Click a month to open it. Tick two months of one
+              Monthly cost reports captured from Procore and kept in Signal, separate from the CA&apos;s report. Click a month to open it. Tick two months of one
               project to set them side by side. All figures ex GST.
             </p>
           </div>
@@ -232,7 +232,7 @@ export default function CostReportsTab({ active = true }: { active?: boolean }) 
           <div style={{ ...cardStyle, padding: 20 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--hp-text-primary)" }}>No cost reports are stored yet</div>
             <Note>
-              A report is captured through Claude with the HoldPoint connector. Ask it, for example: &ldquo;Capture the December cost report for Blair St&rdquo;. Claude shows what it will
+              A report is captured through Claude with the Signal connector. Ask it, for example: &ldquo;Capture the December cost report for Blair St&rdquo;. Claude shows what it will
               save and asks before saving. Nothing in Procore is changed.
             </Note>
           </div>

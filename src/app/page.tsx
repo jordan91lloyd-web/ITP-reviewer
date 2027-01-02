@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { readSession } from "@/lib/resolve-token";
 import Link from "next/link";
-import HoldpointLogo from "@/components/HoldpointLogo";
+import { SignalBrand } from "@/components/SignalLogo";
 import UploadPortal from "@/components/UploadPortal";
 import ProcoreConnect from "@/components/ProcoreConnect";
 import ProcoreImport from "@/components/ProcoreImport";
@@ -46,28 +46,16 @@ export default async function Home({
             </div>
           )}
 
-          {/* Logo */}
-          <HoldpointLogo variant="dark" size={72} />
+          {/* Product label */}
+          <p style={{ fontSize: 15, fontWeight: 500, color: "#D5E2E2" }}>ITP Reviewer</p>
 
-          {/* Wordmark */}
+          {/* Headline */}
           <h1
-            className="mt-5 text-white"
-            style={{ fontSize: "clamp(48px, 8vw, 88px)", fontWeight: 300, fontStretch: "112%", letterSpacing: "-0.03em", lineHeight: 1 }}
-          >
-            Holdpoint
-          </h1>
-
-          {/* Tagline */}
-          <p
-            className="mt-4"
-            style={{
-              fontSize: 18,
-              color: "#D5E2E2",
-              fontWeight: 400,
-            }}
+            className="mt-4 text-white"
+            style={{ fontSize: "clamp(42px, 6.2vw, 84px)", fontWeight: 300, fontStretch: "112%", letterSpacing: "-0.03em", lineHeight: 0.98, maxWidth: "13ch", textWrap: "balance" }}
           >
             Quality assurance for Procore inspections
-          </p>
+          </h1>
 
           {/* Amber divider */}
           <div
@@ -174,8 +162,8 @@ export default async function Home({
             padding: "20px 48px",
           }}
         >
-          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Holdpoint</span>
-          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Quality assurance for Procore inspections</span>
+          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Signal Building Consultants</span>
+          <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>ITP Reviewer</span>
         </footer>
 
       </div>
@@ -195,9 +183,8 @@ export default async function Home({
       )}
 
       <header className="mb-8 text-center">
-        <div className="flex flex-col items-center gap-2 mb-3">
-          <HoldpointLogo variant="light" size={32} />
-          <p className="text-base font-bold tracking-wide" style={{ color: "var(--hp-warm-800)" }}>Holdpoint</p>
+        <div className="flex justify-center mb-4">
+          <SignalBrand variant="light" size={30} />
         </div>
         <p className="text-sm max-w-md mx-auto leading-relaxed" style={{ color: "var(--hp-text-secondary)" }}>
           Upload the documents from one inspection package. Claude will identify

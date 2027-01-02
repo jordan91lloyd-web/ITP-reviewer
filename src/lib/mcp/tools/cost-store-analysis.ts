@@ -9,7 +9,7 @@
 //                                    report, each difference with its cause.
 //   get_cost_report_review         — read those back: the saved analysis, the
 //                                    questions, the comparison, final status.
-// All of it is Holdpoint's own data. Nothing here reads or changes Procore
+// All of it is Signal's own data. Nothing here reads or changes Procore
 // beyond confirming who is calling. Storage: src/lib/cost-report-store/.
 
 import { z } from "zod";
@@ -150,7 +150,7 @@ const comparisonInput = z.object({
           .min(3)
           .max(200)
           .describe(
-            `What is being compared. One of: ${Object.keys(REPORT_FIGURES).join(", ")}; or 'code:<cost code>:<column>' with column one of ${Object.keys(CODE_COLUMNS).join(", ")}; or 'other:<what it is>' for a figure Holdpoint does not store (then give ours).`,
+            `What is being compared. One of: ${Object.keys(REPORT_FIGURES).join(", ")}; or 'code:<cost code>:<column>' with column one of ${Object.keys(CODE_COLUMNS).join(", ")}; or 'other:<what it is>' for a figure Signal does not store (then give ours).`,
           ),
         theirs: z.number().nullable().describe("The CA's figure, exactly as their file shows it (ex GST). Null if their pack does not show it."),
         ours: z.number().nullable().optional().describe("Only for 'other:' rows. For every other row our figure is read from the stored report; leave this out."),
@@ -175,10 +175,10 @@ export const costStoreAnalysisTools = [
     title: "Save a cost report's analysis and build its files",
     description:
       "Saves the written part of a stored cost report (a draft captured with capture_cost_report): cost codes grouped by cause, the reason each code is over or moved, your questions for the PM, the answers to the report's sections and the Annex A lists. " +
-      "Then builds the Excel workbook and Word report from the stored figures and keeps them in Holdpoint (downloaded from the Cost Reports tab). " +
+      "Then builds the Excel workbook and Word report from the stored figures and keeps them in Signal (downloaded from the Cost Reports tab). " +
       "Checked first against the stored cost codes: a group or reason naming a code the report does not have blocks the save; codes left out of every group are warned about. " +
       "Replaces any analysis saved before for this report (send all of it each time). The figures are never changed by this tool, and a final report cannot be changed at all. " +
-      "The questions the report raises are recorded for the project and carried to next month until answered. Needs edit access to Cost Reports in Holdpoint. Never reads or changes Procore's data.",
+      "The questions the report raises are recorded for the project and carried to next month until answered. Needs edit access to Cost Reports in Signal. Never reads or changes Procore's data.",
     target: "holdpoint",
     maxItems: 1,
     destructive: false,
@@ -223,11 +223,11 @@ export const costStoreAnalysisTools = [
       return {
         summary: `Save the analysis for ${label(report)}: ${check.stats.groups} groups covering ${check.stats.codes_grouped} of ${check.stats.codes_in_report} cost codes, ${check.stats.reasons} reasons, ${check.stats.questions} questions, ${check.stats.sections_answered} sections answered${
           args.build_files === false ? "" : ", then build the files"
-        }. Saved in Holdpoint only.`,
+        }. Saved in Signal only.`,
         blockers,
         warnings,
         changes: {
-          saves_to: "Holdpoint (Supabase): cost_reports.analysis, cost_report_items" + (args.build_files === false ? "" : ", cost_report_files and the private cost-reports bucket"),
+          saves_to: "Signal (Supabase): cost_reports.analysis, cost_report_items" + (args.build_files === false ? "" : ", cost_report_files and the private cost-reports bucket"),
           report: refOf(report),
           checked_against_stored_cost_codes: check.stats,
           groups: {
@@ -325,7 +325,7 @@ export const costStoreAnalysisTools = [
                 files: built.saved.map((f) => ({ name: f.file_name, kind: f.kind, bytes: f.size_bytes })),
                 files_check: built.summary,
                 questions: built.questions,
-                download: "From the Cost Reports tab in Holdpoint (open the report, Files).",
+                download: "From the Cost Reports tab in Signal (open the report, Files).",
               }
             : { files: buildError ? `not built: ${buildError}` : "not asked for" }),
           next: "Read the report and its questions back with get_cost_report_review. When the PM has answered, record the answers with answer_cost_report_questions and mark the report final with finalise_cost_report.",
@@ -340,7 +340,7 @@ export const costStoreAnalysisTools = [
     description:
       "Records answers to the questions a project's cost reports carry from month to month (the To confirm items: your own questions, the forecast checks and the money to chase). " +
       "An answered question stays answered on next month's To confirm sheet instead of being asked again. List the questions and their ids with get_cost_report_review. " +
-      "Changes Holdpoint only, never Procore, and never a report's figures. Needs edit access to Cost Reports in Holdpoint.",
+      "Changes Signal only, never Procore, and never a report's figures. Needs edit access to Cost Reports in Signal.",
     target: "holdpoint",
     maxItems: 50,
     destructive: false,
@@ -362,10 +362,10 @@ export const costStoreAnalysisTools = [
       const warnings = cleared.map((a) => `Reopening ${a.ref} clears its answer ("${items.get(a.ref)!.answer!.replace(/\s+/g, " ").slice(0, 160)}"). To keep it, send it again in answer.`);
       return {
         warnings,
-        summary: `Record ${args.answers.length} answer${args.answers.length === 1 ? "" : "s"} to cost report questions for project ${args.project_id}. Saved in Holdpoint only.`,
+        summary: `Record ${args.answers.length} answer${args.answers.length === 1 ? "" : "s"} to cost report questions for project ${args.project_id}. Saved in Signal only.`,
         blockers,
         changes: {
-          saves_to: "Holdpoint (Supabase): cost_report_items",
+          saves_to: "Signal (Supabase): cost_report_items",
           format: "ref | question | now | becomes | answer",
           rows: args.answers
             .filter((a) => items.has(a.ref))
@@ -394,7 +394,7 @@ export const costStoreAnalysisTools = [
     description:
       "Marks a stored draft cost report final: the version of the month that stands. A final report is never changed or overwritten; a correction is a new capture, and marking that one final turns this one to 'superseded' (kept, not deleted). " +
       "A report whose capture was not complete (a register not read in full, or a figure that did not tie to Procore) cannot be marked final without a reason, which is recorded with it. " +
-      "Changes Holdpoint only, never Procore. Needs edit access to Cost Reports in Holdpoint.",
+      "Changes Signal only, never Procore. Needs edit access to Cost Reports in Signal.",
     target: "holdpoint",
     maxItems: 1,
     destructive: false,
@@ -433,11 +433,11 @@ export const costStoreAnalysisTools = [
       if (!comparison.length) warnings.push("This report has not been compared with the CA's report.");
       else if (unresolved.length) warnings.push(`${unresolved.length} difference${unresolved.length === 1 ? "" : "s"} from the CA's report ${unresolved.length === 1 ? "is" : "are"} unresolved.`);
       return {
-        summary: `Mark ${label(report)} final. It cannot be changed afterwards. Saved in Holdpoint only.`,
+        summary: `Mark ${label(report)} final. It cannot be changed afterwards. Saved in Signal only.`,
         blockers,
         warnings,
         changes: {
-          saves_to: "Holdpoint (Supabase): cost_reports.status",
+          saves_to: "Signal (Supabase): cost_reports.status",
           report: refOf(report),
           status: `${h.status} → final`,
           capture_complete: h.complete,
@@ -467,10 +467,10 @@ export const costStoreAnalysisTools = [
     title: "Compare a stored cost report with the CA's report",
     description:
       "Records how a stored cost report compares with the contract administrator's report for the same month: one row per figure, ours beside theirs, the difference, and its cause. " +
-      "Our figure is always read from the stored report, never typed in (except 'other:' rows for something Holdpoint does not store). You supply the CA's figure from their file, and the cause: " +
+      "Our figure is always read from the stored report, never typed in (except 'other:' rows for something Signal does not store). You supply the CA's figure from their file, and the cause: " +
       "match, timing (read on different dates), basis (both right, measured differently), ca_error, our_error, missing_in_procore or unresolved. Every cause except match and unresolved needs the evidence in `explanation`. " +
       "Neither report is assumed correct: only name an error with evidence. Replaces any comparison saved before for this report (send every row each time). " +
-      "Changes Holdpoint only, never Procore, and never the report's figures. Needs edit access to Cost Reports in Holdpoint.",
+      "Changes Signal only, never Procore, and never the report's figures. Needs edit access to Cost Reports in Signal.",
     target: "holdpoint",
     maxItems: 200,
     destructive: false,
@@ -484,11 +484,11 @@ export const costStoreAnalysisTools = [
       const built = buildComparison(args.rows, report, lines);
       const before = await stored(() => getComparison(report.header.id));
       return {
-        summary: `Save the comparison of ${label(report)} with the CA's report: ${built.summary.rows} figures, ${built.summary.matched} match, ${built.summary.explained} differ with a cause, ${built.summary.unresolved} unresolved. Saved in Holdpoint only.`,
+        summary: `Save the comparison of ${label(report)} with the CA's report: ${built.summary.rows} figures, ${built.summary.matched} match, ${built.summary.explained} differ with a cause, ${built.summary.unresolved} unresolved. Saved in Signal only.`,
         blockers: built.problems,
         warnings: [...built.warnings, ...(before.length ? [`This replaces the ${before.length} comparison rows already saved for this report.`] : [])],
         changes: {
-          saves_to: "Holdpoint (Supabase): cost_report_comparisons",
+          saves_to: "Signal (Supabase): cost_report_comparisons",
           report: refOf(report),
           source_file: args.source_file,
           summary: built.summary,
@@ -531,7 +531,7 @@ export const costStoreAnalysisTools = [
     title: "A stored cost report's analysis, questions and CA comparison",
     description:
       "For one stored cost report: the analysis saved on it (groups with their totals, reasons, section answers), the questions the project carries from month to month with their answers, the comparison with the CA's report (ours, theirs, difference, cause), whether it is final, and the files built for it (names only; they are downloaded from the Cost Reports tab). " +
-      "Use it before answering questions or comparing, and to check what was saved. The figures themselves are in get_cost_report_history. Reads Holdpoint, not Procore. Needs view access to Cost Reports in Holdpoint.",
+      "Use it before answering questions or comparing, and to check what was saved. The figures themselves are in get_cost_report_history. Reads Signal, not Procore. Needs view access to Cost Reports in Signal.",
     input: z.object({
       ...selector,
       questions: z.enum(["open", "this_month", "all"]).optional().describe("Which of the project's questions to list: 'open' (default), 'this_month' (every one this month's report raised) or 'all'."),

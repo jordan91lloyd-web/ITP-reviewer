@@ -92,7 +92,7 @@ function MetricPage({ data, metric, months, printed }: { data: MonthlyActivity; 
         {notKnown.length > 0 ? ` n/k = not known: the register was not read in full for ${notKnown.join(", ")}, so they are left out of the totals.` : ""}
       </Text>
       <View style={s.footer} fixed>
-        <Text>Holdpoint cost reports. From each job&apos;s newest capture of Procore ({asAt.length ? (asAt[0].slice(0, 10) === asAt[asAt.length - 1].slice(0, 10) ? day(asAt[0]) : `${day(asAt[0])} to ${day(asAt[asAt.length - 1])}`) : "none"}).</Text>
+        <Text>Signal cost reports. From each job&apos;s newest capture of Procore ({asAt.length ? (asAt[0].slice(0, 10) === asAt[asAt.length - 1].slice(0, 10) ? day(asAt[0]) : `${day(asAt[0])} to ${day(asAt[asAt.length - 1])}`) : "none"}).</Text>
         <Text>Printed {printed}</Text>
       </View>
     </Page>
@@ -101,7 +101,7 @@ function MetricPage({ data, metric, months, printed }: { data: MonthlyActivity; 
 
 export function MonthlyPDF({ data, metrics, months, printed }: MonthlyPDFProps) {
   return (
-    <Document title="All jobs by month" author="Holdpoint">
+    <Document title="All jobs by month" author="Signal">
       {metrics.map((m) => <MetricPage key={m} data={data} metric={m} months={months} printed={printed} />)}
     </Document>
   );

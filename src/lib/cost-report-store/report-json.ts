@@ -94,7 +94,7 @@ export function unapprovedRecoveries(lines: StoredLine[]): { total: number; coun
 }
 
 /**
- * Month on month from the reports stored in Holdpoint: one row per month up to
+ * Month on month from the reports stored in Signal: one row per month up to
  * this report's month. `self` is the report being built: its own month's row is
  * always that report, so the trend never quotes a different version's figures.
  */
@@ -122,7 +122,7 @@ export function storedTrend(history: ReportHeader[], upToMonth: string, self?: R
       move === null
         ? ""
         : `Profit on approved figures has ${move >= 0 ? "risen" : "fallen"} $${Math.abs(move).toLocaleString("en-AU")} over ${rows.length} stored months (${first.report_month} to ${last.report_month}).`,
-    note: "From the reports stored in Holdpoint, one row per month. Ex GST.",
+    note: "From the reports stored in Signal, one row per month. Ex GST.",
   };
 }
 
@@ -235,7 +235,7 @@ export function toReportObject({ report, lines, history }: ReportObjectInput): O
     },
     month: h.report_month,
     prepared: captured,
-    prepared_by: `Holdpoint${h.captured_by ? ` (captured by ${h.captured_by})` : ""}`,
+    prepared_by: `Signal${h.captured_by ? ` (captured by ${h.captured_by})` : ""}`,
     basis:
       (h.source === "snapshot"
         ? `Budget figures from the Procore budget snapshot "${h.as_of_snapshot_name ?? "?"}"; registers (claims, variations, commitments) as Procore held them on ${dayLabel(captured)}. Ex GST.`

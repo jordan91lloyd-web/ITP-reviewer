@@ -1,7 +1,7 @@
 // ─── GET /api/cost-reports/scorecard — ours against the CAs', over time ──────
 // For every month that has been set against the CA's report: how many figures
 // matched and what caused the rest. Where a month has several versions with a
-// comparison, the newest is used. Reads Holdpoint's tables only.
+// comparison, the newest is used. Reads Signal's tables only.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";

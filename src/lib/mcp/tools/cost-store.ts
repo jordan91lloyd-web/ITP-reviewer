@@ -1,11 +1,11 @@
 // ─── Cost report store tools ─────────────────────────────────────────────────
 //   capture_cost_report      — reads everything Procore holds for one project
-//                              and month and saves it in Holdpoint as a new
+//                              and month and saves it in Signal as a new
 //                              draft version. Procore is read, never changed.
 //   get_cost_report_history  — the stored reports: every month for a project
 //                              (or every project), one stored report in full,
 //                              or one of its registers.
-// Both need the caller's Holdpoint `cost_reports` permission (edit to capture,
+// Both need the caller's Signal `cost_reports` permission (edit to capture,
 // view to read). Storage is in src/lib/cost-report-store/store.ts.
 
 import { z } from "zod";
@@ -107,18 +107,18 @@ const optionsOf = (a: z.infer<typeof captureInput>): CaptureOptions => ({
 export const costStoreTools = [
   defineWriteTool({
     name: "capture_cost_report",
-    title: "Capture a month's cost report into Holdpoint",
+    title: "Capture a month's cost report into Signal",
     target: "holdpoint",
     maxItems: 1,
     destructive: false,
     description:
-      "Reads EVERYTHING Procore holds for one project's cost report and saves it in Holdpoint as a new draft version for that month, so it can be read back, compared month on month and built into the report files. " +
+      "Reads EVERYTHING Procore holds for one project's cost report and saves it in Signal as a new draft version for that month, so it can be read back, compared month on month and built into the report files. " +
       "Stored in full, to the cent: every cost code with every budget column and last month's figures, every forecast line and note, and every record of each register (head contracts, client claims, head contract and subcontract variations, change events with their lines, commitments, subcontractor invoices, EOT / delay notices, budget changes, direct costs, cashflow), plus program dates, profit on both bases, cash position and the forecast checks. " +
       "Everything is read fresh (no cache). The result says whether every register was read to its last row and whether the figures tie to Procore's own budget totals; a capture that is not complete is still saved, marked incomplete, with the reasons. " +
       "Any figure that rests on a register that could not be read in full is stored as not known (null), never as nil. Compared by default with the snapshot named for the month before. " +
       "Saved whole or not at all, then read back and added up before it counts as stored. " +
       "Never overwrites: capturing the same month again adds a new version. Procore is only read, never changed. Uses about 30 to 60 Procore requests. " +
-      "The preview shows the project, month, which budget figures and comparison snapshot would be used, and versions already stored. Needs edit access to Cost Reports in Holdpoint.",
+      "The preview shows the project, month, which budget figures and comparison snapshot would be used, and versions already stored. Needs edit access to Cost Reports in Signal.",
     input: captureInput,
     preview: async (args, ctx) => {
       await requireCostReports(ctx, "edit");
@@ -150,10 +150,10 @@ export const costStoreTools = [
       return {
         summary: args.dry_run
           ? `Dry run: read ${monthLabel(args.report_month)} for ${plan.project.name ?? `project ${args.project_id}`} from Procore and check it. Nothing is saved.`
-          : `Capture ${monthLabel(args.report_month)} for ${plan.project.name ?? `project ${args.project_id}`} into Holdpoint as draft version ${Math.max(0, ...existing.map((r) => r.version)) + 1}. Procore is read only.`,
+          : `Capture ${monthLabel(args.report_month)} for ${plan.project.name ?? `project ${args.project_id}`} into Signal as draft version ${Math.max(0, ...existing.map((r) => r.version)) + 1}. Procore is read only.`,
         blockers,
         changes: {
-          saves_to: args.dry_run ? "nothing (dry run)" : "Holdpoint (Supabase): cost_reports, cost_report_lines, cost_report_registers",
+          saves_to: args.dry_run ? "nothing (dry run)" : "Signal (Supabase): cost_reports, cost_report_lines, cost_report_registers",
           project: plan.project,
           report_month: args.report_month,
           budget_view: plan.view.name,
@@ -235,11 +235,11 @@ export const costStoreTools = [
     name: "get_cost_report_history",
     title: "Stored cost reports (month on month)",
     description:
-      "The cost reports stored in Holdpoint by capture_cost_report. Three uses: " +
+      "The cost reports stored in Signal by capture_cost_report. Three uses: " +
       "(1) no report selected: list stored reports, one line each (month, version, status, revised budget, forecast final cost, profit on approved figures and including pending variations, claimed, cash), for one project or all, to track a job month on month; " +
       "(2) report_id, or project_id + report_month (+ version): one stored report: headline, profit on both bases, claims and cash, checks, program, completeness, and every cost code with last month's figures; " +
       "(3) the same plus `register`: every record of one stored register (e.g. client_claims, variations, change_events, commitments, subcontractor_invoices, direct_costs, cashflow), paged. " +
-      "Figures are as captured, ex GST: this reads Holdpoint, not Procore. Needs view access to Cost Reports in Holdpoint.",
+      "Figures are as captured, ex GST: this reads Signal, not Procore. Needs view access to Cost Reports in Signal.",
     input: z.object({
       project_id: z.number().int().optional().describe("Procore project id. Omit to list every project's stored reports."),
       report_month: z

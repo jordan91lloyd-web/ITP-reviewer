@@ -400,7 +400,7 @@ export default function AdminDocumentsPage() {
           </div>
           <p className="text-sm text-gray-500 mb-4">
             Each guide provides targeted evidence requirements for a specific construction discipline.
-            When Holdpoint detects a matching ITP name, the relevant guide is automatically appended
+            When Signal detects a matching ITP name, the relevant guide is automatically appended
             to the scoring guidelines before the review runs.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

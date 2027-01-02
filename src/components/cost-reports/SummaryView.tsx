@@ -1,7 +1,7 @@
 "use client";
 
 // ─── Cost Reports tab: the short views of one stored report ──────────────────
-// "Summary" is Holdpoint's own one-page reading of the month. "Annex A" is the
+// "Summary" is Signal's own one-page reading of the month. "Annex A" is the
 // status report laid out line for line as the contract administrators submit
 // it, for ticking off against theirs. Both read /api/cost-reports/{id}/summary,
 // the same figures the two PDFs print.

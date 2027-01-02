@@ -3,7 +3,7 @@
 // costs, for each job and month. Read from the registers of each job's most
 // recent stored capture (a capture holds every claim and invoice the job has
 // ever had), so it goes back further than the stored months do.
-// Reads Holdpoint's tables only, never Procore.
+// Reads Signal's tables only, never Procore.
 //   (no format)  → JSON for the tab
 //   ?format=pdf  → one landscape A4 page per metric: &metric=invoiced|sub_claims|direct_costs|all
 //                  (default all), &months=1..24 (default 12), &end=YYYY-MM (default the latest month held)

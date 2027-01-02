@@ -5,7 +5,7 @@
 // figures not yet compared are added to the saved comparison: a row already
 // saved (it carries a cause and evidence someone wrote) is never changed.
 // The cause of a difference is not guessed: it is saved as unresolved.
-// Needs edit access. The file is read in memory and not kept. Holdpoint's own
+// Needs edit access. The file is read in memory and not kept. Signal's own
 // data only: nothing here reads or changes Procore.
 
 import { NextRequest, NextResponse } from "next/server";
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const [lines, saved] = await Promise.all([getReportLines(id), getComparison(id)]);
     const built = buildComparison(comparisonRowsFromPack(pack), report, lines);
     if (built.problems.length) return badRequest(`The file's figures could not be set beside the stored report: ${built.problems.join(" ")}`);
-    const source = `${fileName}, sheet ${pack.sheet}. Report month ${pack.report_month_text ?? "not given"}${pack.date_prepared ? `, prepared ${pack.date_prepared}` : ""}${pack.prepared_by ? ` by ${pack.prepared_by}` : ""}. Read by Holdpoint from the uploaded file.`;
+    const source = `${fileName}, sheet ${pack.sheet}. Report month ${pack.report_month_text ?? "not given"}${pack.date_prepared ? `, prepared ${pack.date_prepared}` : ""}${pack.prepared_by ? ` by ${pack.prepared_by}` : ""}. Read by Signal from the uploaded file.`;
     const merged = mergeWithSaved(saved, built.rows, source);
     const cellOf = new Map(pack.figures.map((f) => [f.key, f.cell]));
 

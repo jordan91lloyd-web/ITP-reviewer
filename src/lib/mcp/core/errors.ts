@@ -46,7 +46,7 @@ export function extractProcoreDetail(body: string): string {
 
 const STATUS_HINTS: Record<number, string> = {
   400: "The request was malformed — check parameter names and types against describe_procore_endpoint.",
-  401: "The Procore session for this account has expired. Log in to Holdpoint (itp-reviewer.vercel.app) with this Procore account, then retry.",
+  401: "The Procore session for this account has expired. Log in to Signal (itp-reviewer.vercel.app) with this Procore account, then retry.",
   403: "This Procore account does not have permission for that. It needs the right permission in Procore for this tool/project.",
   404: "Not found — check the ids (project, inspection, template…) belong to this company and project.",
   422: "Procore rejected the values — see the detail for which field.",

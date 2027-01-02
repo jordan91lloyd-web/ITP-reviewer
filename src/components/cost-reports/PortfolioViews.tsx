@@ -6,7 +6,7 @@
 //   ScorecardView — how often our figures matched the CAs', and why not
 //   MonthEndView  — check each job is ready, then capture the month, one job
 //                   after another from the browser
-// The first two read Holdpoint only. Month end is the one page that asks the
+// The first two read Signal only. Month end is the one page that asks the
 // server to read Procore (read only), through /api/cost-reports/capture.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -166,7 +166,7 @@ export function ScorecardView({ onOpen }: { onOpen: (reportId: string) => void }
         {[
           ["Figures that matched", o.match_pct === null ? "Not known" : pct(o.match_pct), `${o.matched} of ${o.figures} figures`],
           ["Months compared", String(o.reports), `of ${data.months_stored} job-months stored`],
-          ["Our errors", String(o.by_cause.our_error ?? 0), "Figures where Holdpoint was wrong"],
+          ["Our errors", String(o.by_cause.our_error ?? 0), "Figures where Signal was wrong"],
           ["CA errors", String(o.by_cause.ca_error ?? 0), "Figures where the CA's report was wrong"],
         ].map(([label, value, sub]) => (
           <div key={label} style={{ ...cardStyle, padding: "10px 14px" }}>
@@ -217,7 +217,7 @@ export function ScorecardView({ onOpen }: { onOpen: (reportId: string) => void }
         </table>
       </div>
       <Note>
-        One row for each month that has been set against the CA&apos;s report (the newest version compared). A difference is ours less theirs. &ldquo;Timing&rdquo; and &ldquo;basis&rdquo; mean both reports can be right; &ldquo;our error&rdquo; and &ldquo;unresolved&rdquo; are the ones that count against trusting Holdpoint&apos;s figures.
+        One row for each month that has been set against the CA&apos;s report (the newest version compared). A difference is ours less theirs. &ldquo;Timing&rdquo; and &ldquo;basis&rdquo; mean both reports can be right; &ldquo;our error&rdquo; and &ldquo;unresolved&rdquo; are the ones that count against trusting Signal&apos;s figures.
       </Note>
     </div>
   );

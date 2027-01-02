@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
 import GlobalNav from "@/components/GlobalNav";
@@ -6,9 +6,11 @@ import GlobalNav from "@/components/GlobalNav";
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Holdpoint | Fleek Constructions",
+  title: "Signal | ITP Reviewer",
   description: "AI-powered ITP quality assurance for construction projects",
 };
+
+export const viewport: Viewport = { themeColor: "#06191d" };
 
 export default function RootLayout({
   children,

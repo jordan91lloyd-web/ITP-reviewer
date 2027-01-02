@@ -1,7 +1,7 @@
 // ─── GET /api/cost-reports/trend?project_id= — one job over its months ───────
 // The headline figures of each stored month (the final version, else the
 // latest), the comparison snapshot before the first of them, and the cost
-// codes that keep getting worse. Reads Holdpoint's tables only, never Procore.
+// codes that keep getting worse. Reads Signal's tables only, never Procore.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";

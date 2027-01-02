@@ -87,13 +87,13 @@ export async function GET(request: NextRequest) {
       Page,
       { size: "A4", style: styles.page },
       React.createElement(Text, { style: styles.title }, `Discipline Scoring Guide: ${guide.name}`),
-      React.createElement(Text, { style: styles.subtitle }, `Holdpoint ITP QA Platform  ·  Generated ${dateStr}`),
+      React.createElement(Text, { style: styles.subtitle }, `Signal ITP QA Platform  ·  Generated ${dateStr}`),
       React.createElement(View, { style: styles.divider }),
       React.createElement(Text, { style: styles.body }, guide.content.trim()),
       React.createElement(
         View,
         { style: styles.footer, fixed: true },
-        React.createElement(Text, { style: styles.footerText }, `Holdpoint  ·  ${guide.name} Scoring Guide`),
+        React.createElement(Text, { style: styles.footerText }, `Signal  ·  ${guide.name} Scoring Guide`),
         React.createElement(
           Text,
           {

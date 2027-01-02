@@ -59,7 +59,7 @@ export async function requirePermission(
   // Sessions last indefinitely, so re-check the login policy (allowlist +
   // Fleek company membership) on every request, not just at sign-in.
   if (!(await stillAllowed(token, email))) {
-    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 }) };
+    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Signal has been removed" }, { status: 403 }) };
   }
 
   const allowed = await checkPermission(COMPANY_ID, email, moduleKey, requiredLevel);
@@ -90,7 +90,7 @@ export async function requireAuth(
   // Sessions last indefinitely, so re-check the login policy (allowlist +
   // Fleek company membership) on every request, not just at sign-in.
   if (!(await stillAllowed(token, email))) {
-    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 }) };
+    return { token: null, email: null, error: NextResponse.json({ error: "Your access to Signal has been removed" }, { status: 403 }) };
   }
 
   return { token, email, error: null };

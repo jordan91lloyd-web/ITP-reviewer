@@ -1,7 +1,7 @@
 // ─── /api/cost-reports/{id}/files ────────────────────────────────────────────
 // GET  — the files built for a stored report, newest first.
 // POST — build the Excel workbook and Word report from the stored figures and
-//        keep them in Holdpoint's private bucket. Body: { layout?: "fleek" |
+//        keep them in Signal's private bucket. Body: { layout?: "fleek" |
 //        "current" | "both" } (default "fleek"). Needs edit access.
 // Nothing here reads or changes Procore: the files come from what was captured.
 

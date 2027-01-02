@@ -3,7 +3,7 @@
 // ─── Cost Reports tab: one job over its stored months ────────────────────────
 // Margin month by month as a line, the headline figures as a table under it,
 // and the cost codes that keep getting worse. Reads /api/cost-reports/trend
-// (Holdpoint only).
+// (Signal only).
 
 import { useEffect, useState } from "react";
 import type { Trend, TrendCode, TrendPoint } from "@/lib/cost-report-store/portfolio";

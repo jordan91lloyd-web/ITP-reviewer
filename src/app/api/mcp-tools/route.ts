@@ -1,4 +1,4 @@
-// ─── GET /api/mcp-tools — catalog of the Holdpoint MCP tools ──────────────────
+// ─── GET /api/mcp-tools — catalog of the Signal MCP tools ──────────────────
 // Feeds the dashboard's Claude Tools tab: every tool Claude can call through
 // /api/mcp, grouped by area, with inputs, plus the URL to connect Claude to.
 

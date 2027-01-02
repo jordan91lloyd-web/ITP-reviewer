@@ -77,7 +77,7 @@ export interface BuiltReport {
   items: StoredItem[];
 }
 
-/** Builds the files for a stored report from everything Holdpoint holds for it. Saves nothing. */
+/** Builds the files for a stored report from everything Signal holds for it. Saves nothing. */
 export async function buildStoredReport(companyId: string, report: StoredReport, layout: PackLayout = "fleek", pre: { lines?: StoredLine[]; history?: ReportHeader[]; items?: StoredItem[] } = {}): Promise<BuiltReport> {
   const [lines, history, items] = await Promise.all([
     pre.lines ?? getReportLines(report.header.id),

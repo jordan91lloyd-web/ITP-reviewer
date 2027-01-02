@@ -240,7 +240,7 @@ export class ApiError extends Error {
   }
 }
 
-/** GET or POST JSON from a Holdpoint route; a failed call throws with the route's own message. */
+/** GET or POST JSON from a Signal route; a failed call throws with the route's own message. */
 export async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = (await res.json().catch(() => null)) as (Record<string, unknown> & { error?: string; hint?: string | null }) | null;

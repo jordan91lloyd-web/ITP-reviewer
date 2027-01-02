@@ -175,7 +175,7 @@ async function handleAuthorizationCode(params: URLSearchParams, clientId: string
   // Fleek can't get a new connector by approving it again.
   if ((await userAccessCheck(String(codeRow.procore_user_id))) === "denied") {
     console.warn(`[oauth/token:auth_code] Access removed for Procore user ${codeRow.procore_user_id}`);
-    return tokenError("invalid_grant", "Access to Holdpoint has been removed");
+    return tokenError("invalid_grant", "Access to Signal has been removed");
   }
 
   // Issue tokens
@@ -230,7 +230,7 @@ async function handleRefreshToken(params: URLSearchParams, clientId: string) {
   if ((await userAccessCheck(String(tokenRow.procore_user_id))) === "denied") {
     console.warn(`[oauth/token:refresh] Access removed for Procore user ${tokenRow.procore_user_id}; ending connector chain`);
     await supabase.from("mcp_oauth_tokens").delete().eq("refresh_token_hash", refreshTokenHash);
-    return tokenError("invalid_grant", "Access to Holdpoint has been removed");
+    return tokenError("invalid_grant", "Access to Signal has been removed");
   }
 
   // Rotation with a short grace period. Clients retry a refresh whose

@@ -68,7 +68,7 @@ function Footer({ d }: { d: CostSummary }) {
       <Text>
         {d.data.complete ? "Data check: every register read in full; figures tie to Procore's totals." : `DATA CHECK FAILED: ${d.data.problems.length || "some"} problem${d.data.problems.length === 1 ? "" : "s"}. Do not rely on this page.`}
       </Text>
-      <Text>Holdpoint · {d.project.name} · {monthLong(d.project.month)}</Text>
+      <Text>Signal · {d.project.name} · {monthLong(d.project.month)}</Text>
     </View>
   );
 }
@@ -108,7 +108,7 @@ export function AnnexMatchPDF({ d }: { d: CostSummary }) {
   const people = [["CM", p.cm], ["PM", p.pm], ["CA", p.ca], ["Site manager", p.site_manager]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("   ");
   const g = d.program;
   return (
-    <Document title={`${p.name} Annex A ${p.month}`} author="Holdpoint">
+    <Document title={`${p.name} Annex A ${p.month}`} author="Signal">
       <Page size="A4" style={s.page}>
         <Header d={d} title="Monthly Project Status Report (Annex A)" />
         {people ? <Text style={[s.sub, { marginTop: 3 }]}>{people}</Text> : null}
@@ -176,7 +176,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
   const nOverruns = d.ca ? 5 : 6;
   const diffs = d.ca?.differences.slice(0, tight ? 2 : 3) ?? [];
   return (
-    <Document title={`${p.name} cost summary ${p.month}`} author="Holdpoint">
+    <Document title={`${p.name} cost summary ${p.month}`} author="Signal">
       <Page size="A4" style={s.page}>
         <Header d={d} title="Cost report summary" />
         <View style={{ borderWidth: 0.75, borderStyle: "solid", borderColor: d.readiness.ready ? C.rule : C.red, paddingVertical: 3, paddingHorizontal: 5, marginTop: 5 }}>
@@ -247,7 +247,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
             <Text style={[s.num, { width: "14%" }]}>{t.amount === null ? "" : money(t.amount)}</Text>
           </View>
         ))}
-        {d.to_sort_out.length > sort.length ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.to_sort_out.length - sort.length} more in Holdpoint, under Questions carried forward.</Text> : null}
+        {d.to_sort_out.length > sort.length ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.to_sort_out.length - sort.length} more in Signal, under Questions carried forward.</Text> : null}
 
         {d.ca ? (
           <View>
@@ -263,7 +263,7 @@ export function SummaryPDF({ d }: { d: CostSummary }) {
                 <Text style={[s.num, { width: "16%" }, neg(x.difference)]}>{x.difference === null ? "" : x.percent ? `${x.difference.toFixed(2)} pts` : money(x.difference)}</Text>
               </View>
             ))}
-            {d.ca.differences.length > diffs.length ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.ca.differences.length - diffs.length} more differences in Holdpoint.</Text> : null}
+            {d.ca.differences.length > diffs.length ? <Text style={[s.small, { paddingHorizontal: 5, paddingTop: 2 }]}>{d.ca.differences.length - diffs.length} more differences in Signal.</Text> : null}
           </View>
         ) : null}
         <Footer d={d} />

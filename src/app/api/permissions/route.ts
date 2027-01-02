@@ -1,5 +1,5 @@
 // ─── GET /api/permissions ─────────────────────────────────────────────────────
-// The signed-in user's access to each part of Holdpoint (lib/permissions.ts).
+// The signed-in user's access to each part of Signal (lib/permissions.ts).
 // The dashboard uses it to decide which tabs to show. There is nothing to
 // edit: the per-user permission screen was removed in Jan 2027.
 
@@ -24,7 +24,7 @@ export async function GET() {
   }
   // Login policy re-checked after sign-in (lib/access-policy.ts).
   if (!(await stillAllowed(accessToken, email))) {
-    return NextResponse.json({ error: "Your access to Holdpoint has been removed" }, { status: 403 });
+    return NextResponse.json({ error: "Your access to Signal has been removed" }, { status: 403 });
   }
 
   const perms = await getUserPermissions(COMPANY_ID, email);

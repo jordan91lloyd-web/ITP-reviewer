@@ -1,5 +1,9 @@
 # CLAUDE.md — Holdpoint
 
+## Name (read first)
+
+Since 2 Jan 2027 the app is shown to people as **Signal** (Signal Building Consultants, the owner's own business): screens, PDFs, the Claude approval page, error messages and tool descriptions all say Signal. The logo and name lockup are in `src/components/SignalLogo.tsx`. Inside the code the old name stays and must not be renamed: the `holdpoint_session` cookie, the `holdpoint_*` tables, the `--hp-*` colour variables, `target: "holdpoint"` on write tools, the MCP server name and the connector people already added to Claude as "HoldPoint". This file and the docs still say Holdpoint: read it as Signal.
+
 ## What Holdpoint is (scope — read first)
 
 As of Dec 2026 Holdpoint is deliberately **three things only**:

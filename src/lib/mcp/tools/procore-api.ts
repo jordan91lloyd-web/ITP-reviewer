@@ -28,7 +28,7 @@ export const procoreApiTools = [
     title: "Search the Procore API",
     description:
       "Searches Procore's full REST API (~3,200 operations: RFIs, submittals, drawings, documents, directory, vendors, daily logs, observations, punch, budgets, schedules, inspections/checklists, action plans…) and returns the best-matching endpoints. " +
-      "Use this to find how to read something that no dedicated Holdpoint tool covers, then call procore_get. " +
+      "Use this to find how to read something that no dedicated Signal tool covers, then call procore_get. " +
       "Procore's API calls inspections 'checklists' (lists) and inspection templates 'list_templates'. Describe what you want in plain words, e.g. 'project RFIs', 'company users', 'drawing revisions'.",
     input: z.object({
       query: z.string().min(2).describe("Plain-language description of the data, e.g. 'project team users' or 'vendor insurance'."),
@@ -78,7 +78,7 @@ export const procoreApiTools = [
       "Calls a documented Procore GET endpoint as the signed-in user and returns the data. Read-only — it cannot change anything. " +
       "Pass a concrete path with ids filled in (e.g. '/rest/v1.0/projects/123/rfis'); {company_id} is filled automatically and company_id/Procore-Company-Id are always sent. " +
       "Use 'fields' to return only the attributes you need (keeps results small), 'query' for filters (e.g. {\"filters[status]\": \"open\"}), and 'pages' to fetch more than one page. " +
-      "File/download URLs are never returned. Prefer a dedicated Holdpoint tool when one exists.",
+      "File/download URLs are never returned. Prefer a dedicated Signal tool when one exists.",
     input: z.object({
       path: z.string().describe("Procore REST path starting with /rest/, ids filled in."),
       query: z.record(z.string(), queryValue).optional().describe("Query parameters / filters. Arrays become key[]=a&key[]=b."),

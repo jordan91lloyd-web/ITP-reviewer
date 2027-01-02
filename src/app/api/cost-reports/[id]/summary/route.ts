@@ -1,11 +1,11 @@
 // ─── GET /api/cost-reports/{id}/summary ──────────────────────────────────────
 // The short forms of one stored report, worked out by lib/cost-report-store/
-// summary.ts: the Annex A lines as the CAs lay them out, and Holdpoint's own
+// summary.ts: the Annex A lines as the CAs lay them out, and Signal's own
 // one-page summary.
 //   (no format)        → the summary as JSON, for the tab's Summary view
 //   ?format=annex-pdf   → the Annex A match sheet, one A4 page
 //   ?format=summary-pdf → the one-page summary
-// Reads Holdpoint's tables only, never Procore.
+// Reads Signal's tables only, never Procore.
 
 import React from "react";
 import { NextRequest, NextResponse } from "next/server";
