@@ -81,6 +81,15 @@
       }
      },
      {
+      "name": "filters[assets_enabled]",
+      "in": "query",
+      "required": false,
+      "description": "When `true` or `1`, return only templates whose Action Plan Type supports linking assets in the project. When `false` or `0`, return only templates that do not. Any other value, including a blank value, applies no filter.",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
       "name": "filters[created_at]",
       "in": "query",
       "description": "Return item(s) created within the specified ISO 8601 datetime range.\nFormats:\n`YYYY-MM-DD`...`YYYY-MM-DD` - Date\n`YYYY-MM-DDTHH:MM:SSZ`...`YYYY-MM-DDTHH:MM:SSZ` - DateTime with UTC Offset\n`YYYY-MM-DDTHH:MM:SS+XX:00...`YYYY-MM-DDTHH:MM:SS+XX:00` - Datetime with Custom Offset",
@@ -118,6 +127,37 @@
          "project"
         ]
        }
+      }
+     },
+     {
+      "name": "filters[status][]",
+      "in": "query",
+      "required": false,
+      "description": "Return item(s) with the specified Action Plan Template status(es). Repeat the parameter, for example `filters[status][]=published&filters[status][]=draft`. A single value (`filters[status]=published`) is also accepted. Repeated keys without the trailing brackets (`filters[status]=draft&filters[status]=published`) keep only the last value.",
+      "style": "form",
+      "explode": true,
+      "schema": {
+       "oneOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "draft",
+           "in_revision",
+           "published"
+          ]
+         }
+        },
+        {
+         "type": "string",
+         "enum": [
+          "draft",
+          "in_revision",
+          "published"
+         ]
+        }
+       ]
       }
      },
      {
@@ -205,42 +245,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -327,6 +480,119 @@
             "type": "boolean",
             "description": "Whether the template is restricted to participants only.",
             "example": false
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field",
+                "example": "custom field value"
+               },
+               "variant": {
+                "type": "string",
+                "description": "The variant of the Custom Field Definition (e.g. `phone_number`). Present only when the definition has an associated variant.",
+                "example": "phone_number"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the LOV Entry",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the LOV Entry",
+                  "example": "Open"
+                 }
+                }
+               },
+               "variant": {
+                "type": "string",
+                "description": "The variant of the Custom Field Definition (e.g. `project_directory`). Present only when the definition has an associated variant.",
+                "example": "with_code"
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "ID of the LOV Entry",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "Label of the LOV Entry",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
            },
            "title": {
             "type": "string",
@@ -464,28 +730,6 @@
       }
      }
     },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_templates',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[provider_type]': 'SOME_ARRAY_VALUE',\n    'filters[type_id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_templates?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bprovider_type%5D=SOME_ARRAY_VALUE&filters%5Btype_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_templates?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bprovider_type%5D=SOME_ARRAY_VALUE&filters%5Btype_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_templates?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bprovider_type%5D=SOME_ARRAY_VALUE&filters%5Btype_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
@@ -498,6 +742,23 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2021-01-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-action-plan-templates?version=1.0#list-of-project-action-plan-templates"
+     },
+     {
+      "summary": "Added status and assets_enabled filters to Project Action Plan Templates list endpoint",
+      "description": "The list endpoint accepts `filters[status]` and `filters[assets_enabled]`. Status accepts one or more of `draft`, `in_revision`, and `published`. Repeat it as `filters[status][]=published&filters[status][]=draft`. A single `filters[status]=published` also works. Repeated keys without the trailing brackets keep only the last value. `filters[assets_enabled]` accepts `true`, `false`, `1`, and `0`. Any other value, including blank, applies no filter. `true` matches the `assets_enabled` response field: the template's Action Plan Type shows the assets field in the project and asset linking is enabled for the company.",
+      "endpoint": "GET /projects/{project_id}/action_plans/plan_templates",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-13",
       "versions": [
        "1.0"
       ],

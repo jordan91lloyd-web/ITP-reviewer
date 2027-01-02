@@ -343,17 +343,14 @@
                    },
                    "role": {
                     "type": "string",
-                    "description": "Organizational role of this assignee on the Action Plan Item.",
-                    "enum": [
-                     "contractor",
-                     "specialty_contractor",
-                     "client",
-                     "architect",
-                     "third_party",
-                     "null",
-                     "internal"
-                    ],
+                    "description": "Organizational role of this assignee on the Action Plan Item. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
                     "example": "specialty_contractor"
+                   },
+                   "role_display_name": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+                    "example": "Subcontractor"
                    },
                    "role_id": {
                     "type": "integer",
@@ -372,6 +369,7 @@
                      },
                      "attachment": {
                       "type": "object",
+                      "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
                       "properties": {
                        "id": {
                         "type": "integer",
@@ -391,7 +389,7 @@
                        "url": {
                         "type": "string",
                         "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                        "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                        "example": "https://storage.procore.com/files/signature.png"
                        }
                       }
                      },
@@ -511,6 +509,167 @@
                  "description": "Timestamp in ISO 8601 format when this item was created. Use with filters[created_at] for date-range filtering.",
                  "example": "2018-09-20T21:39:40Z"
                 },
+                "custom_fields": {
+                 "type": "object",
+                 "description": "Custom field values configured on the Action Plan Item, keyed by `custom_field_<definition_id>`. Only fields configured for the item's Action Plan Type are present. The shape of `value` depends on `data_type`.",
+                 "additionalProperties": {
+                  "oneOf": [
+                   {
+                    "type": "object",
+                    "description": "Single-line text field.",
+                    "required": [
+                     "data_type",
+                     "value"
+                    ],
+                    "properties": {
+                     "label": {
+                      "type": "string",
+                      "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                      "example": "Model"
+                     },
+                     "data_type": {
+                      "type": "string",
+                      "enum": [
+                       "string"
+                      ],
+                      "example": "string"
+                     },
+                     "value": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The entered text. Null when the field has no value.",
+                      "example": "Lot 42"
+                     },
+                     "variant": {
+                      "type": "string",
+                      "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                     }
+                    }
+                   },
+                   {
+                    "type": "object",
+                    "description": "Single-select list of values field.",
+                    "required": [
+                     "data_type",
+                     "value"
+                    ],
+                    "properties": {
+                     "label": {
+                      "type": "string",
+                      "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                      "example": "Status"
+                     },
+                     "data_type": {
+                      "type": "string",
+                      "enum": [
+                       "lov_entry"
+                      ],
+                      "example": "lov_entry"
+                     },
+                     "value": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The selected list of values (LOV) entry. Null when no entry is selected.",
+                      "properties": {
+                       "id": {
+                        "type": "integer",
+                        "description": "ID of the selected LOV entry.",
+                        "example": 1
+                       },
+                       "label": {
+                        "type": "string",
+                        "description": "Label of the selected LOV entry.",
+                        "example": "Open"
+                       }
+                      }
+                     },
+                     "variant": {
+                      "type": "string",
+                      "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                     }
+                    }
+                   },
+                   {
+                    "type": "object",
+                    "description": "Multi-select list of values field.",
+                    "required": [
+                     "data_type",
+                     "value"
+                    ],
+                    "properties": {
+                     "label": {
+                      "type": "string",
+                      "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                      "example": "Trades"
+                     },
+                     "data_type": {
+                      "type": "string",
+                      "enum": [
+                       "lov_entries"
+                      ],
+                      "example": "lov_entries"
+                     },
+                     "value": {
+                      "type": "array",
+                      "description": "The selected list of values (LOV) entries. An empty array when no entries are selected.",
+                      "items": {
+                       "type": "object",
+                       "properties": {
+                        "id": {
+                         "type": "integer",
+                         "description": "ID of the selected LOV entry.",
+                         "example": 4
+                        },
+                        "label": {
+                         "type": "string",
+                         "description": "Label of the selected LOV entry.",
+                         "example": "Electrical"
+                        }
+                       }
+                      }
+                     },
+                     "variant": {
+                      "type": "string",
+                      "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                     }
+                    }
+                   },
+                   {
+                    "type": "object",
+                    "description": "Date and time field.",
+                    "required": [
+                     "data_type",
+                     "value"
+                    ],
+                    "properties": {
+                     "label": {
+                      "type": "string",
+                      "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                      "example": "Inspection date"
+                     },
+                     "data_type": {
+                      "type": "string",
+                      "enum": [
+                       "datetime"
+                      ],
+                      "example": "datetime"
+                     },
+                     "value": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The date and time in ISO 8601 format. Null when the field has no value.",
+                      "example": "2026-12-19T00:00:00Z"
+                     },
+                     "variant": {
+                      "type": "string",
+                      "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
                 "description": {
                  "type": "string",
                  "nullable": true,
@@ -540,6 +699,14 @@
                 "is_blocking": {
                  "type": "boolean",
                  "description": "Indicates whether current Action Plan Item is blocking other Action Plan Items"
+                },
+                "has_unfulfilled_required_records": {
+                 "type": "boolean",
+                 "description": "True when the required-records feature is enabled and at least one required record request on the Action Plan Item has no linked record. The Action Plan Item cannot be set to Closed while this is true."
+                },
+                "has_open_linked_records": {
+                 "type": "boolean",
+                 "description": "True when the required-records feature is enabled and at least one live record linked to the Action Plan Item is an Inspection, Observation, Correspondence, or Submittal that is not closed. Other record types do not count. This does not prevent the Action Plan Item from being set to Closed."
                 },
                 "notes": {
                  "type": "string",
@@ -1020,17 +1187,14 @@
                   },
                   "role": {
                    "type": "string",
-                   "description": "Organizational role of this assignee on the Action Plan Item.",
-                   "enum": [
-                    "contractor",
-                    "specialty_contractor",
-                    "client",
-                    "architect",
-                    "third_party",
-                    "null",
-                    "internal"
-                   ],
+                   "description": "Organizational role of this assignee on the Action Plan Item. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
                    "example": "specialty_contractor"
+                  },
+                  "role_display_name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+                   "example": "Subcontractor"
                   },
                   "role_id": {
                    "type": "integer",
@@ -1049,6 +1213,7 @@
                     },
                     "attachment": {
                      "type": "object",
+                     "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
                      "properties": {
                       "id": {
                        "type": "integer",
@@ -1068,7 +1233,7 @@
                       "url": {
                        "type": "string",
                        "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                       "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                       "example": "https://storage.procore.com/files/signature.png"
                       }
                      }
                     },
@@ -1188,6 +1353,167 @@
                 "description": "Timestamp in ISO 8601 format when this item was created. Use with filters[created_at] for date-range filtering.",
                 "example": "2018-09-20T21:39:40Z"
                },
+               "custom_fields": {
+                "type": "object",
+                "description": "Custom field values configured on the Action Plan Item, keyed by `custom_field_<definition_id>`. Only fields configured for the item's Action Plan Type are present. The shape of `value` depends on `data_type`.",
+                "additionalProperties": {
+                 "oneOf": [
+                  {
+                   "type": "object",
+                   "description": "Single-line text field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Model"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "string"
+                     ],
+                     "example": "string"
+                    },
+                    "value": {
+                     "type": "string",
+                     "nullable": true,
+                     "description": "The entered text. Null when the field has no value.",
+                     "example": "Lot 42"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Single-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Status"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entry"
+                     ],
+                     "example": "lov_entry"
+                    },
+                    "value": {
+                     "type": "object",
+                     "nullable": true,
+                     "description": "The selected list of values (LOV) entry. Null when no entry is selected.",
+                     "properties": {
+                      "id": {
+                       "type": "integer",
+                       "description": "ID of the selected LOV entry.",
+                       "example": 1
+                      },
+                      "label": {
+                       "type": "string",
+                       "description": "Label of the selected LOV entry.",
+                       "example": "Open"
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Multi-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Trades"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entries"
+                     ],
+                     "example": "lov_entries"
+                    },
+                    "value": {
+                     "type": "array",
+                     "description": "The selected list of values (LOV) entries. An empty array when no entries are selected.",
+                     "items": {
+                      "type": "object",
+                      "properties": {
+                       "id": {
+                        "type": "integer",
+                        "description": "ID of the selected LOV entry.",
+                        "example": 4
+                       },
+                       "label": {
+                        "type": "string",
+                        "description": "Label of the selected LOV entry.",
+                        "example": "Electrical"
+                       }
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Date and time field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Inspection date"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "datetime"
+                     ],
+                     "example": "datetime"
+                    },
+                    "value": {
+                     "type": "string",
+                     "format": "date-time",
+                     "nullable": true,
+                     "description": "The date and time in ISO 8601 format. Null when the field has no value.",
+                     "example": "2026-12-19T00:00:00Z"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  }
+                 ]
+                }
+               },
                "description": {
                 "type": "string",
                 "nullable": true,
@@ -1217,6 +1543,14 @@
                "is_blocking": {
                 "type": "boolean",
                 "description": "Indicates whether current Action Plan Item is blocking other Action Plan Items"
+               },
+               "has_unfulfilled_required_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one required record request on the Action Plan Item has no linked record. The Action Plan Item cannot be set to Closed while this is true."
+               },
+               "has_open_linked_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one live record linked to the Action Plan Item is an Inspection, Observation, Correspondence, or Submittal that is not closed. Other record types do not count. This does not prevent the Action Plan Item from being set to Closed."
                },
                "notes": {
                 "type": "string",
@@ -1722,17 +2056,14 @@
                   },
                   "role": {
                    "type": "string",
-                   "description": "Organizational role of this assignee on the Action Plan Item.",
-                   "enum": [
-                    "contractor",
-                    "specialty_contractor",
-                    "client",
-                    "architect",
-                    "third_party",
-                    "null",
-                    "internal"
-                   ],
+                   "description": "Organizational role of this assignee on the Action Plan Item. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
                    "example": "specialty_contractor"
+                  },
+                  "role_display_name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+                   "example": "Subcontractor"
                   },
                   "role_id": {
                    "type": "integer",
@@ -1751,6 +2082,7 @@
                     },
                     "attachment": {
                      "type": "object",
+                     "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
                      "properties": {
                       "id": {
                        "type": "integer",
@@ -1770,7 +2102,7 @@
                       "url": {
                        "type": "string",
                        "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                       "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                       "example": "https://storage.procore.com/files/signature.png"
                       }
                      }
                     },
@@ -1890,6 +2222,167 @@
                 "description": "Timestamp in ISO 8601 format when this item was created. Use with filters[created_at] for date-range filtering.",
                 "example": "2018-09-20T21:39:40Z"
                },
+               "custom_fields": {
+                "type": "object",
+                "description": "Custom field values configured on the Action Plan Item, keyed by `custom_field_<definition_id>`. Only fields configured for the item's Action Plan Type are present. The shape of `value` depends on `data_type`.",
+                "additionalProperties": {
+                 "oneOf": [
+                  {
+                   "type": "object",
+                   "description": "Single-line text field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Model"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "string"
+                     ],
+                     "example": "string"
+                    },
+                    "value": {
+                     "type": "string",
+                     "nullable": true,
+                     "description": "The entered text. Null when the field has no value.",
+                     "example": "Lot 42"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Single-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Status"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entry"
+                     ],
+                     "example": "lov_entry"
+                    },
+                    "value": {
+                     "type": "object",
+                     "nullable": true,
+                     "description": "The selected list of values (LOV) entry. Null when no entry is selected.",
+                     "properties": {
+                      "id": {
+                       "type": "integer",
+                       "description": "ID of the selected LOV entry.",
+                       "example": 1
+                      },
+                      "label": {
+                       "type": "string",
+                       "description": "Label of the selected LOV entry.",
+                       "example": "Open"
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Multi-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Trades"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entries"
+                     ],
+                     "example": "lov_entries"
+                    },
+                    "value": {
+                     "type": "array",
+                     "description": "The selected list of values (LOV) entries. An empty array when no entries are selected.",
+                     "items": {
+                      "type": "object",
+                      "properties": {
+                       "id": {
+                        "type": "integer",
+                        "description": "ID of the selected LOV entry.",
+                        "example": 4
+                       },
+                       "label": {
+                        "type": "string",
+                        "description": "Label of the selected LOV entry.",
+                        "example": "Electrical"
+                       }
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Date and time field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Inspection date"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "datetime"
+                     ],
+                     "example": "datetime"
+                    },
+                    "value": {
+                     "type": "string",
+                     "format": "date-time",
+                     "nullable": true,
+                     "description": "The date and time in ISO 8601 format. Null when the field has no value.",
+                     "example": "2026-12-19T00:00:00Z"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  }
+                 ]
+                }
+               },
                "description": {
                 "type": "string",
                 "nullable": true,
@@ -1919,6 +2412,14 @@
                "is_blocking": {
                 "type": "boolean",
                 "description": "Indicates whether current Action Plan Item is blocking other Action Plan Items"
+               },
+               "has_unfulfilled_required_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one required record request on the Action Plan Item has no linked record. The Action Plan Item cannot be set to Closed while this is true."
+               },
+               "has_open_linked_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one live record linked to the Action Plan Item is an Inspection, Observation, Correspondence, or Submittal that is not closed. Other record types do not count. This does not prevent the Action Plan Item from being set to Closed."
                },
                "notes": {
                 "type": "string",
@@ -2381,17 +2882,14 @@
                   },
                   "role": {
                    "type": "string",
-                   "description": "Organizational role of this assignee on the Action Plan Item.",
-                   "enum": [
-                    "contractor",
-                    "specialty_contractor",
-                    "client",
-                    "architect",
-                    "third_party",
-                    "null",
-                    "internal"
-                   ],
+                   "description": "Organizational role of this assignee on the Action Plan Item. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
                    "example": "specialty_contractor"
+                  },
+                  "role_display_name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+                   "example": "Subcontractor"
                   },
                   "role_id": {
                    "type": "integer",
@@ -2410,6 +2908,7 @@
                     },
                     "attachment": {
                      "type": "object",
+                     "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
                      "properties": {
                       "id": {
                        "type": "integer",
@@ -2429,7 +2928,7 @@
                       "url": {
                        "type": "string",
                        "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                       "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                       "example": "https://storage.procore.com/files/signature.png"
                       }
                      }
                     },
@@ -2549,6 +3048,167 @@
                 "description": "Timestamp in ISO 8601 format when this item was created. Use with filters[created_at] for date-range filtering.",
                 "example": "2018-09-20T21:39:40Z"
                },
+               "custom_fields": {
+                "type": "object",
+                "description": "Custom field values configured on the Action Plan Item, keyed by `custom_field_<definition_id>`. Only fields configured for the item's Action Plan Type are present. The shape of `value` depends on `data_type`.",
+                "additionalProperties": {
+                 "oneOf": [
+                  {
+                   "type": "object",
+                   "description": "Single-line text field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Model"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "string"
+                     ],
+                     "example": "string"
+                    },
+                    "value": {
+                     "type": "string",
+                     "nullable": true,
+                     "description": "The entered text. Null when the field has no value.",
+                     "example": "Lot 42"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Single-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Status"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entry"
+                     ],
+                     "example": "lov_entry"
+                    },
+                    "value": {
+                     "type": "object",
+                     "nullable": true,
+                     "description": "The selected list of values (LOV) entry. Null when no entry is selected.",
+                     "properties": {
+                      "id": {
+                       "type": "integer",
+                       "description": "ID of the selected LOV entry.",
+                       "example": 1
+                      },
+                      "label": {
+                       "type": "string",
+                       "description": "Label of the selected LOV entry.",
+                       "example": "Open"
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Multi-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Trades"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entries"
+                     ],
+                     "example": "lov_entries"
+                    },
+                    "value": {
+                     "type": "array",
+                     "description": "The selected list of values (LOV) entries. An empty array when no entries are selected.",
+                     "items": {
+                      "type": "object",
+                      "properties": {
+                       "id": {
+                        "type": "integer",
+                        "description": "ID of the selected LOV entry.",
+                        "example": 4
+                       },
+                       "label": {
+                        "type": "string",
+                        "description": "Label of the selected LOV entry.",
+                        "example": "Electrical"
+                       }
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Date and time field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Inspection date"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "datetime"
+                     ],
+                     "example": "datetime"
+                    },
+                    "value": {
+                     "type": "string",
+                     "format": "date-time",
+                     "nullable": true,
+                     "description": "The date and time in ISO 8601 format. Null when the field has no value.",
+                     "example": "2026-12-19T00:00:00Z"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  }
+                 ]
+                }
+               },
                "description": {
                 "type": "string",
                 "nullable": true,
@@ -2578,6 +3238,14 @@
                "is_blocking": {
                 "type": "boolean",
                 "description": "Indicates whether current Action Plan Item is blocking other Action Plan Items"
+               },
+               "has_unfulfilled_required_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one required record request on the Action Plan Item has no linked record. The Action Plan Item cannot be set to Closed while this is true."
+               },
+               "has_open_linked_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one live record linked to the Action Plan Item is an Inspection, Observation, Correspondence, or Submittal that is not closed. Other record types do not count. This does not prevent the Action Plan Item from being set to Closed."
                },
                "notes": {
                 "type": "string",
@@ -3581,17 +4249,14 @@
                   },
                   "role": {
                    "type": "string",
-                   "description": "Organizational role of this assignee on the Action Plan Item.",
-                   "enum": [
-                    "contractor",
-                    "specialty_contractor",
-                    "client",
-                    "architect",
-                    "third_party",
-                    "null",
-                    "internal"
-                   ],
+                   "description": "Organizational role of this assignee on the Action Plan Item. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
                    "example": "specialty_contractor"
+                  },
+                  "role_display_name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+                   "example": "Subcontractor"
                   },
                   "role_id": {
                    "type": "integer",
@@ -3610,6 +4275,7 @@
                     },
                     "attachment": {
                      "type": "object",
+                     "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
                      "properties": {
                       "id": {
                        "type": "integer",
@@ -3629,7 +4295,7 @@
                       "url": {
                        "type": "string",
                        "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                       "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                       "example": "https://storage.procore.com/files/signature.png"
                       }
                      }
                     },
@@ -3749,6 +4415,167 @@
                 "description": "Timestamp in ISO 8601 format when this item was created. Use with filters[created_at] for date-range filtering.",
                 "example": "2018-09-20T21:39:40Z"
                },
+               "custom_fields": {
+                "type": "object",
+                "description": "Custom field values configured on the Action Plan Item, keyed by `custom_field_<definition_id>`. Only fields configured for the item's Action Plan Type are present. The shape of `value` depends on `data_type`.",
+                "additionalProperties": {
+                 "oneOf": [
+                  {
+                   "type": "object",
+                   "description": "Single-line text field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Model"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "string"
+                     ],
+                     "example": "string"
+                    },
+                    "value": {
+                     "type": "string",
+                     "nullable": true,
+                     "description": "The entered text. Null when the field has no value.",
+                     "example": "Lot 42"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Single-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Status"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entry"
+                     ],
+                     "example": "lov_entry"
+                    },
+                    "value": {
+                     "type": "object",
+                     "nullable": true,
+                     "description": "The selected list of values (LOV) entry. Null when no entry is selected.",
+                     "properties": {
+                      "id": {
+                       "type": "integer",
+                       "description": "ID of the selected LOV entry.",
+                       "example": 1
+                      },
+                      "label": {
+                       "type": "string",
+                       "description": "Label of the selected LOV entry.",
+                       "example": "Open"
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Multi-select list of values field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Trades"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "lov_entries"
+                     ],
+                     "example": "lov_entries"
+                    },
+                    "value": {
+                     "type": "array",
+                     "description": "The selected list of values (LOV) entries. An empty array when no entries are selected.",
+                     "items": {
+                      "type": "object",
+                      "properties": {
+                       "id": {
+                        "type": "integer",
+                        "description": "ID of the selected LOV entry.",
+                        "example": 4
+                       },
+                       "label": {
+                        "type": "string",
+                        "description": "Label of the selected LOV entry.",
+                        "example": "Electrical"
+                       }
+                      }
+                     }
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  },
+                  {
+                   "type": "object",
+                   "description": "Date and time field.",
+                   "required": [
+                    "data_type",
+                    "value"
+                   ],
+                   "properties": {
+                    "label": {
+                     "type": "string",
+                     "description": "Display label of the custom field. Never null; falls back to the field's `custom_field_<definition_id>` key when no label is set.",
+                     "example": "Inspection date"
+                    },
+                    "data_type": {
+                     "type": "string",
+                     "enum": [
+                      "datetime"
+                     ],
+                     "example": "datetime"
+                    },
+                    "value": {
+                     "type": "string",
+                     "format": "date-time",
+                     "nullable": true,
+                     "description": "The date and time in ISO 8601 format. Null when the field has no value.",
+                     "example": "2026-12-19T00:00:00Z"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The variant of the custom field definition. Present only when the definition has a variant."
+                    }
+                   }
+                  }
+                 ]
+                }
+               },
                "description": {
                 "type": "string",
                 "nullable": true,
@@ -3778,6 +4605,14 @@
                "is_blocking": {
                 "type": "boolean",
                 "description": "Indicates whether current Action Plan Item is blocking other Action Plan Items"
+               },
+               "has_unfulfilled_required_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one required record request on the Action Plan Item has no linked record. The Action Plan Item cannot be set to Closed while this is true."
+               },
+               "has_open_linked_records": {
+                "type": "boolean",
+                "description": "True when the required-records feature is enabled and at least one live record linked to the Action Plan Item is an Inspection, Observation, Correspondence, or Submittal that is not closed. Other record types do not count. This does not prevent the Action Plan Item from being set to Closed."
                },
                "notes": {
                 "type": "string",

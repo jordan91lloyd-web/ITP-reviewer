@@ -73,7 +73,7 @@
      {
       "name": "serializer_view",
       "in": "query",
-      "description": "Controls which Task Code blueprint is used to serialize the data. This defaults to `task_code_entity`, but `id_only` is also valid. Errors may be generated if requesting a serializer view that is not compatible with WbsCodeWithLegacy entities.  serializer_view takes precedence over view.",
+      "description": "Selects the response blueprint. Defaults to `task_code_entity` (full detail); `id_only` returns only identifiers. Takes precedence over the `view` parameter.",
       "required": false,
       "schema": {
        "type": "string"
@@ -82,7 +82,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Controls which Task Code blueprint is used to serialize the data. This defaults to `task_code_entity`, but `id_only` is also valid. Errors may be generated if requesting a serializer view that is not compatible with WbsCodeWithLegacy entities.",
+      "description": "Selects the response blueprint. Defaults to `task_code_entity` (full detail); `id_only` returns only identifiers. Ignored when `serializer_view` is also provided.",
       "required": false,
       "schema": {
        "type": "string"
@@ -92,12 +92,12 @@
       "name": "filters",
       "in": "query",
       "required": false,
-      "description": "Filters for wbs task codes",
+      "description": "Filter criteria for WBS task codes.",
       "schema": {
        "type": "object",
        "properties": {
         "id": {
-         "description": "filter by Wbs Task Code IDs",
+         "description": "Filter by one or more WBS task code identifiers.",
          "type": "array",
          "items": {
           "type": "integer"
@@ -105,12 +105,12 @@
         },
         "updated_at": {
          "type": "string",
-         "description": "filter by updated_at",
+         "description": "Return only task codes updated on or after this ISO 8601 timestamp.",
          "example": "2012-10-24T21:39:40Z"
         },
         "budgeted": {
          "type": "boolean",
-         "description": "filter to show only task_codes whose cost_code['budgeted'] field matches"
+         "description": "When true, returns only task codes whose associated cost code is budgeted; when false, only non-budgeted."
         }
        }
       }
@@ -148,32 +148,32 @@
           "type": "object",
           "properties": {
            "id": {
-            "description": "primary key",
+            "description": "Unique identifier of the WBS task code.",
             "type": "integer",
             "example": 1234
            },
            "budgeted": {
-            "description": "whether the task code is budgeted or not",
+            "description": "Whether this task code is flagged as budgeted.",
             "type": "boolean",
             "example": true
            },
            "cost_code": {
-            "description": "associated cost code",
+            "description": "The cost code associated with this task code.",
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Primary key of the cost code",
+              "description": "Unique identifier of the cost code.",
               "example": 1234
              },
              "biller": {
               "type": "string",
-              "description": "Biller",
+              "description": "Name of the billing entity (project or sub job) this cost code is billed to.",
               "example": "Campus"
              },
              "biller_id": {
               "type": "string",
-              "description": "Biller ID",
+              "description": "Identifier of the billing entity. Null when no biller is assigned.",
               "example": "12345",
               "nullable": true
              },
@@ -184,69 +184,69 @@
                "SubJob",
                ""
               ],
-              "description": "Biller type",
+              "description": "Type of the billing entity. Empty string when no biller is assigned.",
               "example": "Project"
              },
              "biller_origin_id": {
               "type": "string",
-              "description": "Biller Origin Id",
+              "description": "Third-party origin identifier for the billing entity. Null when not sourced from an external system.",
               "example": "98765",
               "nullable": true
              },
              "budgeted": {
               "type": "boolean",
-              "description": "Budgeted",
+              "description": "Whether this cost code is flagged as budgeted.",
               "example": false
              },
              "code": {
               "type": "string",
-              "description": "Cost code, not including parent prefix",
+              "description": "Short code for this cost code, without parent prefixes.",
               "example": "300",
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Created at",
+              "description": "Timestamp when this cost code was created, in ISO 8601 format.",
               "example": "2018-06-11T15:56:25Z",
               "nullable": true
              },
              "deleted_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Deleted at",
+              "description": "Timestamp when this cost code was soft-deleted, in ISO 8601 format. Null if the record is active.",
               "example": "2018-06-11T15:56:25Z",
               "nullable": true
              },
              "full_code": {
               "type": "string",
-              "description": "Full Cost code, including parent prefixes",
+              "description": "Full hierarchical cost code including all parent prefixes (e.g., 02-300).",
               "example": "02-300"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Display name of the cost code.",
               "example": "Earthwork"
              },
              "origin_data": {
               "type": "string",
-              "description": "Cost Code third party data",
+              "description": "Arbitrary data from the third-party system that originally created this cost code. Null when not externally sourced.",
               "example": "OD-129947",
               "nullable": true
              },
              "origin_id": {
               "type": "string",
-              "description": "Cost Code third party id",
+              "description": "Identifier of this cost code in its originating third-party system. Null when not externally sourced.",
               "example": "9874484",
               "nullable": true
              },
              "parent": {
               "type": "object",
-              "description": "Parent",
+              "description": "Parent cost code in the hierarchy.",
               "properties": {
                "id": {
                 "type": "string",
-                "description": "Parent ID",
+                "description": "Identifier of the parent cost code. Null for top-level cost codes.",
                 "example": "2345",
                 "nullable": true
                }
@@ -254,7 +254,7 @@
              },
              "position": {
               "type": "integer",
-              "description": "Position",
+              "description": "Sort position of this cost code among its siblings.",
               "example": 1,
               "nullable": true
              },
@@ -265,38 +265,38 @@
              },
              "standard_cost_code_id": {
               "type": "string",
-              "description": "Standard Cost Code ID",
+              "description": "Identifier of the standard cost code this was derived from. Null if not linked to a standard cost code.",
               "example": "122334",
               "nullable": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Updated at",
+              "description": "Timestamp when this cost code was last modified, in ISO 8601 format.",
               "example": "2015-05-15T00:00:00Z",
               "nullable": true
              },
              "line_item_types": {
               "type": "array",
-              "description": "Line Item Types",
+              "description": "Budget line item types associated with this cost code.",
               "items": {
                "type": "object",
                "title": "LineItemType",
-               "description": "Line Item Type",
+               "description": "A budget line item type that categorizes cost entries.",
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Unique identifier for the Line Item Type",
+                 "description": "Unique identifier of the line item type.",
                  "example": "12345"
                 },
                 "name": {
                  "type": "string",
-                 "description": "Name for the Line Item Type",
+                 "description": "Display name of the line item type.",
                  "example": "Equipment"
                 },
                 "code": {
                  "type": "string",
-                 "description": "Code for the Line Item Type",
+                 "description": "Short code for the line item type.",
                  "example": "LB"
                 },
                 "base_type": {
@@ -309,17 +309,17 @@
                   "professional_services",
                   "other"
                  ],
-                 "description": "Base type",
+                 "description": "Classification category for this line item type.",
                  "example": "materials"
                 },
                 "origin_data": {
                  "type": "string",
-                 "description": "Origin data",
+                 "description": "Arbitrary data from the third-party system that originally created this line item type.",
                  "example": "OD-2398273424"
                 },
                 "origin_id": {
                  "type": "string",
-                 "description": "Origin ID",
+                 "description": "Identifier of this line item type in its originating third-party system. Null when not externally sourced.",
                  "example": "ABC123",
                  "nullable": true
                 }
@@ -329,22 +329,22 @@
             }
            },
            "description": {
-            "description": "description of task code",
+            "description": "Human-readable description of this task code.",
             "type": "string",
             "example": "remove brush from jobsite"
            },
            "flat_code": {
-            "description": "flat code for task code",
+            "description": "Flattened hierarchical code combining all segment codes (e.g., 02-411).",
             "type": "string",
             "example": "02-411"
            },
            "flat_name": {
-            "description": "flat name of task code",
+            "description": "Flattened display name combining all segment names.",
             "type": "string",
             "example": "Brush Removal"
            },
            "production_quantity_code_id": {
-            "description": "primary key of associated production quantity wbs code",
+            "description": "Identifier of the associated production quantity WBS code. Null if none is linked.",
             "type": "integer",
             "example": 1235
            },
@@ -355,40 +355,40 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the segment item.",
                "example": 456
               },
               "code": {
                "type": "string",
-               "description": "Code",
+               "description": "Code for this segment item (e.g., 01-222).",
                "example": "01-222"
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Display name of the segment item.",
                "example": "Lighting"
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Created at",
+               "description": "Timestamp when this segment item was created, in ISO 8601 format.",
                "example": "2016-06-30T20:41:58Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Updated at",
+               "description": "Timestamp when this segment item was last modified, in ISO 8601 format.",
                "example": "2016-08-30T18:11:43Z"
               },
               "parent_id": {
                "type": "integer",
                "nullable": true,
-               "description": "Parent ID",
+               "description": "Identifier of the parent segment item. Null for top-level items.",
                "example": 123
               },
               "path_ids": {
                "type": "array",
-               "description": "Path variable IDs",
+               "description": "Array of ancestor segment item identifiers from root to this item.",
                "items": {
                 "type": "integer"
                },
@@ -399,7 +399,7 @@
               },
               "path_code": {
                "type": "string",
-               "description": "Path Variable Code",
+               "description": "This segment item's own code within the hierarchy.",
                "example": "a"
               },
               "is_parent": {
@@ -408,7 +408,7 @@
               },
               "path_codes": {
                "type": "array",
-               "description": "Path variable codes",
+               "description": "Array of formatted code-name pairs from root to this item.",
                "items": {
                 "type": "string"
                },
@@ -419,7 +419,7 @@
               },
               "path_names": {
                "type": "array",
-               "description": "Path variable names",
+               "description": "Array of formatted code-name pairs from root to this item (same as path_codes).",
                "items": {
                 "type": "string"
                },
@@ -517,7 +517,7 @@
               },
               "status": {
                "type": "string",
-               "description": "Segment item status",
+               "description": "Current status of the segment item (e.g., active, inactive).",
                "example": "active"
               }
              }

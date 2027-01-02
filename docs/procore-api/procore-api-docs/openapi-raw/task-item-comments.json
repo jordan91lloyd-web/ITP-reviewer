@@ -63,7 +63,7 @@
      {
       "name": "filters[task_item_id]",
       "in": "query",
-      "description": "Filter by task_item_id to return comments for only that task_item",
+      "description": "Returns comments on the specified Task Item ID.",
       "required": false,
       "schema": {
        "type": "integer"
@@ -101,7 +101,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Serialization view for each comment. Defaults to **`normal`** when omitted.\n\n- **`compact`** \u2014 core fields including `task_item_id` (no nested `created_by` / attachments metadata).\n- **`normal`** \u2014 includes `created_by` and attachments (default).\n- **`extended`** \u2014 includes nested `task_item` (compact); omits `task_item_id`.\n",
+      "description": "Serialization view for each comment. Defaults to **`normal`** when omitted.\n\n- **`compact`** — core fields including `task_item_id` (no nested `created_by` / attachments metadata).\n- **`normal`** — includes `created_by` and attachments (default).\n- **`extended`** — includes nested `task_item` (compact); omits `task_item_id`.\n",
       "required": false,
       "schema": {
        "type": "string",
@@ -146,19 +146,20 @@
            "type": "array",
            "items": {
             "type": "object",
-            "description": "Compact view \u2014 core fields without nested associations",
+            "description": "Compact view — core fields without nested associations",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique ID of the comment"
+              "description": "Unique identifier for the comment."
              },
              "comment": {
               "type": "string",
-              "description": "The message of the comment"
+              "description": "Body text of the comment.",
+              "example": "This comment just needs signoff"
              },
              "status": {
               "type": "string",
-              "description": "The status of the task item at the time this comment was created or updated",
+              "description": "Status applied to the parent task item when this comment was created or updated.",
               "enum": [
                "initiated",
                "in_progress",
@@ -169,19 +170,21 @@
              },
              "task_item_id": {
               "type": "integer",
-              "description": "The task item id associated with the comment"
+              "description": "ID of the task item this comment belongs to."
              },
              "created_by_id": {
               "type": "integer",
-              "description": "Login ID of the user who created the comment"
+              "description": "ID of the user who created the comment."
              },
              "created_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Timestamp when the comment was created."
              },
              "updated_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Timestamp when the comment was last updated."
              }
             }
            }
@@ -196,17 +199,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique ID of the comment",
+              "description": "Unique identifier for the comment.",
               "example": 6732
              },
              "comment": {
               "type": "string",
-              "description": "The actual message of the comment",
+              "description": "Body text of the comment.",
               "example": "This comment just needs signoff"
              },
              "status": {
               "type": "string",
-              "description": "The status of the task item at the time this comment was created",
+              "description": "Status applied to the parent task item when this comment was created.",
               "example": "in_progress",
               "enum": [
                "initiated",
@@ -217,22 +220,26 @@
               ]
              },
              "attachments": {
-              "type": "object",
-              "properties": {
-               "id": {
-                "type": "integer",
-                "description": "ID",
-                "example": 5324
-               },
-               "url": {
-                "type": "string",
-                "description": "URL",
-                "example": "http://www.example.com/"
-               },
-               "filename": {
-                "type": "string",
-                "description": "Filename",
-                "example": "january_receipt_copy.jpg"
+              "type": "array",
+              "description": "Files attached to the comment.",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the attached file.",
+                 "example": 5324
+                },
+                "name": {
+                 "type": "string",
+                 "description": "File name of the attachment.",
+                 "example": "january_receipt_copy.jpg"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "Download URL for the attached file.",
+                 "example": "http://www.example.com/"
+                }
                }
               }
              },
@@ -241,24 +248,24 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Unique identifier of the login information.",
+                "description": "Unique identifier for the user who created the comment.",
                 "example": 513
                },
                "name": {
                 "type": "string",
-                "description": "The name that is associated with the login information.",
+                "description": "Full name of the user who created the comment.",
                 "example": "Jane Doe"
                },
                "login": {
                 "type": "string",
-                "description": "The email address that is associated with the login information.",
+                "description": "Email address of the user who created the comment.",
                 "example": "test.user@example.com"
                }
               }
              },
              "task_item_id": {
               "type": "integer",
-              "description": "The task item id associated with the comment",
+              "description": "ID of the task item this comment belongs to.",
               "example": 626
              },
              "created_at": {
@@ -282,17 +289,19 @@
            "type": "array",
            "items": {
             "type": "object",
-            "description": "Extended view \u2014 includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
+            "description": "Extended view — includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique ID of the comment"
+              "description": "Unique identifier for the comment."
              },
              "comment": {
-              "type": "string"
+              "type": "string",
+              "description": "Body text of the comment."
              },
              "status": {
               "type": "string",
+              "description": "Status applied to the parent task item when this comment was created or updated.",
               "enum": [
                "initiated",
                "in_progress",
@@ -303,29 +312,55 @@
              },
              "created_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Timestamp when the comment was created."
              },
              "updated_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Timestamp when the comment was last updated."
              },
              "created_by": {
               "type": "object",
+              "description": "User who created the comment.",
               "properties": {
                "id": {
-                "type": "integer"
+                "type": "integer",
+                "description": "Unique identifier for the user who created the comment."
                },
                "name": {
-                "type": "string"
+                "type": "string",
+                "description": "Full name of the user who created the comment."
                },
                "login": {
-                "type": "string"
+                "type": "string",
+                "description": "Email address of the user who created the comment."
                }
               }
              },
              "attachments": {
-              "type": "object",
-              "description": "Attachment metadata (shape matches normal view)"
+              "type": "array",
+              "description": "Files attached to the comment.",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the attached file.",
+                 "example": 5324
+                },
+                "name": {
+                 "type": "string",
+                 "description": "File name of the attachment.",
+                 "example": "january_receipt_copy.jpg"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "Download URL for the attached file.",
+                 "example": "http://www.example.com/"
+                }
+               }
+              }
              },
              "task_item": {
               "type": "object",
@@ -333,11 +368,11 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Task item ID"
+                "description": "Unique identifier for the task item."
                },
                "title": {
                 "type": "string",
-                "description": "Title"
+                "description": "Short title of the task item."
                }
               }
              }
@@ -435,7 +470,7 @@
      "exposure": "public"
     },
     "summary": "Create a task item comment",
-    "description": "Create a new task item comment for a given task_item_id and created_by_id",
+    "description": "Creates a comment on the specified task item. Supplying `status` also updates the parent task item's status.",
     "tags": [
      "Task Items",
      "Task Item Comments"
@@ -473,6 +508,13 @@
             "type": "integer",
             "description": "The task_item associated with the comment",
             "example": 731
+           },
+           "prostore_file_ids": {
+            "type": "array",
+            "description": "IDs of existing Procore files to attach to the comment. For API clients, ignored when attachment references are also supplied.",
+            "items": {
+             "type": "integer"
+            }
            },
            "attachments": {
             "type": "array",
@@ -584,19 +626,20 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Compact view \u2014 core fields without nested associations",
+             "description": "Compact view — core fields without nested associations",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment"
+               "description": "Unique identifier for the comment."
               },
               "comment": {
                "type": "string",
-               "description": "The message of the comment"
+               "description": "Body text of the comment.",
+               "example": "This comment just needs signoff"
               },
               "status": {
                "type": "string",
-               "description": "The status of the task item at the time this comment was created or updated",
+               "description": "Status applied to the parent task item when this comment was created or updated.",
                "enum": [
                 "initiated",
                 "in_progress",
@@ -607,19 +650,21 @@
               },
               "task_item_id": {
                "type": "integer",
-               "description": "The task item id associated with the comment"
+               "description": "ID of the task item this comment belongs to."
               },
               "created_by_id": {
                "type": "integer",
-               "description": "Login ID of the user who created the comment"
+               "description": "ID of the user who created the comment."
               },
               "created_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was created."
               },
               "updated_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was last updated."
               }
              }
             }
@@ -635,17 +680,17 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment",
+               "description": "Unique identifier for the comment.",
                "example": 6732
               },
               "comment": {
                "type": "string",
-               "description": "The actual message of the comment",
+               "description": "Body text of the comment.",
                "example": "This comment just needs signoff"
               },
               "status": {
                "type": "string",
-               "description": "The status of the task item at the time this comment was created",
+               "description": "Status applied to the parent task item when this comment was created.",
                "example": "in_progress",
                "enum": [
                 "initiated",
@@ -656,22 +701,26 @@
                ]
               },
               "attachments": {
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 5324
-                },
-                "url": {
-                 "type": "string",
-                 "description": "URL",
-                 "example": "http://www.example.com/"
-                },
-                "filename": {
-                 "type": "string",
-                 "description": "Filename",
-                 "example": "january_receipt_copy.jpg"
+               "type": "array",
+               "description": "Files attached to the comment.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Unique identifier for the attached file.",
+                  "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "Download URL for the attached file.",
+                  "example": "http://www.example.com/"
+                 }
                 }
                }
               },
@@ -680,24 +729,24 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Unique identifier of the login information.",
+                 "description": "Unique identifier for the user who created the comment.",
                  "example": 513
                 },
                 "name": {
                  "type": "string",
-                 "description": "The name that is associated with the login information.",
+                 "description": "Full name of the user who created the comment.",
                  "example": "Jane Doe"
                 },
                 "login": {
                  "type": "string",
-                 "description": "The email address that is associated with the login information.",
+                 "description": "Email address of the user who created the comment.",
                  "example": "test.user@example.com"
                 }
                }
               },
               "task_item_id": {
                "type": "integer",
-               "description": "The task item id associated with the comment",
+               "description": "ID of the task item this comment belongs to.",
                "example": 626
               },
               "created_at": {
@@ -722,17 +771,19 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Extended view \u2014 includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
+             "description": "Extended view — includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment"
+               "description": "Unique identifier for the comment."
               },
               "comment": {
-               "type": "string"
+               "type": "string",
+               "description": "Body text of the comment."
               },
               "status": {
                "type": "string",
+               "description": "Status applied to the parent task item when this comment was created or updated.",
                "enum": [
                 "initiated",
                 "in_progress",
@@ -743,29 +794,55 @@
               },
               "created_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was created."
               },
               "updated_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was last updated."
               },
               "created_by": {
                "type": "object",
+               "description": "User who created the comment.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "Unique identifier for the user who created the comment."
                 },
                 "name": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Full name of the user who created the comment."
                 },
                 "login": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Email address of the user who created the comment."
                 }
                }
               },
               "attachments": {
-               "type": "object",
-               "description": "Attachment metadata (shape matches normal view)"
+               "type": "array",
+               "description": "Files attached to the comment.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Unique identifier for the attached file.",
+                  "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "Download URL for the attached file.",
+                  "example": "http://www.example.com/"
+                 }
+                }
+               }
               },
               "task_item": {
                "type": "object",
@@ -773,11 +850,11 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Task item ID"
+                 "description": "Unique identifier for the task item."
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title"
+                 "description": "Short title of the task item."
                 }
                }
               }
@@ -826,25 +903,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    task_item_comment: {\n      comment: 'Clean up area 4',\n      status: 'in_progress',\n      task_item_id: 731,\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    task_item_comment: {\n      comment: 'Clean up area 4',\n      status: 'in_progress',\n      task_item_id: 731,\n      prostore_file_ids: [0],\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"task_item_id\\\":731,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"task_item_id\\\":731,\\\"prostore_file_ids\\\":[0],\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"task_item_comment\":{\"comment\":\"Clean up area 4\",\"status\":\"in_progress\",\"task_item_id\":731,\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"task_item_comment\":{\"comment\":\"Clean up area 4\",\"status\":\"in_progress\",\"task_item_id\":731,\"prostore_file_ids\":[0],\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"task_item_id\\\":731,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"task_item_id\\\":731,\\\"prostore_file_ids\\\":[0],\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -966,6 +1043,13 @@
              "void"
             ]
            },
+           "prostore_file_ids": {
+            "type": "array",
+            "description": "IDs of existing Procore files to attach to the comment. For API clients, ignored when attachment references are also supplied.",
+            "items": {
+             "type": "integer"
+            }
+           },
            "attachments": {
             "type": "array",
             "description": "Attachments.\nTo upload attachments you must upload the entire payload as `multipart/form-data` content-type and\nspecify each parameter as form-data together with `attachments[]` as files.",
@@ -1060,19 +1144,20 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Compact view \u2014 core fields without nested associations",
+             "description": "Compact view — core fields without nested associations",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment"
+               "description": "Unique identifier for the comment."
               },
               "comment": {
                "type": "string",
-               "description": "The message of the comment"
+               "description": "Body text of the comment.",
+               "example": "This comment just needs signoff"
               },
               "status": {
                "type": "string",
-               "description": "The status of the task item at the time this comment was created or updated",
+               "description": "Status applied to the parent task item when this comment was created or updated.",
                "enum": [
                 "initiated",
                 "in_progress",
@@ -1083,19 +1168,21 @@
               },
               "task_item_id": {
                "type": "integer",
-               "description": "The task item id associated with the comment"
+               "description": "ID of the task item this comment belongs to."
               },
               "created_by_id": {
                "type": "integer",
-               "description": "Login ID of the user who created the comment"
+               "description": "ID of the user who created the comment."
               },
               "created_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was created."
               },
               "updated_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was last updated."
               }
              }
             }
@@ -1111,17 +1198,17 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment",
+               "description": "Unique identifier for the comment.",
                "example": 6732
               },
               "comment": {
                "type": "string",
-               "description": "The actual message of the comment",
+               "description": "Body text of the comment.",
                "example": "This comment just needs signoff"
               },
               "status": {
                "type": "string",
-               "description": "The status of the task item at the time this comment was created",
+               "description": "Status applied to the parent task item when this comment was created.",
                "example": "in_progress",
                "enum": [
                 "initiated",
@@ -1132,22 +1219,26 @@
                ]
               },
               "attachments": {
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 5324
-                },
-                "url": {
-                 "type": "string",
-                 "description": "URL",
-                 "example": "http://www.example.com/"
-                },
-                "filename": {
-                 "type": "string",
-                 "description": "Filename",
-                 "example": "january_receipt_copy.jpg"
+               "type": "array",
+               "description": "Files attached to the comment.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Unique identifier for the attached file.",
+                  "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "Download URL for the attached file.",
+                  "example": "http://www.example.com/"
+                 }
                 }
                }
               },
@@ -1156,24 +1247,24 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Unique identifier of the login information.",
+                 "description": "Unique identifier for the user who created the comment.",
                  "example": 513
                 },
                 "name": {
                  "type": "string",
-                 "description": "The name that is associated with the login information.",
+                 "description": "Full name of the user who created the comment.",
                  "example": "Jane Doe"
                 },
                 "login": {
                  "type": "string",
-                 "description": "The email address that is associated with the login information.",
+                 "description": "Email address of the user who created the comment.",
                  "example": "test.user@example.com"
                 }
                }
               },
               "task_item_id": {
                "type": "integer",
-               "description": "The task item id associated with the comment",
+               "description": "ID of the task item this comment belongs to.",
                "example": 626
               },
               "created_at": {
@@ -1198,17 +1289,19 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Extended view \u2014 includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
+             "description": "Extended view — includes `task_item` (compact) and omits `task_item_id` in favor of the nested task item.",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique ID of the comment"
+               "description": "Unique identifier for the comment."
               },
               "comment": {
-               "type": "string"
+               "type": "string",
+               "description": "Body text of the comment."
               },
               "status": {
                "type": "string",
+               "description": "Status applied to the parent task item when this comment was created or updated.",
                "enum": [
                 "initiated",
                 "in_progress",
@@ -1219,29 +1312,55 @@
               },
               "created_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was created."
               },
               "updated_at": {
                "type": "string",
-               "format": "date-time"
+               "format": "date-time",
+               "description": "Timestamp when the comment was last updated."
               },
               "created_by": {
                "type": "object",
+               "description": "User who created the comment.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "Unique identifier for the user who created the comment."
                 },
                 "name": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Full name of the user who created the comment."
                 },
                 "login": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Email address of the user who created the comment."
                 }
                }
               },
               "attachments": {
-               "type": "object",
-               "description": "Attachment metadata (shape matches normal view)"
+               "type": "array",
+               "description": "Files attached to the comment.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Unique identifier for the attached file.",
+                  "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "Download URL for the attached file.",
+                  "example": "http://www.example.com/"
+                 }
+                }
+               }
               },
               "task_item": {
                "type": "object",
@@ -1249,11 +1368,11 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Task item ID"
+                 "description": "Unique identifier for the task item."
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title"
+                 "description": "Short title of the task item."
                 }
                }
               }
@@ -1266,8 +1385,38 @@
        }
       }
      },
+     "403": {
+      "description": "User does not have the required permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "errors": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
      "404": {
       "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "errors": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid input",
       "content": {
        "application/json": {
         "schema": {
@@ -1287,25 +1436,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    task_item_comment: {\n      comment: 'Clean up area 4',\n      status: 'in_progress',\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    task_item_comment: {\n      comment: 'Clean up area 4',\n      status: 'in_progress',\n      prostore_file_ids: [0],\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"prostore_file_ids\\\":[0],\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"task_item_comment\":{\"comment\":\"Clean up area 4\",\"status\":\"in_progress\",\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"task_item_comment\":{\"comment\":\"Clean up area 4\",\"status\":\"in_progress\",\"prostore_file_ids\":[0],\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/task_item_comments/%7Bid%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"task_item_comment\\\":{\\\"comment\\\":\\\"Clean up area 4\\\",\\\"status\\\":\\\"in_progress\\\",\\\"prostore_file_ids\\\":[0],\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1346,7 +1495,7 @@
     ],
     "responses": {
      "200": {
-      "description": "OK \u2014 empty response body"
+      "description": "OK — empty response body"
      },
      "404": {
       "description": "Not found",

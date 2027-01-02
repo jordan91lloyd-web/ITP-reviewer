@@ -18,6 +18,14 @@
    "url": "https://login.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
  "paths": {
   "/oauth/authorize": {
    "get": {
@@ -136,17 +144,17 @@
         ],
         "properties": {
          "token": {
-          "description": "Token",
+          "description": "Access or refresh token to revoke.",
           "type": "string",
           "example": "dbaf9757982a9e738f05d249b7b5b4a266b3a139049317c4909f2f263572c781"
          },
          "client_id": {
-          "description": "Client ID",
+          "description": "Client ID assigned when the application was registered.",
           "type": "string",
           "example": "76ba4c5c75c96f6087f58a4de10be6c00b29ea1ddc3b2022ee2016d1363e3a7c"
          },
          "client_secret": {
-          "description": "Client Secret",
+          "description": "Client secret assigned when the application was registered.",
           "type": "string",
           "example": "83414fdb340392acbd910f6d4f2091da007cb584fd3e872df109c9e7221e2d12"
          }
@@ -271,12 +279,13 @@
          "properties": {
           "resource_owner_id": {
            "type": "integer",
-           "description": "Resource owner ID",
+           "nullable": true,
+           "description": "ID of the user who authorized the access token. Null for tokens issued with the `client_credentials` grant.",
            "example": 1
           },
-          "scopes": {
+          "scope": {
            "type": "array",
-           "description": "Scopes",
+           "description": "OAuth scopes granted to the access token.",
            "items": {
             "type": "string"
            },
@@ -284,24 +293,25 @@
             "public"
            ]
           },
-          "expires_in_seconds": {
+          "expires_in": {
            "type": "integer",
-           "description": "Expiration time in seconds",
+           "description": "Seconds until the access token expires.",
            "example": 5378
           },
           "application": {
            "type": "object",
-           "description": "Application information",
+           "description": "OAuth application the access token was issued to.",
            "properties": {
             "uid": {
              "type": "string",
+             "description": "Client ID of the OAuth application.",
              "example": "31c385f56a9a3262789fcecab9c1d02b4bead2a56700b79cb1134bed9c276fbea757ada91a41a4502d3c9aec73aeff95"
             }
            }
           },
           "created_at": {
            "type": "integer",
-           "description": "The integer value representing the time the access token was created.",
+           "description": "Unix timestamp when the access token was created.",
            "example": 1440460991
           }
          }
@@ -367,6 +377,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Correct token info response field names",
+      "description": "Token info documents scope and expires_in, which are the fields the response returns. resource_owner_id is null for tokens issued with the client_credentials grant. The application is the client the token was issued to.",
+      "endpoint": "GET /oauth/token/info",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "authentication?version=1.0#get-token-info"
+     }
     ]
    },
    "x-compliance-level": "full"
@@ -415,7 +444,7 @@
           "example": "0b57e8d87e35370307ba5f98ad456bd155cabacea56d49994afe083e2eb04b54"
          },
          "code": {
-          "description": "Value of the `authorization_code` retrieved from the `/oauth/authorize` call. Only required when getting a new access code.",
+          "description": "Authorization code returned by `/oauth/authorize`. Required when `grant_type` is `authorization_code`.",
           "type": "string",
           "example": "8957b84a67f6ae55ab79c9767836a0af30b7fb7e4c36b27434993123cce71ec7"
          },
@@ -444,27 +473,32 @@
          "properties": {
           "access_token": {
            "type": "string",
-           "description": "Access token",
-           "example": "dbaf9757982a9e738f05d249b7b5b4a266b3a139049317c4909f2f263572c781"
+           "description": "Access token issued for the client, in JWT format.",
+           "example": "eyJhbGciOiJFUzUxMiJ9.eyJleGFtcGxlIjp0cnVlfQ.c2lnbmF0dXJl"
           },
           "token_type": {
            "type": "string",
-           "description": "Token type",
-           "example": "bearer"
+           "description": "Type of token issued. Always `Bearer`.",
+           "example": "Bearer"
           },
           "expires_in": {
            "type": "integer",
-           "description": "Expires in (sec)",
+           "description": "Seconds until the access token expires.",
            "example": 5378
           },
           "refresh_token": {
            "type": "string",
-           "description": "Refresh token",
+           "description": "Token that can be exchanged for a new access token. Not returned for the `client_credentials` grant.",
            "example": "76ba4c5c75c96f6087f58a4de10be6c00b29ea1ddc3b2022ee2016d1363e3a7c"
+          },
+          "scope": {
+           "type": "string",
+           "description": "Space-separated OAuth scopes granted to the access token. Omitted when no scopes were granted.",
+           "example": "public"
           },
           "created_at": {
            "type": "integer",
-           "description": "The integer value representing the time the access token was created.",
+           "description": "Unix timestamp when the access token was created.",
            "example": 1484786897
           }
          }
@@ -534,6 +568,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Document the access token response shape",
+      "description": "The access token is a JWT, and token_type is Bearer. refresh_token is omitted for the client_credentials grant. scope is a space-separated string and is omitted when no scopes were granted.",
+      "endpoint": "POST /oauth/token",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "authentication?version=1.0#get-or-refresh-an-access-token"
+     }
     ]
    },
    "x-compliance-level": "full"

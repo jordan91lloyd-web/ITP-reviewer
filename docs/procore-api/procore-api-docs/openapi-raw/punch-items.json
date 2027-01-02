@@ -16,6 +16,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.1/punch_items": {
    "get": {
@@ -167,7 +180,7 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group.",
+      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group. Sorting by custom_status orders alphabetically by the status name each Punch Item displays, translated for the requesting user's locale; a Punch Item without an assigned custom status sorts under its company default status name for its workflow_status.",
       "schema": {
        "type": "string",
        "enum": [
@@ -186,6 +199,7 @@
         "status_text",
         "trade_name",
         "category_name",
+        "custom_status",
         "closed_by",
         "created_by",
         "final_approver",
@@ -223,6 +237,64 @@
       "schema": {
        "type": "string",
        "format": "date"
+      }
+     },
+     {
+      "name": "filters[created_at][]",
+      "in": "query",
+      "description": "Return item(s) created within the specified range. Supply as a two-element array of ISO 8601 dates: the range start followed by the range end (e.g. `filters[created_at][]=2026-01-01&filters[created_at][]=2026-01-31`). Each bound is read as a calendar date, ignoring any time of day, and the range covers whole days in the project's time zone, end day included. To send the range as one `start...end` string, where a bound with a time is that exact instant, use `filters[created_at]` instead. A value that is not a date range returns 400 Bad Request.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "format": "date"
+       }
+      },
+      "explode": true
+     },
+     {
+      "name": "filters[created_at]",
+      "in": "query",
+      "description": "Return item(s) created within the specified range, sent as one `start...end` string.\nFormats:\n`YYYY-MM-DD`...`YYYY-MM-DD` - Date\n`YYYY-MM-DDTHH:MM:SSZ`...`YYYY-MM-DDTHH:MM:SSZ` - DateTime with UTC Offset\n`YYYY-MM-DDTHH:MM:SS+XX:00`...`YYYY-MM-DDTHH:MM:SS+XX:00` - Datetime with Custom Offset\nBoth bounds are included. A bound with a time is that exact instant. A date-only bound covers the whole day in the project's time zone: a start date from the beginning of that day, an end date through the end of it. Each bound is read on its own, so a range may mix the two.\nA time must include seconds and a `Z` or `+HH:MM`/`-HH:MM` offset. The start must not be after the end. A value that is not a date range returns 400 Bad Request.\nTo send the range as an array, use `filters[created_at][]` instead.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "title": "range",
+       "example": "2026-01-01...2026-01-31"
+      }
+     },
+     {
+      "name": "filters[failed_items_by_operation_id]",
+      "in": "query",
+      "description": "Restricts the list to items that failed in this asynchronous operation. Takes a single operation ID; a list of IDs is rejected with `400`. The operation must be one you started on this project, otherwise the request returns `404`. Combine with `filters[error_category]` to narrow the results to one or more failure categories.",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[error_category]",
+      "in": "query",
+      "description": "Failure category to intersect with `filters[failed_items_by_operation_id]`. Requires `failed_items_by_operation_id`; sent on its own it is rejected with a `400` rather than ignored, because dropping it would widen the result to the whole scope. Omit it to return every failure in the operation, including failures classified as `unknown`. Repeat the parameter or pass an array to include multiple categories.",
+      "required": false,
+      "schema": {
+       "oneOf": [
+        {
+         "type": "string",
+         "example": "validation_error"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "example": [
+          "validation_error",
+          "permission_error"
+         ]
+        }
+       ]
       }
      }
     ],
@@ -432,42 +504,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -478,23 +663,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -720,17 +905,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the attachment.",
                   "example": 5324
                  },
                  "url": {
                   "type": "string",
-                  "description": "URL",
+                  "description": "URL of the attachment.",
                   "example": "http://www.example.com/"
                  },
                  "filename": {
                   "type": "string",
-                  "description": "Filename",
+                  "description": "Filename of the attachment.",
                   "example": "january_receipt_copy.jpg"
                  }
                 }
@@ -787,6 +972,17 @@
               }
              }
             }
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "IDs of Assets linked to this Punch Item via Related Items",
+            "items": {
+             "type": "string"
+            },
+            "example": [
+             "01HRBC2PNKW5ZDJX7MQVE4TF8G",
+             "01HRBC5YVST8AMKN3XCJP6WD2H"
+            ]
            },
            "assignees": {
             "type": "array",
@@ -1116,33 +1312,101 @@
       }
      }
     },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.1/punch_items',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[priority]': 'SOME_STRING_VALUE',\n    'filters[punch_item_type_id]': 'SOME_INTEGER_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[approver_login_information_id]': 'SOME_INTEGER_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[assignee_response]': 'SOME_BOOLEAN_VALUE',\n    'filters[trade_id]': 'SOME_INTEGER_VALUE',\n    'filters[category_id]': '4211,none',\n    sort: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.1/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.1/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "filters[error_category] without an operation id is rejected",
+      "description": "`filters[error_category]` requires `filters[failed_items_by_operation_id]`. Sent on its own it was previously dropped and the full list returned; it now returns a `400`.",
+      "endpoint": "GET /punch_items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Accept a start...end string for filters[created_at] on List Punch Items",
+      "description": "The List Punch Items endpoint now accepts `filters[created_at]` as a single `start...end` string (e.g. `filters[created_at]=2026-01-01...2026-01-31`) as well as the two-element array. In the string, a bound with a time (e.g. `2026-01-01T08:00:00Z`) is matched as that exact instant, and a date-only bound covers the whole day in the project's time zone; array bounds keep their whole-day reading. A `filters[created_at]` value that is not a date range now returns 400 Bad Request instead of a server error.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Return linked Asset IDs on the flattened Punch Item list",
+      "description": "List Punch Items with `serializer_view=flatten_v0` (and `view=flatten_v0`) now includes `asset_ids`, the IDs of Assets linked to each Punch Item through Related Items. The ids are loaded once for the page.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-06",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Filter Punch Items by linked Assets",
+      "description": "The List Punch Items, Punch Item IDs, grouped Punch Items, List Deleted Punch Items, and Ecrion PDF generation data endpoints accept `filters[asset_id]`, an array of Asset IDs. Only punch items linked to any of the given Assets through Related Items are returned.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Filter List Punch Items by failed async operation items",
+      "description": "The List Punch Items endpoint accepts `filters[failed_items_by_operation_id]` and optional `filters[error_category]`. When `failed_items_by_operation_id` is present, the list is restricted to the punch items that failed in that bulk operation. Omitted `error_category` returns every failure in the operation, including those classified as `unknown`.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-17",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
      {
       "summary": "Add filters[view] parameter to List Punch Items",
       "description": "Added support for the filters[view] query parameter on the List Punch Items endpoint. When set to 'my_items', the endpoint returns only punch items associated to the current user (as creator, manager, final approver, or assignee), matching the behavior of the My Items view in the web application.",
@@ -1375,6 +1639,42 @@
        "exposure": "public"
       },
       "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Add serializer_view=with_permissions to List Punch Items",
+      "description": "List Punch Items accepts serializer_view=with_permissions, which adds a permissions object to\neach Punch Item carrying can_edit and can_inline_edit. can_edit reports whether the user may\nedit the Punch Item; can_inline_edit reports whether they may edit every attribute, which is\nwhat list inline editing requires. The object is only present when the view is requested, so the\ndefault response is unchanged. Request it as serializer_view; 1.1 also accepts it as\nview=with_permissions.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Add custom_status to the supported Punch Items sort fields",
+      "description": "Supersedes the 2026-08-13 sorting entry. The List Punch Items, List Punch Item IDs and List\nDeleted Punch Items endpoints now support sorting by 20 fields using the sort parameter.\nSupported fields: id, position, name, due, created_at, closed_at, description, priority,\nworkflow_status, location_name, punch_item_type_name, reference, status_text, trade_name,\ncategory_name, custom_status, closed_by, created_by, final_approver, punch_item_manager.\nsort=custom_status orders alphabetically by the displayed status name, translated for the\nrequesting user's locale. A Punch Item without an assigned custom status sorts under its\ncompany default status name for its workflow_status. Previously sort=custom_status\nreturned 400.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-09",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
      }
     ]
    },
@@ -1425,7 +1725,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Free-text description of the Punch Item.",
             "example": "Here is my updated description"
            },
            "due": {
@@ -1436,7 +1736,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the Punch Item.",
             "example": "My Updated Item"
            },
            "schedule_risk": {
@@ -1451,7 +1751,7 @@
            },
            "position": {
             "type": "integer",
-            "description": "Position"
+            "description": "Sort position of the Punch Item within the list."
            },
            "priority": {
             "type": "string",
@@ -1520,7 +1820,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -1720,7 +2020,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Free-text description of the Punch Item.",
             "example": "Here is my updated description"
            },
            "due": {
@@ -1731,7 +2031,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the Punch Item.",
             "example": "My Updated Item"
            },
            "schedule_risk": {
@@ -1746,7 +2046,7 @@
            },
            "position": {
             "type": "integer",
-            "description": "Position"
+            "description": "Sort position of the Punch Item within the list."
            },
            "priority": {
             "type": "string",
@@ -1815,7 +2115,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -1996,7 +2296,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -3111,6 +3411,42 @@
        "exposure": "public"
       },
       "link": "punch-items?version=1.0#create-punch-item"
+     },
+     {
+      "summary": "Enforce configurable field validations on web-created Punch Items",
+      "description": "Requests authenticated with a browser session now run the project's configurable field\nvalidations on create, so a Punch Item missing a required field returns 422, whatever\nthe run_configurable_validations parameter says. Requests authenticated with OAuth are\nunaffected and still follow the parameter. The change is gated behind a feature flag.",
+      "endpoint": "POST /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-12",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#create-punch-item"
+     },
+     {
+      "summary": "Save a Draft Punch Item on a Category with workflow templates but no default",
+      "description": "On a Category that has workflow templates but no default preset, a Create Punch Item\nrequest with a DRAFT custom_status_id, no workflow_configuration, and start_workflow absent\nor false now saves the Punch Item as a draft and returns 201 with workflow_status draft.\nNo workflow starts. Previously an Admin or Read user got 422 with workflow_not_pending_start.\nAn Update Punch Item request on that draft that sends no workflow_configuration keeps it a\ndraft. Previously some edits moved it to initiated. Applies with Workflows v2 enabled.",
+      "endpoint": "POST /punch_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#create-punch-item"
      }
     ]
    },
@@ -3612,7 +3948,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -4703,7 +5039,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Free-text description of the Punch Item.",
             "example": "Here is my updated description"
            },
            "due": {
@@ -4714,7 +5050,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the Punch Item.",
             "example": "My Updated Item"
            },
            "schedule_risk": {
@@ -4729,7 +5065,7 @@
            },
            "position": {
             "type": "integer",
-            "description": "Position"
+            "description": "Sort position of the Punch Item within the list."
            },
            "priority": {
             "type": "string",
@@ -4793,7 +5129,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -4993,7 +5329,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Free-text description of the Punch Item.",
             "example": "Here is my updated description"
            },
            "due": {
@@ -5004,7 +5340,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the Punch Item.",
             "example": "My Updated Item"
            },
            "schedule_risk": {
@@ -5019,7 +5355,7 @@
            },
            "position": {
             "type": "integer",
-            "description": "Position"
+            "description": "Sort position of the Punch Item within the list."
            },
            "priority": {
             "type": "string",
@@ -5083,7 +5419,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -5264,7 +5600,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -6327,6 +6663,42 @@
     ],
     "x-changelog": [
      {
+      "summary": "Let assignees update every Punch Item field with an All Fields permission",
+      "description": "A user holding \"Edit a Punch Item where you are the Assignee (All Fields)\" can update Punch Items they are assigned to in the same statuses as the General Fields permission, including `login_information_ids`, `due`, `cost_code_id` and `private`. When that permission is the user's only edit access, `status`, `workflow_status`, `custom_status_id` and `closed_by_id` are still ignored and the rest of the update is saved. A user who can close the item, such as its final approver, can still close it.",
+      "endpoint": "PATCH /punch_items/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#update-punch-item"
+     },
+     {
+      "summary": "Let assignees update a Punch Item with the Edit as Assignee permission",
+      "description": "A user holding \"Edit a Punch Item where you are the Assignee (General Fields)\" can update Punch Items they are assigned to in Work Required, Ready for Review, Work Not Accepted, Ready to Close, Not Accepted by Creator and Closed. When that permission is the user's only edit access, `status`, `workflow_status`, `custom_status_id`, `closed_by_id`, `login_information_ids`, `due`, `cost_code_id` and `private` are ignored and the rest of the update is saved. A user who can close the item, such as its final approver, can still close it.",
+      "endpoint": "PATCH /punch_items/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#update-punch-item"
+     },
+     {
       "summary": "Replace Punch Attachments by Reference",
       "description": "Replace existing attachments to punch item by image, drawing revision, file version, form, or direct upload ids.",
       "endpoint": "PATCH /punch_items/{id}",
@@ -7071,7 +7443,7 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group.",
+      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group. Sorting by custom_status orders alphabetically by the status name each Punch Item displays, translated for the requesting user's locale; a Punch Item without an assigned custom status sorts under its company default status name for its workflow_status.",
       "schema": {
        "type": "string",
        "enum": [
@@ -7090,6 +7462,7 @@
         "status_text",
         "trade_name",
         "category_name",
+        "custom_status",
         "closed_by",
         "created_by",
         "final_approver",
@@ -7301,42 +7674,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -7347,23 +7833,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -7589,17 +8075,17 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the attachment.",
                  "example": 5324
                 },
                 "url": {
                  "type": "string",
-                 "description": "URL",
+                 "description": "URL of the attachment.",
                  "example": "http://www.example.com/"
                 },
                 "filename": {
                  "type": "string",
-                 "description": "Filename",
+                 "description": "Filename of the attachment.",
                  "example": "january_receipt_copy.jpg"
                 }
                }
@@ -7656,6 +8142,17 @@
              }
             }
            }
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of Assets linked to this Punch Item via Related Items",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01HRBC2PNKW5ZDJX7MQVE4TF8G",
+            "01HRBC5YVST8AMKN3XCJP6WD2H"
+           ]
           },
           "assignees": {
            "type": "array",
@@ -8101,938 +8598,6 @@
    ],
    "x-compliance-level": "full"
   },
-  "/rest/v1.0/punch_items/{id}/activities": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "id",
-     "in": "path",
-     "description": "ID of the Punch Item",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "List Punch Item Activities",
-    "description": "Returns a list of all Punch Item Activities for a specified Punch Item.",
-    "tags": [
-     "Punch Items"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "query",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "title": "Punch Item Activities",
-         "items": {
-          "type": "object",
-          "properties": {
-           "id": {
-            "type": "integer",
-            "description": "Punch Item Activity ID",
-            "example": 13151
-           },
-           "assignee": {
-            "type": "object",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 333675
-             },
-             "approved": {
-              "type": "boolean",
-              "description": "Resolution status",
-              "example": true
-             },
-             "comment": {
-              "type": "string",
-              "description": "Comment",
-              "example": "Completed"
-             },
-             "login_information_id": {
-              "type": "integer",
-              "example": 420
-             },
-             "login_information_name": {
-              "type": "string",
-              "example": "Edgar Admin"
-             },
-             "login_information": {
-              "type": "object",
-              "properties": {
-               "id": {
-                "type": "integer",
-                "description": "ID",
-                "example": 160586
-               },
-               "login": {
-                "type": "string",
-                "description": "Email",
-                "example": "carl.contractor@example.com"
-               },
-               "name": {
-                "type": "string",
-                "description": "Name",
-                "example": "Carl Contractor"
-               }
-              }
-             },
-             "attachments": {
-              "type": "array",
-              "items": {
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 5324
-                },
-                "url": {
-                 "type": "string",
-                 "description": "URL",
-                 "example": "http://www.example.com/"
-                },
-                "filename": {
-                 "type": "string",
-                 "description": "Filename",
-                 "example": "january_receipt_copy.jpg"
-                }
-               }
-              }
-             },
-             "vendor": {
-              "type": "object",
-              "properties": {
-               "id": {
-                "type": "integer",
-                "example": 161072
-               },
-               "name": {
-                "type": "string",
-                "example": "SID Architecture"
-               }
-              }
-             },
-             "notified_at": {
-              "type": "string",
-              "description": "Date assignee was notified of Punch Item",
-              "example": "2018-10-22T23:46:50Z"
-             },
-             "responded_at": {
-              "type": "string",
-              "description": "Date Assignee responded to the Punch Item",
-              "example": "2018-10-26T17:51:30Z"
-             },
-             "manager_accepted_at": {
-              "type": "string",
-              "description": "Date Punch Item Manager resolved the Punch Item Assignment",
-              "example": "2018-10-26T18:15:26Z"
-             },
-             "updated_at": {
-              "type": "string",
-              "description": "Date Assignment was updated",
-              "example": "2018-10-26T18:15:26Z"
-             }
-            }
-           },
-           "attachments": {
-            "type": "array",
-            "description": "Punch Item Comment Attachments",
-            "items": {
-             "type": "object",
-             "properties": {
-              "id": {
-               "type": "integer"
-              },
-              "name": {
-               "type": "string",
-               "description": "Use :name, :filename to be deprecated"
-              },
-              "url": {
-               "type": "string"
-              },
-              "filename": {
-               "type": "string",
-               "description": ":filename to be deprecated, use :name"
-              },
-              "thumbnail_url": {
-               "type": "string",
-               "description": "thumbnail url"
-              }
-             }
-            }
-           },
-           "comment": {
-            "type": "string",
-            "description": "Comment on the Punch Item Activity",
-            "example": "New Comment"
-           },
-           "created_at": {
-            "type": "string",
-            "description": "Date the Punch Item Activity was created",
-            "example": "2018-10-22T23:46:50Z"
-           },
-           "created_by": {
-            "title": "Punch Item Activity Creator",
-            "type": "object",
-            "description": "User that created the Punch Item Activity",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "User ID",
-              "example": 47531
-             },
-             "name": {
-              "type": "string",
-              "description": "User Name",
-              "example": "Jane Doe"
-             },
-             "login": {
-              "type": "string",
-              "description": "User Email",
-              "example": "jane.doe@example.com"
-             },
-             "locale": {
-              "type": "string",
-              "description": "User dictionary",
-              "example": "ko"
-             }
-            }
-           },
-           "status": {
-            "title": "Punch Item Activity Status",
-            "type": "string",
-            "description": "Punch Item Status or Punch Item Assignment Status recorded in the Activity"
-           },
-           "type": {
-            "title": "Punch Item Activity Type",
-            "type": "string",
-            "description": "Type of Punch Item Activity",
-            "example": "PunchItemAssigneeResponse"
-           },
-           "updated_at": {
-            "type": "string",
-            "description": "Date the Punch Item Activity was updated",
-            "example": "2018-10-26T18:15:26Z"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ]
-   },
-   "x-compliance-level": "partial"
-  },
-  "/rest/v1.0/punch_items/{id}/comments": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "id",
-     "in": "path",
-     "description": "ID of the Punch Item",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "post": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Create Punch Item Comment",
-    "description": "Create a new Punch Item Comment in a Project.",
-    "tags": [
-     "Punch Items"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "query",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "title": "Punch Item Comment Body",
-        "type": "object",
-        "required": [
-         "comment"
-        ],
-        "properties": {
-         "comment": {
-          "type": "object",
-          "title": "Comment",
-          "required": [
-           "body"
-          ],
-          "properties": {
-           "body": {
-            "type": "string",
-            "description": "Comment Body"
-           },
-           "document_management_document_revision_ids": {
-            "type": "array",
-            "description": "Document Management Document Revisions to attach to the response",
-            "items": {
-             "type": "string"
-            },
-            "example": [
-             "5c9800d3-bd12-45dd-a280-85fe887858b2",
-             "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
-            ]
-           },
-           "prostore_file_ids": {
-            "type": "array",
-            "description": "Prostore file IDs to attach to the comment",
-            "items": {
-             "type": "integer"
-            },
-            "example": [
-             7889253049,
-             8981591777
-            ]
-           }
-          }
-         },
-         "attachments": {
-          "type": "array",
-          "description": "Attachments.\nTo upload attachments you must upload the entire payload as `multipart/form-data` content-type and specify each parameter as form-data together with `attachments[]` as files.",
-          "items": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "description": "Created",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "title": "Punch Item Comment",
-         "properties": {
-          "id": {
-           "type": "integer",
-           "description": "ID of the Punch Item Comment",
-           "example": 42
-          },
-          "attachments": {
-           "type": "array",
-           "description": "Punch Item Comment Attachments",
-           "items": {
-            "type": "object",
-            "properties": {
-             "id": {
-              "type": "integer"
-             },
-             "name": {
-              "type": "string",
-              "description": "Use :name, :filename to be deprecated"
-             },
-             "url": {
-              "type": "string"
-             },
-             "filename": {
-              "type": "string",
-              "description": ":filename to be deprecated, use :name"
-             },
-             "thumbnail_url": {
-              "type": "string",
-              "description": "thumbnail url"
-             },
-             "viewable_document_id": {
-              "type": "integer",
-              "description": "Viewable Document ID",
-              "example": 492
-             },
-             "attached_to_item_id": {
-              "type": "integer",
-              "description": "Attached to item ID",
-              "nullable": true,
-              "example": 323
-             },
-             "attached_to_item_type": {
-              "type": "string",
-              "description": "Attached to item type",
-              "nullable": true,
-              "example": "Image"
-             },
-             "viewer_url": {
-              "type": "string",
-              "description": "Unified viewer link",
-              "nullable": true,
-              "example": "/webclients/host/companies/1/projects/1/tools/document-viewer/document-viewer/51GW47XAV5N64CQ2F8HTWFW0M4?item_type=ProcoreComment&item_id=1&parent_id=1&fullscreen"
-             }
-            }
-           }
-          },
-          "body": {
-           "type": "string",
-           "description": "Punch Item Comment Body",
-           "example": "New Comment"
-          },
-          "created_at": {
-           "type": "string",
-           "description": "Date the Punch Item Comment was created",
-           "example": "2018-10-22T23:46:50Z"
-          },
-          "created_by": {
-           "title": "Punch Item Comment Creator",
-           "type": "object",
-           "description": "User that created the Punch Item Comment",
-           "properties": {
-            "id": {
-             "type": "integer",
-             "description": "User ID",
-             "example": 47531
-            },
-            "name": {
-             "type": "string",
-             "description": "User Name",
-             "example": "Jane Doe"
-            },
-            "login": {
-             "type": "string",
-             "description": "User Email",
-             "example": "jane.doe@example.com"
-            },
-            "company_name": {
-             "type": "string",
-             "description": "Name of the User's Company",
-             "example": "Brickworks"
-            }
-           }
-          },
-          "type": {
-           "type": "string",
-           "title": "Type of Punch Item Activity",
-           "example": "Comment"
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Unprocessable Entity",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "mimeType": "application/json",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    comment: {\n      body: 'string',\n      document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203'],\n      prostore_file_ids: [7889253049, 8981591777]\n    },\n    attachments: ['string']\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "mimeType": "application/json",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"comment\\\":{\\\"body\\\":\\\"string\\\",\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"prostore_file_ids\\\":[7889253049,8981591777]},\\\"attachments\\\":[\\\"string\\\"]}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "mimeType": "application/json",
-      "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"comment\":{\"body\":\"string\",\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"prostore_file_ids\":[7889253049,8981591777]},\"attachments\":[\"string\"]}'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "mimeType": "application/json",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"comment\\\":{\\\"body\\\":\\\"string\\\",\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"prostore_file_ids\\\":[7889253049,8981591777]},\\\"attachments\\\":[\\\"string\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Accept document_management_document_revision_ids parameter when creating a Punch Item Comment",
-      "description": "Accept an array of PDM document references as a parameter when creating a Punch Item Comment.\nThe new parameter is also returned on the response.",
-      "endpoint": "POST /punch_items/{id}/comments",
-      "type": "new",
-      "breaking": false,
-      "datestamp": "2026-02-19",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "punch-items?version=1.0#create-punch-item-comment"
-     }
-    ]
-   },
-   "x-compliance-level": "full"
-  },
-  "/rest/v1.0/punch_list/default_distribution": {
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "List Punch Item Default Distribution List",
-    "description": "Returns a collection of Default Distribution Members for a given Punch Item.",
-    "tags": [
-     "Punch Items"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "query",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "per_page",
-      "in": "query",
-      "description": "Elements per page",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "Per-Page": {
-        "description": "Number of items retrieved per page",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "title": "Array of Punch Item Default Distribution",
-         "type": "array",
-         "items": {
-          "type": "object",
-          "properties": {
-           "id": {
-            "type": "integer",
-            "description": "ID",
-            "example": 160586
-           },
-           "login": {
-            "type": "string",
-            "description": "Email",
-            "example": "carl.contractor@example.com"
-           },
-           "name": {
-            "type": "string",
-            "description": "Name",
-            "example": "Carl Contractor"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_list/default_distribution',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ]
-   },
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "x-compliance-level": "full"
-  },
   "/rest/v1.0/punch_items": {
    "get": {
     "x-doc": {
@@ -9181,9 +8746,22 @@
       }
      },
      {
+      "name": "filters[asset_id]",
+      "in": "query",
+      "description": "Array of Asset IDs. Returns item(s) linked to any of the specified Assets via Related Items.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "sort",
       "in": "query",
-      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group.",
+      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group. Sorting by custom_status orders alphabetically by the status name each Punch Item displays, translated for the requesting user's locale; a Punch Item without an assigned custom status sorts under its company default status name for its workflow_status.",
       "schema": {
        "type": "string",
        "enum": [
@@ -9202,6 +8780,7 @@
         "status_text",
         "trade_name",
         "category_name",
+        "custom_status",
         "closed_by",
         "created_by",
         "final_approver",
@@ -9270,7 +8849,7 @@
      {
       "name": "filters[created_at][]",
       "in": "query",
-      "description": "Return item(s) created within the specified range. Supply as a two-element array of ISO 8601 date or datetime strings: the range start followed by the range end (e.g. `filters[created_at][]=2026-01-01&filters[created_at][]=2026-01-31`).",
+      "description": "Return item(s) created within the specified range. Supply as a two-element array of ISO 8601 dates: the range start followed by the range end (e.g. `filters[created_at][]=2026-01-01&filters[created_at][]=2026-01-31`). Each bound is read as a calendar date, ignoring any time of day, and the range covers whole days in the project's time zone, end day included. To send the range as one `start...end` string, where a bound with a time is that exact instant, use `filters[created_at]` instead. A value that is not a date range returns 400 Bad Request.",
       "required": false,
       "schema": {
        "type": "array",
@@ -9280,6 +8859,17 @@
        }
       },
       "explode": true
+     },
+     {
+      "name": "filters[created_at]",
+      "in": "query",
+      "description": "Return item(s) created within the specified range, sent as one `start...end` string.\nFormats:\n`YYYY-MM-DD`...`YYYY-MM-DD` - Date\n`YYYY-MM-DDTHH:MM:SSZ`...`YYYY-MM-DDTHH:MM:SSZ` - DateTime with UTC Offset\n`YYYY-MM-DDTHH:MM:SS+XX:00`...`YYYY-MM-DDTHH:MM:SS+XX:00` - Datetime with Custom Offset\nBoth bounds are included. A bound with a time is that exact instant. A date-only bound covers the whole day in the project's time zone: a start date from the beginning of that day, an end date through the end of it. Each bound is read on its own, so a range may mix the two.\nA time must include seconds and a `Z` or `+HH:MM`/`-HH:MM` offset. The start must not be after the end. A value that is not a date range returns 400 Bad Request.\nTo send the range as an array, use `filters[created_at][]` instead.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "title": "range",
+       "example": "2026-01-01...2026-01-31"
+      }
      },
      {
       "name": "filters[date_notified][]",
@@ -9308,6 +8898,39 @@
        }
       },
       "explode": true
+     },
+     {
+      "name": "filters[failed_items_by_operation_id]",
+      "in": "query",
+      "description": "Restricts the list to items that failed in this asynchronous operation. Takes a single operation ID; a list of IDs is rejected with `400`. The operation must be one you started on this project, otherwise the request returns `404`. Combine with `filters[error_category]` to narrow the results to one or more failure categories.",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[error_category]",
+      "in": "query",
+      "description": "Failure category to intersect with `filters[failed_items_by_operation_id]`. Requires `failed_items_by_operation_id`; sent on its own it is rejected with a `400` rather than ignored, because dropping it would widen the result to the whole scope. Omit it to return every failure in the operation, including failures classified as `unknown`. Repeat the parameter or pass an array to include multiple categories.",
+      "required": false,
+      "schema": {
+       "oneOf": [
+        {
+         "type": "string",
+         "example": "validation_error"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "example": [
+          "validation_error",
+          "permission_error"
+         ]
+        }
+       ]
+      }
      }
     ],
     "responses": {
@@ -9344,7 +8967,7 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the Punch Item.",
             "example": 83978
            },
            "ball_in_court": {
@@ -9516,42 +9139,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -9562,23 +9298,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -9806,17 +9542,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the attachment.",
                   "example": 5324
                  },
                  "url": {
                   "type": "string",
-                  "description": "URL",
+                  "description": "URL of the attachment.",
                   "example": "http://www.example.com/"
                  },
                  "filename": {
                   "type": "string",
-                  "description": "Filename",
+                  "description": "Filename of the attachment.",
                   "example": "january_receipt_copy.jpg"
                  }
                 }
@@ -9929,6 +9665,17 @@
             "description": "Altitude of Punch Item (Deprecated)",
             "example": null,
             "default": null
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "IDs of Assets linked to this Punch Item via Related Items",
+            "items": {
+             "type": "string"
+            },
+            "example": [
+             "01HRBC2PNKW5ZDJX7MQVE4TF8G",
+             "01HRBC5YVST8AMKN3XCJP6WD2H"
+            ]
            },
            "workflow_status": {
             "type": "string",
@@ -10234,33 +9981,101 @@
       }
      }
     },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_items',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[priority]': 'SOME_STRING_VALUE',\n    'filters[punch_item_type_id]': 'SOME_INTEGER_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[approver_login_information_id]': 'SOME_INTEGER_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[assignee_response]': 'SOME_BOOLEAN_VALUE',\n    'filters[trade_id]': 'SOME_INTEGER_VALUE',\n    'filters[category_id]': '4211,none',\n    sort: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[view]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[closed_at][]': 'SOME_ARRAY_VALUE',\n    'filters[created_at][]': 'SOME_ARRAY_VALUE',\n    'filters[date_notified][]': 'SOME_ARRAY_VALUE',\n    'filters[due_date][]': 'SOME_ARRAY_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bview%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdate_notified%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D%5B%5D=SOME_ARRAY_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bview%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdate_notified%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D%5B%5D=SOME_ARRAY_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bview%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdate_notified%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D%5B%5D=SOME_ARRAY_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "filters[error_category] without an operation id is rejected",
+      "description": "`filters[error_category]` requires `filters[failed_items_by_operation_id]`. Sent on its own it was previously dropped and the full list returned; it now returns a `400`.",
+      "endpoint": "GET /punch_items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Accept a start...end string for filters[created_at] on List Punch Items",
+      "description": "The List Punch Items endpoint now accepts `filters[created_at]` as a single `start...end` string (e.g. `filters[created_at]=2026-01-01...2026-01-31`) as well as the two-element array. In the string, a bound with a time (e.g. `2026-01-01T08:00:00Z`) is matched as that exact instant, and a date-only bound covers the whole day in the project's time zone; array bounds keep their whole-day reading. A `filters[created_at]` value that is not a date range now returns 400 Bad Request instead of a server error.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Return linked Asset IDs on the flattened Punch Item list",
+      "description": "List Punch Items with `serializer_view=flatten_v0` (and `view=flatten_v0`) now includes `asset_ids`, the IDs of Assets linked to each Punch Item through Related Items. The ids are loaded once for the page.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-06",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Filter Punch Items by linked Assets",
+      "description": "The List Punch Items, Punch Item IDs, grouped Punch Items, List Deleted Punch Items, and Ecrion PDF generation data endpoints accept `filters[asset_id]`, an array of Asset IDs. Only punch items linked to any of the given Assets through Related Items are returned.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Filter List Punch Items by failed async operation items",
+      "description": "The List Punch Items endpoint accepts `filters[failed_items_by_operation_id]` and optional `filters[error_category]`. When `failed_items_by_operation_id` is present, the list is restricted to the punch items that failed in that bulk operation. Omitted `error_category` returns every failure in the operation, including those classified as `unknown`.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-17",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
      {
       "summary": "Add filters[view] parameter to List Punch Items",
       "description": "Added support for the filters[view] query parameter on the List Punch Items endpoint. When set to 'my_items', the endpoint returns only punch items associated to the current user (as creator, manager, final approver, or assignee), matching the behavior of the My Items view in the web application.",
@@ -10510,9 +10325,44 @@
        "exposure": "public"
       },
       "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Add serializer_view=with_permissions to List Punch Items",
+      "description": "List Punch Items accepts serializer_view=with_permissions, which adds a permissions object to\neach Punch Item carrying can_edit and can_inline_edit. can_edit reports whether the user may\nedit the Punch Item; can_inline_edit reports whether they may edit every attribute, which is\nwhat list inline editing requires. The object is only present when the view is requested, so the\ndefault response is unchanged. Request it as serializer_view; 1.1 also accepts it as\nview=with_permissions.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
+     },
+     {
+      "summary": "Add custom_status to the supported Punch Items sort fields",
+      "description": "Supersedes the 2026-08-13 sorting entry. The List Punch Items, List Punch Item IDs and List\nDeleted Punch Items endpoints now support sorting by 20 fields using the sort parameter.\nSupported fields: id, position, name, due, created_at, closed_at, description, priority,\nworkflow_status, location_name, punch_item_type_name, reference, status_text, trade_name,\ncategory_name, custom_status, closed_by, created_by, final_approver, punch_item_manager.\nsort=custom_status orders alphabetically by the displayed status name, translated for the\nrequesting user's locale. A Punch Item without an assigned custom status sorts under its\ncompany default status name for its workflow_status. Previously sort=custom_status\nreturned 400.",
+      "endpoint": "GET /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-09",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#list-punch-items"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "post": {
     "x-doc": {
@@ -10658,7 +10508,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -10944,7 +10794,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -11136,7 +10986,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -12251,9 +12101,44 @@
        "exposure": "public"
       },
       "link": "punch-items?version=1.0#create-punch-item"
+     },
+     {
+      "summary": "Enforce configurable field validations on web-created Punch Items",
+      "description": "Requests authenticated with a browser session now run the project's configurable field\nvalidations on create, so a Punch Item missing a required field returns 422, whatever\nthe run_configurable_validations parameter says. Requests authenticated with OAuth are\nunaffected and still follow the parameter. The change is gated behind a feature flag.",
+      "endpoint": "POST /punch_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-12",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#create-punch-item"
+     },
+     {
+      "summary": "Save a Draft Punch Item on a Category with workflow templates but no default",
+      "description": "On a Category that has workflow templates but no default preset, a Create Punch Item\nrequest with a DRAFT custom_status_id, no workflow_configuration, and start_workflow absent\nor false now saves the Punch Item as a draft and returns 201 with workflow_status draft.\nNo workflow starts. Previously an Admin or Read user got 422 with workflow_not_pending_start.\nAn Update Punch Item request on that draft that sends no workflow_configuration keeps it a\ndraft. Previously some edits moved it to initiated. Applies with Workflows v2 enabled.",
+      "endpoint": "POST /punch_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#create-punch-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -12459,8 +12344,7 @@
       },
       "link": "punch-items?version=1.0#add-attachments-to-punch-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -12731,8 +12615,7 @@
       },
       "link": "punch-items?version=1.0#send-all-unsent-punch-item-emails"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -12810,7 +12693,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -13852,8 +13735,7 @@
       },
       "link": "punch-items?version=1.0#show-punch-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "patch": {
     "x-doc": {
@@ -13994,7 +13876,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -14286,7 +14168,7 @@
            "custom_status_id": {
             "type": "integer",
             "nullable": true,
-            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
+            "description": "ID of the Punch Item Custom Status to assign to this Punch Item. Only accepted while Punch Item Custom Statuses are enabled for the Company, and only for a status that belongs to the Company, is active, is not one of the nine read-only default statuses, and maps to the DRAFT global status. The Punch Item must also have a Workflow that has not been started, unless its Category has Workflow templates but no default preset and the request does not start a workflow. In that case a DRAFT status sent without a workflow_configuration is saved as a draft: a create returns 201 with workflow_status draft and no workflow starts, and an update keeps a draft with no workflow_configuration as a draft. Any other value is rejected with 422; the Punch Item's Custom Status is otherwise derived from its workflow_status.",
             "example": 4288
            },
            "punch_item_type_id": {
@@ -14467,7 +14349,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 13151
           },
           "ball_in_court": {
@@ -15530,6 +15412,42 @@
     ],
     "x-changelog": [
      {
+      "summary": "Let assignees update every Punch Item field with an All Fields permission",
+      "description": "A user holding \"Edit a Punch Item where you are the Assignee (All Fields)\" can update Punch Items they are assigned to in the same statuses as the General Fields permission, including `login_information_ids`, `due`, `cost_code_id` and `private`. When that permission is the user's only edit access, `status`, `workflow_status`, `custom_status_id` and `closed_by_id` are still ignored and the rest of the update is saved. A user who can close the item, such as its final approver, can still close it.",
+      "endpoint": "PATCH /punch_items/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#update-punch-item"
+     },
+     {
+      "summary": "Let assignees update a Punch Item with the Edit as Assignee permission",
+      "description": "A user holding \"Edit a Punch Item where you are the Assignee (General Fields)\" can update Punch Items they are assigned to in Work Required, Ready for Review, Work Not Accepted, Ready to Close, Not Accepted by Creator and Closed. When that permission is the user's only edit access, `status`, `workflow_status`, `custom_status_id`, `closed_by_id`, `login_information_ids`, `due`, `cost_code_id` and `private` are ignored and the rest of the update is saved. A user who can close the item, such as its final approver, can still close it.",
+      "endpoint": "PATCH /punch_items/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#update-punch-item"
+     },
+     {
       "summary": "Replace Punch Attachments by Reference",
       "description": "Replace existing attachments to punch item by image, drawing revision, file version, form, or direct upload ids.",
       "endpoint": "PATCH /punch_items/{id}",
@@ -15619,8 +15537,7 @@
       },
       "link": "punch-items?version=1.0#update-punch-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "delete": {
     "x-doc": {
@@ -15770,8 +15687,765 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/punch_items/{id}/activities": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "description": "ID of the Punch Item",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Punch Item Activities",
+    "description": "Returns a list of all Punch Item Activities for a specified Punch Item.",
+    "tags": [
+     "Punch Items"
     ],
-    "x-superseded": true
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "title": "Punch Item Activities",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Punch Item Activity ID",
+            "example": 13151
+           },
+           "assignee": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 333675
+             },
+             "approved": {
+              "type": "boolean",
+              "description": "Resolution status",
+              "example": true
+             },
+             "comment": {
+              "type": "string",
+              "description": "Comment",
+              "example": "Completed"
+             },
+             "login_information_id": {
+              "type": "integer",
+              "example": 420
+             },
+             "login_information_name": {
+              "type": "string",
+              "example": "Edgar Admin"
+             },
+             "login_information": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID",
+                "example": 160586
+               },
+               "login": {
+                "type": "string",
+                "description": "Email",
+                "example": "carl.contractor@example.com"
+               },
+               "name": {
+                "type": "string",
+                "description": "Name",
+                "example": "Carl Contractor"
+               }
+              }
+             },
+             "attachments": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 5324
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL",
+                 "example": "http://www.example.com/"
+                },
+                "filename": {
+                 "type": "string",
+                 "description": "Filename",
+                 "example": "january_receipt_copy.jpg"
+                }
+               }
+              }
+             },
+             "vendor": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "example": 161072
+               },
+               "name": {
+                "type": "string",
+                "example": "SID Architecture"
+               }
+              }
+             },
+             "notified_at": {
+              "type": "string",
+              "description": "Date assignee was notified of Punch Item",
+              "example": "2018-10-22T23:46:50Z"
+             },
+             "responded_at": {
+              "type": "string",
+              "description": "Date Assignee responded to the Punch Item",
+              "example": "2018-10-26T17:51:30Z"
+             },
+             "manager_accepted_at": {
+              "type": "string",
+              "description": "Date Punch Item Manager resolved the Punch Item Assignment",
+              "example": "2018-10-26T18:15:26Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "description": "Date Assignment was updated",
+              "example": "2018-10-26T18:15:26Z"
+             }
+            }
+           },
+           "attachments": {
+            "type": "array",
+            "description": "Punch Item Comment Attachments",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "integer"
+              },
+              "name": {
+               "type": "string",
+               "description": "Use :name, :filename to be deprecated"
+              },
+              "url": {
+               "type": "string"
+              },
+              "filename": {
+               "type": "string",
+               "description": ":filename to be deprecated, use :name"
+              },
+              "thumbnail_url": {
+               "type": "string",
+               "description": "thumbnail url"
+              }
+             }
+            }
+           },
+           "comment": {
+            "type": "string",
+            "description": "Comment on the Punch Item Activity",
+            "example": "New Comment"
+           },
+           "created_at": {
+            "type": "string",
+            "description": "Date the Punch Item Activity was created",
+            "example": "2018-10-22T23:46:50Z"
+           },
+           "created_by": {
+            "title": "Punch Item Activity Creator",
+            "type": "object",
+            "description": "User that created the Punch Item Activity",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "User ID",
+              "example": 47531
+             },
+             "name": {
+              "type": "string",
+              "description": "User Name",
+              "example": "Jane Doe"
+             },
+             "login": {
+              "type": "string",
+              "description": "User Email",
+              "example": "jane.doe@example.com"
+             },
+             "locale": {
+              "type": "string",
+              "description": "User dictionary",
+              "example": "ko"
+             }
+            }
+           },
+           "global_status": {
+            "type": "object",
+            "nullable": true,
+            "description": "Present on PunchItemStatusChange activities only. The global status group that the legacy status recorded in the activity's status field maps to. Derived from status; status change activities do not record a custom status. Null when the Punch Item custom statuses feature is not enabled for the company.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "Global status ID",
+              "example": 2
+             },
+             "name": {
+              "type": "string",
+              "description": "Global status name",
+              "example": "OPEN",
+              "enum": [
+               "DRAFT",
+               "OPEN",
+               "CLOSED"
+              ]
+             }
+            }
+           },
+           "status": {
+            "title": "Punch Item Activity Status",
+            "type": "string",
+            "description": "Punch Item Status or Punch Item Assignment Status recorded in the Activity"
+           },
+           "type": {
+            "title": "Punch Item Activity Type",
+            "type": "string",
+            "description": "Type of Punch Item Activity",
+            "example": "PunchItemAssigneeResponse"
+           },
+           "updated_at": {
+            "type": "string",
+            "description": "Date the Punch Item Activity was updated",
+            "example": "2018-10-26T18:15:26Z"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/activities?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "partial"
+  },
+  "/rest/v1.0/punch_items/{id}/comments": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "description": "ID of the Punch Item",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Create Punch Item Comment",
+    "description": "Create a new Punch Item Comment in a Project.",
+    "tags": [
+     "Punch Items"
+    ],
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Punch Item Comment Body",
+        "type": "object",
+        "required": [
+         "comment"
+        ],
+        "properties": {
+         "comment": {
+          "type": "object",
+          "title": "Comment",
+          "required": [
+           "body"
+          ],
+          "properties": {
+           "body": {
+            "type": "string",
+            "description": "Comment Body"
+           },
+           "document_management_document_revision_ids": {
+            "type": "array",
+            "description": "Document Management Document Revisions to attach to the response",
+            "items": {
+             "type": "string"
+            },
+            "example": [
+             "5c9800d3-bd12-45dd-a280-85fe887858b2",
+             "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
+            ]
+           },
+           "prostore_file_ids": {
+            "type": "array",
+            "description": "Prostore file IDs to attach to the comment",
+            "items": {
+             "type": "integer"
+            },
+            "example": [
+             7889253049,
+             8981591777
+            ]
+           }
+          }
+         },
+         "attachments": {
+          "type": "array",
+          "description": "Attachments.\nTo upload attachments you must upload the entire payload as `multipart/form-data` content-type and specify each parameter as form-data together with `attachments[]` as files.",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "title": "Punch Item Comment",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "description": "ID of the Punch Item Comment",
+           "example": 42
+          },
+          "attachments": {
+           "type": "array",
+           "description": "Punch Item Comment Attachments",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string",
+              "description": "Use :name, :filename to be deprecated"
+             },
+             "url": {
+              "type": "string"
+             },
+             "filename": {
+              "type": "string",
+              "description": ":filename to be deprecated, use :name"
+             },
+             "thumbnail_url": {
+              "type": "string",
+              "description": "thumbnail url"
+             },
+             "viewable_document_id": {
+              "type": "integer",
+              "description": "Viewable Document ID",
+              "example": 492
+             },
+             "attached_to_item_id": {
+              "type": "integer",
+              "description": "Attached to item ID",
+              "nullable": true,
+              "example": 323
+             },
+             "attached_to_item_type": {
+              "type": "string",
+              "description": "Attached to item type",
+              "nullable": true,
+              "example": "Image"
+             },
+             "viewer_url": {
+              "type": "string",
+              "description": "Unified viewer link",
+              "nullable": true,
+              "example": "/webclients/host/companies/1/projects/1/tools/document-viewer/document-viewer/51GW47XAV5N64CQ2F8HTWFW0M4?item_type=ProcoreComment&item_id=1&parent_id=1&fullscreen"
+             }
+            }
+           }
+          },
+          "body": {
+           "type": "string",
+           "description": "Punch Item Comment Body",
+           "example": "New Comment"
+          },
+          "created_at": {
+           "type": "string",
+           "description": "Date the Punch Item Comment was created",
+           "example": "2018-10-22T23:46:50Z"
+          },
+          "created_by": {
+           "title": "Punch Item Comment Creator",
+           "type": "object",
+           "description": "User that created the Punch Item Comment",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "User ID",
+             "example": 47531
+            },
+            "name": {
+             "type": "string",
+             "description": "User Name",
+             "example": "Jane Doe"
+            },
+            "login": {
+             "type": "string",
+             "description": "User Email",
+             "example": "jane.doe@example.com"
+            },
+            "company_name": {
+             "type": "string",
+             "description": "Name of the User's Company",
+             "example": "Brickworks"
+            }
+           }
+          },
+          "type": {
+           "type": "string",
+           "title": "Type of Punch Item Activity",
+           "example": "Comment"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    comment: {\n      body: 'string',\n      document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203'],\n      prostore_file_ids: [7889253049, 8981591777]\n    },\n    attachments: ['string']\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"comment\\\":{\\\"body\\\":\\\"string\\\",\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"prostore_file_ids\\\":[7889253049,8981591777]},\\\"attachments\\\":[\\\"string\\\"]}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"comment\":{\"body\":\"string\",\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"prostore_file_ids\":[7889253049,8981591777]},\"attachments\":[\"string\"]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/%7Bid%7D/comments?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"comment\\\":{\\\"body\\\":\\\"string\\\",\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"prostore_file_ids\\\":[7889253049,8981591777]},\\\"attachments\\\":[\\\"string\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Accept document_management_document_revision_ids parameter when creating a Punch Item Comment",
+      "description": "Accept an array of PDM document references as a parameter when creating a Punch Item Comment.\nThe new parameter is also returned on the response.",
+      "endpoint": "POST /punch_items/{id}/comments",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-02-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "punch-items?version=1.0#create-punch-item-comment"
+     }
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -16040,8 +16714,7 @@
       },
       "link": "punch-items?version=1.0#send-punch-item-email"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -16238,8 +16911,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -16402,9 +17074,22 @@
       }
      },
      {
+      "name": "filters[asset_id]",
+      "in": "query",
+      "description": "Array of Asset IDs. Returns item(s) linked to any of the specified Assets via Related Items.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "sort",
       "in": "query",
-      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group.",
+      "description": "Field to sort the returned Punch Items by. Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter, for example sort=name for A-Z or sort=-created_at for newest first. Sorting by category_name orders by the assigned Category name; uncategorized Punch Items sort together as a single group. Sorting by custom_status orders alphabetically by the status name each Punch Item displays, translated for the requesting user's locale; a Punch Item without an assigned custom status sorts under its company default status name for its workflow_status.",
       "schema": {
        "type": "string",
        "enum": [
@@ -16423,6 +17108,7 @@
         "status_text",
         "trade_name",
         "category_name",
+        "custom_status",
         "closed_by",
         "created_by",
         "final_approver",
@@ -16484,7 +17170,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Punch Item.",
            "example": 83978
           },
           "ball_in_court": {
@@ -16656,42 +17342,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -16702,23 +17501,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -16946,17 +17745,17 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the attachment.",
                  "example": 5324
                 },
                 "url": {
                  "type": "string",
-                 "description": "URL",
+                 "description": "URL of the attachment.",
                  "example": "http://www.example.com/"
                 },
                 "filename": {
                  "type": "string",
-                 "description": "Filename",
+                 "description": "Filename of the attachment.",
                  "example": "january_receipt_copy.jpg"
                 }
                }
@@ -17069,6 +17868,17 @@
            "description": "Altitude of Punch Item (Deprecated)",
            "example": null,
            "default": null
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of Assets linked to this Punch Item via Related Items",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01HRBC2PNKW5ZDJX7MQVE4TF8G",
+            "01HRBC5YVST8AMKN3XCJP6WD2H"
+           ]
           },
           "workflow_status": {
            "type": "string",
@@ -17345,22 +18155,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/recycle_bin',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[priority]': 'SOME_STRING_VALUE',\n    'filters[punch_item_type_id]': 'SOME_INTEGER_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[approver_login_information_id]': 'SOME_INTEGER_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[assignee_response]': 'SOME_BOOLEAN_VALUE',\n    'filters[trade_id]': 'SOME_INTEGER_VALUE',\n    'filters[category_id]': '4211,none',\n    sort: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_items/recycle_bin',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[priority]': 'SOME_STRING_VALUE',\n    'filters[punch_item_type_id]': 'SOME_INTEGER_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[approver_login_information_id]': 'SOME_INTEGER_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[assignee_response]': 'SOME_BOOLEAN_VALUE',\n    'filters[trade_id]': 'SOME_INTEGER_VALUE',\n    'filters[category_id]': '4211,none',\n    'filters[asset_id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&filters%5Basset_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&filters%5Basset_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_items/recycle_bin?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bpriority%5D=SOME_STRING_VALUE&filters%5Bpunch_item_type_id%5D=SOME_INTEGER_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Bapprover_login_information_id%5D=SOME_INTEGER_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bassignee_response%5D=SOME_BOOLEAN_VALUE&filters%5Btrade_id%5D=SOME_INTEGER_VALUE&filters%5Bcategory_id%5D=4211%2Cnone&filters%5Basset_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -17475,8 +18285,203 @@
       },
       "link": "punch-items?version=1.0#list-deleted-punch-items"
      }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/punch_list/default_distribution": {
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Punch Item Default Distribution List",
+    "description": "Returns a collection of Default Distribution Members for a given Punch Item.",
+    "tags": [
+     "Punch Items"
     ],
-    "x-superseded": true
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Array of Punch Item Default Distribution",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "ID",
+            "example": 160586
+           },
+           "login": {
+            "type": "string",
+            "description": "Email",
+            "example": "carl.contractor@example.com"
+           },
+           "name": {
+            "type": "string",
+            "description": "Name",
+            "example": "Carl Contractor"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/punch_list/default_distribution',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/punch_list/default_distribution?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
    },
    "parameters": [
     {

@@ -1,0 +1,157 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Project File Info",
+  "version": "2.0",
+  "x-product-category": "Project Management",
+  "x-resource-name": "Project File Info",
+  "x-tool-category": "Document Markup"
+ },
+ "servers": [
+  {
+   "url": "http://localhost:8080",
+   "description": "Generated server url"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/file_processors/{item_type}/{item_id}/file_info": {
+   "get": {
+    "tags": [
+     "file-info-v-2-controller"
+    ],
+    "summary": "Return the file type of an item's attachment (project scope, v2)",
+    "description": "Asks the tool that owns the item for its file and returns the extension (lowercase, no leading dot) and MIME type. For DWG it also returns dimension (2d, 3d or unknown) from BIM processing; unknown responses are not cacheable. Items the caller cannot see return 404; files whose type cannot be determined return 422. Response uses the v2 data envelope.",
+    "operationId": "getFileInfoProject",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier of the company",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "description": "Unique identifier of the project",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "item_type",
+      "in": "path",
+      "description": "Item type discriminator (e.g. FileVersion, drawing_revision)",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "description": "Unique identifier of the item",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "attachment_source",
+      "in": "query",
+      "description": "Item type of the attachment when it differs from the path item, or \"prostore\"",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "attachment_id",
+      "in": "query",
+      "description": "Attachment identifier; required for Submittals",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "extension": {
+             "type": "string"
+            },
+            "mime_type": {
+             "type": "string"
+            },
+            "dimension": {
+             "type": "string",
+             "enum": [
+              "2d",
+              "3d",
+              "unknown"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-rate-limit-enabled": true,
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/file_processors/%7Bitem_type%7D/%7Bitem_id%7D/file_info',\n  qs: {attachment_source: 'SOME_STRING_VALUE', attachment_id: 'SOME_STRING_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/file_processors/%7Bitem_type%7D/%7Bitem_id%7D/file_info?attachment_source=SOME_STRING_VALUE&attachment_id=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/file_processors/%7Bitem_type%7D/%7Bitem_id%7D/file_info?attachment_source=SOME_STRING_VALUE&attachment_id=SOME_STRING_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/file_processors/%7Bitem_type%7D/%7Bitem_id%7D/file_info?attachment_source=SOME_STRING_VALUE&attachment_id=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  }
+ }
+}

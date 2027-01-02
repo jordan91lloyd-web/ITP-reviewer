@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.1/projects/{project_id}/checklist/list_items": {
    "parameters": [
@@ -151,12 +164,12 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the Checklist Item.",
             "example": 2
            },
            "details": {
             "type": "string",
-            "description": "Details",
+            "description": "Additional detail text for the Checklist Item.",
             "example": "+/- 1 degrees"
            },
            "company_template_item_details": {
@@ -272,12 +285,12 @@
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the Checklist Item.",
             "example": "Item 1"
            },
            "position": {
             "type": "integer",
-            "description": "Position",
+            "description": "Position of the Checklist Item within its section.",
             "example": 1
            },
            "number": {
@@ -322,7 +335,8 @@
                "yes",
                "no",
                "n/a",
-               "none"
+               "none",
+               "amber"
               ],
               "example": "yes"
              }
@@ -334,7 +348,7 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the Item Response Set.",
               "example": 1
              },
              "name": {
@@ -361,14 +375,14 @@
              },
              "responses": {
               "type": "array",
-              "description": "Responses",
+              "description": "Responses that belong to this Response Set.",
               "items": {
                "title": "Checklist Response",
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the Response.",
                  "example": 1
                 },
                 "name": {
@@ -382,7 +396,8 @@
                  "enum": [
                   "conforming",
                   "non_conforming",
-                  "not_applicable"
+                  "not_applicable",
+                  "amber"
                  ],
                  "example": "non_conforming"
                 },
@@ -413,12 +428,13 @@
            },
            "status": {
             "type": "string",
-            "description": "Status",
+            "description": "Current response status of the Checklist Item.",
             "enum": [
              "yes",
              "no",
              "n/a",
-             "none"
+             "none",
+             "amber"
             ],
             "example": "yes"
            },
@@ -632,6 +648,24 @@
        "exposure": "public"
       },
       "link": "checklist-items?version=1.1#list-checklist-inspections-items"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `status` and `response.corresponding_status` enums in response payloads\n(and to `response_set.responses[].corresponding_status` in v1.0 and\n`response_set.responses[].status` in v1.1).",
+      "endpoint": "GET /projects/{project_id}/checklist/list_items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
      }
     ]
    },
@@ -1072,27 +1106,28 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Checklist Item.",
            "example": 2
           },
           "name": {
            "type": "string",
-           "description": "Name",
+           "description": "Name of the Checklist Item.",
            "example": "Item 1"
           },
           "details": {
            "type": "string",
-           "description": "Details",
+           "description": "Additional detail text for the Checklist Item.",
            "example": "+/- 1 degrees"
           },
           "status": {
            "type": "string",
-           "description": "Status",
+           "description": "Current response status of the Checklist Item.",
            "enum": [
             "yes",
             "no",
             "n/a",
-            "none"
+            "none",
+            "amber"
            ],
            "example": "yes"
           },
@@ -1114,7 +1149,7 @@
           },
           "position": {
            "type": "integer",
-           "description": "Position",
+           "description": "Position of the Checklist Item within its section.",
            "example": 1
           },
           "observations": {
@@ -1512,7 +1547,8 @@
               "yes",
               "no",
               "n/a",
-              "none"
+              "none",
+              "amber"
              ],
              "example": "yes"
             }
@@ -1554,7 +1590,8 @@
                  "yes",
                  "no",
                  "n/a",
-                 "none"
+                 "none",
+                 "amber"
                 ],
                 "example": "yes"
                }
@@ -1746,6 +1783,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `status`, `response.corresponding_status`, and\n`response_set.responses[].corresponding_status` enums in response payloads.",
+      "endpoint": "GET /checklist/lists/{list_id}/items/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#show-checklist-item"
+     }
     ]
    },
    "patch": {
@@ -1862,27 +1918,28 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the Checklist Item.",
            "example": 2
           },
           "name": {
            "type": "string",
-           "description": "Name",
+           "description": "Name of the Checklist Item.",
            "example": "Item 1"
           },
           "details": {
            "type": "string",
-           "description": "Details",
+           "description": "Additional detail text for the Checklist Item.",
            "example": "+/- 1 degrees"
           },
           "status": {
            "type": "string",
-           "description": "Status",
+           "description": "Current response status of the Checklist Item.",
            "enum": [
             "yes",
             "no",
             "n/a",
-            "none"
+            "none",
+            "amber"
            ],
            "example": "yes"
           },
@@ -1904,7 +1961,7 @@
           },
           "position": {
            "type": "integer",
-           "description": "Position",
+           "description": "Position of the Checklist Item within its section.",
            "example": 1
           },
           "observations": {
@@ -2302,7 +2359,8 @@
               "yes",
               "no",
               "n/a",
-              "none"
+              "none",
+              "amber"
              ],
              "example": "yes"
             }
@@ -2344,7 +2402,8 @@
                  "yes",
                  "no",
                  "n/a",
-                 "none"
+                 "none",
+                 "amber"
                 ],
                 "example": "yes"
                }
@@ -2590,6 +2649,636 @@
        "exposure": "public"
       },
       "link": "checklist-items?version=1.0#update-checklist-item"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `status`, `response.corresponding_status`, and\n`response_set.responses[].corresponding_status` enums in response payloads.",
+      "endpoint": "PATCH /checklist/lists/{list_id}/items/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#update-checklist-item"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/checklist/list_items": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Checklist (Inspections) Items",
+    "description": "Lists Checklist (Inspections) Items in a specified Project.\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "tags": [
+     "Checklists (Inspections)"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[id]",
+      "in": "query",
+      "description": "Return item(s) with the specified IDs.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "filters[updated_at]",
+      "in": "query",
+      "description": "Return item(s) last updated within the specified ISO 8601 datetime range.\nFormats:\n`YYYY-MM-DD`...`YYYY-MM-DD` - Date\n`YYYY-MM-DDTHH:MM:SSZ`...`YYYY-MM-DDTHH:MM:SSZ` - DateTime with UTC Offset\n`YYYY-MM-DDTHH:MM:SS+XX:00`...`YYYY-MM-DDTHH:MM:SS+XX:00` - Datetime with Custom Offset",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "filters[section_id]",
+      "in": "query",
+      "description": "Return item(s) with the specified Checklist Section IDs",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "filters[list_id]",
+      "in": "query",
+      "description": "Return item(s) with the specified Checklist List IDs",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "filters[item_response_status]",
+      "in": "query",
+      "description": "Filter item(s) with matching item_response status.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "conforming",
+        "non_conforming",
+        "neutral",
+        "not_applicable",
+        "amber",
+        "null"
+       ]
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "Sort item(s) by the chosen param; check below for a list of options. The direction of sorting is ascending by default; for descending sort, insert the - symbol before the param.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "position_by_section"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "title": "Checklist List Item",
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Unique identifier for the Checklist Item.",
+            "example": 2
+           },
+           "details": {
+            "type": "string",
+            "description": "Additional detail text for the Checklist Item.",
+            "example": "+/- 1 degrees"
+           },
+           "item_response": {
+            "title": "ChecklistItemResponse",
+            "type": "object",
+            "description": "Item Response",
+            "nullable": true,
+            "properties": {
+             "item_id": {
+              "type": "integer",
+              "description": "Item ID",
+              "example": 4323
+             },
+             "item_type": {
+              "title": "ChecklistItemType",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID",
+                "example": 1
+               },
+               "category": {
+                "type": "string",
+                "description": "The category of the Item Type",
+                "example": "multiple_choice"
+               },
+               "name": {
+                "type": "string",
+                "description": "The name of the Item Type",
+                "example": "default"
+               }
+              }
+             },
+             "payload": {
+              "type": "object",
+              "properties": {
+               "text_value": {
+                "type": "string",
+                "description": "Response for an Open Ended Text Item",
+                "example": "Supplies arrived at 10:00 AM"
+               },
+               "number_value": {
+                "type": "integer",
+                "description": "Response for an Open Ended Number Item",
+                "example": 4232
+               },
+               "date_value": {
+                "type": "string",
+                "format": "date",
+                "description": "Response for an Open Ended Date Item",
+                "example": "2019-01-20"
+               },
+               "response_option": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Response Option ID",
+                  "example": 3432
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "Response Option Name",
+                  "example": "Safe"
+                 }
+                }
+               }
+              }
+             },
+             "responded_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp indicating when Response was added",
+              "example": "2018-10-23T21:39:40Z"
+             },
+             "responder": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID",
+                "example": 160586
+               },
+               "login": {
+                "type": "string",
+                "description": "Email",
+                "example": "exampleuser@example.com"
+               },
+               "name": {
+                "type": "string",
+                "description": "Name",
+                "example": "Carl Contractor"
+               }
+              }
+             },
+             "status": {
+              "type": "string",
+              "description": "Item Status",
+              "example": "conforming"
+             }
+            }
+           },
+           "list_id": {
+            "type": "integer",
+            "description": "List ID",
+            "example": 1
+           },
+           "name": {
+            "type": "string",
+            "description": "Name of the Checklist Item.",
+            "example": "Item 1"
+           },
+           "position": {
+            "type": "integer",
+            "description": "Position of the Checklist Item within its section.",
+            "example": 1
+           },
+           "responded_with": {
+            "type": "string",
+            "description": "Representation of an Item's Response",
+            "example": "Safe - Knowledge"
+           },
+           "response": {
+            "title": "ChecklistResponse",
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 1
+             },
+             "name": {
+              "type": "string",
+              "description": "The name of the Response",
+              "example": "Safe - Knowledge"
+             },
+             "corresponding_status": {
+              "type": "string",
+              "description": "Corresponding Checklist Item status",
+              "enum": [
+               "yes",
+               "no",
+               "n/a",
+               "none",
+               "amber"
+              ],
+              "example": "yes"
+             }
+            }
+           },
+           "response_set": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID of the response set",
+              "example": 83
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the response set",
+              "example": "Safety Responses"
+             },
+             "responses": {
+              "type": "array",
+              "items": {
+               "title": "ChecklistResponse",
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 1
+                },
+                "name": {
+                 "type": "string",
+                 "description": "The name of the Response",
+                 "example": "Safe - Knowledge"
+                },
+                "corresponding_status": {
+                 "type": "string",
+                 "description": "Corresponding Checklist Item status",
+                 "enum": [
+                  "yes",
+                  "no",
+                  "n/a",
+                  "none",
+                  "amber"
+                 ],
+                 "example": "yes"
+                },
+                "item_status_id": {
+                 "type": "integer",
+                 "description": "Checklist Item Status ID",
+                 "example": 1
+                }
+               }
+              }
+             },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp of creation",
+              "example": "2012-10-23T21:39:40Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp of last update",
+              "example": "2012-10-23T21:39:40Z"
+             }
+            }
+           },
+           "response_type_id": {
+            "type": "integer",
+            "description": "Response Type ID",
+            "example": 9,
+            "nullable": true
+           },
+           "section_id": {
+            "type": "integer",
+            "description": "Checklist Section ID",
+            "example": 21
+           },
+           "status": {
+            "type": "string",
+            "description": "Current response status of the Checklist Item.",
+            "enum": [
+             "yes",
+             "no",
+             "n/a",
+             "none",
+             "amber"
+            ],
+            "example": "yes"
+           },
+           "template_item_id": {
+            "type": "integer",
+            "description": "Template Item ID",
+            "example": 3,
+            "nullable": true
+           },
+           "type": {
+            "title": "ChecklistItemType",
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 1
+             },
+             "category": {
+              "type": "string",
+              "description": "The category of the Item Type",
+              "example": "multiple_choice"
+             },
+             "name": {
+              "type": "string",
+              "description": "The name of the Item Type",
+              "example": "default"
+             }
+            }
+           },
+           "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp of last update",
+            "example": "2012-10-23T21:39:40Z"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[section_id]': 'SOME_ARRAY_VALUE',\n    'filters[list_id]': 'SOME_ARRAY_VALUE',\n    'filters[item_response_status]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added Checklist (Inspections) Items list endpoint",
+      "description": "Get a list of Checklist (Inspections) Items in a specified Project.",
+      "endpoint": "GET /projects/{project_id}/checklist/list_items",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2020-03-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
+     },
+     {
+      "summary": "Added ability to filter Checklist (Inspections) Items by status",
+      "description": "Updated Checklist (Inspections) Item list endpoint to be able to filter by item response status",
+      "endpoint": "GET /projects/{project_id}/checklist/list_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2022-05-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
+     },
+     {
+      "summary": "Added ability to sort Checklist (Inspections) Items by position within the Checklist (Inspection) Section",
+      "description": "Updated Checklist (Inspections) Items list endpoint to be able to sort by section and item position.",
+      "endpoint": "GET /projects/{project_id}/checklist/list_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2022-05-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `status` and `response.corresponding_status` enums in response payloads\n(and to `response_set.responses[].corresponding_status` in v1.0 and\n`response_set.responses[].status` in v1.1).",
+      "endpoint": "GET /projects/{project_id}/checklist/list_items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
      }
     ]
    },
@@ -2653,7 +3342,7 @@
           "properties": {
            "status": {
             "type": "string",
-            "description": "Item Status - Value for Default-Typed items. Allowed values are 'conforming', 'non_conforming', and 'not_applicable'.",
+            "description": "Item Status - Value for Default-Typed items. Allowed values are 'conforming', 'non_conforming', 'not_applicable', and 'amber'.",
             "example": "not_applicable"
            },
            "response_option_id": {
@@ -2702,7 +3391,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Item Status. Possible values are 'conforming', 'non_conforming', and 'not_applicable'.",
+           "description": "Item Status. Possible values are 'conforming', 'non_conforming', 'not_applicable', and 'amber'.",
            "example": "conforming"
           },
           "responded_at": {
@@ -2739,17 +3428,29 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Checklist Item Type.",
              "example": 1
             },
             "category": {
              "type": "string",
              "description": "The category of the Item Type",
+             "enum": [
+              "multiple_choice",
+              "open_ended"
+             ],
              "example": "multiple_choice"
             },
             "name": {
              "type": "string",
              "description": "The name of the Item Type",
+             "enum": [
+              "default",
+              "custom",
+              "text",
+              "number",
+              "date",
+              "signature"
+             ],
              "example": "default"
             }
            }
@@ -2985,6 +3686,26 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `item_response.status` allowed values for the request body\nand to the `status` allowed values in the response payload.",
+      "endpoint": "POST /projects/{project_id}/checklist/items/{item_id}/item_response",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-07-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#create-checklist-item-response"
+     }
     ]
    },
    "get": {
@@ -3015,7 +3736,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Item Status. Possible values are 'conforming', 'non_conforming', and 'not_applicable'.",
+           "description": "Item Status. Possible values are 'conforming', 'non_conforming', 'not_applicable', and 'amber'.",
            "example": "conforming"
           },
           "responded_at": {
@@ -3052,17 +3773,29 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Checklist Item Type.",
              "example": 1
             },
             "category": {
              "type": "string",
              "description": "The category of the Item Type",
+             "enum": [
+              "multiple_choice",
+              "open_ended"
+             ],
              "example": "multiple_choice"
             },
             "name": {
              "type": "string",
              "description": "The name of the Item Type",
+             "enum": [
+              "default",
+              "custom",
+              "text",
+              "number",
+              "date",
+              "signature"
+             ],
              "example": "default"
             }
            }
@@ -3230,6 +3963,26 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `status` allowed values in the response payload.",
+      "endpoint": "GET /projects/{project_id}/checklist/items/{item_id}/item_response",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "checklist-items?version=1.0#show-checklist-item-response"
+     }
     ]
    },
    "delete": {
@@ -3402,598 +4155,6 @@
     "x-procore-kong-tags": [
      "rate-limit:enabled"
     ]
-   },
-   "x-compliance-level": "full"
-  },
-  "/rest/v1.0/projects/{project_id}/checklist/list_items": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "project_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the project.",
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "List Checklist (Inspections) Items",
-    "description": "Lists Checklist (Inspections) Items in a specified Project.\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
-    "tags": [
-     "Checklists (Inspections)"
-    ],
-    "parameters": [
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "per_page",
-      "in": "query",
-      "description": "Elements per page",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "filters[id]",
-      "in": "query",
-      "description": "Return item(s) with the specified IDs.",
-      "required": false,
-      "style": "form",
-      "explode": false,
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "integer"
-       }
-      }
-     },
-     {
-      "name": "filters[updated_at]",
-      "in": "query",
-      "description": "Return item(s) last updated within the specified ISO 8601 datetime range.\nFormats:\n`YYYY-MM-DD`...`YYYY-MM-DD` - Date\n`YYYY-MM-DDTHH:MM:SSZ`...`YYYY-MM-DDTHH:MM:SSZ` - DateTime with UTC Offset\n`YYYY-MM-DDTHH:MM:SS+XX:00`...`YYYY-MM-DDTHH:MM:SS+XX:00` - Datetime with Custom Offset",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "format": "date"
-      }
-     },
-     {
-      "name": "filters[section_id]",
-      "in": "query",
-      "description": "Return item(s) with the specified Checklist Section IDs",
-      "required": false,
-      "style": "form",
-      "explode": false,
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "integer"
-       }
-      }
-     },
-     {
-      "name": "filters[list_id]",
-      "in": "query",
-      "description": "Return item(s) with the specified Checklist List IDs",
-      "required": false,
-      "style": "form",
-      "explode": false,
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "integer"
-       }
-      }
-     },
-     {
-      "name": "filters[item_response_status]",
-      "in": "query",
-      "description": "Filter item(s) with matching item_response status.",
-      "style": "form",
-      "explode": false,
-      "schema": {
-       "type": "string",
-       "enum": [
-        "conforming",
-        "non_conforming",
-        "neutral",
-        "not_applicable",
-        "null"
-       ]
-      }
-     },
-     {
-      "name": "sort",
-      "in": "query",
-      "description": "Sort item(s) by the chosen param; check below for a list of options. The direction of sorting is ascending by default; for descending sort, insert the - symbol before the param.",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "position_by_section"
-       ]
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "Per-Page": {
-        "description": "Number of items retrieved per page",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "title": "Checklist List Item",
-          "type": "object",
-          "properties": {
-           "id": {
-            "type": "integer",
-            "description": "ID",
-            "example": 2
-           },
-           "details": {
-            "type": "string",
-            "description": "Details",
-            "example": "+/- 1 degrees"
-           },
-           "item_response": {
-            "title": "ChecklistItemResponse",
-            "type": "object",
-            "description": "Item Response",
-            "nullable": true,
-            "properties": {
-             "item_id": {
-              "type": "integer",
-              "description": "Item ID",
-              "example": 4323
-             },
-             "item_type": {
-              "title": "ChecklistItemType",
-              "type": "object",
-              "properties": {
-               "id": {
-                "type": "integer",
-                "description": "ID",
-                "example": 1
-               },
-               "category": {
-                "type": "string",
-                "description": "The category of the Item Type",
-                "example": "multiple_choice"
-               },
-               "name": {
-                "type": "string",
-                "description": "The name of the Item Type",
-                "example": "default"
-               }
-              }
-             },
-             "payload": {
-              "type": "object",
-              "properties": {
-               "text_value": {
-                "type": "string",
-                "description": "Response for an Open Ended Text Item",
-                "example": "Supplies arrived at 10:00 AM"
-               },
-               "number_value": {
-                "type": "integer",
-                "description": "Response for an Open Ended Number Item",
-                "example": 4232
-               },
-               "date_value": {
-                "type": "string",
-                "format": "date",
-                "description": "Response for an Open Ended Date Item",
-                "example": "2019-01-20"
-               },
-               "response_option": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "Response Option ID",
-                  "example": 3432
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Response Option Name",
-                  "example": "Safe"
-                 }
-                }
-               }
-              }
-             },
-             "responded_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp indicating when Response was added",
-              "example": "2018-10-23T21:39:40Z"
-             },
-             "responder": {
-              "type": "object",
-              "properties": {
-               "id": {
-                "type": "integer",
-                "description": "ID",
-                "example": 160586
-               },
-               "login": {
-                "type": "string",
-                "description": "Email",
-                "example": "exampleuser@example.com"
-               },
-               "name": {
-                "type": "string",
-                "description": "Name",
-                "example": "Carl Contractor"
-               }
-              }
-             },
-             "status": {
-              "type": "string",
-              "description": "Item Status",
-              "example": "conforming"
-             }
-            }
-           },
-           "list_id": {
-            "type": "integer",
-            "description": "List ID",
-            "example": 1
-           },
-           "name": {
-            "type": "string",
-            "description": "Name",
-            "example": "Item 1"
-           },
-           "position": {
-            "type": "integer",
-            "description": "Position",
-            "example": 1
-           },
-           "responded_with": {
-            "type": "string",
-            "description": "Representation of an Item's Response",
-            "example": "Safe - Knowledge"
-           },
-           "response": {
-            "title": "ChecklistResponse",
-            "type": "object",
-            "nullable": true,
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 1
-             },
-             "name": {
-              "type": "string",
-              "description": "The name of the Response",
-              "example": "Safe - Knowledge"
-             },
-             "corresponding_status": {
-              "type": "string",
-              "description": "Corresponding Checklist Item status",
-              "enum": [
-               "yes",
-               "no",
-               "n/a",
-               "none"
-              ],
-              "example": "yes"
-             }
-            }
-           },
-           "response_set": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID of the response set",
-              "example": 83
-             },
-             "name": {
-              "type": "string",
-              "description": "Name of the response set",
-              "example": "Safety Responses"
-             },
-             "responses": {
-              "type": "array",
-              "items": {
-               "title": "ChecklistResponse",
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 1
-                },
-                "name": {
-                 "type": "string",
-                 "description": "The name of the Response",
-                 "example": "Safe - Knowledge"
-                },
-                "corresponding_status": {
-                 "type": "string",
-                 "description": "Corresponding Checklist Item status",
-                 "enum": [
-                  "yes",
-                  "no",
-                  "n/a",
-                  "none"
-                 ],
-                 "example": "yes"
-                },
-                "item_status_id": {
-                 "type": "integer",
-                 "description": "Checklist Item Status ID",
-                 "example": 1
-                }
-               }
-              }
-             },
-             "created_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp of creation",
-              "example": "2012-10-23T21:39:40Z"
-             },
-             "updated_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp of last update",
-              "example": "2012-10-23T21:39:40Z"
-             }
-            }
-           },
-           "response_type_id": {
-            "type": "integer",
-            "description": "Response Type ID",
-            "example": 9,
-            "nullable": true
-           },
-           "section_id": {
-            "type": "integer",
-            "description": "Checklist Section ID",
-            "example": 21
-           },
-           "status": {
-            "type": "string",
-            "description": "Status",
-            "enum": [
-             "yes",
-             "no",
-             "n/a",
-             "none"
-            ],
-            "example": "yes"
-           },
-           "template_item_id": {
-            "type": "integer",
-            "description": "Template Item ID",
-            "example": 3,
-            "nullable": true
-           },
-           "type": {
-            "title": "ChecklistItemType",
-            "type": "object",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 1
-             },
-             "category": {
-              "type": "string",
-              "description": "The category of the Item Type",
-              "example": "multiple_choice"
-             },
-             "name": {
-              "type": "string",
-              "description": "The name of the Item Type",
-              "example": "default"
-             }
-            }
-           },
-           "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Timestamp of last update",
-            "example": "2012-10-23T21:39:40Z"
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[section_id]': 'SOME_ARRAY_VALUE',\n    'filters[list_id]': 'SOME_ARRAY_VALUE',\n    'filters[item_response_status]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/checklist/list_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bsection_id%5D=SOME_ARRAY_VALUE&filters%5Blist_id%5D=SOME_ARRAY_VALUE&filters%5Bitem_response_status%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added Checklist (Inspections) Items list endpoint",
-      "description": "Get a list of Checklist (Inspections) Items in a specified Project.",
-      "endpoint": "GET /projects/{project_id}/checklist/list_items",
-      "type": "new",
-      "breaking": false,
-      "datestamp": "2020-03-19",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
-     },
-     {
-      "summary": "Added ability to filter Checklist (Inspections) Items by status",
-      "description": "Updated Checklist (Inspections) Item list endpoint to be able to filter by item response status",
-      "endpoint": "GET /projects/{project_id}/checklist/list_items",
-      "type": "refinement",
-      "breaking": false,
-      "datestamp": "2022-05-30",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
-     },
-     {
-      "summary": "Added ability to sort Checklist (Inspections) Items by position within the Checklist (Inspection) Section",
-      "description": "Updated Checklist (Inspections) Items list endpoint to be able to sort by section and item position.",
-      "endpoint": "GET /projects/{project_id}/checklist/list_items",
-      "type": "refinement",
-      "breaking": false,
-      "datestamp": "2022-05-30",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "checklist-items?version=1.0#list-checklist-inspections-items"
-     }
-    ],
-    "x-superseded": true
    },
    "x-compliance-level": "full"
   }

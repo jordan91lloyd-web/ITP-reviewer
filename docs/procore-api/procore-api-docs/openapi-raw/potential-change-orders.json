@@ -1044,7 +1044,7 @@
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for the quantity. Must be a unit present in the company's Units of Measure list.",
+            "description": "Unit of measure for the quantity. Must be a unit present in the company's Units of Measure list. On update, send null or an empty string to clear the unit of measure.",
             "example": "Hours",
             "enum": [
              "Any value present in the Company list of Units of Measure"
@@ -2871,7 +2871,7 @@
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for the quantity. Must be a unit present in the company's Units of Measure list.",
+            "description": "Unit of measure for the quantity. Must be a unit present in the company's Units of Measure list. On update, send null or an empty string to clear the unit of measure.",
             "example": "Hours",
             "enum": [
              "Any value present in the Company list of Units of Measure"
@@ -5403,12 +5403,24 @@
               "properties": {
                "errors": {
                 "type": "object",
-                "properties": {
-                 "field_name": {
-                  "type": "array",
-                  "items": {
-                   "type": "string"
-                  }
+                "description": "Validation errors keyed by field name. Most fields map to an array of objects with a `message`; `base` and `origin_id` map to an array of plain strings.",
+                "additionalProperties": {
+                 "type": "array",
+                 "items": {
+                  "oneOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "message": {
+                      "type": "string",
+                      "description": "Validation message."
+                     }
+                    }
+                   },
+                   {
+                    "type": "string"
+                   }
+                  ]
                  }
                 }
                }
@@ -7184,7 +7196,7 @@
                 "properties": {
                  "base_currency_iso_code": {
                   "type": "string",
-                  "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                  "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                   "example": "USD",
                   "nullable": true
                  },
@@ -7203,7 +7215,7 @@
                   "type": "string",
                   "pattern": "^\\d+\\.\\d+$",
                   "nullable": true,
-                  "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It'll be populated only when multicurrency phase two feature flag is enabled",
+                  "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                   "example": "1.5"
                  }
                 }
@@ -7923,7 +7935,7 @@
               "properties": {
                "base_currency_iso_code": {
                 "type": "string",
-                "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                 "example": "USD",
                 "nullable": true
                },
@@ -7942,7 +7954,7 @@
                 "type": "string",
                 "pattern": "^\\d+\\.\\d+$",
                 "nullable": true,
-                "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It'll be populated only when multicurrency phase two feature flag is enabled",
+                "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                 "example": "1.5"
                }
               }
@@ -9117,7 +9129,7 @@
              "properties": {
               "base_currency_iso_code": {
                "type": "string",
-               "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                "example": "USD",
                "nullable": true
               },
@@ -9136,7 +9148,7 @@
                "type": "string",
                "pattern": "^\\d+\\.\\d+$",
                "nullable": true,
-               "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                "example": "1.5"
               }
              }
@@ -10921,7 +10933,7 @@
              "properties": {
               "base_currency_iso_code": {
                "type": "string",
-               "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                "example": "USD",
                "nullable": true
               },
@@ -10940,7 +10952,7 @@
                "type": "string",
                "pattern": "^\\d+\\.\\d+$",
                "nullable": true,
-               "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                "example": "1.5"
               }
              }
@@ -12763,7 +12775,7 @@
              "properties": {
               "base_currency_iso_code": {
                "type": "string",
-               "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                "example": "USD",
                "nullable": true
               },
@@ -12782,7 +12794,7 @@
                "type": "string",
                "pattern": "^\\d+\\.\\d+$",
                "nullable": true,
-               "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It'll be populated only when multicurrency phase two feature flag is enabled",
+               "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                "example": "1.5"
               }
              }

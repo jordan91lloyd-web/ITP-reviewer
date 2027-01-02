@@ -27,7 +27,7 @@
      "exposure": "public"
     },
     "summary": "List Project Roles",
-    "description": "Return a list of all relationships between Users and Roles in a specified Project.",
+    "description": "Returns directory contact (both people and vendors) to role memberships for the specified project.",
     "tags": [
      "Project Roles"
     ],
@@ -58,9 +58,19 @@
       }
      },
      {
+      "name": "filters[active]",
+      "in": "query",
+      "description": "When true, returns only memberships for active contacts. Defaults to true.",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": true
+      }
+     },
+     {
       "name": "filters[created_at]",
       "in": "query",
-      "description": "Return item(s) created within the specified ISO 8601 datetime range.",
+      "description": "Return memberships created within the specified ISO 8601 datetime range.",
       "required": false,
       "schema": {
        "type": "string",
@@ -70,11 +80,25 @@
      {
       "name": "filters[add_to_project_team]",
       "in": "query",
-      "description": "Filter results based on the `add_to_project_team` column. Accepts `true` or `false` to include or exclude items accordingly.",
+      "description": "When true, returns only memberships whose role is included on the project team.",
       "required": false,
       "schema": {
        "type": "string",
        "format": "boolean"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "Response shape. `extended` includes contact phone and email fields.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "extended"
+       ],
+       "default": "normal"
       }
      }
     ],
@@ -105,45 +129,76 @@
        "application/json": {
         "schema": {
          "type": "array",
-         "description": "Array of Project Roles",
+         "description": "Project role memberships for the project.",
          "items": {
           "title": "ProjectRole",
           "type": "object",
           "properties": {
            "id": {
             "type": "integer",
-            "description": "Project role member id",
+            "description": "ID of the project role assignment.",
             "example": 16917
            },
            "name": {
             "type": "string",
-            "description": "Project role member contact name",
+            "description": "Display name of the assigned directory contact.",
             "example": "Paul Willier"
            },
            "role": {
             "type": "string",
-            "description": "Project role name",
+            "description": "Name of the assigned project role.",
             "example": "Owner"
            },
            "user_id": {
             "type": "integer",
-            "description": "User id",
+            "description": "Login ID of the assigned directory contact.",
             "example": 83583
            },
            "contact_id": {
             "type": "integer",
-            "description": "Id of the contact",
+            "description": "Login ID of the assigned directory contact. Same value as `user_id`.",
             "example": 12345
+           },
+           "vendor_id": {
+            "type": "integer",
+            "description": "ID of the assigned vendor (matches the ID returned by the Project Vendors API). `null` for person entries.",
+            "example": 161072,
+            "nullable": true
            },
            "is_active": {
             "type": "boolean",
-            "description": "Status of the project role",
+            "description": "Whether the assigned contact is active.",
             "example": true
            },
            "created_at": {
             "type": "string",
-            "description": "Date of creation in the ISO 8601 datetime",
+            "description": "Timestamp when the membership was created.",
             "example": "2024-12-24T19:17:52Z"
+           },
+           "business_phone": {
+            "type": "string",
+            "description": "Business phone number of the assigned directory contact. Returned only with `view=extended`.",
+            "example": "1-555-555-1234",
+            "nullable": true
+           },
+           "business_phone_extension": {
+            "type": "integer",
+            "description": "Business phone extension of the assigned directory contact. Returned only with `view=extended`.",
+            "example": 123,
+            "nullable": true
+           },
+           "email_address": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address of the assigned directory contact. Returned only with `view=extended`.",
+            "example": "jane.doe@example.com",
+            "nullable": true
+           },
+           "mobile_phone": {
+            "type": "string",
+            "description": "Mobile phone number of the assigned directory contact. Returned only with `view=extended`.",
+            "example": "1-555-555-1234",
+            "nullable": true
            }
           }
          }
@@ -252,22 +307,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/project_roles',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[add_to_project_team]': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/project_roles',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[active]': 'SOME_BOOLEAN_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[add_to_project_team]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/project_roles?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Badd_to_project_team%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -291,6 +346,23 @@
        "exposure": "public"
       },
       "link": "project-roles?version=1.0#list-project-roles"
+     },
+     {
+      "summary": "Added vendor_id field to Project Roles responses",
+      "description": "Added `vendor_id` field to Project Roles list responses. Returns the vendor ID for vendor role assignments and `null` for person role assignments.",
+      "endpoint": "GET /project_roles",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-roles?version=1.0#list-project-roles"
      }
     ]
    },
@@ -301,7 +373,7 @@
      "exposure": "public"
     },
     "summary": "Create Project Role",
-    "description": "Create a relationship between a User and a Role in a specified Project.",
+    "description": "Creates a user-to-role membership on the specified project.",
     "tags": [
      "Project Roles"
     ],
@@ -318,7 +390,7 @@
         "properties": {
          "project_id": {
           "type": "integer",
-          "description": "Unique identifier for the project.",
+          "description": "ID of the project that owns the membership.",
           "example": 66005
          },
          "project_role": {
@@ -331,12 +403,12 @@
           "properties": {
            "role": {
             "type": "string",
-            "description": "The Name of the Role",
+            "description": "Name of the project role to assign. Must match a project role defined on the company.",
             "example": "Owner"
            },
            "user_id": {
             "type": "integer",
-            "description": "The ID of the User",
+            "description": "Login ID of the project directory contact receiving the role.",
             "example": 13515
            }
           }
@@ -358,38 +430,69 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Project role member id",
+           "description": "ID of the project role assignment.",
            "example": 16917
           },
           "name": {
            "type": "string",
-           "description": "Project role member contact name",
+           "description": "Display name of the assigned directory contact.",
            "example": "Paul Willier"
           },
           "role": {
            "type": "string",
-           "description": "Project role name",
+           "description": "Name of the assigned project role.",
            "example": "Owner"
           },
           "user_id": {
            "type": "integer",
-           "description": "User id",
+           "description": "Login ID of the assigned directory contact.",
            "example": 83583
           },
           "contact_id": {
            "type": "integer",
-           "description": "Id of the contact",
+           "description": "Login ID of the assigned directory contact. Same value as `user_id`.",
            "example": 12345
+          },
+          "vendor_id": {
+           "type": "integer",
+           "description": "ID of the assigned vendor (matches the ID returned by the Project Vendors API). `null` for person entries.",
+           "example": 161072,
+           "nullable": true
           },
           "is_active": {
            "type": "boolean",
-           "description": "Status of the project role",
+           "description": "Whether the assigned contact is active.",
            "example": true
           },
           "created_at": {
            "type": "string",
-           "description": "Date of creation in the ISO 8601 datetime",
+           "description": "Timestamp when the membership was created.",
            "example": "2024-12-24T19:17:52Z"
+          },
+          "business_phone": {
+           "type": "string",
+           "description": "Business phone number of the assigned directory contact. Returned only with `view=extended`.",
+           "example": "1-555-555-1234",
+           "nullable": true
+          },
+          "business_phone_extension": {
+           "type": "integer",
+           "description": "Business phone extension of the assigned directory contact. Returned only with `view=extended`.",
+           "example": 123,
+           "nullable": true
+          },
+          "email_address": {
+           "type": "string",
+           "format": "email",
+           "description": "Email address of the assigned directory contact. Returned only with `view=extended`.",
+           "example": "jane.doe@example.com",
+           "nullable": true
+          },
+          "mobile_phone": {
+           "type": "string",
+           "description": "Mobile phone number of the assigned directory contact. Returned only with `view=extended`.",
+           "example": "1-555-555-1234",
+           "nullable": true
           }
          }
         }
@@ -622,6 +725,23 @@
        "exposure": "public"
       },
       "link": "project-roles?version=1.0#create-project-role"
+     },
+     {
+      "summary": "Added vendor_id field to Project Roles create response",
+      "description": "Added `vendor_id` field to the Project Roles create response. Returns the vendor ID for vendor role assignments and `null` for person role assignments.",
+      "endpoint": "POST /project_roles",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-roles?version=1.0#create-project-role"
      }
     ]
    },
@@ -652,7 +772,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "ID of the Project Role",
+     "description": "ID of the project role assignment to remove.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -666,7 +786,7 @@
      "exposure": "public"
     },
     "summary": "Delete Project Role",
-    "description": "Remove a relationship between a User and a Role in a specified Project.",
+    "description": "Removes a user-to-role membership from the specified project.",
     "tags": [
      "Project Roles"
     ],

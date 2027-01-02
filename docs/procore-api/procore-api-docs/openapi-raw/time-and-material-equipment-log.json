@@ -89,55 +89,55 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier of the Time & Material equipment log.",
             "example": 67800
            },
            "description": {
             "type": "string",
-            "description": "Discription of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for associate Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Number of Time And Material Equipment Log used"
+            "description": "Quantity of equipment used, in the specified unit of measure."
            },
            "idle_quantity": {
             "type": "number",
             "format": "float",
-            "description": "Idle Quantity of Time And Material Equipment Log was used",
+            "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
             "example": 3.5
            },
            "project_id": {
             "type": "integer",
-            "description": "ID of the project the Time And Material Equipment Log was logged on",
+            "description": "Identifier of the project this equipment log belongs to.",
             "example": 1235
            },
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 45
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was updated",
+            "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
             "example": "2019-10-30T10:34:56Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was created",
+            "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
             "example": "2019-10-31T12:34:52Z"
            },
            "deleted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was deleted",
+            "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
             "example": "2019-11-26T08:12:45Z"
            },
            "created_by": {
@@ -145,18 +145,121 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the user who created this equipment log.",
               "example": 160586
              },
              "login": {
               "type": "string",
-              "description": "Email",
+              "description": "Email address of the user who created this equipment log.",
               "example": "carl.contractor@example.com"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Full name of the user who created this equipment log.",
               "example": "Carl Contractor"
+             }
+            }
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field.",
+                "example": "custom field value"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field.",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field.",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "The unique identifier of the list of values (LOV) entry.",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "The label of the list of values (LOV) entry.",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
              }
             }
            }
@@ -233,7 +336,7 @@
      "exposure": "public"
     },
     "summary": "Create a new Time And Material Equipment Log",
-    "description": "Create a new Time And Material Equipment log",
+    "description": "Create a new Time And Material Equipment log. Custom fields configured on the Time & Material equipment log fieldset are accepted and returned.",
     "tags": [
      "Time And Material equipment log"
     ],
@@ -275,22 +378,22 @@
           "properties": {
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time & Material Entry Id of Time And Material Equipment Log",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 16
            },
            "description": {
             "type": "string",
-            "description": "Description of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day for all damaged pipes"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Quantity of Time And Material Equipment Log",
+            "description": "Quantity of equipment used, in the specified unit of measure.",
             "example": "10"
            },
            "idle_quantity": {
@@ -298,6 +401,31 @@
             "format": "float",
             "description": "Idle Quantity of Time And Material Equipment Log",
             "example": 3.5
+           },
+           "custom_field_%{custom_field_definition_id}": {
+            "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
+            "example": "custom field value",
+            "oneOf": [
+             {
+              "type": "string",
+              "title": "string"
+             },
+             {
+              "type": "number",
+              "title": "number"
+             },
+             {
+              "type": "boolean",
+              "title": "boolean"
+             },
+             {
+              "type": "array",
+              "title": "array",
+              "items": {
+               "type": "integer"
+              }
+             }
+            ]
            }
           }
          }
@@ -317,55 +445,55 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier of the Time & Material equipment log.",
            "example": 67800
           },
           "description": {
            "type": "string",
-           "description": "Discription of Time And Material Equipment Log",
+           "description": "Description of the equipment usage.",
            "example": "This backhoe was used for the second day"
           },
           "uom": {
            "type": "string",
-           "description": "Unit of measure for associate Time And Material Equipment Log",
+           "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
            "example": "each"
           },
           "quantity": {
            "type": "integer",
-           "description": "Number of Time And Material Equipment Log used"
+           "description": "Quantity of equipment used, in the specified unit of measure."
           },
           "idle_quantity": {
            "type": "number",
            "format": "float",
-           "description": "Idle Quantity of Time And Material Equipment Log was used",
+           "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
            "example": 3.5
           },
           "project_id": {
            "type": "integer",
-           "description": "ID of the project the Time And Material Equipment Log was logged on",
+           "description": "Identifier of the project this equipment log belongs to.",
            "example": 1235
           },
           "time_and_material_entry_id": {
            "type": "integer",
-           "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+           "description": "Identifier of the Time & Material entry this equipment log belongs to.",
            "example": 45
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was updated",
+           "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
            "example": "2019-10-30T10:34:56Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was created",
+           "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
            "example": "2019-10-31T12:34:52Z"
           },
           "deleted_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was deleted",
+           "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
            "example": "2019-11-26T08:12:45Z"
           },
           "created_by": {
@@ -373,18 +501,121 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier of the user who created this equipment log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created this equipment log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Full name of the user who created this equipment log.",
              "example": "Carl Contractor"
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field.",
+               "example": "custom field value"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field.",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field.",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the list of values (LOV) entry.",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the list of values (LOV) entry.",
+                 "example": "Open"
+                }
+               }
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "The label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           }
@@ -495,25 +726,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_log: {\n      time_and_material_entry_id: 16,\n      description: 'This backhoe was used for the second day for all damaged pipes',\n      uom: 'each',\n      quantity: '10',\n      idle_quantity: 3.5\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_log: {\n      time_and_material_entry_id: 16,\n      description: 'This backhoe was used for the second day for all damaged pipes',\n      uom: 'each',\n      quantity: '10',\n      idle_quantity: 3.5,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_log\":{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_log\":{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -521,6 +752,40 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Enforce configurable validations on web creates of T&M Equipment Logs",
+      "description": "When the time-and-materials-enforce-configurable-validations flag is on for the company,\na create from a web session runs configurable validations even when run_configurable_validations\nis omitted or false. Requests that authenticate with an OAuth token still follow the\nrun_configurable_validations parameter, which defaults to false.",
+      "endpoint": "POST /projects/{project_id}/time_and_material_equipment_logs",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "time-and-material-equipment-log?version=1.0#create-a-new-time-and-material-equipment-log"
+     },
+     {
+      "summary": "Document custom fields on Time And Material Equipment Logs",
+      "description": "Create, update, bulk create, and bulk update accept custom field values\n(custom_field_{definition_id}) configured on the Time & Material equipment\nlog fieldset. List, show, and write responses include those values under custom_fields.",
+      "endpoint": "POST /projects/{project_id}/time_and_material_equipment_logs",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-23",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "time-and-material-equipment-log?version=1.0#create-a-new-time-and-material-equipment-log"
+     },
      {
       "summary": "Added idle_quantity (Idle Hours) to Time and Material Equipment Logs",
       "description": "Added a new idle_quantity attribute to capture Idle Hours. It is accepted on\ncreate, update, bulk_create, and bulk_update, and is returned in the response body.",
@@ -589,14 +854,14 @@
          "time_and_material_equipment_logs": {
           "title": "Time and Material equipment logs",
           "type": "object",
-          "description": "Equipment log Object",
+          "description": "Parameters for bulk-deleting Time & Material equipment logs.",
           "properties": {
            "time_and_material_equipment_logs_ids": {
-            "description": "Array of time and material equipment log IDs specified for delete",
+            "description": "Array of equipment log identifiers to delete.",
             "type": "array",
             "items": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier of a Time & Material equipment log to delete.",
              "example": 3944
             }
            }
@@ -622,55 +887,55 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier of the Time & Material equipment log.",
             "example": 67800
            },
            "description": {
             "type": "string",
-            "description": "Discription of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for associate Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Number of Time And Material Equipment Log used"
+            "description": "Quantity of equipment used, in the specified unit of measure."
            },
            "idle_quantity": {
             "type": "number",
             "format": "float",
-            "description": "Idle Quantity of Time And Material Equipment Log was used",
+            "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
             "example": 3.5
            },
            "project_id": {
             "type": "integer",
-            "description": "ID of the project the Time And Material Equipment Log was logged on",
+            "description": "Identifier of the project this equipment log belongs to.",
             "example": 1235
            },
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 45
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was updated",
+            "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
             "example": "2019-10-30T10:34:56Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was created",
+            "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
             "example": "2019-10-31T12:34:52Z"
            },
            "deleted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was deleted",
+            "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
             "example": "2019-11-26T08:12:45Z"
            },
            "created_by": {
@@ -678,18 +943,121 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the user who created this equipment log.",
               "example": 160586
              },
              "login": {
               "type": "string",
-              "description": "Email",
+              "description": "Email address of the user who created this equipment log.",
               "example": "carl.contractor@example.com"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Full name of the user who created this equipment log.",
               "example": "Carl Contractor"
+             }
+            }
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field.",
+                "example": "custom field value"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field.",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field.",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "The unique identifier of the list of values (LOV) entry.",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "The label of the list of values (LOV) entry.",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
              }
             }
            }
@@ -901,22 +1269,22 @@
            "properties": {
             "time_and_material_entry_id": {
              "type": "integer",
-             "description": "Time & Material Entry Id of Time And Material Equipment Log",
+             "description": "Identifier of the Time & Material entry this equipment log belongs to.",
              "example": 16
             },
             "description": {
              "type": "string",
-             "description": "Description of Time And Material Equipment Log",
+             "description": "Description of the equipment usage.",
              "example": "This backhoe was used for the second day for all damaged pipes"
             },
             "uom": {
              "type": "string",
-             "description": "Unit of measure for Time And Material Equipment Log",
+             "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
              "example": "each"
             },
             "quantity": {
              "type": "integer",
-             "description": "Quantity of Time And Material Equipment Log",
+             "description": "Quantity of equipment used, in the specified unit of measure.",
              "example": "10"
             },
             "idle_quantity": {
@@ -924,6 +1292,31 @@
              "format": "float",
              "description": "Idle Quantity of Time And Material Equipment Log",
              "example": 3.5
+            },
+            "custom_field_%{custom_field_definition_id}": {
+             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
+             "example": "custom field value",
+             "oneOf": [
+              {
+               "type": "string",
+               "title": "string"
+              },
+              {
+               "type": "number",
+               "title": "number"
+              },
+              {
+               "type": "boolean",
+               "title": "boolean"
+              },
+              {
+               "type": "array",
+               "title": "array",
+               "items": {
+                "type": "integer"
+               }
+              }
+             ]
             }
            }
           }
@@ -948,55 +1341,55 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier of the Time & Material equipment log.",
             "example": 67800
            },
            "description": {
             "type": "string",
-            "description": "Discription of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for associate Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Number of Time And Material Equipment Log used"
+            "description": "Quantity of equipment used, in the specified unit of measure."
            },
            "idle_quantity": {
             "type": "number",
             "format": "float",
-            "description": "Idle Quantity of Time And Material Equipment Log was used",
+            "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
             "example": 3.5
            },
            "project_id": {
             "type": "integer",
-            "description": "ID of the project the Time And Material Equipment Log was logged on",
+            "description": "Identifier of the project this equipment log belongs to.",
             "example": 1235
            },
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 45
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was updated",
+            "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
             "example": "2019-10-30T10:34:56Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was created",
+            "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
             "example": "2019-10-31T12:34:52Z"
            },
            "deleted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was deleted",
+            "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
             "example": "2019-11-26T08:12:45Z"
            },
            "created_by": {
@@ -1004,18 +1397,121 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the user who created this equipment log.",
               "example": 160586
              },
              "login": {
               "type": "string",
-              "description": "Email",
+              "description": "Email address of the user who created this equipment log.",
               "example": "carl.contractor@example.com"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Full name of the user who created this equipment log.",
               "example": "Carl Contractor"
+             }
+            }
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field.",
+                "example": "custom field value"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field.",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field.",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "The unique identifier of the list of values (LOV) entry.",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "The label of the list of values (LOV) entry.",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
              }
             }
            }
@@ -1127,25 +1623,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create',\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_logs: [\n      {\n        time_and_material_entry_id: 16,\n        description: 'This backhoe was used for the second day for all damaged pipes',\n        uom: 'each',\n        quantity: '10',\n        idle_quantity: 3.5\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create',\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_logs: [\n      {\n        time_and_material_entry_id: 16,\n        description: 'This backhoe was used for the second day for all damaged pipes',\n        uom: 'each',\n        quantity: '10',\n        idle_quantity: 3.5,\n        'custom_field_%{custom_field_definition_id}': 'custom field value'\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_logs\":[{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5}]}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_logs\":[{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_create\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1227,22 +1723,22 @@
            "properties": {
             "time_and_material_entry_id": {
              "type": "integer",
-             "description": "Time & Material Entry Id of Time And Material Equipment Log",
+             "description": "Identifier of the Time & Material entry this equipment log belongs to.",
              "example": 16
             },
             "description": {
              "type": "string",
-             "description": "Description of Time And Material Equipment Log",
+             "description": "Description of the equipment usage.",
              "example": "This backhoe was used for the second day for all damaged pipes"
             },
             "uom": {
              "type": "string",
-             "description": "Unit of measure for Time And Material Equipment Log",
+             "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
              "example": "each"
             },
             "quantity": {
              "type": "integer",
-             "description": "Quantity of Time And Material Equipment Log",
+             "description": "Quantity of equipment used, in the specified unit of measure.",
              "example": "10"
             },
             "idle_quantity": {
@@ -1250,6 +1746,31 @@
              "format": "float",
              "description": "Idle hours for the Time And Material Equipment Log",
              "example": 3.5
+            },
+            "custom_field_%{custom_field_definition_id}": {
+             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
+             "example": "custom field value",
+             "oneOf": [
+              {
+               "type": "string",
+               "title": "string"
+              },
+              {
+               "type": "number",
+               "title": "number"
+              },
+              {
+               "type": "boolean",
+               "title": "boolean"
+              },
+              {
+               "type": "array",
+               "title": "array",
+               "items": {
+                "type": "integer"
+               }
+              }
+             ]
             }
            }
           }
@@ -1274,55 +1795,55 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier of the Time & Material equipment log.",
             "example": 67800
            },
            "description": {
             "type": "string",
-            "description": "Discription of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for associate Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Number of Time And Material Equipment Log used"
+            "description": "Quantity of equipment used, in the specified unit of measure."
            },
            "idle_quantity": {
             "type": "number",
             "format": "float",
-            "description": "Idle Quantity of Time And Material Equipment Log was used",
+            "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
             "example": 3.5
            },
            "project_id": {
             "type": "integer",
-            "description": "ID of the project the Time And Material Equipment Log was logged on",
+            "description": "Identifier of the project this equipment log belongs to.",
             "example": 1235
            },
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 45
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was updated",
+            "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
             "example": "2019-10-30T10:34:56Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was created",
+            "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
             "example": "2019-10-31T12:34:52Z"
            },
            "deleted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the Time And Material Equipment Log was deleted",
+            "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
             "example": "2019-11-26T08:12:45Z"
            },
            "created_by": {
@@ -1330,18 +1851,121 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the user who created this equipment log.",
               "example": 160586
              },
              "login": {
               "type": "string",
-              "description": "Email",
+              "description": "Email address of the user who created this equipment log.",
               "example": "carl.contractor@example.com"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Full name of the user who created this equipment log.",
               "example": "Carl Contractor"
+             }
+            }
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field.",
+                "example": "custom field value"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field.",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field.",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "The data type of the Custom Field Definition.",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "The unique identifier of the list of values (LOV) entry.",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "The label of the list of values (LOV) entry.",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
              }
             }
            }
@@ -1453,25 +2077,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update',\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_logs: [\n      {\n        time_and_material_entry_id: 16,\n        description: 'This backhoe was used for the second day for all damaged pipes',\n        uom: 'each',\n        quantity: '10',\n        idle_quantity: 3.5\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update',\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_logs: [\n      {\n        time_and_material_entry_id: 16,\n        description: 'This backhoe was used for the second day for all damaged pipes',\n        uom: 'each',\n        quantity: '10',\n        idle_quantity: 3.5,\n        'custom_field_%{custom_field_definition_id}': 'custom field value'\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_logs\":[{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5}]}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_logs\":[{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/bulk_update\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_logs\\\":[{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1536,7 +2160,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "ID",
+      "description": "Unique identifier of the Time & Material equipment log.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1554,55 +2178,55 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier of the Time & Material equipment log.",
            "example": 67800
           },
           "description": {
            "type": "string",
-           "description": "Discription of Time And Material Equipment Log",
+           "description": "Description of the equipment usage.",
            "example": "This backhoe was used for the second day"
           },
           "uom": {
            "type": "string",
-           "description": "Unit of measure for associate Time And Material Equipment Log",
+           "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
            "example": "each"
           },
           "quantity": {
            "type": "integer",
-           "description": "Number of Time And Material Equipment Log used"
+           "description": "Quantity of equipment used, in the specified unit of measure."
           },
           "idle_quantity": {
            "type": "number",
            "format": "float",
-           "description": "Idle Quantity of Time And Material Equipment Log was used",
+           "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
            "example": 3.5
           },
           "project_id": {
            "type": "integer",
-           "description": "ID of the project the Time And Material Equipment Log was logged on",
+           "description": "Identifier of the project this equipment log belongs to.",
            "example": 1235
           },
           "time_and_material_entry_id": {
            "type": "integer",
-           "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+           "description": "Identifier of the Time & Material entry this equipment log belongs to.",
            "example": 45
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was updated",
+           "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
            "example": "2019-10-30T10:34:56Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was created",
+           "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
            "example": "2019-10-31T12:34:52Z"
           },
           "deleted_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was deleted",
+           "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
            "example": "2019-11-26T08:12:45Z"
           },
           "created_by": {
@@ -1610,18 +2234,121 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier of the user who created this equipment log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created this equipment log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Full name of the user who created this equipment log.",
              "example": "Carl Contractor"
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field.",
+               "example": "custom field value"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field.",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field.",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the list of values (LOV) entry.",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the list of values (LOV) entry.",
+                 "example": "Open"
+                }
+               }
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "The label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           }
@@ -1761,7 +2488,7 @@
      "exposure": "public"
     },
     "summary": "Update a Time And Material Equipment Log",
-    "description": "Updating a Time And Material Equipment Log",
+    "description": "Updating a Time And Material Equipment Log. Custom fields configured on the Time & Material equipment log fieldset are accepted and returned.",
     "tags": [
      "Time And Material Equipment Log"
     ],
@@ -1778,7 +2505,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "Id of the Time And Material Equipment Log",
+      "description": "Unique identifier of the Time & Material equipment log.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1812,22 +2539,22 @@
           "properties": {
            "time_and_material_entry_id": {
             "type": "integer",
-            "description": "Time & Material Entry Id of Time And Material Equipment Log",
+            "description": "Identifier of the Time & Material entry this equipment log belongs to.",
             "example": 16
            },
            "description": {
             "type": "string",
-            "description": "Description of Time And Material Equipment Log",
+            "description": "Description of the equipment usage.",
             "example": "This backhoe was used for the second day for all damaged pipes"
            },
            "uom": {
             "type": "string",
-            "description": "Unit of measure for Time And Material Equipment Log",
+            "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
             "example": "each"
            },
            "quantity": {
             "type": "integer",
-            "description": "Quantity of Time And Material Equipment Log",
+            "description": "Quantity of equipment used, in the specified unit of measure.",
             "example": "10"
            },
            "idle_quantity": {
@@ -1835,6 +2562,31 @@
             "format": "float",
             "description": "Idle Quantity of Time And Material Equipment Log",
             "example": 3.5
+           },
+           "custom_field_%{custom_field_definition_id}": {
+            "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
+            "example": "custom field value",
+            "oneOf": [
+             {
+              "type": "string",
+              "title": "string"
+             },
+             {
+              "type": "number",
+              "title": "number"
+             },
+             {
+              "type": "boolean",
+              "title": "boolean"
+             },
+             {
+              "type": "array",
+              "title": "array",
+              "items": {
+               "type": "integer"
+              }
+             }
+            ]
            }
           }
          }
@@ -1854,55 +2606,55 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier of the Time & Material equipment log.",
            "example": 67800
           },
           "description": {
            "type": "string",
-           "description": "Discription of Time And Material Equipment Log",
+           "description": "Description of the equipment usage.",
            "example": "This backhoe was used for the second day"
           },
           "uom": {
            "type": "string",
-           "description": "Unit of measure for associate Time And Material Equipment Log",
+           "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
            "example": "each"
           },
           "quantity": {
            "type": "integer",
-           "description": "Number of Time And Material Equipment Log used"
+           "description": "Quantity of equipment used, in the specified unit of measure."
           },
           "idle_quantity": {
            "type": "number",
            "format": "float",
-           "description": "Idle Quantity of Time And Material Equipment Log was used",
+           "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
            "example": 3.5
           },
           "project_id": {
            "type": "integer",
-           "description": "ID of the project the Time And Material Equipment Log was logged on",
+           "description": "Identifier of the project this equipment log belongs to.",
            "example": 1235
           },
           "time_and_material_entry_id": {
            "type": "integer",
-           "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+           "description": "Identifier of the Time & Material entry this equipment log belongs to.",
            "example": 45
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was updated",
+           "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
            "example": "2019-10-30T10:34:56Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was created",
+           "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
            "example": "2019-10-31T12:34:52Z"
           },
           "deleted_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was deleted",
+           "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
            "example": "2019-11-26T08:12:45Z"
           },
           "created_by": {
@@ -1910,18 +2662,121 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier of the user who created this equipment log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created this equipment log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Full name of the user who created this equipment log.",
              "example": "Carl Contractor"
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field.",
+               "example": "custom field value"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field.",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field.",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the list of values (LOV) entry.",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the list of values (LOV) entry.",
+                 "example": "Open"
+                }
+               }
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "The label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           }
@@ -2064,25 +2919,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_log: {\n      time_and_material_entry_id: 16,\n      description: 'This backhoe was used for the second day for all damaged pipes',\n      uom: 'each',\n      quantity: '10',\n      idle_quantity: 3.5\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    time_and_material_equipment_log: {\n      time_and_material_entry_id: 16,\n      description: 'This backhoe was used for the second day for all damaged pipes',\n      uom: 'each',\n      quantity: '10',\n      idle_quantity: 3.5,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_log\":{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"time_and_material_equipment_log\":{\"time_and_material_entry_id\":16,\"description\":\"This backhoe was used for the second day for all damaged pipes\",\"uom\":\"each\",\"quantity\":\"10\",\"idle_quantity\":3.5,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/time_and_material_equipment_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"time_and_material_equipment_log\\\":{\\\"time_and_material_entry_id\\\":16,\\\"description\\\":\\\"This backhoe was used for the second day for all damaged pipes\\\",\\\"uom\\\":\\\"each\\\",\\\"quantity\\\":\\\"10\\\",\\\"idle_quantity\\\":3.5,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2114,7 +2969,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "Id of the Time And Material Equipment Log",
+      "description": "Unique identifier of the Time & Material equipment log.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -2132,55 +2987,55 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier of the Time & Material equipment log.",
            "example": 67800
           },
           "description": {
            "type": "string",
-           "description": "Discription of Time And Material Equipment Log",
+           "description": "Description of the equipment usage.",
            "example": "This backhoe was used for the second day"
           },
           "uom": {
            "type": "string",
-           "description": "Unit of measure for associate Time And Material Equipment Log",
+           "description": "Unit of measure for the equipment usage (e.g., hours, each, days).",
            "example": "each"
           },
           "quantity": {
            "type": "integer",
-           "description": "Number of Time And Material Equipment Log used"
+           "description": "Quantity of equipment used, in the specified unit of measure."
           },
           "idle_quantity": {
            "type": "number",
            "format": "float",
-           "description": "Idle Quantity of Time And Material Equipment Log was used",
+           "description": "Quantity of time the equipment sat idle, in the specified unit of measure.",
            "example": 3.5
           },
           "project_id": {
            "type": "integer",
-           "description": "ID of the project the Time And Material Equipment Log was logged on",
+           "description": "Identifier of the project this equipment log belongs to.",
            "example": 1235
           },
           "time_and_material_entry_id": {
            "type": "integer",
-           "description": "Time And Material Entry ID the Time And Material Equipment Log is associated with",
+           "description": "Identifier of the Time & Material entry this equipment log belongs to.",
            "example": 45
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was updated",
+           "description": "Timestamp when this equipment log was last modified, in ISO 8601 format.",
            "example": "2019-10-30T10:34:56Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was created",
+           "description": "Timestamp when this equipment log was created, in ISO 8601 format.",
            "example": "2019-10-31T12:34:52Z"
           },
           "deleted_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the Time And Material Equipment Log was deleted",
+           "description": "Timestamp when this equipment log was soft-deleted, in ISO 8601 format. Null if the record is active.",
            "example": "2019-11-26T08:12:45Z"
           },
           "created_by": {
@@ -2188,18 +3043,121 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier of the user who created this equipment log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created this equipment log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Full name of the user who created this equipment log.",
              "example": "Carl Contractor"
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field.",
+               "example": "custom field value"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field.",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field.",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the list of values (LOV) entry.",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the list of values (LOV) entry.",
+                 "example": "Open"
+                }
+               }
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "The data type of the Custom Field Definition.",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "The unique identifier of the list of values (LOV) entry.",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "The label of the list of values (LOV) entry.",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           }

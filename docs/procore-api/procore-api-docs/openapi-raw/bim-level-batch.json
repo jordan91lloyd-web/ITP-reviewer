@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Create a batch of BIM Levels",
-    "description": "Create a batch of BIM Levels",
+    "description": "Creates multiple BIM Levels in one request. Levels that fail validation are returned in `errors` instead of `bim_levels`.",
     "tags": [
      "BIM Models"
     ],
@@ -46,7 +46,7 @@
          },
          "view": {
           "type": "string",
-          "description": "Specify response schema view",
+          "description": "Response view to render. Defaults to `normal`.",
           "enum": [
            "compact",
            "normal",
@@ -55,7 +55,7 @@
          },
          "bim_levels": {
           "type": "array",
-          "description": "An array of BIM Level payloads",
+          "description": "BIM Levels to create.",
           "items": {
            "type": "object",
            "description": "BIM Level",
@@ -73,12 +73,12 @@
             },
             "bim_file_id": {
              "type": "integer",
-             "description": "ID of the BIM File linked to the Level",
+             "description": "ID of the BIM File linked to the Level.",
              "example": 16
             },
             "location_id": {
              "type": "integer",
-             "description": "ID of location linked to the Level",
+             "description": "ID of the location linked to the Level.",
              "example": 16
             }
            }
@@ -101,6 +101,7 @@
          "properties": {
           "bim_levels": {
            "type": "array",
+           "description": "BIM Levels that were created.",
            "items": {
             "oneOf": [
              {
@@ -111,7 +112,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Level.",
                   "example": 144
                  },
                  "elevation": {
@@ -122,19 +123,19 @@
                  },
                  "name": {
                   "type": "string",
-                  "description": "Level name",
-                  "example": "1space>1 space"
+                  "description": "Name of the Level, taken from the linked location's name when the Level is created.",
+                  "example": "Level 1"
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the BIM Level was created.",
                   "example": "2019-01-04T06:13:10Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the BIM Level was last updated.",
                   "example": "2019-01-06T11:26:08Z"
                  }
                 }
@@ -144,18 +145,18 @@
                 "properties": {
                  "bim_file_id": {
                   "type": "integer",
-                  "description": "ID of the BIM Model revision linked to the Level",
+                  "description": "ID of the BIM File linked to the Level.",
                   "example": 16
                  },
                  "location_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of location linked to the Level",
+                  "description": "ID of the location linked to the Level.",
                   "example": 16
                  },
                  "created_by_id": {
                   "type": "integer",
-                  "description": "ID of user that created the level",
+                  "description": "ID of the user who created the Level.",
                   "example": 16
                  }
                 }
@@ -170,7 +171,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Level.",
                   "example": 144
                  },
                  "elevation": {
@@ -181,19 +182,19 @@
                  },
                  "name": {
                   "type": "string",
-                  "description": "Level name",
-                  "example": "1space>1 space"
+                  "description": "Name of the Level, taken from the linked location's name when the Level is created.",
+                  "example": "Level 1"
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the BIM Level was created.",
                   "example": "2019-01-04T06:13:10Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the BIM Level was last updated.",
                   "example": "2019-01-06T11:26:08Z"
                  }
                 }
@@ -229,42 +230,155 @@
                   "properties": {
                    "id": {
                     "type": "integer",
-                    "description": "Location ID",
+                    "description": "Unique identifier for the location.",
                     "example": 15504
                    },
                    "name": {
                     "type": "string",
-                    "description": "Location name",
+                    "description": "Full hierarchical path of the location.",
                     "example": "North Building>First Floor>Electrical Closet"
                    },
                    "node_name": {
                     "type": "string",
-                    "description": "Location node name",
+                    "description": "Name of this location node within its parent.",
                     "example": "Electrical Closet"
                    },
                    "parent_id": {
                     "type": "integer",
-                    "description": "Location parent id",
+                    "description": "ID of the parent location. Null for root locations.",
                     "example": 788866,
                     "nullable": true
                    },
                    "created_at": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Timestamp of Location creation",
+                    "description": "Timestamp when the location was created.",
                     "example": "2016-08-01T23:33:54Z"
                    },
                    "updated_at": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Timestamp of last update to Location",
+                    "description": "Timestamp when the location was last updated.",
                     "example": "2016-08-01T23:33:54Z"
                    },
                    "code": {
                     "type": "string",
-                    "description": "The unique code for this Location",
+                    "description": "Unique code for the location within the project. Null if unset.",
                     "example": "L1",
                     "nullable": true
+                   },
+                   "location_drawing_metadata": {
+                    "type": "object",
+                    "title": "LocationDrawingMetadata",
+                    "nullable": true,
+                    "description": "Drawing placement metadata for the location.",
+                    "properties": {
+                     "drawing_revision_id": {
+                      "type": "integer",
+                      "description": "ID of the associated drawing revision.",
+                      "example": 42
+                     },
+                     "extracted_location_hierarchy_id": {
+                      "type": "integer",
+                      "description": "ID of the extracted location hierarchy that produced this metadata.",
+                      "example": 7,
+                      "nullable": true
+                     },
+                     "x": {
+                      "type": "number",
+                      "description": "Horizontal position on the drawing, from 0 to 1.",
+                      "example": 0.88,
+                      "nullable": true
+                     },
+                     "y": {
+                      "type": "number",
+                      "description": "Vertical position on the drawing, from 0 to 1.",
+                      "example": 0.5,
+                      "nullable": true
+                     },
+                     "w": {
+                      "type": "number",
+                      "description": "Width on the drawing, from 0 to 1.",
+                      "example": 0.1,
+                      "nullable": true
+                     },
+                     "h": {
+                      "type": "number",
+                      "description": "Height on the drawing, from 0 to 1.",
+                      "example": 0.1,
+                      "nullable": true
+                     },
+                     "ml_generated_node_id": {
+                      "type": "integer",
+                      "description": "ID of the generated node associated with this metadata, if any.",
+                      "example": 101,
+                      "nullable": true
+                     },
+                     "created_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Timestamp when the metadata was created.",
+                      "example": "2016-08-01T23:33:54Z"
+                     },
+                     "updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Timestamp when the metadata was last updated.",
+                      "example": "2016-08-01T23:33:54Z"
+                     },
+                     "overridden": {
+                      "type": "boolean",
+                      "description": "Whether the metadata was manually overridden.",
+                      "example": false
+                     },
+                     "boundary_coordinates": {
+                      "type": "array",
+                      "description": "Polygon boundary coordinates on the drawing.",
+                      "items": {
+                       "type": "object",
+                       "properties": {
+                        "x": {
+                         "type": "number",
+                         "example": 0.1
+                        },
+                        "y": {
+                         "type": "number",
+                         "example": 0.1
+                        }
+                       }
+                      }
+                     },
+                     "zoom_x": {
+                      "type": "number",
+                      "description": "Horizontal zoom coordinate on the drawing.",
+                      "example": 0.5,
+                      "nullable": true
+                     },
+                     "zoom_y": {
+                      "type": "number",
+                      "description": "Vertical zoom coordinate on the drawing.",
+                      "example": 0.5,
+                      "nullable": true
+                     },
+                     "dpi": {
+                      "type": "integer",
+                      "description": "DPI of the drawing image used for placement.",
+                      "example": 72,
+                      "nullable": true
+                     },
+                     "drawing_png_file_id": {
+                      "type": "string",
+                      "description": "File ID of the drawing PNG used for placement.",
+                      "example": "file-abc123",
+                      "nullable": true
+                     },
+                     "drawing_png_url": {
+                      "type": "string",
+                      "description": "URL of the drawing PNG used for placement.",
+                      "example": "https://example.com/drawing.png",
+                      "nullable": true
+                     }
+                    }
                    }
                   }
                  },
@@ -310,12 +424,13 @@
           },
           "errors": {
            "type": "array",
+           "description": "Submitted BIM Levels that could not be created, with their validation errors.",
            "items": {
             "type": "object",
             "allOf": [
              {
               "type": "object",
-              "description": "BIM Level",
+              "description": "Submitted BIM Level attributes that failed to be created.",
               "required": [
                "elevation",
                "bim_file_id",
@@ -330,12 +445,12 @@
                },
                "bim_file_id": {
                 "type": "integer",
-                "description": "ID of the BIM File linked to the Level",
+                "description": "ID of the BIM File linked to the Level.",
                 "example": 16
                },
                "location_id": {
                 "type": "integer",
-                "description": "ID of location linked to the Level",
+                "description": "ID of the location linked to the Level.",
                 "example": 16
                }
               }
@@ -345,13 +460,17 @@
               "properties": {
                "errors": {
                 "type": "object",
-                "properties": {
-                 "field_name": {
-                  "type": "array",
-                  "items": {
-                   "type": "string"
-                  }
+                "description": "Validation error messages keyed by attribute name.",
+                "additionalProperties": {
+                 "type": "array",
+                 "items": {
+                  "type": "string"
                  }
+                },
+                "example": {
+                 "location_id": [
+                  "has already been taken"
+                 ]
                 }
                }
               }
@@ -454,6 +573,135 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Payload Too Large. Returned with empty `bim_levels` and `errors` arrays when too many BIM Levels are submitted.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "bim_levels": {
+           "type": "array",
+           "items": {
+            "allOf": [
+             {
+              "type": "object",
+              "description": "BIM Model Level",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Unique identifier for the BIM Level.",
+                "example": 144
+               },
+               "elevation": {
+                "type": "number",
+                "format": "float",
+                "description": "Level elevation",
+                "example": 10.25
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the Level, taken from the linked location's name when the Level is created.",
+                "example": "Level 1"
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the BIM Level was created.",
+                "example": "2019-01-04T06:13:10Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the BIM Level was last updated.",
+                "example": "2019-01-06T11:26:08Z"
+               }
+              }
+             },
+             {
+              "type": "object",
+              "properties": {
+               "bim_file_id": {
+                "type": "integer",
+                "description": "ID of the BIM File linked to the Level.",
+                "example": 16
+               },
+               "location_id": {
+                "type": "integer",
+                "nullable": true,
+                "description": "ID of the location linked to the Level.",
+                "example": 16
+               },
+               "created_by_id": {
+                "type": "integer",
+                "description": "ID of the user who created the Level.",
+                "example": 16
+               }
+              }
+             }
+            ]
+           }
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "allOf": [
+             {
+              "type": "object",
+              "description": "Submitted BIM Level attributes that failed to be created.",
+              "required": [
+               "elevation",
+               "bim_file_id",
+               "location_id"
+              ],
+              "properties": {
+               "elevation": {
+                "type": "number",
+                "format": "float",
+                "description": "Level elevation",
+                "example": 10.25
+               },
+               "bim_file_id": {
+                "type": "integer",
+                "description": "ID of the BIM File linked to the Level.",
+                "example": 16
+               },
+               "location_id": {
+                "type": "integer",
+                "description": "ID of the location linked to the Level.",
+                "example": 16
+               }
+              }
+             },
+             {
+              "type": "object",
+              "properties": {
+               "errors": {
+                "type": "object",
+                "description": "Validation error messages keyed by attribute name.",
+                "additionalProperties": {
+                 "type": "array",
+                 "items": {
+                  "type": "string"
+                 }
+                },
+                "example": {
+                 "location_id": [
+                  "has already been taken"
+                 ]
+                }
+               }
+              }
+             }
+            ]
+           }
           }
          }
         }

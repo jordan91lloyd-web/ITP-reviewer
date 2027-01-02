@@ -58,7 +58,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "The view type",
+      "description": "The view type. 'ids' returns asset ids only; 'compact', 'normal' (default) and 'extended' return progressively more fields. 'mobile' returns the 'extended' fields (including attachments) in the mobile contract: every key is present and is null when it has no value, and each custom field is {data_type, value} for every custom field of the asset type's fieldset (value null when unset). 'wrap_custom_fields' has no effect with 'mobile'.",
       "required": false,
       "schema": {
        "type": "string",
@@ -67,7 +67,8 @@
         "ids",
         "compact",
         "normal",
-        "extended"
+        "extended",
+        "mobile"
        ]
       }
      },
@@ -183,6 +184,15 @@
       }
      },
      {
+      "name": "filters[bim_object_id]",
+      "in": "query",
+      "description": "Filter by BIM object IDs (the procore instance ID of the asset's BIM link). Accepts a single ID or multiple comma-separated IDs (e.g., 'bimObjectId1,bimObjectId2').",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
       "name": "filters[asset_code]",
       "in": "query",
       "description": "Filter by asset IDs (asset_code in API, also referred as asset_id). Case-insensitive. Accepts a single ID or multiple comma-separated IDs (e.g., 'ASSET-001,ASSET-002').",
@@ -233,13 +243,13 @@
      {
       "name": "per_page",
       "in": "query",
-      "description": "The size of the page to be returned",
+      "description": "The size of the page to be returned. Maximum 100 for every view except 'ids', which allows up to 5000. Larger values are clamped to the maximum for the requested view.",
       "required": false,
       "schema": {
        "type": "integer",
        "format": "int32",
        "default": 10,
-       "maximum": 100,
+       "maximum": 5000,
        "minimum": 1
       }
      },
@@ -280,7 +290,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "string",
          "description": "Response varies based on 'view' parameter: ids, compact, normal (default), extended",
          "oneOf": [
           {
@@ -676,6 +685,8 @@
                  },
                  "procore_object_id": {
                   "type": "string",
+                  "description": "Procore object identifier within the scene",
+                  "example": "PROCORE_OBJ_001",
                   "maxLength": 255,
                   "minLength": 0
                  },
@@ -1083,6 +1094,8 @@
                  },
                  "procore_object_id": {
                   "type": "string",
+                  "description": "Procore object identifier within the scene",
+                  "example": "PROCORE_OBJ_001",
                   "maxLength": 255,
                   "minLength": 0
                  },
@@ -1332,22 +1345,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets',\n  qs: {\n    search: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    include_profile_image: 'SOME_BOOLEAN_VALUE',\n    include_bim_info: 'SOME_BOOLEAN_VALUE',\n    wrap_custom_fields: 'SOME_BOOLEAN_VALUE',\n    can_link_with: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[asset_type_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[modified_at]': 'SOME_STRING_VALUE',\n    'filters[asset_status_id]': 'SOME_STRING_VALUE',\n    'filters[location_id]': 'SOME_STRING_VALUE',\n    'filters[trade_id]': 'SOME_STRING_VALUE',\n    'filters[scene_id]': 'SOME_STRING_VALUE',\n    'filters[asset_code]': 'SOME_STRING_VALUE',\n    'filters[custom_field_id]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  },\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets',\n  qs: {\n    search: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    include_profile_image: 'SOME_BOOLEAN_VALUE',\n    include_bim_info: 'SOME_BOOLEAN_VALUE',\n    wrap_custom_fields: 'SOME_BOOLEAN_VALUE',\n    can_link_with: 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[asset_type_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[modified_at]': 'SOME_STRING_VALUE',\n    'filters[asset_status_id]': 'SOME_STRING_VALUE',\n    'filters[location_id]': 'SOME_STRING_VALUE',\n    'filters[trade_id]': 'SOME_STRING_VALUE',\n    'filters[scene_id]': 'SOME_STRING_VALUE',\n    'filters[bim_object_id]': 'SOME_STRING_VALUE',\n    'filters[asset_code]': 'SOME_STRING_VALUE',\n    'filters[custom_field_id]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  },\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Bbim_object_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Bbim_object_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets?search=SOME_STRING_VALUE&view=SOME_STRING_VALUE&include_profile_image=SOME_BOOLEAN_VALUE&include_bim_info=SOME_BOOLEAN_VALUE&wrap_custom_fields=SOME_BOOLEAN_VALUE&can_link_with=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Basset_type_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bmodified_at%5D=SOME_STRING_VALUE&filters%5Basset_status_id%5D=SOME_STRING_VALUE&filters%5Blocation_id%5D=SOME_STRING_VALUE&filters%5Btrade_id%5D=SOME_STRING_VALUE&filters%5Bscene_id%5D=SOME_STRING_VALUE&filters%5Bbim_object_id%5D=SOME_STRING_VALUE&filters%5Basset_code%5D=SOME_STRING_VALUE&filters%5Bcustom_field_id%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1402,7 +1415,8 @@
         "properties": {
          "asset_type_id": {
           "type": "string",
-          "description": "Asset type ID (primary key of the asset type). Must have Is Asset enabled for that type."
+          "description": "Asset type ID (primary key of the asset type). Must have Is Asset enabled for that type.",
+          "minLength": 1
          },
          "asset_name": {
           "type": "string",
@@ -1412,11 +1426,12 @@
          },
          "asset_status_id": {
           "type": "string",
-          "description": "Asset status ID."
+          "description": "Asset status ID.",
+          "minLength": 1
          },
          "asset_code": {
           "type": "string",
-          "description": "Unique identifier for the asset (also referred to as asset_code in API). Must be unique at company level (case-insensitive). Optional when an active naming rule exists\u2014the ID (code) will be auto-generated.",
+          "description": "Unique identifier for the asset (also referred to as asset_code in API). Must be unique at company level (case-insensitive). Optional when an active naming rule exists—the ID (code) will be auto-generated.",
           "maxLength": 255,
           "minLength": 0
          },
@@ -1490,7 +1505,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object",
          "oneOf": [
           {
            "type": "object",
@@ -1754,6 +1768,8 @@
                 },
                 "procore_object_id": {
                  "type": "string",
+                 "description": "Procore object identifier within the scene",
+                 "example": "PROCORE_OBJ_001",
                  "maxLength": 255,
                  "minLength": 0
                 },
@@ -1976,7 +1992,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "condition_summary": {
@@ -2328,7 +2345,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object",
          "oneOf": [
           {
            "type": "object",
@@ -2592,6 +2608,8 @@
                 },
                 "procore_object_id": {
                  "type": "string",
+                 "description": "Procore object identifier within the scene",
+                 "example": "PROCORE_OBJ_001",
                  "maxLength": 255,
                  "minLength": 0
                 },
@@ -2772,7 +2790,7 @@
               },
               "description": {
                "type": "string",
-               "description": "Asset description. Serialized as null when cleared \u2014 the key is never omitted."
+               "description": "Asset description. Serialized as null when cleared — the key is never omitted."
               },
               "asset_type": {
                "properties": {
@@ -2934,6 +2952,26 @@
               "has_children": {
                "type": "boolean",
                "description": "True when this asset has child assets in the hierarchy."
+              },
+              "parent_asset": {
+               "description": "Parent asset reference, when one exists. Exposes id, name, and asset_code (the parent's asset_code is nested here, surfaced in both compact and normal view tiers). Null when the asset has no parent.",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Unique identifier of the parent asset",
+                 "example": "ASSET_001"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Name of the parent asset",
+                 "example": "HVAC Unit 1"
+                },
+                "asset_code": {
+                 "type": "string",
+                 "description": "Asset code of the parent asset",
+                 "example": "HVAC-001"
+                }
+               }
               }
              }
             }
@@ -3285,7 +3323,6 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object",
          "oneOf": [
           {
            "type": "object",
@@ -3549,6 +3586,8 @@
                 },
                 "procore_object_id": {
                  "type": "string",
+                 "description": "Procore object identifier within the scene",
+                 "example": "PROCORE_OBJ_001",
                  "maxLength": 255,
                  "minLength": 0
                 },
@@ -3771,7 +3810,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "condition_summary": {
@@ -3828,7 +3868,7 @@
               },
               "description": {
                "type": "string",
-               "description": "Asset description. Serialized as null when cleared \u2014 the key is never omitted."
+               "description": "Asset description. Serialized as null when cleared — the key is never omitted."
               },
               "asset_type": {
                "properties": {
@@ -3990,6 +4030,26 @@
               "has_children": {
                "type": "boolean",
                "description": "True when this asset has child assets in the hierarchy."
+              },
+              "parent_asset": {
+               "description": "Parent asset reference, when one exists. Exposes id, name, and asset_code (the parent's asset_code is nested here, surfaced in both compact and normal view tiers). Null when the asset has no parent.",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Unique identifier of the parent asset",
+                 "example": "ASSET_001"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Name of the parent asset",
+                 "example": "HVAC Unit 1"
+                },
+                "asset_code": {
+                 "type": "string",
+                 "description": "Asset code of the parent asset",
+                 "example": "HVAC-001"
+                }
+               }
               }
              }
             }
@@ -4071,7 +4131,7 @@
      "assets-controller"
     ],
     "summary": "Preview Asset Deletion",
-    "description": "Returns the impact of deleting the given project asset, including the count and lightweight projections of every descendant in the subtree. Read-only \u2014 no rows are modified. The UI uses this to render the confirmation copy required by hierarchy v2.",
+    "description": "Returns the impact of deleting the given project asset, including the count and lightweight projections of every descendant in the subtree. Read-only — no rows are modified. The UI uses this to render the confirmation copy required by hierarchy v2.",
     "operationId": "previewDeleteProjectAsset",
     "parameters": [
      {
@@ -4569,6 +4629,8 @@
               },
               "procore_object_id": {
                "type": "string",
+               "description": "Procore object identifier within the scene",
+               "example": "PROCORE_OBJ_001",
                "maxLength": 255,
                "minLength": 0
               },

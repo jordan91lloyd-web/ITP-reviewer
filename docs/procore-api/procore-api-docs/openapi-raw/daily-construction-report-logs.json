@@ -112,6 +112,18 @@
       }
      },
      {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "description": "Set to with_connected_logs to return each log's is_connected, receiver_connected_logs and sender_connected_log, while asynchronous sharing is enabled for the project. Looking them up adds a request to the Data Sharing Service. With this view a page holds at most 100 logs: per_page defaults to 100, and a per_page above 100 returns 400.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "with_connected_logs"
+       ]
+      }
+     },
+     {
       "example": [
        123456
       ],
@@ -156,9 +168,57 @@
          "items": {
           "type": "object",
           "properties": {
+           "rejection_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+            "example": "You forgot to attach the completed forms."
+           },
+           "rejected_by": {
+            "type": "object",
+            "nullable": true,
+            "description": "User who rejected the log. Null when the log is not rejected.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID of the user who rejected the log.",
+              "example": 42
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the user who rejected the log.",
+              "example": "Jim Taylor"
+             },
+             "company": {
+              "type": "object",
+              "nullable": true,
+              "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID of the vendor.",
+                "example": 123
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the vendor.",
+                "example": "Company Name"
+               }
+              }
+             }
+            }
+           },
+           "rejected_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+            "example": "2026-10-19T16:30:00Z"
+           },
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the daily construction report log.",
             "example": 333675
            },
            "apprentice_hours": {
@@ -169,7 +229,7 @@
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Created at",
+            "description": "Timestamp when the daily construction report log was created.",
             "example": "2012-10-23T21:39:40Z"
            },
            "date": {
@@ -241,7 +301,7 @@
            },
            "other_hours": {
             "type": "string",
-            "description": "Number of hours that the other worker were on site",
+            "description": "Number of hours that other workers were on site",
             "example": "5.0"
            },
            "position": {
@@ -251,14 +311,26 @@
            },
            "status": {
             "type": "string",
-            "description": "Is a log pending or approved",
+            "description": "Approval state of the daily construction report log.",
             "example": "pending"
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Updated at",
+            "description": "Timestamp when the daily construction report log was last updated.",
             "example": "2012-10-24T21:39:40Z"
+           },
+           "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the daily construction report log was deleted; null if it has not been deleted.",
+            "example": "2012-10-24T21:39:40Z",
+            "nullable": true
+           },
+           "created_by_collaborator": {
+            "type": "boolean",
+            "description": "Whether the daily construction report log was created by a collaborator.",
+            "example": false
            },
            "veteran_hours": {
             "type": "string",
@@ -313,23 +385,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -346,6 +418,11 @@
              "can_delete": {
               "type": "boolean",
               "description": "Can Delete",
+              "example": false
+             },
+             "can_delete_related_items": {
+              "type": "boolean",
+              "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
               "example": false
              }
             }
@@ -525,6 +602,202 @@
               "example": "2016-08-01T23:33:54Z"
              }
             }
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
+           },
+           "daily_log_segment": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 123456
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the segment",
+              "example": "Morning Shift"
+             },
+             "description": {
+              "type": "string",
+              "nullable": true,
+              "description": "Description of the segment",
+              "example": "Work performed during the morning shift"
+             },
+             "deleted_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "Timestamp when the segment was soft deleted",
+              "example": "2025-01-15T10:30:00Z"
+             },
+             "deleted": {
+              "type": "boolean",
+              "description": "Indicates if the segment is deleted",
+              "example": false
+             }
+            }
+           },
+           "is_connected": {
+            "type": "boolean",
+            "description": "Whether the log was shared to or received from a connected project. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+            "example": true
+           },
+           "receiver_connected_logs": {
+            "type": "array",
+            "nullable": true,
+            "description": "The projects this log was shared to. Empty when it wasn't shared. Null when they couldn't be looked up. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+            "items": {
+             "type": "object",
+             "description": "A project this log was shared to. Only projects the current project shared the log to are listed: a log the project received lists none of the sending project's other recipients.",
+             "properties": {
+              "eid": {
+               "type": "string",
+               "format": "uuid",
+               "description": "The share's id, the same on the source log and every copy.",
+               "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+              },
+              "project_id": {
+               "type": "integer",
+               "description": "ID of the project the log was shared to.",
+               "example": 2001
+              },
+              "project_name": {
+               "type": "string",
+               "nullable": true,
+               "description": "Name of that project. Null when Connection Management has no record of it.",
+               "example": "Tower B"
+              },
+              "company_id": {
+               "type": "integer",
+               "nullable": true,
+               "description": "ID of that project's company. Null when Connection Management has no record of it.",
+               "example": 501
+              },
+              "company_name": {
+               "type": "string",
+               "nullable": true,
+               "description": "Name of that project's company. Null when Connection Management has no record of it.",
+               "example": "Beta Builders"
+              },
+              "daily_log_list_url": {
+               "type": "string",
+               "nullable": true,
+               "description": "Link to that project's daily log list.",
+               "example": "https://app.procore.com/webclients/host/companies/501/projects/2001/tools/dailylog/list"
+              },
+              "status": {
+               "type": "string",
+               "nullable": true,
+               "enum": [
+                "pending",
+                "approved",
+                "rejected"
+               ],
+               "description": "Approval status of that project's copy. Returned only on Manpower logs in the daily logs list, for existing clients; read current_log_properties.status instead. Null until the copy exists.",
+               "example": "approved"
+              },
+              "copy_status": {
+               "type": "string",
+               "enum": [
+                "PENDING",
+                "ACTIVE",
+                "FAILED"
+               ],
+               "description": "Whether that project has created its copy: PENDING while it is being created, ACTIVE once it exists, FAILED when it couldn't be created. Returned while asynchronous sharing is enabled for the project.",
+               "example": "PENDING"
+              },
+              "error": {
+               "type": "object",
+               "nullable": true,
+               "description": "Why the copy couldn't be created. Null unless copy_status is FAILED. The message is in the sharer's locale; map the code to your own message. Returned while asynchronous sharing is enabled for the project.",
+               "properties": {
+                "code": {
+                 "type": "string",
+                 "example": "RECIPIENT_LOG_INVALID"
+                },
+                "message": {
+                 "type": "string",
+                 "example": "The log could not be created in the connected project. Please check that the log attributes are valid."
+                },
+                "details": {
+                 "type": "object",
+                 "additionalProperties": true,
+                 "example": {}
+                }
+               }
+              },
+              "log_properties": {
+               "type": "object",
+               "nullable": true,
+               "additionalProperties": true,
+               "description": "The values the sender picked for that project, in the same shape as the log type's log_properties when sharing it, so they can be sent again to retry. Null for a share sent before the values were kept per recipient. Returned while asynchronous sharing is enabled for the project.",
+               "example": {
+                "num_workers": 4,
+                "num_hours": 8
+               }
+              },
+              "current_log_properties": {
+               "type": "object",
+               "nullable": true,
+               "description": "That project's copy as it is now, as opposed to the values sent to it (log_properties). Null until the copy exists.",
+               "properties": {
+                "status": {
+                 "type": "string",
+                 "nullable": true,
+                 "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                 ],
+                 "description": "Whether that project has approved its copy.",
+                 "example": "approved"
+                }
+               }
+              }
+             }
+            }
+           },
+           "sender_connected_log": {
+            "type": "object",
+            "nullable": true,
+            "description": "The project this log was received from. Null when the log was not received from another project.",
+            "properties": {
+             "eid": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The share's id, the same on the source log and every copy.",
+              "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+             },
+             "project_id": {
+              "type": "integer",
+              "description": "ID of the project the log came from.",
+              "example": 3001
+             },
+             "project_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project. Null when Connection Management has no record of it.",
+              "example": "Sub Yard"
+             },
+             "company_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of that project's company. Null when Connection Management has no record of it.",
+              "example": 503
+             },
+             "company_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project's company. Null when Connection Management has no record of it.",
+              "example": "Delta Subs"
+             }
+            }
            }
           }
          }
@@ -569,22 +842,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs',\n  qs: {\n    log_date: 'SOME_STRING_VALUE',\n    start_date: 'SOME_STRING_VALUE',\n    end_date: 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[daily_log_segment_id]': '123456'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs',\n  qs: {\n    log_date: 'SOME_STRING_VALUE',\n    start_date: 'SOME_STRING_VALUE',\n    end_date: 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    view: 'SOME_STRING_VALUE',\n    'filters[daily_log_segment_id]': '123456'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bdaily_log_segment_id%5D=123456\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bdaily_log_segment_id%5D=123456\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bdaily_log_segment_id%5D=123456'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bdaily_log_segment_id%5D=123456'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bdaily_log_segment_id%5D=123456\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs?log_date=SOME_STRING_VALUE&start_date=SOME_STRING_VALUE&end_date=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bdaily_log_segment_id%5D=123456\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -592,6 +865,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Return connected logs from the Daily Construction Report log list on request",
+      "description": "The list now accepts `view=with_connected_logs`, which returns each log's `is_connected`, `receiver_connected_logs` and `sender_connected_log` as the show endpoint does, while asynchronous sharing is enabled for the project. With it, a page holds at most 100 logs: `per_page` defaults to 100, and above 100 the request returns 400. Without it, the list is unchanged.",
+      "endpoint": "GET /projects/{project_id}/daily_construction_report_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#list-daily-construction-report-logs"
+     },
      {
       "summary": "Specify new response attributes",
       "description": "Specify new 'permissions' and 'custom_fields' response attributes",
@@ -650,6 +940,23 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-02-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#list-daily-construction-report-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/daily_construction_report_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
       "versions": [
        "1.0"
       ],
@@ -966,7 +1273,7 @@
            },
            "local_county_hours": {
             "type": "string",
-            "description": "Number of hours performecd by local county resident workers",
+            "description": "Number of hours performed by local county resident workers",
             "example": "3.5"
            },
            "location_id": {
@@ -1087,9 +1394,57 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the daily construction report log.",
            "example": 333675
           },
           "apprentice_hours": {
@@ -1100,7 +1455,7 @@
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the daily construction report log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -1172,7 +1527,7 @@
           },
           "other_hours": {
            "type": "string",
-           "description": "Number of hours that the other worker were on site",
+           "description": "Number of hours that other workers were on site",
            "example": "5.0"
           },
           "position": {
@@ -1182,14 +1537,26 @@
           },
           "status": {
            "type": "string",
-           "description": "Is a log pending or approved",
+           "description": "Approval state of the daily construction report log.",
            "example": "pending"
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the daily construction report log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the daily construction report log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the daily construction report log was created by a collaborator.",
+           "example": false
           },
           "veteran_hours": {
            "type": "string",
@@ -1244,23 +1611,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -1277,6 +1644,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -1454,6 +1826,202 @@
              "format": "date-time",
              "description": "Timestamp of last update to Location",
              "example": "2016-08-01T23:33:54Z"
+            }
+           }
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
+            }
+           }
+          },
+          "is_connected": {
+           "type": "boolean",
+           "description": "Whether the log was shared to or received from a connected project. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "example": true
+          },
+          "receiver_connected_logs": {
+           "type": "array",
+           "nullable": true,
+           "description": "The projects this log was shared to. Empty when it wasn't shared. Null when they couldn't be looked up. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "items": {
+            "type": "object",
+            "description": "A project this log was shared to. Only projects the current project shared the log to are listed: a log the project received lists none of the sending project's other recipients.",
+            "properties": {
+             "eid": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The share's id, the same on the source log and every copy.",
+              "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+             },
+             "project_id": {
+              "type": "integer",
+              "description": "ID of the project the log was shared to.",
+              "example": 2001
+             },
+             "project_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project. Null when Connection Management has no record of it.",
+              "example": "Tower B"
+             },
+             "company_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of that project's company. Null when Connection Management has no record of it.",
+              "example": 501
+             },
+             "company_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project's company. Null when Connection Management has no record of it.",
+              "example": "Beta Builders"
+             },
+             "daily_log_list_url": {
+              "type": "string",
+              "nullable": true,
+              "description": "Link to that project's daily log list.",
+              "example": "https://app.procore.com/webclients/host/companies/501/projects/2001/tools/dailylog/list"
+             },
+             "status": {
+              "type": "string",
+              "nullable": true,
+              "enum": [
+               "pending",
+               "approved",
+               "rejected"
+              ],
+              "description": "Approval status of that project's copy. Returned only on Manpower logs in the daily logs list, for existing clients; read current_log_properties.status instead. Null until the copy exists.",
+              "example": "approved"
+             },
+             "copy_status": {
+              "type": "string",
+              "enum": [
+               "PENDING",
+               "ACTIVE",
+               "FAILED"
+              ],
+              "description": "Whether that project has created its copy: PENDING while it is being created, ACTIVE once it exists, FAILED when it couldn't be created. Returned while asynchronous sharing is enabled for the project.",
+              "example": "PENDING"
+             },
+             "error": {
+              "type": "object",
+              "nullable": true,
+              "description": "Why the copy couldn't be created. Null unless copy_status is FAILED. The message is in the sharer's locale; map the code to your own message. Returned while asynchronous sharing is enabled for the project.",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "RECIPIENT_LOG_INVALID"
+               },
+               "message": {
+                "type": "string",
+                "example": "The log could not be created in the connected project. Please check that the log attributes are valid."
+               },
+               "details": {
+                "type": "object",
+                "additionalProperties": true,
+                "example": {}
+               }
+              }
+             },
+             "log_properties": {
+              "type": "object",
+              "nullable": true,
+              "additionalProperties": true,
+              "description": "The values the sender picked for that project, in the same shape as the log type's log_properties when sharing it, so they can be sent again to retry. Null for a share sent before the values were kept per recipient. Returned while asynchronous sharing is enabled for the project.",
+              "example": {
+               "num_workers": 4,
+               "num_hours": 8
+              }
+             },
+             "current_log_properties": {
+              "type": "object",
+              "nullable": true,
+              "description": "That project's copy as it is now, as opposed to the values sent to it (log_properties). Null until the copy exists.",
+              "properties": {
+               "status": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                 "pending",
+                 "approved",
+                 "rejected"
+                ],
+                "description": "Whether that project has approved its copy.",
+                "example": "approved"
+               }
+              }
+             }
+            }
+           }
+          },
+          "sender_connected_log": {
+           "type": "object",
+           "nullable": true,
+           "description": "The project this log was received from. Null when the log was not received from another project.",
+           "properties": {
+            "eid": {
+             "type": "string",
+             "format": "uuid",
+             "description": "The share's id, the same on the source log and every copy.",
+             "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+            },
+            "project_id": {
+             "type": "integer",
+             "description": "ID of the project the log came from.",
+             "example": 3001
+            },
+            "project_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project. Null when Connection Management has no record of it.",
+             "example": "Sub Yard"
+            },
+            "company_id": {
+             "type": "integer",
+             "nullable": true,
+             "description": "ID of that project's company. Null when Connection Management has no record of it.",
+             "example": 503
+            },
+            "company_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project's company. Null when Connection Management has no record of it.",
+             "example": "Delta Subs"
             }
            }
           }
@@ -1615,6 +2183,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Return connected logs when you create a Daily Construction Report log",
+      "description": "Responses now carry `is_connected`, `receiver_connected_logs` and `sender_connected_log` as the show endpoint does, while asynchronous sharing is enabled for the project.",
+      "endpoint": "POST /projects/{project_id}/daily_construction_report_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#create-daily-construction-report-log"
+     },
+     {
       "summary": "Specify new request params and response attributes",
       "description": "Specify new custom fields request params and response attributes - 'permissions' and 'custom_fields'",
       "endpoint": "POST /projects/{project_id}/daily_construction_report_logs",
@@ -1732,6 +2317,23 @@
        "exposure": "public"
       },
       "link": "daily-construction-report-logs?version=1.0#create-daily-construction-report-log"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "POST /projects/{project_id}/daily_construction_report_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#create-daily-construction-report-log"
      }
     ]
    },
@@ -1786,9 +2388,57 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the daily construction report log.",
            "example": 333675
           },
           "apprentice_hours": {
@@ -1799,7 +2449,7 @@
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the daily construction report log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -1871,7 +2521,7 @@
           },
           "other_hours": {
            "type": "string",
-           "description": "Number of hours that the other worker were on site",
+           "description": "Number of hours that other workers were on site",
            "example": "5.0"
           },
           "position": {
@@ -1881,14 +2531,26 @@
           },
           "status": {
            "type": "string",
-           "description": "Is a log pending or approved",
+           "description": "Approval state of the daily construction report log.",
            "example": "pending"
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the daily construction report log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the daily construction report log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the daily construction report log was created by a collaborator.",
+           "example": false
           },
           "veteran_hours": {
            "type": "string",
@@ -1943,23 +2605,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -1976,6 +2638,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -2155,6 +2822,202 @@
              "example": "2016-08-01T23:33:54Z"
             }
            }
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
+            }
+           }
+          },
+          "is_connected": {
+           "type": "boolean",
+           "description": "Whether the log was shared to or received from a connected project. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "example": true
+          },
+          "receiver_connected_logs": {
+           "type": "array",
+           "nullable": true,
+           "description": "The projects this log was shared to. Empty when it wasn't shared. Null when they couldn't be looked up. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "items": {
+            "type": "object",
+            "description": "A project this log was shared to. Only projects the current project shared the log to are listed: a log the project received lists none of the sending project's other recipients.",
+            "properties": {
+             "eid": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The share's id, the same on the source log and every copy.",
+              "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+             },
+             "project_id": {
+              "type": "integer",
+              "description": "ID of the project the log was shared to.",
+              "example": 2001
+             },
+             "project_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project. Null when Connection Management has no record of it.",
+              "example": "Tower B"
+             },
+             "company_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of that project's company. Null when Connection Management has no record of it.",
+              "example": 501
+             },
+             "company_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project's company. Null when Connection Management has no record of it.",
+              "example": "Beta Builders"
+             },
+             "daily_log_list_url": {
+              "type": "string",
+              "nullable": true,
+              "description": "Link to that project's daily log list.",
+              "example": "https://app.procore.com/webclients/host/companies/501/projects/2001/tools/dailylog/list"
+             },
+             "status": {
+              "type": "string",
+              "nullable": true,
+              "enum": [
+               "pending",
+               "approved",
+               "rejected"
+              ],
+              "description": "Approval status of that project's copy. Returned only on Manpower logs in the daily logs list, for existing clients; read current_log_properties.status instead. Null until the copy exists.",
+              "example": "approved"
+             },
+             "copy_status": {
+              "type": "string",
+              "enum": [
+               "PENDING",
+               "ACTIVE",
+               "FAILED"
+              ],
+              "description": "Whether that project has created its copy: PENDING while it is being created, ACTIVE once it exists, FAILED when it couldn't be created. Returned while asynchronous sharing is enabled for the project.",
+              "example": "PENDING"
+             },
+             "error": {
+              "type": "object",
+              "nullable": true,
+              "description": "Why the copy couldn't be created. Null unless copy_status is FAILED. The message is in the sharer's locale; map the code to your own message. Returned while asynchronous sharing is enabled for the project.",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "RECIPIENT_LOG_INVALID"
+               },
+               "message": {
+                "type": "string",
+                "example": "The log could not be created in the connected project. Please check that the log attributes are valid."
+               },
+               "details": {
+                "type": "object",
+                "additionalProperties": true,
+                "example": {}
+               }
+              }
+             },
+             "log_properties": {
+              "type": "object",
+              "nullable": true,
+              "additionalProperties": true,
+              "description": "The values the sender picked for that project, in the same shape as the log type's log_properties when sharing it, so they can be sent again to retry. Null for a share sent before the values were kept per recipient. Returned while asynchronous sharing is enabled for the project.",
+              "example": {
+               "num_workers": 4,
+               "num_hours": 8
+              }
+             },
+             "current_log_properties": {
+              "type": "object",
+              "nullable": true,
+              "description": "That project's copy as it is now, as opposed to the values sent to it (log_properties). Null until the copy exists.",
+              "properties": {
+               "status": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                 "pending",
+                 "approved",
+                 "rejected"
+                ],
+                "description": "Whether that project has approved its copy.",
+                "example": "approved"
+               }
+              }
+             }
+            }
+           }
+          },
+          "sender_connected_log": {
+           "type": "object",
+           "nullable": true,
+           "description": "The project this log was received from. Null when the log was not received from another project.",
+           "properties": {
+            "eid": {
+             "type": "string",
+             "format": "uuid",
+             "description": "The share's id, the same on the source log and every copy.",
+             "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+            },
+            "project_id": {
+             "type": "integer",
+             "description": "ID of the project the log came from.",
+             "example": 3001
+            },
+            "project_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project. Null when Connection Management has no record of it.",
+             "example": "Sub Yard"
+            },
+            "company_id": {
+             "type": "integer",
+             "nullable": true,
+             "description": "ID of that project's company. Null when Connection Management has no record of it.",
+             "example": 503
+            },
+            "company_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project's company. Null when Connection Management has no record of it.",
+             "example": "Delta Subs"
+            }
+           }
           }
          }
         }
@@ -2222,6 +3085,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Return connected logs from the Daily Construction Report log show endpoint",
+      "description": "Show now returns `is_connected`, `receiver_connected_logs` and `sender_connected_log` to support asynchronous sharing: the projects a log was shared to, with whether each has created its copy (`copy_status`, plus `error` and the values sent when it failed) and its approval of the copy (`current_log_properties.status`), and the project a received log came from. A log that isn't connected returns an empty list and null. When they can't be looked up, both are null and the request still succeeds. Responses are unchanged for projects not yet enabled for asynchronous sharing.",
+      "endpoint": "GET /projects/{project_id}/daily_construction_report_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#show-daily-construction-report-logs"
+     },
+     {
       "summary": "Specify new response attributes",
       "description": "Specify new 'permissions' and 'custom_fields' response attributes",
       "endpoint": "GET /projects/{project_id}/daily_construction_report_logs/{id}",
@@ -2288,6 +3168,23 @@
        "exposure": "public"
       },
       "link": "daily-construction-report-logs?version=1.0#show-daily-construction-report-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/daily_construction_report_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#show-daily-construction-report-logs"
      }
     ]
    },
@@ -2328,6 +3225,13 @@
           "allOf": [
            {
             "properties": {
+             "rejection_reason": {
+              "type": "string",
+              "nullable": true,
+              "maxLength": 200,
+              "description": "Reason for rejecting the log. Only allowed when `status` is set to `rejected`; otherwise the request returns 422. The reason cannot be changed while the log is rejected. Omit it to keep the current rejection unchanged.",
+              "example": "You forgot to attach the completed forms."
+             },
              "apprentice_hours": {
               "type": "string",
               "description": "Number of hours that the Apprentice workers were on site",
@@ -2367,7 +3271,7 @@
              },
              "local_county_hours": {
               "type": "string",
-              "description": "Number of hours performecd by local county resident workers",
+              "description": "Number of hours performed by local county resident workers",
               "example": "3.5"
              },
              "location_id": {
@@ -2592,7 +3496,7 @@
            },
            "local_county_hours": {
             "type": "string",
-            "description": "Number of hours performecd by local county resident workers",
+            "description": "Number of hours performed by local county resident workers",
             "example": "3.5"
            },
            "location_id": {
@@ -2718,9 +3622,57 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the daily construction report log.",
            "example": 333675
           },
           "apprentice_hours": {
@@ -2731,7 +3683,7 @@
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the daily construction report log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -2803,7 +3755,7 @@
           },
           "other_hours": {
            "type": "string",
-           "description": "Number of hours that the other worker were on site",
+           "description": "Number of hours that other workers were on site",
            "example": "5.0"
           },
           "position": {
@@ -2813,14 +3765,26 @@
           },
           "status": {
            "type": "string",
-           "description": "Is a log pending or approved",
+           "description": "Approval state of the daily construction report log.",
            "example": "pending"
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the daily construction report log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the daily construction report log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the daily construction report log was created by a collaborator.",
+           "example": false
           },
           "veteran_hours": {
            "type": "string",
@@ -2875,23 +3839,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -2908,6 +3872,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -3087,6 +4056,202 @@
              "example": "2016-08-01T23:33:54Z"
             }
            }
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
+            }
+           }
+          },
+          "is_connected": {
+           "type": "boolean",
+           "description": "Whether the log was shared to or received from a connected project. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "example": true
+          },
+          "receiver_connected_logs": {
+           "type": "array",
+           "nullable": true,
+           "description": "The projects this log was shared to. Empty when it wasn't shared. Null when they couldn't be looked up. On a log type's own endpoints, returned while asynchronous sharing is enabled for the project.",
+           "items": {
+            "type": "object",
+            "description": "A project this log was shared to. Only projects the current project shared the log to are listed: a log the project received lists none of the sending project's other recipients.",
+            "properties": {
+             "eid": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The share's id, the same on the source log and every copy.",
+              "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+             },
+             "project_id": {
+              "type": "integer",
+              "description": "ID of the project the log was shared to.",
+              "example": 2001
+             },
+             "project_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project. Null when Connection Management has no record of it.",
+              "example": "Tower B"
+             },
+             "company_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of that project's company. Null when Connection Management has no record of it.",
+              "example": 501
+             },
+             "company_name": {
+              "type": "string",
+              "nullable": true,
+              "description": "Name of that project's company. Null when Connection Management has no record of it.",
+              "example": "Beta Builders"
+             },
+             "daily_log_list_url": {
+              "type": "string",
+              "nullable": true,
+              "description": "Link to that project's daily log list.",
+              "example": "https://app.procore.com/webclients/host/companies/501/projects/2001/tools/dailylog/list"
+             },
+             "status": {
+              "type": "string",
+              "nullable": true,
+              "enum": [
+               "pending",
+               "approved",
+               "rejected"
+              ],
+              "description": "Approval status of that project's copy. Returned only on Manpower logs in the daily logs list, for existing clients; read current_log_properties.status instead. Null until the copy exists.",
+              "example": "approved"
+             },
+             "copy_status": {
+              "type": "string",
+              "enum": [
+               "PENDING",
+               "ACTIVE",
+               "FAILED"
+              ],
+              "description": "Whether that project has created its copy: PENDING while it is being created, ACTIVE once it exists, FAILED when it couldn't be created. Returned while asynchronous sharing is enabled for the project.",
+              "example": "PENDING"
+             },
+             "error": {
+              "type": "object",
+              "nullable": true,
+              "description": "Why the copy couldn't be created. Null unless copy_status is FAILED. The message is in the sharer's locale; map the code to your own message. Returned while asynchronous sharing is enabled for the project.",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "RECIPIENT_LOG_INVALID"
+               },
+               "message": {
+                "type": "string",
+                "example": "The log could not be created in the connected project. Please check that the log attributes are valid."
+               },
+               "details": {
+                "type": "object",
+                "additionalProperties": true,
+                "example": {}
+               }
+              }
+             },
+             "log_properties": {
+              "type": "object",
+              "nullable": true,
+              "additionalProperties": true,
+              "description": "The values the sender picked for that project, in the same shape as the log type's log_properties when sharing it, so they can be sent again to retry. Null for a share sent before the values were kept per recipient. Returned while asynchronous sharing is enabled for the project.",
+              "example": {
+               "num_workers": 4,
+               "num_hours": 8
+              }
+             },
+             "current_log_properties": {
+              "type": "object",
+              "nullable": true,
+              "description": "That project's copy as it is now, as opposed to the values sent to it (log_properties). Null until the copy exists.",
+              "properties": {
+               "status": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                 "pending",
+                 "approved",
+                 "rejected"
+                ],
+                "description": "Whether that project has approved its copy.",
+                "example": "approved"
+               }
+              }
+             }
+            }
+           }
+          },
+          "sender_connected_log": {
+           "type": "object",
+           "nullable": true,
+           "description": "The project this log was received from. Null when the log was not received from another project.",
+           "properties": {
+            "eid": {
+             "type": "string",
+             "format": "uuid",
+             "description": "The share's id, the same on the source log and every copy.",
+             "example": "01939d4e-7b2a-7c3e-9f10-2a4b6c8d0e1f"
+            },
+            "project_id": {
+             "type": "integer",
+             "description": "ID of the project the log came from.",
+             "example": 3001
+            },
+            "project_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project. Null when Connection Management has no record of it.",
+             "example": "Sub Yard"
+            },
+            "company_id": {
+             "type": "integer",
+             "nullable": true,
+             "description": "ID of that project's company. Null when Connection Management has no record of it.",
+             "example": 503
+            },
+            "company_name": {
+             "type": "string",
+             "nullable": true,
+             "description": "Name of that project's company. Null when Connection Management has no record of it.",
+             "example": "Delta Subs"
+            }
+           }
           }
          }
         }
@@ -3157,6 +4322,38 @@
        }
       }
      },
+     "409": {
+      "description": "Conflict. A rejection reason was sent for a log that is already rejected, and either the log already has a reason or a non-null reason was sent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
      "422": {
       "description": "Unprocessable Entity",
       "content": {
@@ -3195,25 +4392,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    daily_construction_report_log: {\n      apprentice_hours: '3.0',\n      date: '2016-05-19',\n      datetime: '2016-05-19T12:00:00Z',\n      first_year_hours: '3.5',\n      foreman_hours: '1.0',\n      journeyman_hours: '2.0',\n      local_city_hours: '3.5',\n      local_county_hours: '3.5',\n      location_id: 153252,\n      daily_log_segment_id: 123456,\n      minority_hours: '3.5',\n      notes: 'No other workers on site today',\n      number_of_apprentice_workers: 4,\n      number_of_foreman_workers: 3,\n      number_of_journeyman_workers: 4,\n      number_of_other_workers: 5,\n      other_hours: '4.0',\n      vendor_id: 1120327,\n      status: 'approved',\n      trade_id: 100884,\n      veteran_hours: '3.5',\n      women_hours: '3.5',\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    daily_construction_report_log: {\n      rejection_reason: 'You forgot to attach the completed forms.',\n      apprentice_hours: '3.0',\n      date: '2016-05-19',\n      datetime: '2016-05-19T12:00:00Z',\n      first_year_hours: '3.5',\n      foreman_hours: '1.0',\n      journeyman_hours: '2.0',\n      local_city_hours: '3.5',\n      local_county_hours: '3.5',\n      location_id: 153252,\n      daily_log_segment_id: 123456,\n      minority_hours: '3.5',\n      notes: 'No other workers on site today',\n      number_of_apprentice_workers: 4,\n      number_of_foreman_workers: 3,\n      number_of_journeyman_workers: 4,\n      number_of_other_workers: 5,\n      other_hours: '4.0',\n      vendor_id: 1120327,\n      status: 'approved',\n      trade_id: 100884,\n      veteran_hours: '3.5',\n      women_hours: '3.5',\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"daily_construction_report_log\\\":{\\\"apprentice_hours\\\":\\\"3.0\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"first_year_hours\\\":\\\"3.5\\\",\\\"foreman_hours\\\":\\\"1.0\\\",\\\"journeyman_hours\\\":\\\"2.0\\\",\\\"local_city_hours\\\":\\\"3.5\\\",\\\"local_county_hours\\\":\\\"3.5\\\",\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"minority_hours\\\":\\\"3.5\\\",\\\"notes\\\":\\\"No other workers on site today\\\",\\\"number_of_apprentice_workers\\\":4,\\\"number_of_foreman_workers\\\":3,\\\"number_of_journeyman_workers\\\":4,\\\"number_of_other_workers\\\":5,\\\"other_hours\\\":\\\"4.0\\\",\\\"vendor_id\\\":1120327,\\\"status\\\":\\\"approved\\\",\\\"trade_id\\\":100884,\\\"veteran_hours\\\":\\\"3.5\\\",\\\"women_hours\\\":\\\"3.5\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"daily_construction_report_log\\\":{\\\"rejection_reason\\\":\\\"You forgot to attach the completed forms.\\\",\\\"apprentice_hours\\\":\\\"3.0\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"first_year_hours\\\":\\\"3.5\\\",\\\"foreman_hours\\\":\\\"1.0\\\",\\\"journeyman_hours\\\":\\\"2.0\\\",\\\"local_city_hours\\\":\\\"3.5\\\",\\\"local_county_hours\\\":\\\"3.5\\\",\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"minority_hours\\\":\\\"3.5\\\",\\\"notes\\\":\\\"No other workers on site today\\\",\\\"number_of_apprentice_workers\\\":4,\\\"number_of_foreman_workers\\\":3,\\\"number_of_journeyman_workers\\\":4,\\\"number_of_other_workers\\\":5,\\\"other_hours\\\":\\\"4.0\\\",\\\"vendor_id\\\":1120327,\\\"status\\\":\\\"approved\\\",\\\"trade_id\\\":100884,\\\"veteran_hours\\\":\\\"3.5\\\",\\\"women_hours\\\":\\\"3.5\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"daily_construction_report_log\":{\"apprentice_hours\":\"3.0\",\"date\":\"2016-05-19\",\"datetime\":\"2016-05-19T12:00:00Z\",\"first_year_hours\":\"3.5\",\"foreman_hours\":\"1.0\",\"journeyman_hours\":\"2.0\",\"local_city_hours\":\"3.5\",\"local_county_hours\":\"3.5\",\"location_id\":153252,\"daily_log_segment_id\":123456,\"minority_hours\":\"3.5\",\"notes\":\"No other workers on site today\",\"number_of_apprentice_workers\":4,\"number_of_foreman_workers\":3,\"number_of_journeyman_workers\":4,\"number_of_other_workers\":5,\"other_hours\":\"4.0\",\"vendor_id\":1120327,\"status\":\"approved\",\"trade_id\":100884,\"veteran_hours\":\"3.5\",\"women_hours\":\"3.5\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"daily_construction_report_log\":{\"rejection_reason\":\"You forgot to attach the completed forms.\",\"apprentice_hours\":\"3.0\",\"date\":\"2016-05-19\",\"datetime\":\"2016-05-19T12:00:00Z\",\"first_year_hours\":\"3.5\",\"foreman_hours\":\"1.0\",\"journeyman_hours\":\"2.0\",\"local_city_hours\":\"3.5\",\"local_county_hours\":\"3.5\",\"location_id\":153252,\"daily_log_segment_id\":123456,\"minority_hours\":\"3.5\",\"notes\":\"No other workers on site today\",\"number_of_apprentice_workers\":4,\"number_of_foreman_workers\":3,\"number_of_journeyman_workers\":4,\"number_of_other_workers\":5,\"other_hours\":\"4.0\",\"vendor_id\":1120327,\"status\":\"approved\",\"trade_id\":100884,\"veteran_hours\":\"3.5\",\"women_hours\":\"3.5\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"daily_construction_report_log\\\":{\\\"apprentice_hours\\\":\\\"3.0\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"first_year_hours\\\":\\\"3.5\\\",\\\"foreman_hours\\\":\\\"1.0\\\",\\\"journeyman_hours\\\":\\\"2.0\\\",\\\"local_city_hours\\\":\\\"3.5\\\",\\\"local_county_hours\\\":\\\"3.5\\\",\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"minority_hours\\\":\\\"3.5\\\",\\\"notes\\\":\\\"No other workers on site today\\\",\\\"number_of_apprentice_workers\\\":4,\\\"number_of_foreman_workers\\\":3,\\\"number_of_journeyman_workers\\\":4,\\\"number_of_other_workers\\\":5,\\\"other_hours\\\":\\\"4.0\\\",\\\"vendor_id\\\":1120327,\\\"status\\\":\\\"approved\\\",\\\"trade_id\\\":100884,\\\"veteran_hours\\\":\\\"3.5\\\",\\\"women_hours\\\":\\\"3.5\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/daily_construction_report_logs/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"daily_construction_report_log\\\":{\\\"rejection_reason\\\":\\\"You forgot to attach the completed forms.\\\",\\\"apprentice_hours\\\":\\\"3.0\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"first_year_hours\\\":\\\"3.5\\\",\\\"foreman_hours\\\":\\\"1.0\\\",\\\"journeyman_hours\\\":\\\"2.0\\\",\\\"local_city_hours\\\":\\\"3.5\\\",\\\"local_county_hours\\\":\\\"3.5\\\",\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"minority_hours\\\":\\\"3.5\\\",\\\"notes\\\":\\\"No other workers on site today\\\",\\\"number_of_apprentice_workers\\\":4,\\\"number_of_foreman_workers\\\":3,\\\"number_of_journeyman_workers\\\":4,\\\"number_of_other_workers\\\":5,\\\"other_hours\\\":\\\"4.0\\\",\\\"vendor_id\\\":1120327,\\\"status\\\":\\\"approved\\\",\\\"trade_id\\\":100884,\\\"veteran_hours\\\":\\\"3.5\\\",\\\"women_hours\\\":\\\"3.5\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
@@ -3245,6 +4442,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Return connected logs when you update a Daily Construction Report log",
+      "description": "Responses now carry `is_connected`, `receiver_connected_logs` and `sender_connected_log` as the show endpoint does, while asynchronous sharing is enabled for the project.",
+      "endpoint": "PATCH /projects/{project_id}/daily_construction_report_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#update-daily-construction-report-log"
+     },
      {
       "summary": "Specify new request params and response attributes",
       "description": "Specify new custom fields request params and response attributes - 'permissions' and 'custom_fields'",
@@ -3354,6 +4568,23 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-02-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "daily-construction-report-logs?version=1.0#update-daily-construction-report-log"
+     },
+     {
+      "summary": "Added rejection_reason param",
+      "description": "Added the optional `rejection_reason` param (max 200 characters) for rejecting a log. Rejecting a log records who rejected it and when. Approving it or moving it back to pending clears them. Sending a reason without `status: rejected` returns 422, and changing the reason of an already rejected log returns 409.",
+      "endpoint": "PATCH /projects/{project_id}/daily_construction_report_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
       "versions": [
        "1.0"
       ],

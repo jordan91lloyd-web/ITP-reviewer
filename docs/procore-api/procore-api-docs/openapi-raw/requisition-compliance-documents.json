@@ -92,7 +92,7 @@
       "name": "status[]",
       "in": "query",
       "required": false,
-      "description": "Return only compliance documents in the given statuses. Repeat the parameter to filter on more than one status. Omit it to return documents in every status.\n\nExample usage:\n\n        ?status[]=not_compliant&status[]=in_review&status[]=revision_needed\n\nDocuments still stored under a legacy status are matched by the current equivalent \u2014 `not_compliant` also returns `not_submitted` documents, `in_review` also returns `review_pending`, `revision_needed` also returns `revise_and_resubmit`, and `compliant` also returns `approved`. The legacy values themselves are not accepted as filter values.\n\nA value outside the enum returns `400 Bad Request`.\n",
+      "description": "Return only compliance documents in the given statuses. Repeat the parameter to filter on more than one status. Omit it to return documents in every status.\n\nExample usage:\n\n        ?status[]=not_compliant&status[]=in_review&status[]=revision_needed\n\nDocuments still stored under a legacy status are matched by the current equivalent — `not_compliant` also returns `not_submitted` documents, `in_review` also returns `review_pending`, `revision_needed` also returns `revise_and_resubmit`, and `compliant` also returns `approved`. The legacy values themselves are not accepted as filter values.\n\nA value outside the enum returns `400 Bad Request`.\n",
       "style": "form",
       "explode": true,
       "schema": {
@@ -849,6 +849,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-08-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisition-compliance-documents?version=2.0#list-requisition-compliance-documents"
+     },
+     {
+      "summary": "Return 400 for out-of-range pagination on invoice compliance documents",
+      "description": "List now returns 400 Bad Request instead of 500 when `per_page` is outside 1–100 or `page` is less than 1.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/compliance/invoices/{invoice_id}/documents",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-16",
       "versions": [
        "2.0"
       ],
@@ -1677,7 +1694,7 @@
      },
      {
       "summary": "Add status field to invoice compliance document create request",
-      "description": "The `status` field can now be passed in create requests for invoice compliance documents.\nWhen the vendor submission feature flag is enabled, `status` is required \u2014 omitting it returns a 400.\nWhen the flag is disabled, the field is ignored and status is auto-determined based on file attachment presence.",
+      "description": "The `status` field can now be passed in create requests for invoice compliance documents.\nWhen the vendor submission feature flag is enabled, `status` is required — omitting it returns a 400.\nWhen the flag is disabled, the field is ignored and status is auto-determined based on file attachment presence.",
       "endpoint": "POST /companies/{company_id}/projects/{project_id}/compliance/invoices/{invoice_id}/documents",
       "type": "feature",
       "breaking": false,
@@ -3815,6 +3832,59 @@
        }
       }
      },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
      "401": {
       "description": "Unauthorized",
       "content": {
@@ -4053,6 +4123,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Return 400 for out-of-range pagination on invoice compliance attachments",
+      "description": "List attachments now returns 400 Bad Request instead of 500 when `per_page` is outside 1–100 or `page` is less than 1.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/compliance/invoices/{invoice_id}/documents/attachments",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-16",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisition-compliance-documents?version=2.0#list-requisition-compliance-attachments"
+     }
     ]
    },
    "x-compliance-level": "full"

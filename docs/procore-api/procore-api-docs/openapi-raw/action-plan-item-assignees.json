@@ -273,16 +273,14 @@
            },
            "role": {
             "type": "string",
-            "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot.",
-            "enum": [
-             "contractor",
-             "specialty_contractor",
-             "client",
-             "architect",
-             "third_party",
-             "internal"
-            ],
+            "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
             "example": "specialty_contractor"
+           },
+           "role_display_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+            "example": "Subcontractor"
            },
            "role_id": {
             "type": "integer",
@@ -301,6 +299,7 @@
              },
              "attachment": {
               "type": "object",
+              "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
               "properties": {
                "id": {
                 "type": "integer",
@@ -320,7 +319,7 @@
                "url": {
                 "type": "string",
                 "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                "example": "https://storage.procore.com/files/signature.png"
                }
               }
              },
@@ -608,6 +607,18 @@
     "tags": [
      "Action Plan Item Assignees"
     ],
+    "parameters": [
+     {
+      "name": "auto_close",
+      "in": "query",
+      "required": false,
+      "description": "Whether the Action Plan Item may close on its own when this request leaves it with nothing to wait for (every required signature collected and, with required records enabled, every required record linked). Defaults to `true`. When `false` or `0`, the change is still saved but an item that is not Closed yet moves to In Progress instead of Closed. An item that is already Closed stays Closed.",
+      "schema": {
+       "type": "boolean",
+       "default": true
+      }
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -650,6 +661,11 @@
              "internal"
             ],
             "example": "specialty_contractor"
+           },
+           "role_id": {
+            "type": "integer",
+            "description": "ID of the default role or company custom entity to assign. Takes precedence over `role`. An inactive or unavailable entity returns 422.",
+            "example": 17
            },
            "verification_method_id": {
             "type": "integer",
@@ -774,16 +790,14 @@
           },
           "role": {
            "type": "string",
-           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot.",
-           "enum": [
-            "contractor",
-            "specialty_contractor",
-            "client",
-            "architect",
-            "third_party",
-            "internal"
-           ],
+           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
            "example": "specialty_contractor"
+          },
+          "role_display_name": {
+           "type": "string",
+           "nullable": true,
+           "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+           "example": "Subcontractor"
           },
           "role_id": {
            "type": "integer",
@@ -802,6 +816,7 @@
             },
             "attachment": {
              "type": "object",
+             "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
              "properties": {
               "id": {
                "type": "integer",
@@ -821,7 +836,7 @@
               "url": {
                "type": "string",
                "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+               "example": "https://storage.procore.com/files/signature.png"
               }
              }
             },
@@ -937,6 +952,38 @@
        }
       }
      },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
      "401": {
       "description": "Unauthorized",
       "content": {
@@ -1039,25 +1086,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees',\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignee: {\n      plan_item_id: 42,\n      is_holding: true,\n      party_id: 27,\n      role: 'specialty_contractor',\n      verification_method_id: 1\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees',\n  qs: {auto_close: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignee: {\n      plan_item_id: 42,\n      is_holding: true,\n      party_id: 27,\n      role: 'specialty_contractor',\n      role_id: 17,\n      verification_method_id: 1\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignee\\\":{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"verification_method_id\\\":1}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignee\\\":{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees?auto_close=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignee\":{\"plan_item_id\":42,\"is_holding\":true,\"party_id\":27,\"role\":\"specialty_contractor\",\"verification_method_id\":1}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees?auto_close=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignee\":{\"plan_item_id\":42,\"is_holding\":true,\"party_id\":27,\"role\":\"specialty_contractor\",\"role_id\":17,\"verification_method_id\":1}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees\"),\n    Content = new StringContent(\"{\\\"plan_item_assignee\\\":{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"verification_method_id\\\":1}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees?auto_close=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignee\\\":{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1066,12 +1113,63 @@
     ],
     "x-changelog": [
      {
+      "summary": "Create an Action Plan Item Assignee by role_id",
+      "description": "The body accepts `role_id`, the ID of a default role or one of the company's custom entities. It takes precedence over `role`, which may now also be a custom entity name. An inactive or unavailable entity returns `422`. Responses add `role_display_name`, the label to show for the role.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#create-action-plan-item-assignee"
+     },
+     {
       "summary": "Added Action Plan Item Assignee create endpoint",
       "description": "Create an Action Plan Item Assignee for a given company.",
       "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees",
       "type": "new",
       "breaking": false,
       "datestamp": "2021-02-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#create-action-plan-item-assignee"
+     },
+     {
+      "summary": "Added `auto_close` to Action Plan Item Assignee create",
+      "description": "Passing `auto_close=false` adds the assignee but keeps an Action Plan Item that would otherwise close once the assignee is added In Progress. Omitted, the item closes as before.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#create-action-plan-item-assignee"
+     },
+     {
+      "summary": "Return 400 Bad Request instead of 500 for an unknown role",
+      "description": "Creating an Action Plan Item Assignee with a `role` that is not an accepted role name now responds\nwith 400 Bad Request and lists the accepted roles, instead of returning a 500 Internal Server Error.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-03",
       "versions": [
        "1.0"
       ],
@@ -1237,16 +1335,14 @@
           },
           "role": {
            "type": "string",
-           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot.",
-           "enum": [
-            "contractor",
-            "specialty_contractor",
-            "client",
-            "architect",
-            "third_party",
-            "internal"
-           ],
+           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
            "example": "specialty_contractor"
+          },
+          "role_display_name": {
+           "type": "string",
+           "nullable": true,
+           "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+           "example": "Subcontractor"
           },
           "role_id": {
            "type": "integer",
@@ -1265,6 +1361,7 @@
             },
             "attachment": {
              "type": "object",
+             "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
              "properties": {
               "id": {
                "type": "integer",
@@ -1284,7 +1381,7 @@
               "url": {
                "type": "string",
                "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+               "example": "https://storage.procore.com/files/signature.png"
               }
              }
             },
@@ -1554,6 +1651,18 @@
     "tags": [
      "Action Plan Item Assignees"
     ],
+    "parameters": [
+     {
+      "name": "auto_close",
+      "in": "query",
+      "required": false,
+      "description": "Whether the Action Plan Item may close on its own when this request leaves it with nothing to wait for (every required signature collected and, with required records enabled, every required record linked). Defaults to `true`. When `false` or `0`, the change is still saved but an item that is not Closed yet moves to In Progress instead of Closed. An item that is already Closed stays Closed.",
+      "schema": {
+       "type": "boolean",
+       "default": true
+      }
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -1573,8 +1682,18 @@
            },
            "party_id": {
             "type": "integer",
-            "description": "Party Person ID of the Action Plan Item Assignee to be set",
+            "description": "Party Person ID of the Action Plan Item Assignee to be set. Keeps the assignee's role. Cannot be sent with `role` or `role_id`.",
             "example": 27
+           },
+           "role": {
+            "type": "string",
+            "description": "Role to set: a default role key or the name of one of the company's custom entities. A different role clears the party, and returns 409 when the assignee has signed. Ignored, with `role_id`, while the company does not have configurable entities enabled.",
+            "example": "specialty_contractor"
+           },
+           "role_id": {
+            "type": "integer",
+            "description": "ID of the default role or company custom entity to assign. Takes precedence over `role`. An inactive or unavailable entity returns 422.",
+            "example": 17
            },
            "verification_method_id": {
             "type": "integer",
@@ -1699,16 +1818,14 @@
           },
           "role": {
            "type": "string",
-           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot.",
-           "enum": [
-            "contractor",
-            "specialty_contractor",
-            "client",
-            "architect",
-            "third_party",
-            "internal"
-           ],
+           "description": "Organizational role of this assignee on the Action Plan Item. Determines which party type fills the sign-off slot. One of the default role keys (contractor, specialty_contractor, client, architect, third_party, internal), or the name of one of the company's custom entities.",
            "example": "specialty_contractor"
+          },
+          "role_display_name": {
+           "type": "string",
+           "nullable": true,
+           "description": "Label to show for the role: the localized label for a default role, or the stored name for a custom entity. Null when the assignee was added by party rather than by role.",
+           "example": "Subcontractor"
           },
           "role_id": {
            "type": "integer",
@@ -1727,6 +1844,7 @@
             },
             "attachment": {
              "type": "object",
+             "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
              "properties": {
               "id": {
                "type": "integer",
@@ -1746,7 +1864,7 @@
               "url": {
                "type": "string",
                "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+               "example": "https://storage.procore.com/files/signature.png"
               }
              }
             },
@@ -1862,6 +1980,38 @@
        }
       }
      },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
      "401": {
       "description": "Unauthorized",
       "content": {
@@ -1957,6 +2107,70 @@
         }
        }
       }
+     },
+     "409": {
+      "description": "Conflict",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
      }
     },
     "x-code-samples": [
@@ -1964,30 +2178,66 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignee: {is_holding: true, party_id: 27, verification_method_id: 1}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D',\n  qs: {auto_close: 'SOME_BOOLEAN_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignee: {\n      is_holding: true,\n      party_id: 27,\n      role: 'specialty_contractor',\n      role_id: 17,\n      verification_method_id: 1\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignee\\\":{\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"verification_method_id\\\":1}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignee\\\":{\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignee\":{\"is_holding\":true,\"party_id\":27,\"verification_method_id\":1}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignee\":{\"is_holding\":true,\"party_id\":27,\"role\":\"specialty_contractor\",\"role_id\":17,\"verification_method_id\":1}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"plan_item_assignee\\\":{\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"verification_method_id\\\":1}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignee\\\":{\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Update an Action Plan Item Assignee's role by role or role_id",
+      "description": "The body accepts `role` and `role_id`. A different role clears the party, and returns `409` when the assignee has signed. Sending a role with `party_id` returns `400`, as does an empty or null `role` or `role_id` without `party_id`. An inactive or unavailable entity returns `422`. While the company does not have configurable entities enabled, `role` and `role_id` are ignored, as before. Responses add `role_display_name`.",
+      "endpoint": "PATCH /projects/{project_id}/action_plans/plan_item_assignees/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#update-action-plan-item-assignee"
+     },
+     {
+      "summary": "Added `auto_close` to Action Plan Item Assignee update",
+      "description": "Passing `auto_close=false` saves the assignee but keeps an Action Plan Item that would otherwise close, because its last unsigned required assignee was made optional, In Progress. Omitted, the item closes as before.",
+      "endpoint": "PATCH /projects/{project_id}/action_plans/plan_item_assignees/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-24",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#update-action-plan-item-assignee"
+     }
     ]
    },
    "delete": {
@@ -2000,6 +2250,18 @@
     "description": "Delete an Action Plan Item Assignee",
     "tags": [
      "Action Plan Item Assignees"
+    ],
+    "parameters": [
+     {
+      "name": "auto_close",
+      "in": "query",
+      "required": false,
+      "description": "Whether the Action Plan Item may close on its own when this request leaves it with nothing to wait for (every required signature collected and, with required records enabled, every required record linked). Defaults to `true`. When `false` or `0`, the change is still saved but an item that is not Closed yet moves to In Progress instead of Closed. An item that is already Closed stays Closed.",
+      "schema": {
+       "type": "boolean",
+       "default": true
+      }
+     }
     ],
     "responses": {
      "204": {
@@ -2138,22 +2400,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D',\n  qs: {auto_close: 'SOME_BOOLEAN_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D"
+      "content": "curl --request DELETE \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/%7Bid%7D?auto_close=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2168,6 +2430,23 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2021-02-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#delete-action-plan-item-assignee"
+     },
+     {
+      "summary": "Added `auto_close` to Action Plan Item Assignee delete",
+      "description": "Passing `auto_close=false` deletes the assignee but keeps an Action Plan Item that would otherwise close once the assignee is removed In Progress. Omitted, the item closes as before.",
+      "endpoint": "DELETE /projects/{project_id}/action_plans/plan_item_assignees/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-24",
       "versions": [
        "1.0"
       ],
@@ -2472,6 +2751,7 @@
              },
              "attachment": {
               "type": "object",
+              "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
               "properties": {
                "id": {
                 "type": "integer",
@@ -2491,7 +2771,7 @@
                "url": {
                 "type": "string",
                 "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                "example": "https://storage.procore.com/files/signature.png"
                }
               }
              },
@@ -2937,6 +3217,7 @@
             },
             "attachment": {
              "type": "object",
+             "description": "The signature image. Omitted when the Action Plan Items list is requested with `view=list`.",
              "properties": {
               "id": {
                "type": "integer",
@@ -2956,7 +3237,7 @@
               "url": {
                "type": "string",
                "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+               "example": "https://storage.procore.com/files/signature.png"
               }
              }
             },
@@ -3280,6 +3561,16 @@
              "description": "Party Person ID of the Action Plan Item Assignee to be set",
              "example": 27
             },
+            "role": {
+             "type": "string",
+             "description": "Role to set: a default role key or the name of one of the company's custom entities",
+             "example": "specialty_contractor"
+            },
+            "role_id": {
+             "type": "integer",
+             "description": "ID of the default role or company custom entity to assign. Takes precedence over `role`. An inactive or unavailable entity fails the row.",
+             "example": 17
+            },
             "verification_method_id": {
              "type": "integer",
              "description": "Verification Method ID of the Action Plan Item Assignee to be set",
@@ -3465,25 +3756,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {plan_item_assignees: [{id: 123, party_id: 27, verification_method_id: 1}]},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignees: [\n      {\n        id: 123,\n        party_id: 27,\n        role: 'specialty_contractor',\n        role_id: 17,\n        verification_method_id: 1\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignees\\\":[{\\\"id\\\":123,\\\"party_id\\\":27,\\\"verification_method_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignees\\\":[{\\\"id\\\":123,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignees\":[{\"id\":123,\"party_id\":27,\"verification_method_id\":1}]}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignees\":[{\"id\":123,\"party_id\":27,\"role\":\"specialty_contractor\",\"role_id\":17,\"verification_method_id\":1}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignees\\\":[{\\\"id\\\":123,\\\"party_id\\\":27,\\\"verification_method_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_update?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignees\\\":[{\\\"id\\\":123,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3492,12 +3783,46 @@
     ],
     "x-changelog": [
      {
+      "summary": "Bulk update Action Plan Item Assignees by role or role_id",
+      "description": "Each row accepts `role` and `role_id`. A row with an inactive or unavailable entity fails.",
+      "endpoint": "PATCH /projects/{project_id}/action_plans/plan_item_assignees/bulk_update",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#bulk-update-action-plan-item-assignees"
+     },
+     {
       "summary": "Added Action Plan Item Assignees Bulk Update endpoint",
       "description": "Bulk updates Action Plan Item Assignees",
       "endpoint": "PATCH /projects/{project_id}/action_plans/plan_item_assignees/bulk_update",
       "type": "feature",
       "breaking": false,
       "datestamp": "2023-01-13",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#bulk-update-action-plan-item-assignees"
+     },
+     {
+      "summary": "Bulk Update reports an unknown role as a failed row instead of a 500",
+      "description": "A row with a `role` that is not an accepted role name is now reported in `failure`, with the list of\naccepted roles under `errors.base`, and that assignee keeps its role. Previously the request returned a 500 Internal\nServer Error.",
+      "endpoint": "PATCH /projects/{project_id}/action_plans/plan_item_assignees/bulk_update",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-03",
       "versions": [
        "1.0"
       ],
@@ -3604,6 +3929,11 @@
              ],
              "example": "specialty_contractor"
             },
+            "role_id": {
+             "type": "integer",
+             "description": "ID of the default role or company custom entity to assign. Takes precedence over `role`. An inactive or unavailable entity fails the row.",
+             "example": 17
+            },
             "verification_method_id": {
              "type": "integer",
              "description": "Verification Method ID of the Action Plan Item Assignee to be set",
@@ -3789,25 +4119,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignees: [\n      {\n        plan_item_id: 42,\n        is_holding: true,\n        party_id: 27,\n        role: 'specialty_contractor',\n        verification_method_id: 1\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    plan_item_assignees: [\n      {\n        plan_item_id: 42,\n        is_holding: true,\n        party_id: 27,\n        role: 'specialty_contractor',\n        role_id: 17,\n        verification_method_id: 1\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignees\\\":[{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"verification_method_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"plan_item_assignees\\\":[{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignees\":[{\"plan_item_id\":42,\"is_holding\":true,\"party_id\":27,\"role\":\"specialty_contractor\",\"verification_method_id\":1}]}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"plan_item_assignees\":[{\"plan_item_id\":42,\"is_holding\":true,\"party_id\":27,\"role\":\"specialty_contractor\",\"role_id\":17,\"verification_method_id\":1}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignees\\\":[{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"verification_method_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plan_item_assignees/bulk_create?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"plan_item_assignees\\\":[{\\\"plan_item_id\\\":42,\\\"is_holding\\\":true,\\\"party_id\\\":27,\\\"role\\\":\\\"specialty_contractor\\\",\\\"role_id\\\":17,\\\"verification_method_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3816,12 +4146,46 @@
     ],
     "x-changelog": [
      {
+      "summary": "Bulk create Action Plan Item Assignees by role_id",
+      "description": "Each row accepts `role_id`, which takes precedence over `role`. A row with an inactive or unavailable entity fails.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees/bulk_create",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#bulk-create-action-plan-item-assignees"
+     },
+     {
       "summary": "Added Action Plan Item Assignees Bulk Create endpoint",
       "description": "Bulk creates Action Plan Item Assignees",
       "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees/bulk_create",
       "type": "feature",
       "breaking": false,
       "datestamp": "2023-01-13",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plan-item-assignees?version=1.0#bulk-create-action-plan-item-assignees"
+     },
+     {
+      "summary": "Bulk Create reports an unknown role as a failed row instead of a 500",
+      "description": "A row with a `role` that is not an accepted role name is now reported in `failure`, with the list of\naccepted roles under `errors.base`, and the other rows are still created. Previously the request returned a 500 Internal\nServer Error.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plan_item_assignees/bulk_create",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-03",
       "versions": [
        "1.0"
       ],

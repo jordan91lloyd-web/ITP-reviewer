@@ -47,13 +47,45 @@
      "exposure": "public"
     },
     "summary": "List filters",
-    "description": "Return a list of available filters.",
+    "description": "Returns available and saved filters for a project tool tab.",
     "tags": [
      "Filters"
     ],
+    "parameters": [
+     {
+      "name": "tool",
+      "in": "query",
+      "description": "Tool whose filters are listed.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "direct_costs"
+      }
+     },
+     {
+      "name": "tab",
+      "in": "query",
+      "description": "Tool tab whose filters are listed. Required unless `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "example": "summary"
+      }
+     },
+     {
+      "name": "tool_id",
+      "in": "query",
+      "description": "Generic tool ID when `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "example": 42
+      }
+     }
+    ],
     "responses": {
      "200": {
-      "description": "List of filters",
+      "description": "Available and saved filters for the requested tool tab.",
       "content": {
        "application/json": {
         "schema": {
@@ -66,52 +98,87 @@
             "properties": {
              "index": {
               "type": "integer",
-              "description": "Filter index",
+              "description": "Zero-based position of this filter in the list.",
               "example": 0
              },
              "key": {
               "type": "string",
-              "description": "Filter key",
+              "description": "Filter name used when requesting options or saving sticky filters.",
               "example": "type"
              },
              "endpoint": {
               "type": "string",
-              "description": "Filter endpoint"
+              "description": "Relative URL path for fetching this filter's options.",
+              "example": "/rest/v1.0/projects/99/filters/type?tab=summary&tool=direct_costs&locale=en"
              },
              "value": {
               "type": "string",
-              "description": "Filter value",
+              "description": "Display label for the filter.",
               "example": "Type"
+             },
+             "type": {
+              "type": "string",
+              "description": "Optional UI control type for the filter (for example `calendar` or `checkboxGroup`).",
+              "example": "calendar"
              }
             }
            }
           },
           "saved_filters": {
            "type": "array",
+           "description": "Sticky filter selections previously saved for the tool tab.",
            "items": {
             "type": "object",
             "properties": {
-             "index": {
-              "type": "integer",
-              "description": "Filter index",
-              "example": 0
-             },
-             "key": {
+             "name": {
               "type": "string",
-              "description": "Filter key",
+              "description": "Filter name matching a `filters[].key` entry.",
               "example": "type"
              },
-             "endpoint": {
-              "type": "string",
-              "description": "Filter endpoint"
-             },
              "value": {
-              "type": "string",
-              "description": "Filter value",
-              "example": "Type"
+              "type": "array",
+              "description": "Selected values for this sticky filter.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Invoice"
+              ]
              }
             }
            }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
           }
          }
         }
@@ -187,22 +254,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters',\n  qs: {tool: 'direct_costs', tab: 'summary', tool_id: '42'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/filters\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -235,17 +302,21 @@
     {
      "name": "name",
      "in": "path",
-     "description": "Filter name.",
+     "description": "Name of the filter whose options are returned.",
      "required": true,
      "schema": {
       "type": "string",
       "enum": [
-       "assigned",
-       "changing_orders",
-       "commitment",
-       "direct_costs",
-       "generic_tool",
-       "status"
+       "name",
+       "subcategory",
+       "status",
+       "executed",
+       "vendor",
+       "type",
+       "cost_type",
+       "cost_code",
+       "date_search",
+       "assigned"
       ]
      }
     }
@@ -257,71 +328,107 @@
      "exposure": "public"
     },
     "summary": "Return a filter",
-    "description": "Return a filter by a specific name.",
+    "description": "Returns selectable options for a named project-tool filter.",
     "tags": [
      "Filters"
     ],
+    "parameters": [
+     {
+      "name": "tool",
+      "in": "query",
+      "description": "Tool whose filter options are requested.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "direct_costs"
+      }
+     },
+     {
+      "name": "tab",
+      "in": "query",
+      "description": "Tool tab whose filter options are requested.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "example": "summary"
+      }
+     },
+     {
+      "name": "tool_id",
+      "in": "query",
+      "description": "Generic tool ID when `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "example": 42
+      }
+     }
+    ],
     "responses": {
      "200": {
-      "description": "List of filters",
+      "description": "Selectable options for the named filter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "description": "Selectable options for a named project-tool filter.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "key": {
+            "description": "Value submitted when this option is selected.",
+            "oneOf": [
+             {
+              "type": "string",
+              "example": "Invoice"
+             },
+             {
+              "type": "integer",
+              "example": 123
+             },
+             {
+              "type": "boolean",
+              "example": true
+             }
+            ]
+           },
+           "value": {
+            "type": "string",
+            "description": "Display label for this filter option.",
+            "example": "Invoice"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
          "properties": {
-          "filters": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "index": {
-              "type": "integer",
-              "description": "Filter index",
-              "example": 0
-             },
-             "key": {
-              "type": "string",
-              "description": "Filter key",
-              "example": "type"
-             },
-             "endpoint": {
-              "type": "string",
-              "description": "Filter endpoint"
-             },
-             "value": {
-              "type": "string",
-              "description": "Filter value",
-              "example": "Type"
-             }
-            }
-           }
+          "code": {
+           "type": "integer",
+           "format": "int32"
           },
-          "saved_filters": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "index": {
-              "type": "integer",
-              "description": "Filter index",
-              "example": 0
-             },
-             "key": {
-              "type": "string",
-              "description": "Filter key",
-              "example": "type"
-             },
-             "endpoint": {
-              "type": "string",
-              "description": "Filter endpoint"
-             },
-             "value": {
-              "type": "string",
-              "description": "Filter value",
-              "example": "Type"
-             }
-            }
-           }
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
           }
          }
         }
@@ -429,22 +536,282 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D',\n  qs: {tool: 'direct_costs', tab: 'summary', tool_id: '42'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "partial"
+  },
+  "/rest/v1.0/projects/{project_id}/filters": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List filters",
+    "description": "Returns available and saved filters for a project tool tab.",
+    "tags": [
+     "Filters"
+    ],
+    "parameters": [
+     {
+      "name": "tool",
+      "in": "query",
+      "description": "Tool whose filters are listed.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "direct_costs"
+      }
+     },
+     {
+      "name": "tab",
+      "in": "query",
+      "description": "Tool tab whose filters are listed. Required unless `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "example": "summary"
+      }
+     },
+     {
+      "name": "tool_id",
+      "in": "query",
+      "description": "Generic tool ID when `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "example": 42
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Available and saved filters for the requested tool tab.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "filters": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "index": {
+              "type": "integer",
+              "description": "Zero-based position of this filter in the list.",
+              "example": 0
+             },
+             "key": {
+              "type": "string",
+              "description": "Filter name used when requesting options or saving sticky filters.",
+              "example": "type"
+             },
+             "endpoint": {
+              "type": "string",
+              "description": "Relative URL path for fetching this filter's options.",
+              "example": "/rest/v1.0/projects/99/filters/type?tab=summary&tool=direct_costs&locale=en"
+             },
+             "value": {
+              "type": "string",
+              "description": "Display label for the filter.",
+              "example": "Type"
+             },
+             "type": {
+              "type": "string",
+              "description": "Optional UI control type for the filter (for example `calendar` or `checkboxGroup`).",
+              "example": "calendar"
+             }
+            }
+           }
+          },
+          "saved_filters": {
+           "type": "array",
+           "description": "Sticky filter selections previously saved for the tool tab.",
+           "items": {
+            "type": "object",
+            "properties": {
+             "name": {
+              "type": "string",
+              "description": "Filter name matching a `filters[].key` entry.",
+              "example": "type"
+             },
+             "value": {
+              "type": "array",
+              "description": "Selected values for this sticky filter.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Invoice"
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters',\n  qs: {tool: 'direct_costs', tab: 'summary', tool_id: '42'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters?tool=direct_costs&tab=summary&tool_id=42\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -453,6 +820,288 @@
     ]
    },
    "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/filters/{name}": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "name",
+     "in": "path",
+     "description": "Name of the filter whose options are returned.",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "name",
+       "subcategory",
+       "status",
+       "executed",
+       "vendor",
+       "type",
+       "cost_type",
+       "cost_code",
+       "date_search",
+       "assigned"
+      ]
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Return a filter",
+    "description": "Returns selectable options for a named project-tool filter.",
+    "tags": [
+     "Filters"
+    ],
+    "parameters": [
+     {
+      "name": "tool",
+      "in": "query",
+      "description": "Tool whose filter options are requested.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "example": "direct_costs"
+      }
+     },
+     {
+      "name": "tab",
+      "in": "query",
+      "description": "Tool tab whose filter options are requested.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "example": "summary"
+      }
+     },
+     {
+      "name": "tool_id",
+      "in": "query",
+      "description": "Generic tool ID when `tool` is `generic_tool`.",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "example": 42
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Selectable options for the named filter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "description": "Selectable options for a named project-tool filter.",
+         "items": {
+          "type": "object",
+          "properties": {
+           "key": {
+            "description": "Value submitted when this option is selected.",
+            "oneOf": [
+             {
+              "type": "string",
+              "example": "Invoice"
+             },
+             {
+              "type": "integer",
+              "example": 123
+             },
+             {
+              "type": "boolean",
+              "example": true
+             }
+            ]
+           },
+           "value": {
+            "type": "string",
+            "description": "Display label for this filter option.",
+            "example": "Invoice"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters/%7Bname%7D',\n  qs: {tool: 'direct_costs', tab: 'summary', tool_id: '42'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/filters/%7Bname%7D?tool=direct_costs&tab=summary&tool_id=42\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "partial"
   }
  }
 }

@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "List Contract Payments",
-    "description": "Return a list of Contract Payments.",
+    "description": "Return a list of Contract Payments for the specified Contract. Requires permission to view contract payments in the tool that owns the Contract: Prime Contracts for a prime contract, Commitments for a commitment.",
     "tags": [
      "Contract Payments"
     ],
@@ -103,12 +103,25 @@
            },
            "amount": {
             "type": "string",
-            "description": "Monetary amount of this payment, as a decimal string.",
+            "description": "Payment amount, returned as a decimal-formatted string.",
             "example": "1000000.0"
+           },
+           "legacy_amount_in_cents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Legacy representation of the payment amount in cents. Null for payments that do not carry a legacy amount; prefer the `amount` field.",
+            "example": 100000000
+           },
+           "bank_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identifier of the bank associated with the payment. Null when no bank is assigned.",
+            "example": "12345"
            },
            "check_number": {
             "type": "string",
-            "description": "Check number associated with this payment, when paid by check.",
+            "description": "Check number recorded for the payment, when paid by check.",
             "example": "ABC93759372"
            },
            "contract_id": {
@@ -128,11 +141,32 @@
             "description": "Updated at",
             "example": "2015-07-14T22:03:27Z"
            },
+           "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Timestamp when the payment was soft-deleted. Only present for deleted payments; absent otherwise.",
+            "example": "2015-08-01T22:03:27Z"
+           },
            "date": {
             "type": "string",
             "format": "date",
-            "description": "Payment Date",
+            "description": "Date the payment was made.",
             "example": "2015-07-15"
+           },
+           "invoice_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Date of the invoice associated with this payment.",
+            "example": "2015-07-10"
+           },
+           "date_payment_funded": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Timestamp when the payment was funded. Populated for payments processed through Procore Pay; null otherwise.",
+            "example": "2022-07-18T22:03:27Z"
            },
            "date_payment_settled": {
             "type": "string",
@@ -171,25 +205,42 @@
             "description": "Payment number",
             "example": 5
            },
+           "payment_method": {
+            "type": "string",
+            "nullable": true,
+            "description": "Method used to make the payment. Null when no method is recorded.",
+            "enum": [
+             "check",
+             "credit_card",
+             "electronic",
+             "ach"
+            ],
+            "example": "check"
+           },
            "attachments": {
             "type": "array",
-            "description": "Payment attachments",
+            "description": "Files attached to the payment.",
             "items": {
              "type": "object",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the attached file.",
                "example": 5324
               },
               "url": {
                "type": "string",
-               "description": "URL",
+               "description": "Download URL for the attached file.",
                "example": "http://www.example.com/"
               },
               "filename": {
                "type": "string",
-               "description": "Filename",
+               "description": "File name of the attachment.",
+               "example": "january_receipt_copy.jpg"
+              },
+              "name": {
+               "type": "string",
+               "description": "Display name of the attachment.",
                "example": "january_receipt_copy.jpg"
               }
              }
@@ -223,9 +274,41 @@
            },
            "status": {
             "type": "string",
-            "description": "Lifecycle status of this payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
+            "description": "Current lifecycle status of the payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
             "example": "in_review"
            }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
           }
          }
         }
@@ -389,6 +472,40 @@
        "exposure": "public"
       },
       "link": "contract-payments?version=1.0#list-contract-payments"
+     },
+     {
+      "summary": "Listing contract payments checks the tool that owns the contract",
+      "description": "Listing a contract's payments requires permission to view contract payments in the tool that owns the contract:\nPrime Contracts for a prime contract, Commitments for a commitment. Listing a prime contract's payments previously\nalso required access to Commitments, so users with access to Prime Contracts but not Commitments can now list them.",
+      "endpoint": "GET /contract_payments",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#list-contract-payments"
+     },
+     {
+      "summary": "Contract payments return 403 for a contract the user cannot view",
+      "description": "When the contract_id names a contract in the project that the user cannot view, such as a private purchase order\nor work order, contract payments endpoints now return 403 Forbidden instead of 404 Not Found. A contract that does\nnot exist in the project still returns 404 Not Found.",
+      "endpoint": "GET /contract_payments",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#list-contract-payments"
      }
     ]
    },
@@ -399,7 +516,7 @@
      "exposure": "public"
     },
     "summary": "Create Contract Payment",
-    "description": "Create a new Contract Payment.",
+    "description": "Create a new Contract Payment. Requires permission to edit contract payments in the tool that owns the Contract: Prime Contracts for a prime contract, Commitments for a commitment.",
     "tags": [
      "Contract Payments"
     ],
@@ -481,7 +598,8 @@
             "enum": [
              "check",
              "credit_card",
-             "electronic"
+             "electronic",
+             "ach"
             ]
            },
            "amount": {
@@ -540,12 +658,25 @@
           },
           "amount": {
            "type": "string",
-           "description": "Monetary amount of this payment, as a decimal string.",
+           "description": "Payment amount, returned as a decimal-formatted string.",
            "example": "1000000.0"
+          },
+          "legacy_amount_in_cents": {
+           "type": "integer",
+           "format": "int64",
+           "nullable": true,
+           "description": "Legacy representation of the payment amount in cents. Null for payments that do not carry a legacy amount; prefer the `amount` field.",
+           "example": 100000000
+          },
+          "bank_id": {
+           "type": "string",
+           "nullable": true,
+           "description": "Identifier of the bank associated with the payment. Null when no bank is assigned.",
+           "example": "12345"
           },
           "check_number": {
            "type": "string",
-           "description": "Check number associated with this payment, when paid by check.",
+           "description": "Check number recorded for the payment, when paid by check.",
            "example": "ABC93759372"
           },
           "contract_id": {
@@ -565,11 +696,32 @@
            "description": "Updated at",
            "example": "2015-07-14T22:03:27Z"
           },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was soft-deleted. Only present for deleted payments; absent otherwise.",
+           "example": "2015-08-01T22:03:27Z"
+          },
           "date": {
            "type": "string",
            "format": "date",
-           "description": "Payment Date",
+           "description": "Date the payment was made.",
            "example": "2015-07-15"
+          },
+          "invoice_date": {
+           "type": "string",
+           "format": "date",
+           "nullable": true,
+           "description": "Date of the invoice associated with this payment.",
+           "example": "2015-07-10"
+          },
+          "date_payment_funded": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was funded. Populated for payments processed through Procore Pay; null otherwise.",
+           "example": "2022-07-18T22:03:27Z"
           },
           "date_payment_settled": {
            "type": "string",
@@ -608,25 +760,42 @@
            "description": "Payment number",
            "example": 5
           },
+          "payment_method": {
+           "type": "string",
+           "nullable": true,
+           "description": "Method used to make the payment. Null when no method is recorded.",
+           "enum": [
+            "check",
+            "credit_card",
+            "electronic",
+            "ach"
+           ],
+           "example": "check"
+          },
           "attachments": {
            "type": "array",
-           "description": "Payment attachments",
+           "description": "Files attached to the payment.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the attached file.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "Download URL for the attached file.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "File name of the attachment.",
+              "example": "january_receipt_copy.jpg"
+             },
+             "name": {
+              "type": "string",
+              "description": "Display name of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -660,7 +829,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Lifecycle status of this payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
+           "description": "Current lifecycle status of the payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
            "example": "in_review"
           }
          }
@@ -876,6 +1045,40 @@
        "exposure": "public"
       },
       "link": "contract-payments?version=1.0#create-contract-payment"
+     },
+     {
+      "summary": "Creating a contract payment checks the tool that owns the contract",
+      "description": "Creating a contract payment requires permission to edit contract payments in the tool that owns the contract:\nPrime Contracts for a prime contract, Commitments for a commitment. Prime contract payments previously required\nAdmin access to Commitments, so Commitments Admins who are not Prime Contracts Admins now receive 403 Forbidden,\nand Prime Contracts Admins who are not Commitments Admins are now allowed.",
+      "endpoint": "POST /contract_payments",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#create-contract-payment"
+     },
+     {
+      "summary": "Contract payments return 400 when project_id or contract_id is missing",
+      "description": "Contract payments endpoints now return 400 Bad Request when a required project_id or contract_id is missing,\nand the response names the missing parameter. Previously a request without project_id returned\n500 Internal Server Error, and a request with project_id but without contract_id returned 404 Not Found.\nRequests that include both parameters are unchanged.",
+      "endpoint": "POST /contract_payments",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-12-11",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#create-contract-payment"
      }
     ]
    },
@@ -920,7 +1123,7 @@
      "exposure": "public"
     },
     "summary": "Show Contract Payment",
-    "description": "Return detailed information on the specified Contract Payment.",
+    "description": "Return detailed information on the specified Contract Payment. Requires permission to view contract payments in the tool that owns the Contract: Prime Contracts for a prime contract, Commitments for a commitment.",
     "tags": [
      "Contract Payments"
     ],
@@ -960,12 +1163,25 @@
           },
           "amount": {
            "type": "string",
-           "description": "Monetary amount of this payment, as a decimal string.",
+           "description": "Payment amount, returned as a decimal-formatted string.",
            "example": "1000000.0"
+          },
+          "legacy_amount_in_cents": {
+           "type": "integer",
+           "format": "int64",
+           "nullable": true,
+           "description": "Legacy representation of the payment amount in cents. Null for payments that do not carry a legacy amount; prefer the `amount` field.",
+           "example": 100000000
+          },
+          "bank_id": {
+           "type": "string",
+           "nullable": true,
+           "description": "Identifier of the bank associated with the payment. Null when no bank is assigned.",
+           "example": "12345"
           },
           "check_number": {
            "type": "string",
-           "description": "Check number associated with this payment, when paid by check.",
+           "description": "Check number recorded for the payment, when paid by check.",
            "example": "ABC93759372"
           },
           "contract_id": {
@@ -985,11 +1201,32 @@
            "description": "Updated at",
            "example": "2015-07-14T22:03:27Z"
           },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was soft-deleted. Only present for deleted payments; absent otherwise.",
+           "example": "2015-08-01T22:03:27Z"
+          },
           "date": {
            "type": "string",
            "format": "date",
-           "description": "Payment Date",
+           "description": "Date the payment was made.",
            "example": "2015-07-15"
+          },
+          "invoice_date": {
+           "type": "string",
+           "format": "date",
+           "nullable": true,
+           "description": "Date of the invoice associated with this payment.",
+           "example": "2015-07-10"
+          },
+          "date_payment_funded": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was funded. Populated for payments processed through Procore Pay; null otherwise.",
+           "example": "2022-07-18T22:03:27Z"
           },
           "date_payment_settled": {
            "type": "string",
@@ -1028,25 +1265,42 @@
            "description": "Payment number",
            "example": 5
           },
+          "payment_method": {
+           "type": "string",
+           "nullable": true,
+           "description": "Method used to make the payment. Null when no method is recorded.",
+           "enum": [
+            "check",
+            "credit_card",
+            "electronic",
+            "ach"
+           ],
+           "example": "check"
+          },
           "attachments": {
            "type": "array",
-           "description": "Payment attachments",
+           "description": "Files attached to the payment.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the attached file.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "Download URL for the attached file.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "File name of the attachment.",
+              "example": "january_receipt_copy.jpg"
+             },
+             "name": {
+              "type": "string",
+              "description": "Display name of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -1080,8 +1334,40 @@
           },
           "status": {
            "type": "string",
-           "description": "Lifecycle status of this payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
+           "description": "Current lifecycle status of the payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
            "example": "in_review"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
           }
          }
         }
@@ -1210,6 +1496,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Showing a contract payment checks the tool that owns the contract",
+      "description": "Showing a contract payment requires permission to view contract payments in the tool that owns the contract:\nPrime Contracts for a prime contract, Commitments for a commitment. Without contract_id, the contract the payment\nbelongs to is checked. Showing a prime contract payment previously also required access to Commitments, so users\nwith access to Prime Contracts but not Commitments can now show it. A request without contract_id previously only\nchecked access to Commitments, so users who cannot view the prime contract now receive 403 Forbidden for its\npayments. Payments that have no contract still require access to Commitments.",
+      "endpoint": "GET /contract_payments/{id}",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#show-contract-payment"
+     }
     ]
    },
    "patch": {
@@ -1219,7 +1524,7 @@
      "exposure": "public"
     },
     "summary": "Update Contract Payment",
-    "description": "Update a Contract Payment. All attributes other than 'attachments', 'origin_id', and 'origin_data' will be locked if the contract payment is synced with an ERP system.",
+    "description": "Update a Contract Payment. All attributes other than 'attachments', 'origin_id', and 'origin_data' will be locked if the contract payment is synced with an ERP system. Requires permission to edit contract payments in the tool that owns the Contract: Prime Contracts for a prime contract, Commitments for a commitment.",
     "tags": [
      "Contract Payments"
     ],
@@ -1301,7 +1606,8 @@
             "enum": [
              "check",
              "credit_card",
-             "electronic"
+             "electronic",
+             "ach"
             ]
            },
            "amount": {
@@ -1360,12 +1666,25 @@
           },
           "amount": {
            "type": "string",
-           "description": "Monetary amount of this payment, as a decimal string.",
+           "description": "Payment amount, returned as a decimal-formatted string.",
            "example": "1000000.0"
+          },
+          "legacy_amount_in_cents": {
+           "type": "integer",
+           "format": "int64",
+           "nullable": true,
+           "description": "Legacy representation of the payment amount in cents. Null for payments that do not carry a legacy amount; prefer the `amount` field.",
+           "example": 100000000
+          },
+          "bank_id": {
+           "type": "string",
+           "nullable": true,
+           "description": "Identifier of the bank associated with the payment. Null when no bank is assigned.",
+           "example": "12345"
           },
           "check_number": {
            "type": "string",
-           "description": "Check number associated with this payment, when paid by check.",
+           "description": "Check number recorded for the payment, when paid by check.",
            "example": "ABC93759372"
           },
           "contract_id": {
@@ -1385,11 +1704,32 @@
            "description": "Updated at",
            "example": "2015-07-14T22:03:27Z"
           },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was soft-deleted. Only present for deleted payments; absent otherwise.",
+           "example": "2015-08-01T22:03:27Z"
+          },
           "date": {
            "type": "string",
            "format": "date",
-           "description": "Payment Date",
+           "description": "Date the payment was made.",
            "example": "2015-07-15"
+          },
+          "invoice_date": {
+           "type": "string",
+           "format": "date",
+           "nullable": true,
+           "description": "Date of the invoice associated with this payment.",
+           "example": "2015-07-10"
+          },
+          "date_payment_funded": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the payment was funded. Populated for payments processed through Procore Pay; null otherwise.",
+           "example": "2022-07-18T22:03:27Z"
           },
           "date_payment_settled": {
            "type": "string",
@@ -1428,25 +1768,42 @@
            "description": "Payment number",
            "example": 5
           },
+          "payment_method": {
+           "type": "string",
+           "nullable": true,
+           "description": "Method used to make the payment. Null when no method is recorded.",
+           "enum": [
+            "check",
+            "credit_card",
+            "electronic",
+            "ach"
+           ],
+           "example": "check"
+          },
           "attachments": {
            "type": "array",
-           "description": "Payment attachments",
+           "description": "Files attached to the payment.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier of the attached file.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "Download URL for the attached file.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "File name of the attachment.",
+              "example": "january_receipt_copy.jpg"
+             },
+             "name": {
+              "type": "string",
+              "description": "Display name of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -1480,7 +1837,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Lifecycle status of this payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
+           "description": "Current lifecycle status of the payment (for example, unpaid, in_review, approved, processing, paid, rejected, failed).",
            "example": "in_review"
           }
          }
@@ -1678,6 +2035,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Updating a contract payment checks the tool that owns the contract",
+      "description": "Updating a contract payment requires permission to edit contract payments in the tool that owns the contract:\nPrime Contracts for a prime contract, Commitments for a commitment. Prime contract payments previously required\nAdmin access to Commitments, so Commitments Admins who are not Prime Contracts Admins now receive 403 Forbidden,\nand Prime Contracts Admins who are not Commitments Admins are now allowed.",
+      "endpoint": "PATCH /contract_payments/{id}",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#update-contract-payment"
+     }
     ]
    },
    "delete": {
@@ -1687,7 +2063,7 @@
      "exposure": "public"
     },
     "summary": "Delete Contract Payment",
-    "description": "Deletes a specified Contract Payment.",
+    "description": "Deletes a specified Contract Payment. Requires permission to edit contract payments in the tool that owns the Contract: Prime Contracts for a prime contract, Commitments for a commitment.",
     "tags": [
      "Contract Payments"
     ],
@@ -1869,6 +2245,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Deleting a contract payment checks the tool that owns the contract",
+      "description": "Deleting a contract payment requires permission to edit contract payments in the tool that owns the contract:\nPrime Contracts for a prime contract, Commitments for a commitment. Prime contract payments previously required\nAdmin access to Commitments, so Commitments Admins who are not Prime Contracts Admins now receive 403 Forbidden,\nand Prime Contracts Admins who are not Commitments Admins are now allowed.",
+      "endpoint": "DELETE /contract_payments/{id}",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "contract-payments?version=1.0#delete-contract-payment"
+     }
     ]
    },
    "x-compliance-level": "full"

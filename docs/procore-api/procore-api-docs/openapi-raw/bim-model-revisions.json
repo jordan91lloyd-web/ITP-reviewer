@@ -104,6 +104,7 @@
       "schema": {
        "type": "string",
        "enum": [
+        "in_progress",
         "unpublished",
         "ready"
        ]
@@ -156,7 +157,7 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the BIM Model Revision.",
               "example": 126
              },
              "bim_file_id": {
@@ -167,7 +168,7 @@
              "bim_gridline_id": {
               "type": "integer",
               "nullable": true,
-              "description": "ID of the associated Gridline",
+              "description": "ID of the BIM Gridline linked to the revision. Null when no gridline is linked.",
               "example": 107
              },
              "bim_model_id": {
@@ -178,22 +179,33 @@
              "geometry_file_bundle_id": {
               "type": "integer",
               "nullable": true,
-              "description": "ID of the associated geometry file bundle",
+              "description": "ID of the BIM Geometry File Bundle linked to the revision.",
               "example": 148
              },
              "suitability": {
               "type": "string",
-              "description": "Suitability of the revision",
-              "example": "issued_for_coordination"
+              "description": "Suitability status of the revision.",
+              "example": "issued_for_coordination",
+              "enum": [
+               "issued_for_coordination",
+               "partially_signed_off",
+               "issued_for_construction",
+               "as_built"
+              ]
              },
              "publish_status": {
               "type": "string",
-              "description": "Status of the revision",
-              "example": "in_progress"
+              "description": "Publish status of the revision.",
+              "example": "in_progress",
+              "enum": [
+               "in_progress",
+               "ready",
+               "unpublished"
+              ]
              },
              "revision": {
               "type": "integer",
-              "description": "The sequential revision count",
+              "description": "Sequential revision number, unique within the BIM Model.",
               "example": 1
              },
              "publisher_name": {
@@ -205,237 +217,6 @@
               "type": "string",
               "description": "Version of application publishing the model revision",
               "example": "3.1.6"
-             },
-             "min_boundary": {
-              "type": "object",
-              "description": "3D Coordinate Point",
-              "properties": {
-               "x": {
-                "type": "number",
-                "format": "float",
-                "description": "x-axis coordinate",
-                "example": 6.24
-               },
-               "y": {
-                "type": "number",
-                "format": "float",
-                "description": "y-axis coordinate",
-                "example": 12.48
-               },
-               "z": {
-                "type": "number",
-                "format": "float",
-                "description": "z-axis coordinate",
-                "example": 24.96
-               }
-              }
-             },
-             "max_boundary": {
-              "type": "object",
-              "description": "3D Coordinate Point",
-              "properties": {
-               "x": {
-                "type": "number",
-                "format": "float",
-                "description": "x-axis coordinate",
-                "example": 6.24
-               },
-               "y": {
-                "type": "number",
-                "format": "float",
-                "description": "y-axis coordinate",
-                "example": 12.48
-               },
-               "z": {
-                "type": "number",
-                "format": "float",
-                "description": "z-axis coordinate",
-                "example": 24.96
-               }
-              }
-             },
-             "rotation": {
-              "type": "object",
-              "description": "3D Coordinate Point",
-              "properties": {
-               "x": {
-                "type": "number",
-                "format": "float",
-                "description": "x-axis coordinate",
-                "example": 6.24
-               },
-               "y": {
-                "type": "number",
-                "format": "float",
-                "description": "y-axis coordinate",
-                "example": 12.48
-               },
-               "z": {
-                "type": "number",
-                "format": "float",
-                "description": "z-axis coordinate",
-                "example": 24.96
-               }
-              }
-             },
-             "viewpoints": {
-              "type": "array",
-              "description": "An array of viewpoints",
-              "items": {
-               "type": "object",
-               "allOf": [
-                {
-                 "type": "object",
-                 "properties": {
-                  "id": {
-                   "type": "integer",
-                   "description": "ID",
-                   "example": 206
-                  },
-                  "bim_file_id": {
-                   "type": "integer",
-                   "description": "ID of associated BIM File",
-                   "example": 809
-                  },
-                  "view_folder_id": {
-                   "type": "integer",
-                   "nullable": true,
-                   "description": "ID of associated BIM View Folder",
-                   "example": 316
-                  },
-                  "created_at": {
-                   "type": "string",
-                   "format": "date-time",
-                   "description": "Created date",
-                   "example": "2018-04-19T09:36:42Z"
-                  },
-                  "updated_at": {
-                   "type": "string",
-                   "format": "date-time",
-                   "description": "Updated date",
-                   "example": "2018-04-20T09:36:42Z"
-                  },
-                  "snapshot": {
-                   "type": "object",
-                   "properties": {
-                    "id": {
-                     "type": "integer"
-                    },
-                    "name": {
-                     "type": "string",
-                     "description": "Base name of the file without its path",
-                     "example": "filename.ext"
-                    },
-                    "content_type": {
-                     "type": "string",
-                     "description": "A mime type or a file extension",
-                     "example": "image/png"
-                    },
-                    "url": {
-                     "type": "string",
-                     "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-                     "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-                    }
-                   }
-                  },
-                  "name": {
-                   "type": "string",
-                   "description": "Viewpoint name",
-                   "example": "Mechanical Conflict View"
-                  },
-                  "render_mode": {
-                   "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
-                   "enum": [
-                    "shaded",
-                    "xray"
-                   ]
-                  },
-                  "uuid": {
-                   "type": "string",
-                   "nullable": true,
-                   "description": "Unique identifier for the Extraction viewpoint",
-                   "example": "123e4567-e89b-12d3-a456-426614174000"
-                  },
-                  "visibility": {
-                   "type": "object",
-                   "nullable": true,
-                   "description": "Object Visibility settings",
-                   "properties": {
-                    "default_visibility": {
-                     "type": "boolean"
-                    },
-                    "exceptions": {
-                     "type": "object",
-                     "description": "Group of model objects represented as an array of object ids, or object ranges",
-                     "properties": {
-                      "object_ids": {
-                       "type": "array",
-                       "description": "Array of object ids",
-                       "example": [
-                        24861,
-                        46732
-                       ],
-                       "items": {
-                        "type": "integer"
-                       }
-                      },
-                      "object_ranges": {
-                       "type": "array",
-                       "description": "Array of object ranges. A range is an array containing two numbers, the first represents object id, the second represents the number of objects in the range.",
-                       "example": [
-                        [
-                         24862,
-                         24
-                        ]
-                       ],
-                       "items": {
-                        "type": "array",
-                        "items": {
-                         "type": "integer"
-                        },
-                        "minItems": 2,
-                        "maxItems": 2
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                },
-                {
-                 "type": "object",
-                 "properties": {
-                  "camera_data": {
-                   "type": "string",
-                   "description": "JSON string representation of camera position",
-                   "example": "{\"perspective_camera\":{\"camera_direction\":{\"x\":-0.24,\"y\":-0.14,\"z\":-0.99},\"camera_up_vector\":{\"x\":-0.17,\"y\":-0.74,\"z\":0.14},\"camera_view_point\":{\"x\":-13.86,\"y\":64.83,\"z\":31.9},\"field_of_view\":0.78,\"target_distance\":9.18,\"unit\":\"ft\"}}"
-                  }
-                 }
-                },
-                {
-                 "type": "object",
-                 "properties": {
-                  "redlines_data": {
-                   "type": "string",
-                   "description": "JSON string representation of markup",
-                   "example": "{\"lines\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":-0.29,\"y\":-0.53,\"z\":0.0}}],\"texts\":[{\"origin\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"text\":\"Issue\",\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1}}],\"arrows\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.16,\"y\":0.33,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":0.58,\"y\":0.25,\"z\":0.0}}],\"ellipses\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"max_point\":{\"x\":0.11,\"y\":-0.25,\"z\":0.0},\"min_point\":{\"x\":0.31,\"y\":0.68,\"z\":0.0},\"thickness\":3}]}"
-                  }
-                 }
-                },
-                {
-                 "type": "object",
-                 "properties": {
-                  "sections_data": {
-                   "type": "string",
-                   "description": "JSON string representation of sections applied to a 3d model as a set of clipping planes",
-                   "example": "[{\"location\":{\"x\":0.0,\"y\":0.0,\"z\":28.82},\"direction\":{\"x\":0,\"y\":0,\"z\":-1},\"unit\":\"ft\"},{\"location\":{\"x\":10.0,\"y\":50.0,\"z\":68.82},\"direction\":{\"x\":2,\"y\":4,\"z\":-6}}]"
-                  }
-                 }
-                }
-               ]
-              }
              },
              "created_by": {
               "type": "object",
@@ -473,13 +254,13 @@
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Created date",
+              "description": "Timestamp when the BIM Model Revision was created.",
               "example": "2018-04-19T09:36:42Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Updated date",
+              "description": "Timestamp when the BIM Model Revision was last updated.",
               "example": "2018-04-20T09:36:42Z"
              }
             }
@@ -490,7 +271,7 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the BIM Model Revision.",
               "example": 126
              },
              "bim_file": {
@@ -522,22 +303,33 @@
              "geometry_file_bundle_id": {
               "type": "integer",
               "nullable": true,
-              "description": "ID of the associated geometry file bundle",
+              "description": "ID of the BIM Geometry File Bundle linked to the revision.",
               "example": 148
              },
              "suitability": {
               "type": "string",
-              "description": "Suitability of the revision",
-              "example": "issued_for_coordination"
+              "description": "Suitability status of the revision.",
+              "example": "issued_for_coordination",
+              "enum": [
+               "issued_for_coordination",
+               "partially_signed_off",
+               "issued_for_construction",
+               "as_built"
+              ]
              },
              "publish_status": {
               "type": "string",
-              "description": "Status of the revision",
-              "example": "in_progress"
+              "description": "Publish status of the revision.",
+              "example": "in_progress",
+              "enum": [
+               "in_progress",
+               "ready",
+               "unpublished"
+              ]
              },
              "revision": {
               "type": "integer",
-              "description": "The sequential revision count",
+              "description": "Sequential revision number, unique within the BIM Model.",
               "example": 1
              },
              "publisher_name": {
@@ -615,7 +407,7 @@
              },
              "viewpoints": {
               "type": "array",
-              "description": "An array of viewpoints",
+              "description": "Primary (home) viewpoints of the revision.",
               "items": {
                "type": "object",
                "allOf": [
@@ -624,7 +416,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the BIM Viewpoint.",
                    "example": 206
                   },
                   "bim_file_id": {
@@ -635,19 +427,19 @@
                   "view_folder_id": {
                    "type": "integer",
                    "nullable": true,
-                   "description": "ID of associated BIM View Folder",
+                   "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                    "example": 316
                   },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Created date",
+                   "description": "Timestamp when the viewpoint was created.",
                    "example": "2018-04-19T09:36:42Z"
                   },
                   "updated_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Updated date",
+                   "description": "Timestamp when the viewpoint was last updated.",
                    "example": "2018-04-20T09:36:42Z"
                   },
                   "snapshot": {
@@ -680,7 +472,7 @@
                   },
                   "render_mode": {
                    "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
+                   "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                    "enum": [
                     "shaded",
                     "xray"
@@ -808,14 +600,202 @@
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Created date",
+              "description": "Timestamp when the BIM Model Revision was created.",
               "example": "2018-04-19T09:36:42Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Updated date",
+              "description": "Timestamp when the BIM Model Revision was last updated.",
               "example": "2018-04-20T09:36:42Z"
+             },
+             "geometry_file_bundle": {
+              "description": "BIM Geometry File Bundle linked to the revision. Empty object when no bundle is linked.",
+              "allOf": [
+               {
+                "type": "object",
+                "description": "Set of geometry files produced for a BIM model revision.",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "Unique identifier for the BIM Geometry File Bundle.",
+                  "example": 189
+                 },
+                 "project_id": {
+                  "type": "integer",
+                  "description": "ID of the project the bundle belongs to.",
+                  "example": 101
+                 },
+                 "created_by_id": {
+                  "type": "integer",
+                  "description": "ID of the user who created the bundle.",
+                  "example": 101
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the bundle was created.",
+                  "example": "2019-01-04T06:13:10Z"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the bundle was last updated.",
+                  "example": "2019-01-06T11:26:08Z"
+                 }
+                }
+               },
+               {
+                "type": "object",
+                "properties": {
+                 "cell_file": {
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "integer"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Base name of the file without its path",
+                    "example": "filename.ext"
+                   },
+                   "content_type": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A mime type or a file extension",
+                    "example": "application/vnd.ext"
+                   },
+                   "size": {
+                    "type": "integer",
+                    "description": "File size in bytes",
+                    "example": 3124532
+                   },
+                   "url": {
+                    "type": "string",
+                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                   }
+                  }
+                 },
+                 "node_file": {
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "integer"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Base name of the file without its path",
+                    "example": "filename.ext"
+                   },
+                   "content_type": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A mime type or a file extension",
+                    "example": "application/vnd.ext"
+                   },
+                   "size": {
+                    "type": "integer",
+                    "description": "File size in bytes",
+                    "example": 3124532
+                   },
+                   "url": {
+                    "type": "string",
+                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                   }
+                  }
+                 },
+                 "mesh_node_file": {
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "integer"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Base name of the file without its path",
+                    "example": "filename.ext"
+                   },
+                   "content_type": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A mime type or a file extension",
+                    "example": "application/vnd.ext"
+                   },
+                   "size": {
+                    "type": "integer",
+                    "description": "File size in bytes",
+                    "example": 3124532
+                   },
+                   "url": {
+                    "type": "string",
+                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                   }
+                  }
+                 },
+                 "mesh_file": {
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "integer"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Base name of the file without its path",
+                    "example": "filename.ext"
+                   },
+                   "content_type": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A mime type or a file extension",
+                    "example": "application/vnd.ext"
+                   },
+                   "size": {
+                    "type": "integer",
+                    "description": "File size in bytes",
+                    "example": 3124532
+                   },
+                   "url": {
+                    "type": "string",
+                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                   }
+                  }
+                 },
+                 "manifest_file": {
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "integer"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Base name of the file without its path",
+                    "example": "filename.ext"
+                   },
+                   "content_type": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A mime type or a file extension",
+                    "example": "application/vnd.ext"
+                   },
+                   "size": {
+                    "type": "integer",
+                    "description": "File size in bytes",
+                    "example": 3124532
+                   },
+                   "url": {
+                    "type": "string",
+                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
              },
              "bim_gridline": {
               "allOf": [
@@ -825,34 +805,38 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Gridline.",
                   "example": 189
                  },
                  "filename": {
                   "type": "string",
-                  "description": "Filename",
+                  "description": "Name of the model file the gridlines were exported from.",
                   "example": "FINAL_MODEL.RVT"
                  },
                  "coordinate_system": {
                   "type": "string",
                   "description": "Coordinate system used in exporting gridlines",
-                  "example": "internal"
+                  "example": "internal",
+                  "enum": [
+                   "internal",
+                   "shared"
+                  ]
                  },
                  "project_id": {
                   "type": "integer",
-                  "description": "Project ID",
+                  "description": "ID of the project the BIM Gridline belongs to.",
                   "example": 110
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the BIM Gridline was created.",
                   "example": "2019-01-04T06:13:10Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the BIM Gridline was last updated.",
                   "example": "2019-01-06T11:26:08Z"
                  }
                 }
@@ -948,7 +932,7 @@
       }
      },
      "401": {
-      "description": "User does not have permission to view BIM Model Revisions",
+      "description": "Unauthorized",
       "content": {
        "application/json": {
         "schema": {
@@ -1501,7 +1485,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file_id": {
@@ -1512,7 +1496,7 @@
             "bim_gridline_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated Gridline",
+             "description": "ID of the BIM Gridline linked to the revision. Null when no gridline is linked.",
              "example": 107
             },
             "bim_model_id": {
@@ -1523,22 +1507,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -1550,237 +1545,6 @@
              "type": "string",
              "description": "Version of application publishing the model revision",
              "example": "3.1.6"
-            },
-            "min_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "max_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "rotation": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "viewpoints": {
-             "type": "array",
-             "description": "An array of viewpoints",
-             "items": {
-              "type": "object",
-              "allOf": [
-               {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "ID",
-                  "example": 206
-                 },
-                 "bim_file_id": {
-                  "type": "integer",
-                  "description": "ID of associated BIM File",
-                  "example": 809
-                 },
-                 "view_folder_id": {
-                  "type": "integer",
-                  "nullable": true,
-                  "description": "ID of associated BIM View Folder",
-                  "example": 316
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Created date",
-                  "example": "2018-04-19T09:36:42Z"
-                 },
-                 "updated_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Updated date",
-                  "example": "2018-04-20T09:36:42Z"
-                 },
-                 "snapshot": {
-                  "type": "object",
-                  "properties": {
-                   "id": {
-                    "type": "integer"
-                   },
-                   "name": {
-                    "type": "string",
-                    "description": "Base name of the file without its path",
-                    "example": "filename.ext"
-                   },
-                   "content_type": {
-                    "type": "string",
-                    "description": "A mime type or a file extension",
-                    "example": "image/png"
-                   },
-                   "url": {
-                    "type": "string",
-                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-                   }
-                  }
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Viewpoint name",
-                  "example": "Mechanical Conflict View"
-                 },
-                 "render_mode": {
-                  "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
-                  "enum": [
-                   "shaded",
-                   "xray"
-                  ]
-                 },
-                 "uuid": {
-                  "type": "string",
-                  "nullable": true,
-                  "description": "Unique identifier for the Extraction viewpoint",
-                  "example": "123e4567-e89b-12d3-a456-426614174000"
-                 },
-                 "visibility": {
-                  "type": "object",
-                  "nullable": true,
-                  "description": "Object Visibility settings",
-                  "properties": {
-                   "default_visibility": {
-                    "type": "boolean"
-                   },
-                   "exceptions": {
-                    "type": "object",
-                    "description": "Group of model objects represented as an array of object ids, or object ranges",
-                    "properties": {
-                     "object_ids": {
-                      "type": "array",
-                      "description": "Array of object ids",
-                      "example": [
-                       24861,
-                       46732
-                      ],
-                      "items": {
-                       "type": "integer"
-                      }
-                     },
-                     "object_ranges": {
-                      "type": "array",
-                      "description": "Array of object ranges. A range is an array containing two numbers, the first represents object id, the second represents the number of objects in the range.",
-                      "example": [
-                       [
-                        24862,
-                        24
-                       ]
-                      ],
-                      "items": {
-                       "type": "array",
-                       "items": {
-                        "type": "integer"
-                       },
-                       "minItems": 2,
-                       "maxItems": 2
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "camera_data": {
-                  "type": "string",
-                  "description": "JSON string representation of camera position",
-                  "example": "{\"perspective_camera\":{\"camera_direction\":{\"x\":-0.24,\"y\":-0.14,\"z\":-0.99},\"camera_up_vector\":{\"x\":-0.17,\"y\":-0.74,\"z\":0.14},\"camera_view_point\":{\"x\":-13.86,\"y\":64.83,\"z\":31.9},\"field_of_view\":0.78,\"target_distance\":9.18,\"unit\":\"ft\"}}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "redlines_data": {
-                  "type": "string",
-                  "description": "JSON string representation of markup",
-                  "example": "{\"lines\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":-0.29,\"y\":-0.53,\"z\":0.0}}],\"texts\":[{\"origin\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"text\":\"Issue\",\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1}}],\"arrows\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.16,\"y\":0.33,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":0.58,\"y\":0.25,\"z\":0.0}}],\"ellipses\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"max_point\":{\"x\":0.11,\"y\":-0.25,\"z\":0.0},\"min_point\":{\"x\":0.31,\"y\":0.68,\"z\":0.0},\"thickness\":3}]}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "sections_data": {
-                  "type": "string",
-                  "description": "JSON string representation of sections applied to a 3d model as a set of clipping planes",
-                  "example": "[{\"location\":{\"x\":0.0,\"y\":0.0,\"z\":28.82},\"direction\":{\"x\":0,\"y\":0,\"z\":-1},\"unit\":\"ft\"},{\"location\":{\"x\":10.0,\"y\":50.0,\"z\":68.82},\"direction\":{\"x\":2,\"y\":4,\"z\":-6}}]"
-                 }
-                }
-               }
-              ]
-             }
             },
             "created_by": {
              "type": "object",
@@ -1818,13 +1582,13 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
             }
            }
@@ -1835,7 +1599,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file": {
@@ -1867,22 +1631,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -1960,7 +1735,7 @@
             },
             "viewpoints": {
              "type": "array",
-             "description": "An array of viewpoints",
+             "description": "Primary (home) viewpoints of the revision.",
              "items": {
               "type": "object",
               "allOf": [
@@ -1969,7 +1744,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -1980,19 +1755,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -2025,7 +1800,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -2153,14 +1928,202 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
+            },
+            "geometry_file_bundle": {
+             "description": "BIM Geometry File Bundle linked to the revision. Empty object when no bundle is linked.",
+             "allOf": [
+              {
+               "type": "object",
+               "description": "Set of geometry files produced for a BIM model revision.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the BIM Geometry File Bundle.",
+                 "example": 189
+                },
+                "project_id": {
+                 "type": "integer",
+                 "description": "ID of the project the bundle belongs to.",
+                 "example": 101
+                },
+                "created_by_id": {
+                 "type": "integer",
+                 "description": "ID of the user who created the bundle.",
+                 "example": 101
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was created.",
+                 "example": "2019-01-04T06:13:10Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was last updated.",
+                 "example": "2019-01-06T11:26:08Z"
+                }
+               }
+              },
+              {
+               "type": "object",
+               "properties": {
+                "cell_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "manifest_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                }
+               }
+              }
+             ]
             },
             "bim_gridline": {
              "allOf": [
@@ -2170,34 +2133,38 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the BIM Gridline.",
                  "example": 189
                 },
                 "filename": {
                  "type": "string",
-                 "description": "Filename",
+                 "description": "Name of the model file the gridlines were exported from.",
                  "example": "FINAL_MODEL.RVT"
                 },
                 "coordinate_system": {
                  "type": "string",
                  "description": "Coordinate system used in exporting gridlines",
-                 "example": "internal"
+                 "example": "internal",
+                 "enum": [
+                  "internal",
+                  "shared"
+                 ]
                 },
                 "project_id": {
                  "type": "integer",
-                 "description": "Project ID",
+                 "description": "ID of the project the BIM Gridline belongs to.",
                  "example": 110
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created date",
+                 "description": "Timestamp when the BIM Gridline was created.",
                  "example": "2019-01-04T06:13:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated date",
+                 "description": "Timestamp when the BIM Gridline was last updated.",
                  "example": "2019-01-06T11:26:08Z"
                 }
                }
@@ -2497,7 +2464,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "BIM Model Revision ID",
+     "description": "ID of the BIM Model Revision.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -2552,7 +2519,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file_id": {
@@ -2563,7 +2530,7 @@
             "bim_gridline_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated Gridline",
+             "description": "ID of the BIM Gridline linked to the revision. Null when no gridline is linked.",
              "example": 107
             },
             "bim_model_id": {
@@ -2574,22 +2541,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -2601,237 +2579,6 @@
              "type": "string",
              "description": "Version of application publishing the model revision",
              "example": "3.1.6"
-            },
-            "min_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "max_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "rotation": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "viewpoints": {
-             "type": "array",
-             "description": "An array of viewpoints",
-             "items": {
-              "type": "object",
-              "allOf": [
-               {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "ID",
-                  "example": 206
-                 },
-                 "bim_file_id": {
-                  "type": "integer",
-                  "description": "ID of associated BIM File",
-                  "example": 809
-                 },
-                 "view_folder_id": {
-                  "type": "integer",
-                  "nullable": true,
-                  "description": "ID of associated BIM View Folder",
-                  "example": 316
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Created date",
-                  "example": "2018-04-19T09:36:42Z"
-                 },
-                 "updated_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Updated date",
-                  "example": "2018-04-20T09:36:42Z"
-                 },
-                 "snapshot": {
-                  "type": "object",
-                  "properties": {
-                   "id": {
-                    "type": "integer"
-                   },
-                   "name": {
-                    "type": "string",
-                    "description": "Base name of the file without its path",
-                    "example": "filename.ext"
-                   },
-                   "content_type": {
-                    "type": "string",
-                    "description": "A mime type or a file extension",
-                    "example": "image/png"
-                   },
-                   "url": {
-                    "type": "string",
-                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-                   }
-                  }
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Viewpoint name",
-                  "example": "Mechanical Conflict View"
-                 },
-                 "render_mode": {
-                  "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
-                  "enum": [
-                   "shaded",
-                   "xray"
-                  ]
-                 },
-                 "uuid": {
-                  "type": "string",
-                  "nullable": true,
-                  "description": "Unique identifier for the Extraction viewpoint",
-                  "example": "123e4567-e89b-12d3-a456-426614174000"
-                 },
-                 "visibility": {
-                  "type": "object",
-                  "nullable": true,
-                  "description": "Object Visibility settings",
-                  "properties": {
-                   "default_visibility": {
-                    "type": "boolean"
-                   },
-                   "exceptions": {
-                    "type": "object",
-                    "description": "Group of model objects represented as an array of object ids, or object ranges",
-                    "properties": {
-                     "object_ids": {
-                      "type": "array",
-                      "description": "Array of object ids",
-                      "example": [
-                       24861,
-                       46732
-                      ],
-                      "items": {
-                       "type": "integer"
-                      }
-                     },
-                     "object_ranges": {
-                      "type": "array",
-                      "description": "Array of object ranges. A range is an array containing two numbers, the first represents object id, the second represents the number of objects in the range.",
-                      "example": [
-                       [
-                        24862,
-                        24
-                       ]
-                      ],
-                      "items": {
-                       "type": "array",
-                       "items": {
-                        "type": "integer"
-                       },
-                       "minItems": 2,
-                       "maxItems": 2
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "camera_data": {
-                  "type": "string",
-                  "description": "JSON string representation of camera position",
-                  "example": "{\"perspective_camera\":{\"camera_direction\":{\"x\":-0.24,\"y\":-0.14,\"z\":-0.99},\"camera_up_vector\":{\"x\":-0.17,\"y\":-0.74,\"z\":0.14},\"camera_view_point\":{\"x\":-13.86,\"y\":64.83,\"z\":31.9},\"field_of_view\":0.78,\"target_distance\":9.18,\"unit\":\"ft\"}}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "redlines_data": {
-                  "type": "string",
-                  "description": "JSON string representation of markup",
-                  "example": "{\"lines\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":-0.29,\"y\":-0.53,\"z\":0.0}}],\"texts\":[{\"origin\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"text\":\"Issue\",\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1}}],\"arrows\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.16,\"y\":0.33,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":0.58,\"y\":0.25,\"z\":0.0}}],\"ellipses\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"max_point\":{\"x\":0.11,\"y\":-0.25,\"z\":0.0},\"min_point\":{\"x\":0.31,\"y\":0.68,\"z\":0.0},\"thickness\":3}]}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "sections_data": {
-                  "type": "string",
-                  "description": "JSON string representation of sections applied to a 3d model as a set of clipping planes",
-                  "example": "[{\"location\":{\"x\":0.0,\"y\":0.0,\"z\":28.82},\"direction\":{\"x\":0,\"y\":0,\"z\":-1},\"unit\":\"ft\"},{\"location\":{\"x\":10.0,\"y\":50.0,\"z\":68.82},\"direction\":{\"x\":2,\"y\":4,\"z\":-6}}]"
-                 }
-                }
-               }
-              ]
-             }
             },
             "created_by": {
              "type": "object",
@@ -2869,13 +2616,13 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
             }
            }
@@ -2886,7 +2633,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file": {
@@ -2918,22 +2665,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -3011,7 +2769,7 @@
             },
             "viewpoints": {
              "type": "array",
-             "description": "An array of viewpoints",
+             "description": "Primary (home) viewpoints of the revision.",
              "items": {
               "type": "object",
               "allOf": [
@@ -3020,7 +2778,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -3031,19 +2789,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -3076,7 +2834,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -3204,14 +2962,202 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
+            },
+            "geometry_file_bundle": {
+             "description": "BIM Geometry File Bundle linked to the revision. Empty object when no bundle is linked.",
+             "allOf": [
+              {
+               "type": "object",
+               "description": "Set of geometry files produced for a BIM model revision.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the BIM Geometry File Bundle.",
+                 "example": 189
+                },
+                "project_id": {
+                 "type": "integer",
+                 "description": "ID of the project the bundle belongs to.",
+                 "example": 101
+                },
+                "created_by_id": {
+                 "type": "integer",
+                 "description": "ID of the user who created the bundle.",
+                 "example": 101
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was created.",
+                 "example": "2019-01-04T06:13:10Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was last updated.",
+                 "example": "2019-01-06T11:26:08Z"
+                }
+               }
+              },
+              {
+               "type": "object",
+               "properties": {
+                "cell_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "manifest_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                }
+               }
+              }
+             ]
             },
             "bim_gridline": {
              "allOf": [
@@ -3221,34 +3167,38 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the BIM Gridline.",
                  "example": 189
                 },
                 "filename": {
                  "type": "string",
-                 "description": "Filename",
+                 "description": "Name of the model file the gridlines were exported from.",
                  "example": "FINAL_MODEL.RVT"
                 },
                 "coordinate_system": {
                  "type": "string",
                  "description": "Coordinate system used in exporting gridlines",
-                 "example": "internal"
+                 "example": "internal",
+                 "enum": [
+                  "internal",
+                  "shared"
+                 ]
                 },
                 "project_id": {
                  "type": "integer",
-                 "description": "Project ID",
+                 "description": "ID of the project the BIM Gridline belongs to.",
                  "example": 110
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created date",
+                 "description": "Timestamp when the BIM Gridline was created.",
                  "example": "2019-01-04T06:13:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated date",
+                 "description": "Timestamp when the BIM Gridline was last updated.",
                  "example": "2019-01-06T11:26:08Z"
                 }
                }
@@ -3727,7 +3677,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file_id": {
@@ -3738,7 +3688,7 @@
             "bim_gridline_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated Gridline",
+             "description": "ID of the BIM Gridline linked to the revision. Null when no gridline is linked.",
              "example": 107
             },
             "bim_model_id": {
@@ -3749,22 +3699,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -3776,237 +3737,6 @@
              "type": "string",
              "description": "Version of application publishing the model revision",
              "example": "3.1.6"
-            },
-            "min_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "max_boundary": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "rotation": {
-             "type": "object",
-             "description": "3D Coordinate Point",
-             "properties": {
-              "x": {
-               "type": "number",
-               "format": "float",
-               "description": "x-axis coordinate",
-               "example": 6.24
-              },
-              "y": {
-               "type": "number",
-               "format": "float",
-               "description": "y-axis coordinate",
-               "example": 12.48
-              },
-              "z": {
-               "type": "number",
-               "format": "float",
-               "description": "z-axis coordinate",
-               "example": 24.96
-              }
-             }
-            },
-            "viewpoints": {
-             "type": "array",
-             "description": "An array of viewpoints",
-             "items": {
-              "type": "object",
-              "allOf": [
-               {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "ID",
-                  "example": 206
-                 },
-                 "bim_file_id": {
-                  "type": "integer",
-                  "description": "ID of associated BIM File",
-                  "example": 809
-                 },
-                 "view_folder_id": {
-                  "type": "integer",
-                  "nullable": true,
-                  "description": "ID of associated BIM View Folder",
-                  "example": 316
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Created date",
-                  "example": "2018-04-19T09:36:42Z"
-                 },
-                 "updated_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Updated date",
-                  "example": "2018-04-20T09:36:42Z"
-                 },
-                 "snapshot": {
-                  "type": "object",
-                  "properties": {
-                   "id": {
-                    "type": "integer"
-                   },
-                   "name": {
-                    "type": "string",
-                    "description": "Base name of the file without its path",
-                    "example": "filename.ext"
-                   },
-                   "content_type": {
-                    "type": "string",
-                    "description": "A mime type or a file extension",
-                    "example": "image/png"
-                   },
-                   "url": {
-                    "type": "string",
-                    "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-                    "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-                   }
-                  }
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Viewpoint name",
-                  "example": "Mechanical Conflict View"
-                 },
-                 "render_mode": {
-                  "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
-                  "enum": [
-                   "shaded",
-                   "xray"
-                  ]
-                 },
-                 "uuid": {
-                  "type": "string",
-                  "nullable": true,
-                  "description": "Unique identifier for the Extraction viewpoint",
-                  "example": "123e4567-e89b-12d3-a456-426614174000"
-                 },
-                 "visibility": {
-                  "type": "object",
-                  "nullable": true,
-                  "description": "Object Visibility settings",
-                  "properties": {
-                   "default_visibility": {
-                    "type": "boolean"
-                   },
-                   "exceptions": {
-                    "type": "object",
-                    "description": "Group of model objects represented as an array of object ids, or object ranges",
-                    "properties": {
-                     "object_ids": {
-                      "type": "array",
-                      "description": "Array of object ids",
-                      "example": [
-                       24861,
-                       46732
-                      ],
-                      "items": {
-                       "type": "integer"
-                      }
-                     },
-                     "object_ranges": {
-                      "type": "array",
-                      "description": "Array of object ranges. A range is an array containing two numbers, the first represents object id, the second represents the number of objects in the range.",
-                      "example": [
-                       [
-                        24862,
-                        24
-                       ]
-                      ],
-                      "items": {
-                       "type": "array",
-                       "items": {
-                        "type": "integer"
-                       },
-                       "minItems": 2,
-                       "maxItems": 2
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "camera_data": {
-                  "type": "string",
-                  "description": "JSON string representation of camera position",
-                  "example": "{\"perspective_camera\":{\"camera_direction\":{\"x\":-0.24,\"y\":-0.14,\"z\":-0.99},\"camera_up_vector\":{\"x\":-0.17,\"y\":-0.74,\"z\":0.14},\"camera_view_point\":{\"x\":-13.86,\"y\":64.83,\"z\":31.9},\"field_of_view\":0.78,\"target_distance\":9.18,\"unit\":\"ft\"}}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "redlines_data": {
-                  "type": "string",
-                  "description": "JSON string representation of markup",
-                  "example": "{\"lines\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":-0.29,\"y\":-0.53,\"z\":0.0}}],\"texts\":[{\"origin\":{\"x\":-0.29,\"y\":-0.15,\"z\":0.0},\"text\":\"Issue\",\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1}}],\"arrows\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"end_point\":{\"x\":-0.16,\"y\":0.33,\"z\":0.0},\"thickness\":3,\"start_point\":{\"x\":0.58,\"y\":0.25,\"z\":0.0}}],\"ellipses\":[{\"color\":{\"a\":1.0,\"b\":0,\"g\":0,\"r\":1},\"max_point\":{\"x\":0.11,\"y\":-0.25,\"z\":0.0},\"min_point\":{\"x\":0.31,\"y\":0.68,\"z\":0.0},\"thickness\":3}]}"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "sections_data": {
-                  "type": "string",
-                  "description": "JSON string representation of sections applied to a 3d model as a set of clipping planes",
-                  "example": "[{\"location\":{\"x\":0.0,\"y\":0.0,\"z\":28.82},\"direction\":{\"x\":0,\"y\":0,\"z\":-1},\"unit\":\"ft\"},{\"location\":{\"x\":10.0,\"y\":50.0,\"z\":68.82},\"direction\":{\"x\":2,\"y\":4,\"z\":-6}}]"
-                 }
-                }
-               }
-              ]
-             }
             },
             "created_by": {
              "type": "object",
@@ -4044,13 +3774,13 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
             }
            }
@@ -4061,7 +3791,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the BIM Model Revision.",
              "example": 126
             },
             "bim_file": {
@@ -4093,22 +3823,33 @@
             "geometry_file_bundle_id": {
              "type": "integer",
              "nullable": true,
-             "description": "ID of the associated geometry file bundle",
+             "description": "ID of the BIM Geometry File Bundle linked to the revision.",
              "example": 148
             },
             "suitability": {
              "type": "string",
-             "description": "Suitability of the revision",
-             "example": "issued_for_coordination"
+             "description": "Suitability status of the revision.",
+             "example": "issued_for_coordination",
+             "enum": [
+              "issued_for_coordination",
+              "partially_signed_off",
+              "issued_for_construction",
+              "as_built"
+             ]
             },
             "publish_status": {
              "type": "string",
-             "description": "Status of the revision",
-             "example": "in_progress"
+             "description": "Publish status of the revision.",
+             "example": "in_progress",
+             "enum": [
+              "in_progress",
+              "ready",
+              "unpublished"
+             ]
             },
             "revision": {
              "type": "integer",
-             "description": "The sequential revision count",
+             "description": "Sequential revision number, unique within the BIM Model.",
              "example": 1
             },
             "publisher_name": {
@@ -4186,7 +3927,7 @@
             },
             "viewpoints": {
              "type": "array",
-             "description": "An array of viewpoints",
+             "description": "Primary (home) viewpoints of the revision.",
              "items": {
               "type": "object",
               "allOf": [
@@ -4195,7 +3936,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -4206,19 +3947,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -4251,7 +3992,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -4379,14 +4120,202 @@
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created date",
+             "description": "Timestamp when the BIM Model Revision was created.",
              "example": "2018-04-19T09:36:42Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Updated date",
+             "description": "Timestamp when the BIM Model Revision was last updated.",
              "example": "2018-04-20T09:36:42Z"
+            },
+            "geometry_file_bundle": {
+             "description": "BIM Geometry File Bundle linked to the revision. Empty object when no bundle is linked.",
+             "allOf": [
+              {
+               "type": "object",
+               "description": "Set of geometry files produced for a BIM model revision.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the BIM Geometry File Bundle.",
+                 "example": 189
+                },
+                "project_id": {
+                 "type": "integer",
+                 "description": "ID of the project the bundle belongs to.",
+                 "example": 101
+                },
+                "created_by_id": {
+                 "type": "integer",
+                 "description": "ID of the user who created the bundle.",
+                 "example": 101
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was created.",
+                 "example": "2019-01-04T06:13:10Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the bundle was last updated.",
+                 "example": "2019-01-06T11:26:08Z"
+                }
+               }
+              },
+              {
+               "type": "object",
+               "properties": {
+                "cell_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_node_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "mesh_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                },
+                "manifest_file": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer"
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "Base name of the file without its path",
+                   "example": "filename.ext"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "A mime type or a file extension",
+                   "example": "application/vnd.ext"
+                  },
+                  "size": {
+                   "type": "integer",
+                   "description": "File size in bytes",
+                   "example": 3124532
+                  },
+                  "url": {
+                   "type": "string",
+                   "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                   "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                  }
+                 }
+                }
+               }
+              }
+             ]
             },
             "bim_gridline": {
              "allOf": [
@@ -4396,34 +4325,38 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the BIM Gridline.",
                  "example": 189
                 },
                 "filename": {
                  "type": "string",
-                 "description": "Filename",
+                 "description": "Name of the model file the gridlines were exported from.",
                  "example": "FINAL_MODEL.RVT"
                 },
                 "coordinate_system": {
                  "type": "string",
                  "description": "Coordinate system used in exporting gridlines",
-                 "example": "internal"
+                 "example": "internal",
+                 "enum": [
+                  "internal",
+                  "shared"
+                 ]
                 },
                 "project_id": {
                  "type": "integer",
-                 "description": "Project ID",
+                 "description": "ID of the project the BIM Gridline belongs to.",
                  "example": 110
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created date",
+                 "description": "Timestamp when the BIM Gridline was created.",
                  "example": "2019-01-04T06:13:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated date",
+                 "description": "Timestamp when the BIM Gridline was last updated.",
                  "example": "2019-01-06T11:26:08Z"
                 }
                }
@@ -4703,7 +4636,7 @@
      "exposure": "public"
     },
     "summary": "Delete BIM Model Revision",
-    "description": "Delete a BIM Model Revision from the system.",
+    "description": "Deletes a BIM Model Revision from the project.",
     "tags": [
      "BIM Model Revisions"
     ],

@@ -148,15 +148,63 @@
          "items": {
           "type": "object",
           "properties": {
+           "rejection_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+            "example": "You forgot to attach the completed forms."
+           },
+           "rejected_by": {
+            "type": "object",
+            "nullable": true,
+            "description": "User who rejected the log. Null when the log is not rejected.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID of the user who rejected the log.",
+              "example": 42
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the user who rejected the log.",
+              "example": "Jim Taylor"
+             },
+             "company": {
+              "type": "object",
+              "nullable": true,
+              "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID of the vendor.",
+                "example": 123
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the vendor.",
+                "example": "Company Name"
+               }
+              }
+             }
+            }
+           },
+           "rejected_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+            "example": "2026-10-19T16:30:00Z"
+           },
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the call log.",
             "example": 333675
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Created at",
+            "description": "Timestamp when the call log was created.",
             "example": "2012-10-23T21:39:40Z"
            },
            "date": {
@@ -227,6 +275,11 @@
               "type": "boolean",
               "description": "Can Delete",
               "example": false
+             },
+             "can_delete_related_items": {
+              "type": "boolean",
+              "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
+              "example": false
              }
             }
            },
@@ -238,25 +291,42 @@
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Updated at",
+            "description": "Timestamp when the call log was last updated.",
             "example": "2012-10-24T21:39:40Z"
+           },
+           "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the call log was deleted; null if it has not been deleted.",
+            "example": "2012-10-24T21:39:40Z",
+            "nullable": true
+           },
+           "status": {
+            "type": "string",
+            "description": "Approval state of the call log.",
+            "example": "approved"
+           },
+           "created_by_collaborator": {
+            "type": "boolean",
+            "description": "Whether the call log was created by a collaborator.",
+            "example": false
            },
            "created_by": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "ID of the user who created the call log.",
               "example": 160586
              },
              "login": {
               "type": "string",
-              "description": "Email",
+              "description": "Email address of the user who created the call log.",
               "example": "carl.contractor@example.com"
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Name of the user who created the call log.",
               "example": "Carl Contractor"
              }
             }
@@ -354,6 +424,119 @@
               "type": "boolean",
               "description": "Indicates if the segment is deleted",
               "example": false
+             }
+            }
+           },
+           "custom_fields": {
+            "type": "object",
+            "properties": {
+             "custom_field_%{custom_field_string_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "string"
+               },
+               "value": {
+                "type": "string",
+                "description": "The value of the custom field",
+                "example": "custom field value"
+               },
+               "variant": {
+                "type": "string",
+                "description": "The variant of the Custom Field Definition (e.g. `phone_number`). Present only when the definition has an associated variant.",
+                "example": "phone_number"
+               }
+              }
+             },
+             "custom_field_%{custom_field_decimal_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "decimal"
+               },
+               "value": {
+                "type": "number",
+                "description": "The value of the custom field",
+                "example": 2.2
+               }
+              }
+             },
+             "custom_field_%{custom_field_boolean_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "boolean"
+               },
+               "value": {
+                "type": "boolean",
+                "description": "The value of the custom field",
+                "example": true
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entry_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "lov_entry"
+               },
+               "value": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the LOV Entry",
+                  "example": 1
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the LOV Entry",
+                  "example": "Open"
+                 }
+                }
+               },
+               "variant": {
+                "type": "string",
+                "description": "The variant of the Custom Field Definition (e.g. `project_directory`). Present only when the definition has an associated variant.",
+                "example": "with_code"
+               }
+              }
+             },
+             "custom_field_%{custom_field_lov_entries_definition_id}": {
+              "type": "object",
+              "properties": {
+               "data_type": {
+                "type": "string",
+                "description": "Data type of the Custom Field Definition",
+                "example": "lov_entries"
+               },
+               "value": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "ID of the LOV Entry",
+                   "example": 2
+                  },
+                  "label": {
+                   "type": "string",
+                   "description": "Label of the LOV Entry",
+                   "example": "Open"
+                  }
+                 }
+                }
+               }
+              }
              }
             }
            },
@@ -523,6 +706,23 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-02-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "call-logs?version=1.0#list-call-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/call_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
       "versions": [
        "1.0"
       ],
@@ -824,15 +1024,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the call log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the call log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -903,6 +1151,11 @@
              "type": "boolean",
              "description": "Can Delete",
              "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
+             "example": false
             }
            }
           },
@@ -914,25 +1167,42 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the call log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the call log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the call log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the call log was created by a collaborator.",
+           "example": false
           },
           "created_by": {
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "ID of the user who created the call log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created the call log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the user who created the call log.",
              "example": "Carl Contractor"
             }
            }
@@ -1030,6 +1300,119 @@
              "type": "boolean",
              "description": "Indicates if the segment is deleted",
              "example": false
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field",
+               "example": "custom field value"
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `phone_number`). Present only when the definition has an associated variant.",
+               "example": "phone_number"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the LOV Entry",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the LOV Entry",
+                 "example": "Open"
+                }
+               }
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `project_directory`). Present only when the definition has an associated variant.",
+               "example": "with_code"
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the LOV Entry",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the LOV Entry",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           },
@@ -1350,6 +1733,23 @@
        "exposure": "public"
       },
       "link": "call-logs?version=1.0#create-call-log"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "POST /projects/{project_id}/call_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "call-logs?version=1.0#create-call-log"
      }
     ]
    },
@@ -1404,15 +1804,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the call log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the call log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -1483,6 +1931,11 @@
              "type": "boolean",
              "description": "Can Delete",
              "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
+             "example": false
             }
            }
           },
@@ -1494,25 +1947,42 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the call log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the call log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the call log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the call log was created by a collaborator.",
+           "example": false
           },
           "created_by": {
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "ID of the user who created the call log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created the call log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the user who created the call log.",
              "example": "Carl Contractor"
             }
            }
@@ -1610,6 +2080,119 @@
              "type": "boolean",
              "description": "Indicates if the segment is deleted",
              "example": false
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field",
+               "example": "custom field value"
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `phone_number`). Present only when the definition has an associated variant.",
+               "example": "phone_number"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the LOV Entry",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the LOV Entry",
+                 "example": "Open"
+                }
+               }
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `project_directory`). Present only when the definition has an associated variant.",
+               "example": "with_code"
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the LOV Entry",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the LOV Entry",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           },
@@ -1787,6 +2370,23 @@
        "exposure": "public"
       },
       "link": "call-logs?version=1.0#show-call-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/call_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "call-logs?version=1.0#show-call-logs"
      }
     ]
    },
@@ -1816,6 +2416,13 @@
           "allOf": [
            {
             "properties": {
+             "rejection_reason": {
+              "type": "string",
+              "nullable": true,
+              "maxLength": 200,
+              "description": "Reason for rejecting the log. Only allowed when `status` is set to `rejected`; otherwise the request returns 422. The reason cannot be changed while the log is rejected. Omit it to keep the current rejection unchanged.",
+              "example": "You forgot to attach the completed forms."
+             },
              "date": {
               "type": "string",
               "format": "date",
@@ -2079,15 +2686,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the call log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the call log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -2158,6 +2813,11 @@
              "type": "boolean",
              "description": "Can Delete",
              "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
+             "example": false
             }
            }
           },
@@ -2169,25 +2829,42 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the call log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the call log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the call log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the call log was created by a collaborator.",
+           "example": false
           },
           "created_by": {
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "ID of the user who created the call log.",
              "example": 160586
             },
             "login": {
              "type": "string",
-             "description": "Email",
+             "description": "Email address of the user who created the call log.",
              "example": "carl.contractor@example.com"
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the user who created the call log.",
              "example": "Carl Contractor"
             }
            }
@@ -2285,6 +2962,119 @@
              "type": "boolean",
              "description": "Indicates if the segment is deleted",
              "example": false
+            }
+           }
+          },
+          "custom_fields": {
+           "type": "object",
+           "properties": {
+            "custom_field_%{custom_field_string_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "string"
+              },
+              "value": {
+               "type": "string",
+               "description": "The value of the custom field",
+               "example": "custom field value"
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `phone_number`). Present only when the definition has an associated variant.",
+               "example": "phone_number"
+              }
+             }
+            },
+            "custom_field_%{custom_field_decimal_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "decimal"
+              },
+              "value": {
+               "type": "number",
+               "description": "The value of the custom field",
+               "example": 2.2
+              }
+             }
+            },
+            "custom_field_%{custom_field_boolean_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "boolean"
+              },
+              "value": {
+               "type": "boolean",
+               "description": "The value of the custom field",
+               "example": true
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entry_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entry"
+              },
+              "value": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the LOV Entry",
+                 "example": 1
+                },
+                "label": {
+                 "type": "string",
+                 "description": "Label of the LOV Entry",
+                 "example": "Open"
+                }
+               }
+              },
+              "variant": {
+               "type": "string",
+               "description": "The variant of the Custom Field Definition (e.g. `project_directory`). Present only when the definition has an associated variant.",
+               "example": "with_code"
+              }
+             }
+            },
+            "custom_field_%{custom_field_lov_entries_definition_id}": {
+             "type": "object",
+             "properties": {
+              "data_type": {
+               "type": "string",
+               "description": "Data type of the Custom Field Definition",
+               "example": "lov_entries"
+              },
+              "value": {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the LOV Entry",
+                  "example": 2
+                 },
+                 "label": {
+                  "type": "string",
+                  "description": "Label of the LOV Entry",
+                  "example": "Open"
+                 }
+                }
+               }
+              }
+             }
             }
            }
           },
@@ -2399,6 +3189,38 @@
        }
       }
      },
+     "409": {
+      "description": "Conflict. A rejection reason was sent for a log that is already rejected, and either the log already has a reason or a non-null reason was sent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
      "422": {
       "description": "Unprocessable Entity",
       "content": {
@@ -2437,25 +3259,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    call_log: {\n      date: '2016-05-19',\n      datetime: '2016-05-19T12:00:00Z',\n      description: 'Important call from Inspector',\n      end_hour: 11,\n      end_minute: 15,\n      start_hour: 10,\n      start_minute: 15,\n      subject_from: 'Steven Kang (Procore Technologies)',\n      subject_to: 'Gino Briones (Procore)',\n      vendor_id: 1120327,\n      location_id: 153252,\n      daily_log_segment_id: 123456,\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    call_log: {\n      rejection_reason: 'You forgot to attach the completed forms.',\n      date: '2016-05-19',\n      datetime: '2016-05-19T12:00:00Z',\n      description: 'Important call from Inspector',\n      end_hour: 11,\n      end_minute: 15,\n      start_hour: 10,\n      start_minute: 15,\n      subject_from: 'Steven Kang (Procore Technologies)',\n      subject_to: 'Gino Briones (Procore)',\n      vendor_id: 1120327,\n      location_id: 153252,\n      daily_log_segment_id: 123456,\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"call_log\\\":{\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"description\\\":\\\"Important call from Inspector\\\",\\\"end_hour\\\":11,\\\"end_minute\\\":15,\\\"start_hour\\\":10,\\\"start_minute\\\":15,\\\"subject_from\\\":\\\"Steven Kang (Procore Technologies)\\\",\\\"subject_to\\\":\\\"Gino Briones (Procore)\\\",\\\"vendor_id\\\":1120327,\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"call_log\\\":{\\\"rejection_reason\\\":\\\"You forgot to attach the completed forms.\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"description\\\":\\\"Important call from Inspector\\\",\\\"end_hour\\\":11,\\\"end_minute\\\":15,\\\"start_hour\\\":10,\\\"start_minute\\\":15,\\\"subject_from\\\":\\\"Steven Kang (Procore Technologies)\\\",\\\"subject_to\\\":\\\"Gino Briones (Procore)\\\",\\\"vendor_id\\\":1120327,\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"call_log\":{\"date\":\"2016-05-19\",\"datetime\":\"2016-05-19T12:00:00Z\",\"description\":\"Important call from Inspector\",\"end_hour\":11,\"end_minute\":15,\"start_hour\":10,\"start_minute\":15,\"subject_from\":\"Steven Kang (Procore Technologies)\",\"subject_to\":\"Gino Briones (Procore)\",\"vendor_id\":1120327,\"location_id\":153252,\"daily_log_segment_id\":123456,\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"call_log\":{\"rejection_reason\":\"You forgot to attach the completed forms.\",\"date\":\"2016-05-19\",\"datetime\":\"2016-05-19T12:00:00Z\",\"description\":\"Important call from Inspector\",\"end_hour\":11,\"end_minute\":15,\"start_hour\":10,\"start_minute\":15,\"subject_from\":\"Steven Kang (Procore Technologies)\",\"subject_to\":\"Gino Briones (Procore)\",\"vendor_id\":1120327,\"location_id\":153252,\"daily_log_segment_id\":123456,\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"call_log\\\":{\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"description\\\":\\\"Important call from Inspector\\\",\\\"end_hour\\\":11,\\\"end_minute\\\":15,\\\"start_hour\\\":10,\\\"start_minute\\\":15,\\\"subject_from\\\":\\\"Steven Kang (Procore Technologies)\\\",\\\"subject_to\\\":\\\"Gino Briones (Procore)\\\",\\\"vendor_id\\\":1120327,\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/call_logs/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"call_log\\\":{\\\"rejection_reason\\\":\\\"You forgot to attach the completed forms.\\\",\\\"date\\\":\\\"2016-05-19\\\",\\\"datetime\\\":\\\"2016-05-19T12:00:00Z\\\",\\\"description\\\":\\\"Important call from Inspector\\\",\\\"end_hour\\\":11,\\\"end_minute\\\":15,\\\"start_hour\\\":10,\\\"start_minute\\\":15,\\\"subject_from\\\":\\\"Steven Kang (Procore Technologies)\\\",\\\"subject_to\\\":\\\"Gino Briones (Procore)\\\",\\\"vendor_id\\\":1120327,\\\"location_id\\\":153252,\\\"daily_log_segment_id\\\":123456,\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
@@ -2596,6 +3418,23 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-02-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "call-logs?version=1.0#update-call-log"
+     },
+     {
+      "summary": "Added rejection_reason param",
+      "description": "Added the optional `rejection_reason` param (max 200 characters) for rejecting a log. Rejecting a log records who rejected it and when. Approving it or moving it back to pending clears them. Sending a reason without `status: rejected` returns 422, and changing the reason of an already rejected log returns 409.",
+      "endpoint": "PATCH /projects/{project_id}/call_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
       "versions": [
        "1.0"
       ],

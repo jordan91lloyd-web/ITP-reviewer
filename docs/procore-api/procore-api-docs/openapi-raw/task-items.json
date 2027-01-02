@@ -381,7 +381,7 @@
       "description": "Returns item(s) matching the specified Task Item Category ID.",
       "required": false,
       "schema": {
-       "type": "string"
+       "type": "integer"
       }
      },
      {
@@ -418,7 +418,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Serialization view for each task item in the list. When omitted, defaults to `normal`.\n\n- **`ids_only`** \u2014 JSON array of task item IDs (integers) only; pagination headers still apply.\n- **`compact`** \u2014 `id` and `title` only.\n- **`normal`** \u2014 standard list shape (default).\n- **`extended`** \u2014 additional fields (e.g. origin, attachments, `created_by`).\n",
+      "description": "Serialization view for each task item in the list. When omitted, defaults to `normal`.\n\n- **`ids_only`** — JSON array of task item IDs (integers) only; pagination headers still apply.\n- **`compact`** — `id` and `title` only.\n- **`normal`** — standard list shape (default).\n- **`extended`** — additional fields (e.g. origin, attachments, `created_by`).\n",
       "required": false,
       "schema": {
        "type": "string",
@@ -460,7 +460,7 @@
          "oneOf": [
           {
            "title": "ids_only",
-           "description": "When `view=ids_only` \u2014 integer IDs only",
+           "description": "When `view=ids_only` — integer IDs only",
            "type": "array",
            "items": {
             "type": "integer"
@@ -476,11 +476,11 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Task item ID"
+              "description": "Unique identifier for the task item."
              },
              "title": {
               "type": "string",
-              "description": "Title"
+              "description": "Short title of the task item."
              }
             }
            }
@@ -496,30 +496,43 @@
               "properties": {
                "number": {
                 "type": "string",
-                "description": "Number",
+                "description": "Identifier for the task item, unique within the project.",
                 "example": "1B"
                },
                "date_notified": {
                 "type": "string",
                 "format": "date",
-                "description": "Date when the notification was sent",
-                "example": "2019-08-25"
+                "description": "Date the task item's creator was notified. Null until notified.",
+                "example": "2019-08-25",
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the task item was created.",
+                "example": "2016-10-25T17:53:35Z"
                },
                "description": {
                 "type": "string",
-                "description": "Description",
+                "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                 "example": "Perform full audit to determine safety compliance in 7G"
+               },
+               "description_rich_text": {
+                "type": "string",
+                "description": "Detailed description of the work, retaining its HTML markup.",
+                "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+                "nullable": true
                },
                "due_date": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Date and time due",
+                "description": "Date and time the task item is due.",
                 "example": "2016-10-25T17:53:35Z",
                 "nullable": true
                },
                "status": {
                 "type": "string",
-                "description": "Status",
+                "description": "Lifecycle status of the task item.",
                 "example": "initiated",
                 "enum": [
                  "initiated",
@@ -530,7 +543,9 @@
                 ]
                },
                "private": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+                "nullable": true
                },
                "task_item_category": {
                 "nullable": true,
@@ -540,7 +555,7 @@
                   "properties": {
                    "name": {
                     "type": "string",
-                    "description": "Name given to the task item category",
+                    "description": "Display name of the task item category.",
                     "example": "Miscellaneous"
                    }
                   }
@@ -550,7 +565,7 @@
                   "properties": {
                    "id": {
                     "type": "integer",
-                    "description": "ID",
+                    "description": "Unique identifier for the task item category.",
                     "example": 987
                    }
                   }
@@ -558,13 +573,14 @@
                 ]
                },
                "assignee": {
+                "nullable": true,
                 "allOf": [
                  {
                   "type": "object",
                   "properties": {
                    "login": {
                     "type": "string",
-                    "description": "Email",
+                    "description": "Email address of the primary assignee.",
                     "example": "carl.contractor@example.com"
                    }
                   }
@@ -574,10 +590,12 @@
                   "properties": {
                    "id": {
                     "type": "integer",
+                    "description": "Unique identifier for the primary assignee.",
                     "example": 161072
                    },
                    "name": {
                     "type": "string",
+                    "description": "Full name of the primary assignee.",
                     "example": "Carl the Contractor"
                    }
                   }
@@ -647,12 +665,12 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the task item.",
                 "example": 999
                },
                "title": {
                 "type": "string",
-                "description": "Title",
+                "description": "Short title of the task item.",
                 "example": "Safety audit of sector 7G"
                }
               }
@@ -672,16 +690,17 @@
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Time created"
+                "description": "Timestamp when the task item was created."
                },
                "created_by": {
+                "nullable": true,
                 "allOf": [
                  {
                   "type": "object",
                   "properties": {
                    "login": {
                     "type": "string",
-                    "description": "Email",
+                    "description": "Email address of the user who created the task item.",
                     "example": "carl.contractor@example.com"
                    }
                   }
@@ -691,10 +710,12 @@
                   "properties": {
                    "id": {
                     "type": "integer",
+                    "description": "Unique identifier for the user who created the task item.",
                     "example": 161072
                    },
                    "name": {
                     "type": "string",
+                    "description": "Full name of the user who created the task item.",
                     "example": "Carl the Contractor"
                    }
                   }
@@ -704,7 +725,7 @@
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Time updated"
+                "description": "Timestamp when the task item was last updated."
                },
                "attachments": {
                 "type": "array",
@@ -713,18 +734,18 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the attached file.",
                    "example": 5324
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "File name of the attachment.",
+                   "example": "january_receipt_copy.jpg"
                   },
                   "url": {
                    "type": "string",
-                   "description": "URL",
+                   "description": "Download URL for the attached file.",
                    "example": "http://www.example.com/"
-                  },
-                  "filename": {
-                   "type": "string",
-                   "description": "Filename",
-                   "example": "january_receipt_copy.jpg"
                   }
                  }
                 }
@@ -781,30 +802,37 @@
               "properties": {
                "number": {
                 "type": "string",
-                "description": "Number",
+                "description": "Identifier for the task item, unique within the project.",
                 "example": "1B"
                },
                "date_notified": {
                 "type": "string",
                 "format": "date",
-                "description": "Date when the notification was sent",
-                "example": "2019-08-25"
+                "description": "Date the task item's creator was notified. Null until notified.",
+                "example": "2019-08-25",
+                "nullable": true
                },
                "description": {
                 "type": "string",
-                "description": "Description",
+                "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                 "example": "Perform full audit to determine safety compliance in 7G"
+               },
+               "description_rich_text": {
+                "type": "string",
+                "description": "Detailed description of the work, retaining its HTML markup.",
+                "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+                "nullable": true
                },
                "due_date": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Date and time due",
+                "description": "Date and time the task item is due.",
                 "example": "2016-10-25T17:53:35Z",
                 "nullable": true
                },
                "status": {
                 "type": "string",
-                "description": "Status",
+                "description": "Lifecycle status of the task item.",
                 "example": "initiated",
                 "enum": [
                  "initiated",
@@ -815,7 +843,9 @@
                 ]
                },
                "private": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+                "nullable": true
                },
                "task_item_category": {
                 "nullable": true,
@@ -825,7 +855,7 @@
                   "properties": {
                    "name": {
                     "type": "string",
-                    "description": "Name given to the task item category",
+                    "description": "Display name of the task item category.",
                     "example": "Miscellaneous"
                    }
                   }
@@ -835,7 +865,7 @@
                   "properties": {
                    "id": {
                     "type": "integer",
-                    "description": "ID",
+                    "description": "Unique identifier for the task item category.",
                     "example": 987
                    }
                   }
@@ -843,13 +873,14 @@
                 ]
                },
                "assignee": {
+                "nullable": true,
                 "allOf": [
                  {
                   "type": "object",
                   "properties": {
                    "login": {
                     "type": "string",
-                    "description": "Email",
+                    "description": "Email address of the primary assignee.",
                     "example": "carl.contractor@example.com"
                    }
                   }
@@ -859,10 +890,12 @@
                   "properties": {
                    "id": {
                     "type": "integer",
+                    "description": "Unique identifier for the primary assignee.",
                     "example": 161072
                    },
                    "name": {
                     "type": "string",
+                    "description": "Full name of the primary assignee.",
                     "example": "Carl the Contractor"
                    }
                   }
@@ -932,12 +965,12 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the task item.",
                 "example": 999
                },
                "title": {
                 "type": "string",
-                "description": "Title",
+                "description": "Short title of the task item.",
                 "example": "Safety audit of sector 7G"
                }
               }
@@ -1019,22 +1052,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/task_items',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[assigned_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[due_date]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[task_item_category_id]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/task_items',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[assigned_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[due_date]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[task_item_category_id]': 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/task_items?project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Bassigned_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bdue_date%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Btask_item_category_id%5D=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1136,27 +1169,27 @@
           "properties": {
            "title": {
             "type": "string",
-            "description": "Title",
+            "description": "Short title of the task item. Required on create.",
             "example": "Safety audit of sector 7G"
            },
            "number": {
             "type": "string",
-            "description": "Number",
+            "description": "Identifier for the task item, unique within the project (compared case-insensitively). Auto-assigned when omitted or blank. Numbers belonging to deleted task items can be reused.",
             "example": "1B"
            },
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Detailed description of the work. HTML markup is sanitized.",
             "example": "Perform full audit to determine safety compliance in 7G"
            },
            "due_date": {
             "type": "string",
             "format": "date-time",
-            "description": "Date and time due"
+            "description": "Date and time the task item is due."
            },
            "status": {
             "type": "string",
-            "description": "Status",
+            "description": "Lifecycle status of the task item.",
             "enum": [
              "initiated",
              "in_progress",
@@ -1167,33 +1200,33 @@
            },
            "task_item_category_id": {
             "type": "integer",
-            "description": "The task item category to associate with the task item."
+            "description": "ID of the company task item category to associate with the task item. Send an empty string to clear it."
            },
            "private": {
             "type": "boolean",
-            "description": "Privacy flag"
+            "description": "Restricts the task item to its creator, assignees, and distribution members. Project admins and users with view-all permission on Tasks can still see it."
            },
            "assigned_id": {
             "type": "integer",
-            "description": "Assignee ID"
+            "description": "ID of the user to set as the primary assignee. Ignored when `assignee_ids` is supplied."
            },
            "assignee_ids": {
             "type": "array",
-            "description": "Assignee IDs",
+            "description": "IDs of the users to assign. IDs that are not valid assignees on the project are dropped without error; the first ID that remains becomes the primary assignee.",
             "items": {
              "type": "integer"
             }
            },
            "distribution_member_ids": {
             "type": "array",
-            "description": "Distribution Member IDs",
+            "description": "IDs of the users to place on the task item's distribution list.",
             "items": {
              "type": "integer"
             }
            },
            "prostore_file_ids": {
             "type": "array",
-            "description": "Prostore File IDs",
+            "description": "IDs of existing Procore files to attach to the task item.",
             "items": {
              "type": "integer"
             }
@@ -1292,11 +1325,11 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Task item ID"
+             "description": "Unique identifier for the task item."
             },
             "title": {
              "type": "string",
-             "description": "Title"
+             "description": "Short title of the task item."
             }
            },
            "title": "compact"
@@ -1308,30 +1341,43 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the task item was created.",
+               "example": "2016-10-25T17:53:35Z"
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -1342,7 +1388,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -1352,7 +1400,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -1362,7 +1410,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -1370,13 +1418,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -1386,10 +1435,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -1459,12 +1510,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -1481,16 +1532,17 @@
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time created"
+               "description": "Timestamp when the task item was created."
               },
               "created_by": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the user who created the task item.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -1500,10 +1552,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the user who created the task item.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the user who created the task item.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -1513,7 +1567,7 @@
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time updated"
+               "description": "Timestamp when the task item was last updated."
               },
               "attachments": {
                "type": "array",
@@ -1522,18 +1576,18 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the attached file.",
                   "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
                  },
                  "url": {
                   "type": "string",
-                  "description": "URL",
+                  "description": "Download URL for the attached file.",
                   "example": "http://www.example.com/"
-                 },
-                 "filename": {
-                  "type": "string",
-                  "description": "Filename",
-                  "example": "january_receipt_copy.jpg"
                  }
                 }
                }
@@ -1590,30 +1644,37 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -1624,7 +1685,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -1634,7 +1697,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -1644,7 +1707,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -1652,13 +1715,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -1668,10 +1732,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -1741,12 +1807,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -2024,7 +2090,7 @@
     {
      "name": "view",
      "in": "query",
-     "description": "Serialization view for the task item. When omitted, defaults to **`extended`** for this API version.\n\n- **`compact`** \u2014 `id` and `title` only.\n- **`normal`** \u2014 standard shape without extended-only fields.\n- **`extended`** \u2014 full detail including origin, attachments, and `created_by` (default).\n",
+     "description": "Serialization view for the task item. When omitted, defaults to **`extended`** for this API version.\n\n- **`compact`** — `id` and `title` only.\n- **`normal`** — standard shape without extended-only fields.\n- **`extended`** — full detail including origin, attachments, and `created_by` (default).\n",
      "required": false,
      "schema": {
       "type": "string",
@@ -2060,11 +2126,11 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Task item ID"
+             "description": "Unique identifier for the task item."
             },
             "title": {
              "type": "string",
-             "description": "Title"
+             "description": "Short title of the task item."
             }
            },
            "title": "compact"
@@ -2076,30 +2142,43 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the task item was created.",
+               "example": "2016-10-25T17:53:35Z"
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -2110,7 +2189,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -2120,7 +2201,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -2130,7 +2211,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -2138,13 +2219,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -2154,10 +2236,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -2227,12 +2311,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -2249,16 +2333,17 @@
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time created"
+               "description": "Timestamp when the task item was created."
               },
               "created_by": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the user who created the task item.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -2268,10 +2353,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the user who created the task item.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the user who created the task item.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -2281,7 +2368,7 @@
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time updated"
+               "description": "Timestamp when the task item was last updated."
               },
               "attachments": {
                "type": "array",
@@ -2290,18 +2377,18 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the attached file.",
                   "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
                  },
                  "url": {
                   "type": "string",
-                  "description": "URL",
+                  "description": "Download URL for the attached file.",
                   "example": "http://www.example.com/"
-                 },
-                 "filename": {
-                  "type": "string",
-                  "description": "Filename",
-                  "example": "january_receipt_copy.jpg"
                  }
                 }
                }
@@ -2358,30 +2445,37 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -2392,7 +2486,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -2402,7 +2498,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -2412,7 +2508,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -2420,13 +2516,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -2436,10 +2533,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -2509,12 +2608,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -2714,27 +2813,27 @@
           "properties": {
            "title": {
             "type": "string",
-            "description": "Title",
+            "description": "Short title of the task item. Omit to leave it unchanged; it cannot be set to a blank value.",
             "example": "Safety audit of sector 7G"
            },
            "number": {
             "type": "string",
-            "description": "Number",
+            "description": "Identifier for the task item, unique within the project (compared case-insensitively). Omit to leave it unchanged; send a blank value to have the next number assigned.",
             "example": "1B"
            },
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Detailed description of the work. HTML markup is sanitized.",
             "example": "Perform full audit to determine safety compliance in 7G"
            },
            "due_date": {
             "type": "string",
             "format": "date-time",
-            "description": "Date and time due"
+            "description": "Date and time the task item is due."
            },
            "status": {
             "type": "string",
-            "description": "Status",
+            "description": "Lifecycle status of the task item.",
             "enum": [
              "initiated",
              "in_progress",
@@ -2745,33 +2844,33 @@
            },
            "task_item_category_id": {
             "type": "integer",
-            "description": "The task item category to associate with the task item."
+            "description": "ID of the company task item category to associate with the task item. Send an empty string to clear it."
            },
            "private": {
             "type": "boolean",
-            "description": "Privacy flag"
+            "description": "Restricts the task item to its creator, assignees, and distribution members. Project admins and users with view-all permission on Tasks can still see it."
            },
            "assigned_id": {
             "type": "integer",
-            "description": "Assignee ID"
+            "description": "ID of the user to set as the primary assignee. Ignored when `assignee_ids` is supplied."
            },
            "assignee_ids": {
             "type": "array",
-            "description": "Assignee IDs",
+            "description": "IDs of the users to assign. IDs that are not valid assignees on the project are dropped without error; the first ID that remains becomes the primary assignee.",
             "items": {
              "type": "integer"
             }
            },
            "distribution_member_ids": {
             "type": "array",
-            "description": "Distribution Member IDs",
+            "description": "IDs of the users to place on the task item's distribution list.",
             "items": {
              "type": "integer"
             }
            },
            "prostore_file_ids": {
             "type": "array",
-            "description": "Prostore File IDs",
+            "description": "IDs of existing Procore files to attach to the task item.",
             "items": {
              "type": "integer"
             }
@@ -2870,11 +2969,11 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Task item ID"
+             "description": "Unique identifier for the task item."
             },
             "title": {
              "type": "string",
-             "description": "Title"
+             "description": "Short title of the task item."
             }
            },
            "title": "compact"
@@ -2886,30 +2985,43 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the task item was created.",
+               "example": "2016-10-25T17:53:35Z"
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -2920,7 +3032,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -2930,7 +3044,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -2940,7 +3054,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -2948,13 +3062,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -2964,10 +3079,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -3037,12 +3154,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -3059,16 +3176,17 @@
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time created"
+               "description": "Timestamp when the task item was created."
               },
               "created_by": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the user who created the task item.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -3078,10 +3196,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the user who created the task item.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the user who created the task item.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -3091,7 +3211,7 @@
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Time updated"
+               "description": "Timestamp when the task item was last updated."
               },
               "attachments": {
                "type": "array",
@@ -3100,18 +3220,18 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the attached file.",
                   "example": 5324
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "File name of the attachment.",
+                  "example": "january_receipt_copy.jpg"
                  },
                  "url": {
                   "type": "string",
-                  "description": "URL",
+                  "description": "Download URL for the attached file.",
                   "example": "http://www.example.com/"
-                 },
-                 "filename": {
-                  "type": "string",
-                  "description": "Filename",
-                  "example": "january_receipt_copy.jpg"
                  }
                 }
                }
@@ -3168,30 +3288,37 @@
              "properties": {
               "number": {
                "type": "string",
-               "description": "Number",
+               "description": "Identifier for the task item, unique within the project.",
                "example": "1B"
               },
               "date_notified": {
                "type": "string",
                "format": "date",
-               "description": "Date when the notification was sent",
-               "example": "2019-08-25"
+               "description": "Date the task item's creator was notified. Null until notified.",
+               "example": "2019-08-25",
+               "nullable": true
               },
               "description": {
                "type": "string",
-               "description": "Description",
+               "description": "Detailed description of the work, with HTML markup removed. Empty string when the task item has no description.",
                "example": "Perform full audit to determine safety compliance in 7G"
+              },
+              "description_rich_text": {
+               "type": "string",
+               "description": "Detailed description of the work, retaining its HTML markup.",
+               "example": "<p>Perform full audit to determine safety compliance in 7G</p>",
+               "nullable": true
               },
               "due_date": {
                "type": "string",
                "format": "date-time",
-               "description": "Date and time due",
+               "description": "Date and time the task item is due.",
                "example": "2016-10-25T17:53:35Z",
                "nullable": true
               },
               "status": {
                "type": "string",
-               "description": "Status",
+               "description": "Lifecycle status of the task item.",
                "example": "initiated",
                "enum": [
                 "initiated",
@@ -3202,7 +3329,9 @@
                ]
               },
               "private": {
-               "type": "boolean"
+               "type": "boolean",
+               "description": "Whether the task item is restricted to its creator, assignees, and distribution members.",
+               "nullable": true
               },
               "task_item_category": {
                "nullable": true,
@@ -3212,7 +3341,7 @@
                  "properties": {
                   "name": {
                    "type": "string",
-                   "description": "Name given to the task item category",
+                   "description": "Display name of the task item category.",
                    "example": "Miscellaneous"
                   }
                  }
@@ -3222,7 +3351,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the task item category.",
                    "example": 987
                   }
                  }
@@ -3230,13 +3359,14 @@
                ]
               },
               "assignee": {
+               "nullable": true,
                "allOf": [
                 {
                  "type": "object",
                  "properties": {
                   "login": {
                    "type": "string",
-                   "description": "Email",
+                   "description": "Email address of the primary assignee.",
                    "example": "carl.contractor@example.com"
                   }
                  }
@@ -3246,10 +3376,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
+                   "description": "Unique identifier for the primary assignee.",
                    "example": 161072
                   },
                   "name": {
                    "type": "string",
+                   "description": "Full name of the primary assignee.",
                    "example": "Carl the Contractor"
                   }
                  }
@@ -3319,12 +3451,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the task item.",
                "example": 999
               },
               "title": {
                "type": "string",
-               "description": "Title",
+               "description": "Short title of the task item.",
                "example": "Safety audit of sector 7G"
               }
              }
@@ -3500,7 +3632,7 @@
     "x-changelog": [
      {
       "summary": "Mark due_date and task_item_category as nullable in Task Item schemas",
-      "description": "The due_date and task_item_category fields on task_item normal and extended schemas now correctly declare nullable: true, reflecting that null values are valid and can be explicitly set via PATCH /task_items/{id} (by sending due_date: null or task_item_category_id: null). This is a spec correction \u2014 the API has always returned null for tasks without a due date or category.",
+      "description": "The due_date and task_item_category fields on task_item normal and extended schemas now correctly declare nullable: true, reflecting that null values are valid and can be explicitly set via PATCH /task_items/{id} (by sending due_date: null or task_item_category_id: null). This is a spec correction — the API has always returned null for tasks without a due date or category.",
       "endpoint": "PATCH /task_items/{id}",
       "type": "fix",
       "breaking": false,

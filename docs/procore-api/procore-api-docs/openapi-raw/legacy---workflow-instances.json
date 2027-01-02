@@ -75,6 +75,24 @@
       }
      },
      {
+      "name": "filters[project_id]",
+      "in": "query",
+      "description": "Return only instances belonging to this project ID.",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[domain_id]",
+      "in": "query",
+      "description": "Return only instances whose workflow belongs to this Domain ID.",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
       "name": "page",
       "in": "query",
       "description": "Page",
@@ -124,7 +142,7 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for this workflow instance.",
             "example": 43584
            },
            "becomes_overdue_at": {
@@ -142,12 +160,12 @@
            },
            "workflowed_object_id": {
             "type": "integer",
-            "description": "Workflowed Object ID",
+            "description": "ID of the object this workflow instance runs on.",
             "example": 43584
            },
            "workflowed_object_type": {
             "type": "string",
-            "description": "The Type of the Workflowed Object",
+            "description": "Type of the object this workflow instance runs on.",
             "example": "WorkOrderContract"
            },
            "project": {
@@ -174,12 +192,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for this workflow activity.",
                "example": 43584
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the workflow activity.",
                "example": "Approve"
               },
               "workflow_user_role": {
@@ -188,12 +206,12 @@
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for this workflow user role.",
                  "example": 43584
                 },
                 "name": {
                  "type": "string",
-                 "description": "Name",
+                 "description": "Name of the workflow user role.",
                  "example": "Project Manager"
                 },
                 "assignee": {
@@ -202,11 +220,12 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Login Information ID of the assignee.",
                    "example": 43584
                   },
                   "avatar": {
                    "type": "string",
+                   "nullable": true,
                    "description": "The URL for the assignees avatar image"
                   },
                   "initials": {
@@ -247,17 +266,17 @@
                    "properties": {
                     "workflow_activity_id": {
                      "type": "integer",
-                     "description": "Workflow Activity ID",
+                     "description": "ID of the workflow activity to perform.",
                      "example": 43584
                     },
                     "workflow_instance_id": {
                      "type": "integer",
-                     "description": "Workflow Instance ID",
+                     "description": "ID of the workflow instance to perform the activity on.",
                      "example": 43584
                     },
                     "workflow_user_role_id": {
                      "type": "integer",
-                     "description": "Workflow User Role ID",
+                     "description": "ID of the workflow user role the activity is performed under.",
                      "example": 43584
                     }
                    }
@@ -271,16 +290,18 @@
            },
            "current_workflow_state": {
             "type": "object",
+            "nullable": true,
             "description": "Workflow State",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for this workflow state.",
               "example": 43584
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "nullable": true,
+              "description": "Name of the workflow state.",
               "example": "Under Review"
              },
              "status": {
@@ -310,30 +331,30 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for this workflow.",
               "example": 43584
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Name of the workflow.",
               "nullable": true,
               "example": "Subcontract Workflow"
              },
              "description": {
               "type": "string",
-              "description": "Description",
+              "description": "Description of the workflow.",
               "nullable": true,
               "example": "Workflow for Subcontracts < 10M"
              },
              "class_name": {
               "type": "string",
-              "description": "Class Name",
+              "description": "Class name of the object type this workflow applies to.",
               "example": "WorkOrderContract"
              },
              "friendly_name": {
               "type": "string",
               "nullable": true,
-              "description": "Human-readable name of the workflowed object's type.",
+              "description": "Localized human-readable name of the workflowed object's type. Uses the same `views.workflow` catalog as Workflow Config / the legacy settings tab (parameterized from the model's `friendly_name`), and falls back to the raw friendly name when no translation exists.",
               "example": "Contract"
              },
              "created_at": {
@@ -345,12 +366,13 @@
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Created at",
+              "description": "Updated at",
               "example": "2012-11-28T18:11:03Z"
              },
              "domain": {
               "type": "string",
-              "description": "Domain name"
+              "nullable": true,
+              "description": "Name of the Domain that owns the workflow."
              }
             }
            },
@@ -400,6 +422,11 @@
              "can_act_on_behalf_of": {
               "type": "boolean",
               "description": "Whether the user can act on behalf of an assignee on the current state. Matches legacy UI: true when the user is a tool/domain admin for the workflowed object and satisfies the company's WorkflowAdminOverride settings (company/project/tool admin allow-list). When no override flags are enabled, tool admins can act on behalf.",
+              "example": false
+             },
+             "can_edit_roles": {
+              "type": "boolean",
+              "description": "Whether the user can open Workflow Setup and edit assignee roles for this instance. True when the user satisfies the company's WorkflowAdminOverride settings for the workflowed object's provider and domain. When no override flags are enabled, returns true for any requesting user.",
               "example": false
              },
              "can_terminate": {
@@ -457,22 +484,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/workflow_instances',\n  qs: {\n    company_id: 'SOME_INTEGER_VALUE',\n    'filters[workflowed_object_id]': 'SOME_INTEGER_VALUE',\n    'filters[workflowed_object_type]': 'SOME_STRING_VALUE',\n    project_id: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/workflow_instances',\n  qs: {\n    company_id: 'SOME_INTEGER_VALUE',\n    'filters[workflowed_object_id]': 'SOME_INTEGER_VALUE',\n    'filters[workflowed_object_type]': 'SOME_STRING_VALUE',\n    project_id: 'SOME_INTEGER_VALUE',\n    'filters[project_id]': 'SOME_INTEGER_VALUE',\n    'filters[domain_id]': 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&filters%5Bproject_id%5D=SOME_INTEGER_VALUE&filters%5Bdomain_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&filters%5Bproject_id%5D=SOME_INTEGER_VALUE&filters%5Bdomain_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/workflow_instances?company_id=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_id%5D=SOME_INTEGER_VALUE&filters%5Bworkflowed_object_type%5D=SOME_STRING_VALUE&project_id=SOME_INTEGER_VALUE&filters%5Bproject_id%5D=SOME_INTEGER_VALUE&filters%5Bdomain_id%5D=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -480,6 +507,40 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Localize workflow.friendly_name on instance list and show",
+      "description": "`workflow.friendly_name` on workflow instance list and show now uses the\nsame `views.workflow` translation catalog as Workflow Config and the\nlegacy settings tab. When no catalog entry exists, the model's raw\nfriendly name is returned unchanged.",
+      "endpoint": "GET /workflow_instances and GET /workflow_instances/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "legacy---workflow-instances?version=1.0#list-workflow-instances"
+     },
+     {
+      "summary": "Added permissions.can_edit_roles to workflow instance responses",
+      "description": "The workflow instance list and show `permissions` object now includes\n`can_edit_roles`, evaluated via WorkflowAdminOverrideAuthorization for the\nworkflowed object's provider and domain (and true for any requesting user\nwhen no override flags are enabled). Clients use this flag to gate the\nWorkflow Setup overflow action.",
+      "endpoint": "GET /workflow_instances and GET /workflow_instances/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "legacy---workflow-instances?version=1.0#list-workflow-instances"
+     },
      {
       "summary": "Added permissions, ball_in_court, and friendly_name to workflow instance list",
       "description": "Enriched the list workflow instance response so each item includes the same\nrequesting-user `permissions` object as show (`can_view`, `can_respond`,\n`can_act_on_behalf_of`), `current_workflow_state.ball_in_court`, and\n`workflow.friendly_name`. Flags and ball-in-court users are computed per\ninstance; two rows in one page can differ for the same user. List\n`current_workflow_state.status` is unchanged and still comes from the\nworkflow state record (show continues to prefer the workflowed object's\nstatus text).",
@@ -596,7 +657,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for this workflow instance.",
            "example": 43584
           },
           "becomes_overdue_at": {
@@ -614,12 +675,12 @@
           },
           "workflowed_object_id": {
            "type": "integer",
-           "description": "Workflowed Object ID",
+           "description": "ID of the object this workflow instance runs on.",
            "example": 43584
           },
           "workflowed_object_type": {
            "type": "string",
-           "description": "The Type of the Workflowed Object",
+           "description": "Type of the object this workflow instance runs on.",
            "example": "WorkOrderContract"
           },
           "project": {
@@ -646,12 +707,12 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for this workflow activity.",
               "example": 43584
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Name of the workflow activity.",
               "example": "Approve"
              },
              "workflow_user_role": {
@@ -660,12 +721,12 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for this workflow user role.",
                 "example": 43584
                },
                "name": {
                 "type": "string",
-                "description": "Name",
+                "description": "Name of the workflow user role.",
                 "example": "Project Manager"
                },
                "assignee": {
@@ -674,11 +735,12 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Login Information ID of the assignee.",
                   "example": 43584
                  },
                  "avatar": {
                   "type": "string",
+                  "nullable": true,
                   "description": "The URL for the assignees avatar image"
                  },
                  "initials": {
@@ -719,17 +781,17 @@
                   "properties": {
                    "workflow_activity_id": {
                     "type": "integer",
-                    "description": "Workflow Activity ID",
+                    "description": "ID of the workflow activity to perform.",
                     "example": 43584
                    },
                    "workflow_instance_id": {
                     "type": "integer",
-                    "description": "Workflow Instance ID",
+                    "description": "ID of the workflow instance to perform the activity on.",
                     "example": 43584
                    },
                    "workflow_user_role_id": {
                     "type": "integer",
-                    "description": "Workflow User Role ID",
+                    "description": "ID of the workflow user role the activity is performed under.",
                     "example": 43584
                    }
                   }
@@ -743,16 +805,18 @@
           },
           "current_workflow_state": {
            "type": "object",
+           "nullable": true,
            "description": "Workflow State",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for this workflow state.",
              "example": 43584
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "nullable": true,
+             "description": "Name of the workflow state.",
              "example": "Under Review"
             },
             "status": {
@@ -782,30 +846,30 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for this workflow.",
              "example": 43584
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the workflow.",
              "nullable": true,
              "example": "Subcontract Workflow"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the workflow.",
              "nullable": true,
              "example": "Workflow for Subcontracts < 10M"
             },
             "class_name": {
              "type": "string",
-             "description": "Class Name",
+             "description": "Class name of the object type this workflow applies to.",
              "example": "WorkOrderContract"
             },
             "friendly_name": {
              "type": "string",
              "nullable": true,
-             "description": "Human-readable name of the workflowed object's type.",
+             "description": "Localized human-readable name of the workflowed object's type. Uses the same `views.workflow` catalog as Workflow Config / the legacy settings tab (parameterized from the model's `friendly_name`), and falls back to the raw friendly name when no translation exists.",
              "example": "Contract"
             },
             "created_at": {
@@ -817,12 +881,13 @@
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Created at",
+             "description": "Updated at",
              "example": "2012-11-28T18:11:03Z"
             },
             "domain": {
              "type": "string",
-             "description": "Domain name"
+             "nullable": true,
+             "description": "Name of the Domain that owns the workflow."
             }
            }
           },
@@ -874,6 +939,11 @@
              "description": "Whether the user can act on behalf of an assignee on the current state. Matches legacy UI: true when the user is a tool/domain admin for the workflowed object and satisfies the company's WorkflowAdminOverride settings (company/project/tool admin allow-list). When no override flags are enabled, tool admins can act on behalf.",
              "example": false
             },
+            "can_edit_roles": {
+             "type": "boolean",
+             "description": "Whether the user can open Workflow Setup and edit assignee roles for this instance. True when the user satisfies the company's WorkflowAdminOverride settings for the workflowed object's provider and domain. When no override flags are enabled, returns true for any requesting user.",
+             "example": false
+            },
             "can_terminate": {
              "type": "boolean",
              "description": "Whether the user can terminate this legacy workflow instance. True when the instance is not already archived and the user is a tool/domain admin for the workflowed object who satisfies the company's WorkflowAdminOverride settings.",
@@ -922,6 +992,9 @@
         }
        }
       }
+     },
+     "404": {
+      "description": "Workflow Instance Not Found"
      }
     },
     "x-code-samples": [

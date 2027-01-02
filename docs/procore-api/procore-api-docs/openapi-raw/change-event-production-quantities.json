@@ -74,7 +74,7 @@
            },
            "cost_code_id": {
             "type": "integer",
-            "description": "ID of the Cost Code this production quantity is attributed to. Kept in sync with wbs_code_id.",
+            "description": "ID of the Cost Code this production quantity is attributed to, taken from the WBS (Budget) Code given by wbs_code_id.",
             "example": 123
            },
            "quantity": {
@@ -94,7 +94,7 @@
            },
            "wbs_code_id": {
             "type": "integer",
-            "description": "ID of the WBS (Budget) Code this production quantity is attributed to. Kept in sync with cost_code_id.",
+            "description": "ID of the WBS (Budget) Code this production quantity is attributed to. cost_code_id is derived from it.",
             "example": 333
            }
           }
@@ -243,6 +243,23 @@
        "exposure": "public"
       },
       "link": "change-event-production-quantities?version=1.0#list-change-event-production-quantities"
+     },
+     {
+      "summary": "cost_code_id matches the WBS (Budget) Code",
+      "description": "The cost_code_id returned for a Change Event Production Quantity is now the Cost Code of\nthe WBS (Budget) Code given by wbs_code_id, as documented. Before, a record whose stored\ncost_code_id no longer matched its WBS (Budget) Code returned the stored value. When the\nWBS (Budget) Code has no Cost Code or has been deleted, the stored value is still returned.\nThe field and its type are unchanged.",
+      "endpoint": "GET /projects/{project_id}/change_events/{change_event_id}/change_event_production_quantities",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "change-event-production-quantities?version=1.0#list-change-event-production-quantities"
      }
     ]
    },
@@ -271,7 +288,6 @@
           "title": "Change Event Production Quantity",
           "type": "object",
           "required": [
-           "cost_code_id",
            "quantity",
            "uom"
           ],
@@ -279,7 +295,7 @@
           "properties": {
            "cost_code_id": {
             "type": "integer",
-            "description": "ID of the Cost Code to attribute this production quantity to. Provide either cost_code_id or wbs_code_id; the other is derived and kept in sync.",
+            "description": "ID of the Cost Code to attribute this production quantity to. Provide cost_code_id or wbs_code_id. When both are provided, wbs_code_id is used and cost_code_id is taken from that WBS (Budget) Code.",
             "example": 123
            },
            "quantity": {
@@ -300,7 +316,7 @@
            },
            "wbs_code_id": {
             "type": "integer",
-            "description": "ID of the WBS (Budget) Code to attribute this production quantity to. Provide either wbs_code_id or cost_code_id; the other is derived and kept in sync.",
+            "description": "ID of the WBS (Budget) Code to attribute this production quantity to. Provide wbs_code_id or cost_code_id. When only cost_code_id is provided, the WBS (Budget) Code for that Cost Code is used.",
             "example": 333
            }
           }
@@ -326,7 +342,7 @@
           },
           "cost_code_id": {
            "type": "integer",
-           "description": "ID of the Cost Code this production quantity is attributed to. Kept in sync with wbs_code_id.",
+           "description": "ID of the Cost Code this production quantity is attributed to, taken from the WBS (Budget) Code given by wbs_code_id.",
            "example": 123
           },
           "quantity": {
@@ -346,7 +362,7 @@
           },
           "wbs_code_id": {
            "type": "integer",
-           "description": "ID of the WBS (Budget) Code this production quantity is attributed to. Kept in sync with cost_code_id.",
+           "description": "ID of the WBS (Budget) Code this production quantity is attributed to. cost_code_id is derived from it.",
            "example": 333
           }
          }
@@ -576,6 +592,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "cost_code_id is optional on Create Change Event Production Quantity",
+      "description": "The request body needs cost_code_id or wbs_code_id.\nThe endpoint already accepted wbs_code_id alone; the documentation now matches.",
+      "endpoint": "POST /projects/{project_id}/change_events/{change_event_id}/change_event_production_quantities",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "change-event-production-quantities?version=1.0#create-change-event-production-quantity"
+     }
     ]
    },
    "x-compliance-level": "partial"
@@ -647,7 +682,7 @@
           "properties": {
            "cost_code_id": {
             "type": "integer",
-            "description": "ID of the Cost Code to attribute this production quantity to. Provide either cost_code_id or wbs_code_id; the other is derived and kept in sync.",
+            "description": "ID of the Cost Code to attribute this production quantity to. Provide cost_code_id or wbs_code_id. A wbs_code_id that differs from the current WBS (Budget) Code takes precedence, and cost_code_id is taken from that WBS (Budget) Code. Otherwise, a new cost_code_id replaces the WBS (Budget) Code with the one for that Cost Code.",
             "example": 123
            },
            "quantity": {
@@ -668,7 +703,7 @@
            },
            "wbs_code_id": {
             "type": "integer",
-            "description": "ID of the WBS (Budget) Code to attribute this production quantity to. Provide either wbs_code_id or cost_code_id; the other is derived and kept in sync.",
+            "description": "ID of the WBS (Budget) Code to attribute this production quantity to. Provide wbs_code_id or cost_code_id. When only cost_code_id is provided, the WBS (Budget) Code for that Cost Code is used.",
             "example": 333
            }
           }
@@ -694,7 +729,7 @@
           },
           "cost_code_id": {
            "type": "integer",
-           "description": "ID of the Cost Code this production quantity is attributed to. Kept in sync with wbs_code_id.",
+           "description": "ID of the Cost Code this production quantity is attributed to, taken from the WBS (Budget) Code given by wbs_code_id.",
            "example": 123
           },
           "quantity": {
@@ -714,7 +749,7 @@
           },
           "wbs_code_id": {
            "type": "integer",
-           "description": "ID of the WBS (Budget) Code this production quantity is attributed to. Kept in sync with cost_code_id.",
+           "description": "ID of the WBS (Budget) Code this production quantity is attributed to. cost_code_id is derived from it.",
            "example": 333
           }
          }
@@ -944,6 +979,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "cost_code_id matches the WBS (Budget) Code",
+      "description": "The cost_code_id returned for a Change Event Production Quantity is now the Cost Code of\nthe WBS (Budget) Code given by wbs_code_id, as documented. Before, a record whose stored\ncost_code_id no longer matched its WBS (Budget) Code returned the stored value. When the\nWBS (Budget) Code has no Cost Code or has been deleted, the stored value is still returned.\nThe field and its type are unchanged.",
+      "endpoint": "PATCH /projects/{project_id}/change_events/{change_event_id}/change_event_production_quantities/{id}",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "change-event-production-quantities?version=1.0#update-change-event-production-quantity"
+     }
     ]
    },
    "delete": {

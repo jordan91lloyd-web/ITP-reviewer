@@ -1,0 +1,1437 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Project Funding Sources",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Funding Sources",
+  "x-resource-name": "Project Funding Sources",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/funding_sources": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "collection",
+    "summary": "List Project Funding Sources",
+    "description": "Returns funding sources entitled to the specified project. Use `include=project_entitlement` to include the project entitlement summary. Use `include=balances` to include balance details. Returns an empty list when project-level Funding Sources is disabled.\nRequires the `view_funding_sources_for_project` granular permission on the Prime Contract tool, or Admin on the Company Admin tool.",
+    "tags": [
+     "Project Funding Sources"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "include",
+      "in": "query",
+      "required": false,
+      "description": "Comma-separated list of related resources to embed. Use `project_entitlement` to include entitlement summary or `balances` to include balance details.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "project_entitlement",
+         "balances"
+        ]
+       },
+       "example": [
+        "project_entitlement",
+        "balances"
+       ]
+      }
+     },
+     {
+      "name": "filters[status][]",
+      "in": "query",
+      "description": "Filter by status. Prefer the repeatable array form, e.g. `filters[status][]=ACTIVE&filters[status][]=INACTIVE`. A single scalar value (`filters[status]=ACTIVE`) is also accepted for backwards compatibility. Defaults to `ACTIVE` when omitted.",
+      "required": false,
+      "style": "form",
+      "explode": true,
+      "schema": {
+       "oneOf": [
+        {
+         "type": "array",
+         "title": "any of",
+         "items": {
+          "type": "string",
+          "enum": [
+           "ACTIVE",
+           "INACTIVE"
+          ]
+         }
+        },
+        {
+         "type": "string",
+         "title": "exact",
+         "enum": [
+          "ACTIVE",
+          "INACTIVE"
+         ]
+        }
+       ]
+      },
+      "example": [
+       "ACTIVE",
+       "INACTIVE"
+      ]
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Field to sort by (defaults to `number` ascending, natural order; `balance` sorts by the company funding source balance). Prefix with '-' for descending.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "number",
+        "name",
+        "description",
+        "balance",
+        "created_at",
+        "updated_at",
+        "-number",
+        "-name",
+        "-description",
+        "-balance",
+        "-created_at",
+        "-updated_at"
+       ]
+      },
+      "example": "-created_at"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "A funding source entitled to the project, presented with the project-scoped balance view.",
+            "required": [
+             "id",
+             "number",
+             "name",
+             "status",
+             "version",
+             "created_at",
+             "updated_at",
+             "currency_configuration"
+            ],
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "Unique string identifier of the funding source. Use as `{funding_source_id}` when managing this project's entitlement to it under `/rest/v2.0/companies/{company_id}/funding_sources/{funding_source_id}/project_entitlements`.",
+              "example": "1"
+             },
+             "number": {
+              "type": "string",
+              "description": "Human-readable funding source number, unique within the company.",
+              "example": "001"
+             },
+             "name": {
+              "type": "string",
+              "description": "Display name of the funding source.",
+              "example": "State Infrastructure Bond 2025"
+             },
+             "description": {
+              "type": "string",
+              "nullable": true,
+              "description": "Free-text description of the funding source.",
+              "example": "State bond allocation for transportation projects"
+             },
+             "currency_configuration": {
+              "type": "object",
+              "description": "Currency of this funding source. Use `currency_iso_code` to interpret every decimal amount on this object.",
+              "properties": {
+               "currency_iso_code": {
+                "type": "string",
+                "description": "Currency of the funding source. Unset until a currency is configured.",
+                "example": "USD",
+                "nullable": true
+               }
+              }
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "ACTIVE",
+               "INACTIVE"
+              ],
+              "description": "Lifecycle state. Filter collections with `filters[status][]`; omitted filter defaults to `ACTIVE`.",
+              "example": "ACTIVE"
+             },
+             "version": {
+              "type": "integer",
+              "format": "int64",
+              "description": "Version of the funding source record. Read-only on this list endpoint.",
+              "example": 3
+             },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp when the funding source was created.",
+              "example": "2025-01-20T10:00:00Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp when the funding source was last updated.",
+              "example": "2025-02-15T14:30:00Z"
+             },
+             "project_entitlement": {
+              "type": "object",
+              "nullable": true,
+              "description": "This project's entitlement to the funding source. Present only when `include=project_entitlement` is requested.",
+              "properties": {
+               "allocation_balance": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Amount of the funding source allocated to this project. Always non-negative. Returned with exactly 2 fractional digits.",
+                "example": "3000000.00"
+               },
+               "currency_iso_code": {
+                "type": "string",
+                "description": "Currency of the allocation. Matches the funding source.",
+                "example": "USD"
+               }
+              }
+             },
+             "balances": {
+              "type": "object",
+              "nullable": true,
+              "description": "Project-scoped balance breakdown for this funding source. Present only when `include=balances` is requested, and omitted if balance details are temporarily unavailable. Amounts are returned with exactly 2 fractional digits.",
+              "properties": {
+               "currency_iso_code": {
+                "type": "string",
+                "description": "Currency of these balances.",
+                "example": "USD"
+               },
+               "allocated": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Total amount assigned from this funding source to the project.",
+                "example": "3000000.00"
+               },
+               "appropriated": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Amount approved across all prime contracts on this project.",
+                "example": "2000000.00"
+               },
+               "available_to_appropriate": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Funding available for prime contracts on this project. Equal to allocated minus appropriated.",
+                "example": "1000000.00"
+               },
+               "committed": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Amount approved across subcontracts, purchase orders, and change orders on this project.",
+                "example": "1500000.00"
+               },
+               "uncommitted": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Allocated funds on this project not yet committed. Equal to allocated minus committed.",
+                "example": "1500000.00"
+               },
+               "uncommitted_appropriation": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Appropriated funds on this project not yet awarded to subcontracts or vendors. Equal to appropriated minus committed.",
+                "example": "500000.00"
+               },
+               "available_to_commit": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Remaining funds on this project available for new subcontracts and vendor commitments. Equal to allocated minus committed.",
+                "example": "1500000.00"
+               },
+               "spent": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Total of approved commitment invoices and direct costs billed against this funding source on this project. Equal to spent_via_commitment plus spent_via_direct_cost.",
+                "example": "500000.00"
+               },
+               "spent_via_commitment": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Amount billed on this project through approved commitment invoices.",
+                "example": "400000.00"
+               },
+               "spent_via_direct_cost": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Amount billed on this project through approved direct costs.",
+                "example": "100000.00"
+               },
+               "available_to_spend": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Remaining allocated funds on this project not yet spent through commitment invoices or direct costs. Equal to allocated minus spent.",
+                "example": "2500000.00"
+               },
+               "unspent_commitment": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Portion of committed funds on this project not yet billed through commitment invoices. Equal to committed minus spent_via_commitment. Direct-cost spend does not reduce this value.",
+                "example": "1100000.00"
+               },
+               "drawn": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Total billed on this project through approved upstream invoices.",
+                "example": "500000.00"
+               },
+               "available_to_draw": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Remaining allocated funds on this project not yet billed through approved upstream invoices. Equal to allocated minus drawn.",
+                "example": "2500000.00"
+               },
+               "undrawn_appropriation": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Portion of appropriated funds on this project not yet billed through approved upstream invoices. Equal to appropriated minus drawn. Can be negative.",
+                "example": "1500000.00"
+               },
+               "minimum_allocation_balance": {
+                "type": "string",
+                "format": "decimal",
+                "description": "Lowest allocation this project must maintain for this funding source. Omitted when unavailable.",
+                "example": "2000000.00"
+               },
+               "as_of": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "When the balances snapshot was taken. Null when a snapshot time is not available; do not treat these amounts as live if this is null.",
+                "example": "2026-03-25T10:00:00Z"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduce GET Project Funding Sources Endpoint",
+      "description": "List funding sources entitled to a project with optional project entitlement summary include.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-03-17",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Add status filter to GET Project Funding Sources Endpoint",
+      "description": "Support filtering project funding sources by status via filters[status]. Accepts an array of values from active and inactive; omitting the filter returns all statuses.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-04-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Make description nullable on GET Project Funding Sources",
+      "description": "Align project-scoped list response with company-scoped contract; description may now be null.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-05-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Normalize project funding source status values casing",
+      "description": "Align project funding source response status examples and enums to uppercase ACTIVE/INACTIVE to match filter and update request contracts.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-05-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Filter project Funding Sources by status using array query params",
+      "description": "The status filter now uses a repeatable array query parameter, e.g. filters[status][]=ACTIVE&filters[status][]=INACTIVE. Defaults to ACTIVE when omitted.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-06-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Authorize project Funding Sources through Prime Contracts",
+      "description": "Project Funding Sources now require the Prime Contracts view_funding_sources_for_project permission. Company Funding Sources read access no longer grants access; legacy company-admin access remains supported.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-08-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented and generally available. No changes were made to the API\ncontract, only visibility and stage updates.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Add availability dates to Funding Source get response",
+      "description": "Include availability date fields (availability_date, obligation_deadline, expenditure_deadline) on each project funding source item.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "visibility": "private",
+      "datestamp": "2026-12-07",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     },
+     {
+      "summary": "Add overspend_control to Project Funding Sources list response",
+      "description": "Include overspend_control (ALLOW, WARN, or BLOCK) on each project funding source item.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources",
+      "type": "refinement",
+      "breaking": false,
+      "visibility": "private",
+      "datestamp": "2026-12-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#list-project-funding-sources"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/funding_sources/totals": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "resource",
+    "summary": "Get Project Funding Sources Totals",
+    "description": "Returns a single project-level aggregate balance across all funding sources entitled to the specified project that match the requested status. Defaults to active funding sources when the status filter is omitted. Returns `403 Forbidden` when project-level Funding Sources is disabled.\nRequires the `view_funding_sources_for_project` granular permission on the Prime Contract tool, or Admin on the Company Admin tool.",
+    "tags": [
+     "Project Funding Sources"
+    ],
+    "parameters": [
+     {
+      "name": "filters[status][]",
+      "in": "query",
+      "description": "Filter by status. Prefer the repeatable array form, e.g. `filters[status][]=ACTIVE&filters[status][]=INACTIVE`. A single scalar value (`filters[status]=ACTIVE`) is also accepted for backwards compatibility. Defaults to `ACTIVE` when omitted.",
+      "required": false,
+      "style": "form",
+      "explode": true,
+      "schema": {
+       "oneOf": [
+        {
+         "type": "array",
+         "title": "any of",
+         "items": {
+          "type": "string",
+          "enum": [
+           "ACTIVE",
+           "INACTIVE"
+          ]
+         }
+        },
+        {
+         "type": "string",
+         "title": "exact",
+         "enum": [
+          "ACTIVE",
+          "INACTIVE"
+         ]
+        }
+       ]
+      },
+      "example": [
+       "ACTIVE",
+       "INACTIVE"
+      ]
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Aggregated project-scoped balances across entitled funding sources matching the status filter. Amounts are returned with exactly 2 fractional digits.",
+           "properties": {
+            "currency_iso_code": {
+             "type": "string",
+             "description": "Currency shared by the aggregated project balances.",
+             "example": "USD"
+            },
+            "allocated": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Sum of amounts assigned to this project from matching funding sources.",
+             "example": "3000000.00"
+            },
+            "appropriated": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Sum of amounts approved across prime contracts on this project.",
+             "example": "2000000.00"
+            },
+            "available_to_appropriate": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Funding available for prime contracts on this project. Equal to allocated minus appropriated.",
+             "example": "1000000.00"
+            },
+            "committed": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Sum of amounts approved across subcontracts, purchase orders, and change orders on this project.",
+             "example": "1500000.00"
+            },
+            "uncommitted": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Allocated funds on this project not yet committed. Equal to allocated minus committed.",
+             "example": "1500000.00"
+            },
+            "uncommitted_appropriation": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Appropriated funds on this project not yet awarded to subcontracts or vendors. Equal to appropriated minus committed.",
+             "example": "500000.00"
+            },
+            "available_to_commit": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Remaining funds on this project available for new subcontracts and vendor commitments. Equal to allocated minus committed.",
+             "example": "1500000.00"
+            },
+            "spent": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Total of approved commitment invoices and direct costs billed against matching funding sources on this project. Equal to spent_via_commitment plus spent_via_direct_cost.",
+             "example": "500000.00"
+            },
+            "spent_via_commitment": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Amount billed on this project through approved commitment invoices.",
+             "example": "400000.00"
+            },
+            "spent_via_direct_cost": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Amount billed on this project through approved direct costs.",
+             "example": "100000.00"
+            },
+            "available_to_spend": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Remaining allocated funds on this project not yet spent through commitment invoices or direct costs. Equal to allocated minus spent.",
+             "example": "2500000.00"
+            },
+            "unspent_commitment": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Portion of committed funds on this project not yet billed through commitment invoices. Equal to committed minus spent_via_commitment. Direct-cost spend does not reduce this value.",
+             "example": "1100000.00"
+            },
+            "drawn": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Total billed on this project through approved upstream invoices.",
+             "example": "500000.00"
+            },
+            "available_to_draw": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Remaining allocated funds on this project not yet billed through approved upstream invoices. Equal to allocated minus drawn.",
+             "example": "2500000.00"
+            },
+            "undrawn_appropriation": {
+             "type": "string",
+             "format": "decimal",
+             "description": "Portion of appropriated funds on this project not yet billed through approved upstream invoices. Equal to appropriated minus drawn. Can be negative.",
+             "example": "1500000.00"
+            },
+            "as_of": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "When the balances snapshot was taken. Null when a snapshot time is not available; do not treat these amounts as live if this is null.",
+             "example": "2026-03-25T10:00:00Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduce GET Project Funding Sources Totals Endpoint",
+      "description": "Return project-level aggregate balance totals across all funding sources entitled to a project.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources/totals",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-05-19",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#get-project-funding-sources-totals"
+     },
+     {
+      "summary": "Filter project Funding Sources totals by status",
+      "description": "Project Funding Sources totals now accept filters[status] as ACTIVE, INACTIVE, or both. The filter defaults to ACTIVE when omitted.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources/totals",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-07-28",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#get-project-funding-sources-totals"
+     },
+     {
+      "summary": "Authorize project Funding Sources totals through Prime Contracts",
+      "description": "Project Funding Sources totals now require the Prime Contracts view_funding_sources_for_project permission. Company Funding Sources read access no longer grants access; legacy company-admin access remains supported.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources/totals",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-08-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#get-project-funding-sources-totals"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented and generally available. No changes were made to the API\ncontract, only visibility and stage updates.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/funding_sources/totals",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-funding-sources?version=2.0#get-project-funding-sources-totals"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ }
+}

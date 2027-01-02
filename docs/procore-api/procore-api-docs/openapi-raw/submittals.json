@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v2.0/companies/{company_id}/projects/{project_id}/submittals": {
    "parameters": [
@@ -322,6 +335,20 @@
       }
      },
      {
+      "name": "filters[submittal_log_final_response_id]",
+      "in": "query",
+      "description": "Array of Final Response IDs (a single ID is also accepted). Use \"NULL\" to filter for submittals with no Final Response. Applied when Final Response is enabled for the project; otherwise ignored.",
+      "style": "form",
+      "explode": false,
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "filters[type]",
       "in": "query",
       "description": "Array of Submittal Types. A single Submittal Type is also accepted.",
@@ -331,6 +358,19 @@
        "type": "array",
        "items": {
         "type": "string"
+       }
+      }
+     },
+     {
+      "name": "filters[linked_to_procurement_items]",
+      "in": "query",
+      "description": "Parseable to boolean value. If true, only submittals that have at least one linked Procurement Item are returned. If false, only submittals with no linked Procurement Item are returned. Omit to return all submittals. Removed links are ignored.",
+      "required": false,
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "boolean"
        }
       }
      },
@@ -629,6 +669,10 @@
              "type": "boolean",
              "description": "Whether the Submittal is Private or not"
             },
+            "procurement_log_linked": {
+             "type": "boolean",
+             "description": "Whether the Submittal is linked to at least one Procurement Item. Returned whether or not the project has the Dynamic Submittal Plan enabled."
+            },
             "received_date": {
              "type": "string",
              "format": "date",
@@ -643,6 +687,42 @@
              "type": "string",
              "nullable": true,
              "description": "The response category of the latest completed workflow response (e.g. 'approved', 'void'). Null when no approver has responded."
+            },
+            "final_response": {
+             "type": "object",
+             "nullable": true,
+             "description": "The submittal's current Final Response, set at distribution, or `null` when none has been set. Returned when Final Response is enabled for the project.",
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "The ID of the Final Response option",
+               "example": "12"
+              },
+              "name": {
+               "type": "string",
+               "description": "Display name of the Final Response option. Procore default options are localized; company-defined options are returned as stored.",
+               "example": "Approved"
+              },
+              "key": {
+               "type": "string",
+               "description": "The canonical semantic key the option maps to",
+               "enum": [
+                "approved",
+                "approved_as_noted",
+                "for_record_only",
+                "pending",
+                "rejected",
+                "revise_and_resubmit",
+                "void"
+               ],
+               "example": "approved"
+              },
+              "is_default": {
+               "type": "boolean",
+               "description": "Whether the option is one of the seven Procore-provided defaults",
+               "example": true
+              }
+             }
             },
             "required_on_site_date": {
              "type": "string",
@@ -700,6 +780,12 @@
              "type": "string",
              "description": "The Submittal Type of the Submittal"
             },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "example": "2026-09-23T01:30:45Z",
+             "description": "Timestamp when the submittal was last updated."
+            },
             "workflow_approval_status_key": {
              "type": "string",
              "enum": [
@@ -753,9 +839,29 @@
                "type": "boolean",
                "description": "Whether the current user can update this submittal's submit by date inline."
               },
+              "can_update_required_on_site_date": {
+               "type": "boolean",
+               "description": "Whether the current user can update this submittal's required on site date inline."
+              },
+              "can_update_actual_delivery_date": {
+               "type": "boolean",
+               "description": "Whether the current user can update this submittal's actual delivery date inline."
+              },
+              "can_update_confirmed_delivery_date": {
+               "type": "boolean",
+               "description": "Whether the current user can update this submittal's confirmed delivery date inline."
+              },
+              "can_update_lead_time": {
+               "type": "boolean",
+               "description": "Whether the current user can update this submittal's lead time inline. False for for-record-only submittals under Dynamic Submittal Plan."
+              },
               "can_update_workflow_dates": {
                "type": "boolean",
                "description": "Whether the current user can update workflow sent and returned dates inline."
+              },
+              "can_update_sent_date": {
+               "type": "boolean",
+               "description": "Whether the current user can update this submittal's sent date inline. True only when the submittal is open or draft, the user can update workflow dates, and the current workflow step has exactly one approver, whatever their response, and that approver is still pending. False once the workflow is complete."
               },
               "can_view_buffer_time_and_variance": {
                "type": "boolean",
@@ -1196,22 +1302,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[anticipated_delivery_date]': 'SOME_ARRAY_VALUE',\n    'filters[ball_in_court_id]': 'SOME_STRING_VALUE',\n    'filters[ball_in_court_company_id]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[received_from_id]': 'SOME_ARRAY_VALUE',\n    'filters[responsible_contractor_id]': 'SOME_STRING_VALUE',\n    'filters[specification_section_id]': 'SOME_ARRAY_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[current_revision]': 'SOME_ARRAY_VALUE',\n    'filters[division]': 'SOME_ARRAY_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[submittal_manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[submittal_package_id]': 'SOME_ARRAY_VALUE',\n    'filters[response_id]': 'SOME_ARRAY_VALUE',\n    'filters[sent_date]': 'SOME_ARRAY_VALUE',\n    'filters[workflow_step]': 'SOME_ARRAY_VALUE',\n    'filters[status_id]': 'SOME_ARRAY_VALUE',\n    'filters[type]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[unpackaged]': 'SOME_ARRAY_VALUE',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[has_operation_errors]': 'SOME_ARRAY_VALUE',\n    'filters[operation_errors_by_operation_id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    show_attachments: 'SOME_BOOLEAN_VALUE',\n    minimal_submittal_package: 'true',\n    filters: 'SOME_OBJECT_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[anticipated_delivery_date]': 'SOME_ARRAY_VALUE',\n    'filters[ball_in_court_id]': 'SOME_STRING_VALUE',\n    'filters[ball_in_court_company_id]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[received_from_id]': 'SOME_ARRAY_VALUE',\n    'filters[responsible_contractor_id]': 'SOME_STRING_VALUE',\n    'filters[specification_section_id]': 'SOME_ARRAY_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[current_revision]': 'SOME_ARRAY_VALUE',\n    'filters[division]': 'SOME_ARRAY_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[submittal_manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[submittal_package_id]': 'SOME_ARRAY_VALUE',\n    'filters[response_id]': 'SOME_ARRAY_VALUE',\n    'filters[sent_date]': 'SOME_ARRAY_VALUE',\n    'filters[workflow_step]': 'SOME_ARRAY_VALUE',\n    'filters[status_id]': 'SOME_ARRAY_VALUE',\n    'filters[submittal_log_final_response_id]': 'SOME_ARRAY_VALUE',\n    'filters[type]': 'SOME_ARRAY_VALUE',\n    'filters[linked_to_procurement_items]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[unpackaged]': 'SOME_ARRAY_VALUE',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[has_operation_errors]': 'SOME_ARRAY_VALUE',\n    'filters[operation_errors_by_operation_id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    show_attachments: 'SOME_BOOLEAN_VALUE',\n    minimal_submittal_package: 'true',\n    filters: 'SOME_OBJECT_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_log_final_response_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Blinked_to_procurement_items%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_log_final_response_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Blinked_to_procurement_items%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/submittals?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Banticipated_delivery_date%5D=SOME_ARRAY_VALUE&filters%5Bball_in_court_id%5D=SOME_STRING_VALUE&filters%5Bball_in_court_company_id%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Breceived_from_id%5D=SOME_ARRAY_VALUE&filters%5Bresponsible_contractor_id%5D=SOME_STRING_VALUE&filters%5Bspecification_section_id%5D=SOME_ARRAY_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcurrent_revision%5D=SOME_ARRAY_VALUE&filters%5Bdivision%5D=SOME_ARRAY_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_manager_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_package_id%5D=SOME_ARRAY_VALUE&filters%5Bresponse_id%5D=SOME_ARRAY_VALUE&filters%5Bsent_date%5D=SOME_ARRAY_VALUE&filters%5Bworkflow_step%5D=SOME_ARRAY_VALUE&filters%5Bstatus_id%5D=SOME_ARRAY_VALUE&filters%5Bsubmittal_log_final_response_id%5D=SOME_ARRAY_VALUE&filters%5Btype%5D=SOME_ARRAY_VALUE&filters%5Blinked_to_procurement_items%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bunpackaged%5D=SOME_ARRAY_VALUE&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Bhas_operation_errors%5D=SOME_ARRAY_VALUE&filters%5Boperation_errors_by_operation_id%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&show_attachments=SOME_BOOLEAN_VALUE&minimal_submittal_package=true&filters=SOME_OBJECT_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1219,6 +1325,142 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Return procurement_log_linked on the V2 submittals list for every project",
+      "description": "`procurement_log_linked` is now returned on each submittal in the List Submittals response whether or not the project has the Dynamic Submittal Plan enabled. Previously it was only returned for projects with the Dynamic Submittal Plan enabled. It is true when the submittal is linked to at least one Procurement Item.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Add linked_to_procurement_items filter to the Submittals list",
+      "description": "Adds a `filters[linked_to_procurement_items]` boolean filter to the V2 Submittals list and export. When true, only submittals with at least one linked Procurement Item are returned; when false, only submittals with none; omit to return all. Removed links are ignored.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-09-08",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Add can_update_sent_date to the submittals permissions object",
+      "description": "Adds `permissions.can_update_sent_date` to each submittal in the List Submittals response and to the Inline Update Submittal response. It is true when the submittal is open or draft, the user can update workflow dates, and the current workflow step has exactly one approver, whatever their response, who is still pending. It is false once the workflow is complete.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Add final_response field and submittal_log_final_response_id filter to the List Submittals endpoint",
+      "description": "Adds a nullable `final_response` object (`id`, `name`, `key`, `is_default`) to every row of the v2 List Submittals response and accepts `filters[submittal_log_final_response_id]`, which takes one or more Final Response IDs and the literal `NULL` for submittals without a Final Response. Both are active when Final Response is enabled for the project; otherwise the field is omitted and the filter is ignored.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Add email_sent_at to submittal approvers in the V2 submittals list",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Return the stored status category on the V2 submittals list",
+      "description": "status.status on each submittal in the list is the stored category (Open, Closed, or Draft) again. status.name remains the localized label. The company submittal log statuses endpoint still localizes its status field.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Add updated_at to the V2 submittals list",
+      "description": "Returns updated_at, the timestamp when the submittal was last updated, on each submittal in the list.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
+     {
+      "summary": "Added non-final-due-date inline permissions to the List Submittals endpoint",
+      "description": "Adds per-row `permissions.can_update_required_on_site_date`, `permissions.can_update_actual_delivery_date`, `permissions.can_update_confirmed_delivery_date`, and `permissions.can_update_lead_time`, matching the shape already used by `permissions.can_update_submit_by`. All four are false for for-record-only submittals under Dynamic Submittal Plan, since only Final Due Date exists on such a submittal.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "submittals?version=2.0#return-a-list-of-all-submittals"
+     },
      {
       "summary": "Derive workflow_approval_status_key rejected from the latest completed response",
       "description": "`workflow_approval_status_key` now returns `rejected` when the latest completed workflow response is rejected, revise and resubmit, or void, including when the reject-workflow project setting is off. Completed Void / Revise and Resubmit workflows no longer serialize as `approved`.",
@@ -1578,7 +1820,7 @@
      },
      {
       "summary": "Added estimated workflow completion date to the Submittal response",
-      "description": "Added an estimated_workflow_completion_date field to the submittal plan data in the Submittal response \u2014 the projected date the submittal's workflow completes. It surfaces on the submittal show, list, and bulk-shared-review responses.\n",
+      "description": "Added an estimated_workflow_completion_date field to the submittal plan data in the Submittal response — the projected date the submittal's workflow completes. It surfaces on the submittal show, list, and bulk-shared-review responses.\n",
       "endpoint": "GET /companies/{company_id}/projects/{project_id}/submittals",
       "type": "refinement",
       "breaking": false,
@@ -2567,6 +2809,13 @@
                   "nullable": true,
                   "example": "2014-05-04"
                  },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
+                 },
                  "due_date": {
                   "type": "string",
                   "description": "Due Date",
@@ -3395,6 +3644,24 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Enforce configurable field validations on web-created Submittals",
+      "description": "Requests authenticated with a browser session now run the project's configurable field validations on create, so a Submittal missing a required field returns 422, whatever the run_configurable_validations parameter says. Requests authenticated with OAuth are unaffected and still follow the parameter. The change is gated behind a feature flag.",
+      "endpoint": "POST /projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-13",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#create-submittal"
+     },
      {
       "summary": "Fixed required_on_site_date not saving on Dynamic Submittal Plan projects",
       "description": "required_on_site_date could silently fail to save when creating a submittal on a project with Dynamic Submittal Plan enabled. This field now saves correctly.",
@@ -4345,6 +4612,13 @@
                "nullable": true,
                "example": "2012-10-23"
               },
+              "email_sent_at": {
+               "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+               "type": "string",
+               "format": "date-time",
+               "nullable": true,
+               "example": "2024-03-15T14:32:17Z"
+              },
               "days_to_respond": {
                "type": "integer",
                "example": 2
@@ -4845,6 +5119,41 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Add final_response to the extended_list view of the List Submittals endpoint",
+      "description": "Adds `final_response` (`id`, display `name`, canonical `key`) to `serializer_view=extended_list` responses when Final Response is enabled for the project. The value is `null` when no Final Response has been set and omitted when Final Response is not enabled.",
+      "endpoint": "GET /projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.1#list-submittals-on-a-project"
+     },
+     {
+      "summary": "Add email_sent_at to submittal approvers in Submittals responses",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#list-submittals-on-a-project"
+     },
      {
       "summary": "Added Submittal's Associated Attachment info to List Submittals endpoint",
       "description": "Serializes data about the submittal's `associated_attachments` response body. Removes the old attachments key to avoid confusion. Also adds `workflow_group_number` to each submittal's approvers.",
@@ -5466,6 +5775,13 @@
                    "description": "Sent Date",
                    "format": "date",
                    "example": "2014-05-04"
+                  },
+                  "email_sent_at": {
+                   "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                   "type": "string",
+                   "format": "date-time",
+                   "nullable": true,
+                   "example": "2024-03-15T14:32:17Z"
                   },
                   "due_date": {
                    "type": "string",
@@ -6929,6 +7245,13 @@
                   "nullable": true,
                   "example": "2014-05-04"
                  },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
+                 },
                  "due_date": {
                   "type": "string",
                   "description": "Due Date",
@@ -7729,6 +8052,42 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Add final_response to the minimal_show view of the Show Submittal endpoint",
+      "description": "Adds `final_response` (`id`, display `name`, canonical `key`) to `serializer_view=minimal_show` responses when Final Response is enabled for the project. The value is `null` when no Final Response has been set and omitted when Final Response is not enabled. Create and update responses requested with `serializer_view=minimal_show` carry the same property.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#show-submittal"
+     },
+     {
+      "summary": "Add email_sent_at to submittal approvers in the Submittals show response",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#show-submittal"
+     },
      {
       "summary": "Added item-level display permission flags to Submittal show",
       "description": "Adds `permissions.can_view_buffer_time_and_variance` and `permissions.can_view_submittal_progress_indicator` to the Submittals show response for clients using backend-owned display permissions.",
@@ -8718,6 +9077,13 @@
                   "format": "date",
                   "nullable": true,
                   "example": "2014-05-04"
+                 },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
                  },
                  "due_date": {
                   "type": "string",
@@ -10410,6 +10776,13 @@
                    "format": "date",
                    "example": "2014-05-04"
                   },
+                  "email_sent_at": {
+                   "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                   "type": "string",
+                   "format": "date-time",
+                   "nullable": true,
+                   "example": "2024-03-15T14:32:17Z"
+                  },
                   "due_date": {
                    "type": "string",
                    "description": "Due Date",
@@ -11243,6 +11616,24 @@
     ],
     "x-changelog": [
      {
+      "summary": "Add email_sent_at to submittal approvers in the Submittal revisions response",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}/revisions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#get-revisions"
+     },
+     {
       "summary": "Added revisions of Submittal endpoint",
       "description": "Get revisions of specified Submittal. See the Revision History section in the UI when viewing a Submittal.",
       "endpoint": "GET /projects/{project_id}/submittals/{id}/revisions",
@@ -11611,6 +12002,35 @@
     "tags": [
      "Submittals"
     ],
+    "parameters": [
+     {
+      "name": "number",
+      "in": "query",
+      "description": "Submittal number to check.",
+      "schema": {
+       "type": "string",
+       "example": "100"
+      }
+     },
+     {
+      "name": "revision",
+      "in": "query",
+      "description": "Submittal revision to check, together with `number`. Omitting it only matches submittals with no revision.",
+      "schema": {
+       "type": "string",
+       "example": "0"
+      }
+     },
+     {
+      "name": "spec_sec_id",
+      "in": "query",
+      "description": "ID of the Specification Section. Only used when the project numbers submittals by Specification Section: the check then only matches submittals in this section, and `next_number` is the next number within it. When the project numbers by Specification Section and this is omitted, the check only matches submittals with no section.",
+      "schema": {
+       "type": "integer",
+       "example": 4567
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Success",
@@ -11708,22 +12128,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number',\n  qs: {number: '100', revision: '0', spec_sec_id: '4567'},\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number?number=100&revision=0&spec_sec_id=4567\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number?number=100&revision=0&spec_sec_id=4567' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/submittals/check_number?number=100&revision=0&spec_sec_id=4567\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -11893,6 +12313,14 @@
               "type": "string",
               "format": "date-time",
               "example": "2020-02-11T21:26:16Z"
+             },
+             "viewer": {
+              "type": "string",
+              "enum": [
+               "unified",
+               "legacy"
+              ],
+              "description": "Which document viewer the project uses for Submittals."
              }
             }
            },
@@ -12001,6 +12429,26 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added viewer to the List Submittal Associated Attachments response",
+      "description": "Adds `viewer` (`unified` or `legacy`) to each attachment in the response, unless `view=ids_only`. `unified` means the project uses the unified document viewer.",
+      "endpoint": "GET /submittal_associated_attachments",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "visibility": "public",
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#list-submittal-associated-attachments"
+     }
     ]
    },
    "x-compliance-level": "partial"
@@ -19101,6 +19549,13 @@
                    "format": "date",
                    "example": "2014-05-04"
                   },
+                  "email_sent_at": {
+                   "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                   "type": "string",
+                   "format": "date-time",
+                   "nullable": true,
+                   "example": "2024-03-15T14:32:17Z"
+                  },
                   "due_date": {
                    "type": "string",
                    "description": "Due Date",
@@ -19934,6 +20389,41 @@
     ],
     "x-changelog": [
      {
+      "summary": "Add email_sent_at to submittal approvers in Submittals responses",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#list-submittals-on-a-project"
+     },
+     {
+      "summary": "Added non-final-due-date inline permissions to the sequence_number view of the List Submittals endpoint",
+      "description": "Adds per-row `permissions.can_update_required_on_site_date`, `permissions.can_update_actual_delivery_date`, `permissions.can_update_confirmed_delivery_date`, and `permissions.can_update_lead_time` to `serializer_view=sequence_number` responses, matching the shape already used by `permissions.can_update_submit_by`. All four are false for for-record-only submittals under Dynamic Submittal Plan.",
+      "endpoint": "GET /projects/{project_id}/submittals",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#list-submittals-on-a-project"
+     },
+     {
       "summary": "Added permissions to the sequence_number view of the List Submittals endpoint",
       "description": "Adds per-row `permissions.can_edit`, `permissions.can_inline_update`, `permissions.can_update_status`, `permissions.can_update_submit_by`, and `permissions.can_update_workflow_dates` to `serializer_view=sequence_number` responses. Previously this view had no `permissions` key at all, so clients reading `permissions.can_update_submit_by` (e.g. Package Bulk Edit) always saw it as undefined.",
       "endpoint": "GET /projects/{project_id}/submittals",
@@ -20162,8 +20652,7 @@
       },
       "link": "submittals?version=1.0#list-submittals-on-a-project"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "post": {
     "x-doc": {
@@ -21064,6 +21553,13 @@
                   "nullable": true,
                   "example": "2014-05-04"
                  },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
+                 },
                  "due_date": {
                   "type": "string",
                   "description": "Due Date",
@@ -21893,6 +22389,24 @@
     ],
     "x-changelog": [
      {
+      "summary": "Enforce configurable field validations on web-created Submittals",
+      "description": "Requests authenticated with a browser session now run the project's configurable field validations on create, so a Submittal missing a required field returns 422, whatever the run_configurable_validations parameter says. Requests authenticated with OAuth are unaffected and still follow the parameter. The change is gated behind a feature flag.",
+      "endpoint": "POST /projects/{project_id}/submittals",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-13",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#create-submittal"
+     },
+     {
       "summary": "Fixed required_on_site_date not saving on Dynamic Submittal Plan projects",
       "description": "required_on_site_date could silently fail to save when creating a submittal on a project with Dynamic Submittal Plan enabled. This field now saves correctly.",
       "endpoint": "POST /projects/{project_id}/submittals",
@@ -21946,8 +22460,7 @@
       },
       "link": "submittals?version=1.0#create-submittal"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -22339,6 +22852,13 @@
                    "description": "Sent Date",
                    "format": "date",
                    "example": "2014-05-04"
+                  },
+                  "email_sent_at": {
+                   "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                   "type": "string",
+                   "format": "date-time",
+                   "nullable": true,
+                   "example": "2024-03-15T14:32:17Z"
                   },
                   "due_date": {
                    "type": "string",
@@ -23190,8 +23710,7 @@
       },
       "link": "submittals?version=1.0#list-of-deleted-submittals"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -23574,6 +24093,13 @@
                   "format": "date",
                   "nullable": true,
                   "example": "2014-05-04"
+                 },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
                  },
                  "due_date": {
                   "type": "string",
@@ -24376,6 +24902,42 @@
     ],
     "x-changelog": [
      {
+      "summary": "Add final_response to the minimal_show view of the Show Submittal endpoint",
+      "description": "Adds `final_response` (`id`, display `name`, canonical `key`) to `serializer_view=minimal_show` responses when Final Response is enabled for the project. The value is `null` when no Final Response has been set and omitted when Final Response is not enabled. Create and update responses requested with `serializer_view=minimal_show` carry the same property.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#show-submittal"
+     },
+     {
+      "summary": "Add email_sent_at to submittal approvers in the Submittals show response",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#show-submittal"
+     },
+     {
       "summary": "Added item-level display permission flags to Submittal show",
       "description": "Adds `permissions.can_view_buffer_time_and_variance` and `permissions.can_view_submittal_progress_indicator` to the Submittals show response for clients using backend-owned display permissions.",
       "endpoint": "GET /projects/{project_id}/submittals/{id}",
@@ -24465,8 +25027,7 @@
       },
       "link": "submittals?version=1.0#show-submittal"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "patch": {
     "x-doc": {
@@ -25348,6 +25909,13 @@
                   "format": "date",
                   "nullable": true,
                   "example": "2014-05-04"
+                 },
+                 "email_sent_at": {
+                  "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true,
+                  "example": "2024-03-15T14:32:17Z"
                  },
                  "due_date": {
                   "type": "string",
@@ -26245,8 +26813,7 @@
       },
       "link": "submittals?version=1.0#update-submittal"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -26508,8 +27075,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -26644,6 +27210,13 @@
                    "description": "Sent Date",
                    "format": "date",
                    "example": "2014-05-04"
+                  },
+                  "email_sent_at": {
+                   "description": "The datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent. Note sent_date may be present while this field is null, when the approver was sent the submittal without an email notification.",
+                   "type": "string",
+                   "format": "date-time",
+                   "nullable": true,
+                   "example": "2024-03-15T14:32:17Z"
                   },
                   "due_date": {
                    "type": "string",
@@ -27478,6 +28051,24 @@
     ],
     "x-changelog": [
      {
+      "summary": "Add email_sent_at to submittal approvers in the Submittal revisions response",
+      "description": "Returns email_sent_at on each submittal approver, the datetime when the notification email was dispatched to the approver, expressed in the project's timezone. Null for historical records or when no email was sent; sent_date may be present while email_sent_at is null when the approver was sent the submittal without an email notification.",
+      "endpoint": "GET /projects/{project_id}/submittals/{id}/revisions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "submittals?version=1.0#get-revisions"
+     },
+     {
       "summary": "Added revisions of Submittal endpoint",
       "description": "Get revisions of specified Submittal. See the Revision History section in the UI when viewing a Submittal.",
       "endpoint": "GET /projects/{project_id}/submittals/{id}/revisions",
@@ -27513,8 +28104,7 @@
       },
       "link": "submittals?version=1.0#get-revisions"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -27657,8 +28247,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -27810,8 +28399,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   }

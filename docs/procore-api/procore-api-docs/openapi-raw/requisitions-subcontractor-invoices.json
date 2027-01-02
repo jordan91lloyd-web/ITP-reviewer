@@ -76,7 +76,8 @@
         "properties": {
          "due_date": {
           "type": "string",
-          "description": "Payment Due Date for the Requisition (Subcontractor Invoice)",
+          "format": "date",
+          "description": "Date (YYYY-MM-DD) that payment for the requisition (subcontractor invoice) is due. Send this value to set or change the requisition's payment due date; it is echoed back in the response.",
           "example": "2024-02-02"
          }
         }
@@ -98,7 +99,8 @@
            "properties": {
             "due_date": {
              "type": "string",
-             "description": "Payment Due Date for the Requisition (Subcontractor Invoice)",
+             "format": "date",
+             "description": "Date (YYYY-MM-DD) that payment for the requisition (subcontractor invoice) is due. Send this value to set or change the requisition's payment due date; it is echoed back in the response.",
              "example": "2024-02-02"
             }
            }
@@ -361,8 +363,8 @@
      "stage": "ga",
      "exposure": "public"
     },
-    "summary": "List Requisitions (Subcontractor Invoices) for Project",
-    "description": "Return a list of Requisitions (Subcontractor Invoices) on a specified project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "summary": "List Requisitions (Subcontractor Invoices) for Project (v1.1)",
+    "description": "Return a list of Requisitions (Subcontractor Invoices) on a specified project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.\n\nReturns the v1.1 shape, which supports `view` and `filters[is_last]`. Text search (`filters[search]`) is only available on the v1.0 list.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -389,7 +391,9 @@
       "in": "query",
       "description": "Elements per page, default 30",
       "schema": {
-       "type": "integer"
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100
       }
      },
      {
@@ -583,6 +587,12 @@
             "description": "true or false value indicating whether or not this is the final invoice",
             "example": true,
             "nullable": true
+           },
+           "version": {
+            "type": "integer",
+            "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+            "example": 3,
+            "readOnly": true
            },
            "vendor_name": {
             "type": "string",
@@ -1139,7 +1149,7 @@
             "allOf": [
              {
               "type": "object",
-              "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+              "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
               "properties": {
                "controls": {
                 "type": "object",
@@ -1158,6 +1168,12 @@
                  "requisition": {
                   "allowed": false,
                   "tooltip": "This invoice is not in a status that can be sent to ERP"
+                 }
+                },
+                "view_add_change_orders_modal": {
+                 "requisition": {
+                  "allowed": true,
+                  "tooltip": null
                  }
                 },
                 "remove_billable_change_orders": {
@@ -1257,8 +1273,20 @@
               },
               "item_type": {
                "type": "string",
-               "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+               "deprecated": true,
+               "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
                "example": "contract_detail_item"
+              },
+              "item_type_v2": {
+               "type": "string",
+               "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+               "enum": [
+                "contract_item",
+                "change_order_detail_item",
+                "change_order_item",
+                "contract_detail_item",
+                "whole_change_order_item"
+               ]
               },
               "accounting_method": {
                "type": "string",
@@ -1532,6 +1560,12 @@
                "description": "Line Number for the item",
                "example": "1.1"
               },
+              "funding_rule_id": {
+               "type": "integer",
+               "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+               "nullable": true,
+               "example": 12345
+              },
               "ssr_manual_override": {
                "type": "boolean",
                "description": "SSR Manual Override",
@@ -1575,7 +1609,7 @@
               "uom": {
                "type": "string",
                "description": "Unit of measure for this line item",
-               "example": "m\u00b2"
+               "example": "m²"
               }
              }
             }
@@ -1824,7 +1858,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Support view parameter",
@@ -1841,7 +1875,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added custom_fields to the output.",
@@ -1858,7 +1892,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added detailed WBS Segment information to the extended response",
@@ -1875,7 +1909,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Updated documentation to show the correct API response",
@@ -1892,7 +1926,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added line_number to the extended response",
@@ -1909,7 +1943,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added currency_configuration to the output.",
@@ -1926,7 +1960,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "List Requisitions (Subcontractor Invoices) is now publicly available.",
@@ -1943,7 +1977,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added move_materials_to_previous_work_completed to the response.",
@@ -1960,7 +1994,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added stored materials fields to unit based items in response",
@@ -1977,7 +2011,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added exchange rate and base currency code to the response",
@@ -1994,7 +2028,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added materials moved fields to items in response",
@@ -2011,7 +2045,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added Invoice Type to response",
@@ -2028,7 +2062,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added item packages attribute in response",
@@ -2045,7 +2079,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added filtering on is_last",
@@ -2062,7 +2096,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "custom_fields will always show independently of project settings.",
@@ -2079,7 +2113,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added previous_progress_id to requisition items",
@@ -2096,7 +2130,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added tax_code information to requisition items",
@@ -2113,7 +2147,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added unit of measure (uom) field to requisition items",
@@ -2130,11 +2164,11 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added header_only view",
-      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and \u2014 for `progressive` contracts only \u2014 `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
+      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and — for `progressive` contracts only — `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
       "endpoint": "GET /requisitions",
       "type": "feature",
       "breaking": false,
@@ -2147,7 +2181,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "summary_text is now gated on progressive contracts in the extended view",
@@ -2164,7 +2198,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added subtiers_certified_by to the response",
@@ -2181,7 +2215,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Added contract_invoicing_method to the response.",
@@ -2198,7 +2232,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      },
      {
       "summary": "Notice of General Availability",
@@ -2215,7 +2249,58 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
+     },
+     {
+      "summary": "previous_requisition_id is now populated for Simplified Invoicing invoices",
+      "description": "`previous_requisition_id` was always `null` for invoices whose `contract_invoicing_method` is `simplified`, because Simplified Invoicing does not store an invoice chain. It is now resolved as the non-deleted invoice on the same commitment that immediately precedes this one (`null` for the first invoice on the commitment). The field, its type and its nullability are unchanged; only the value for Simplified Invoicing invoices changes, and the field was never functional for them. Simplified Invoicing is not generally available, so no existing integration is affected. Progressive invoices are unaffected.",
+      "endpoint": "GET /requisitions",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
+     },
+     {
+      "summary": "Documented how the v1.1 list differs from v1.0",
+      "description": "Documented that v1.1 supports view and filters[is_last] but not filters[search]. The response is unchanged.",
+      "endpoint": "GET /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only.",
+      "endpoint": "GET /requisitions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#list-requisitions-subcontractor-invoices-for-project-v11"
      }
     ]
    },
@@ -2226,7 +2311,7 @@
      "exposure": "public"
     },
     "summary": "Create Requisition (Subcontractor Invoices) for Commitment",
-    "description": "Create a new Requisition (Subcontractor Invoices) for the specified Commitment",
+    "description": "Create a new Requisition (Subcontractor Invoices) for the specified Commitment\n\n**Simplified Invoicing:** A commitment is invoiced with one of two methods, returned as `contract_invoicing_method`: `progressive` (Construction Progress Invoicing) or `simplified` (Simplified Invoicing). On a `simplified` commitment every invoice stands on its own: any invoice can be edited, not only the most recent one, and new schedule of values lines and approved change orders are available on every invoice without being added. A new invoice only keeps the lines billed in the request. The save is validated against the totals billed across all invoices on the commitment and returns 400 with per-line errors when it fails.\n\nUsers with Admin on the Commitments tool can choose the billing period with `period_id`; other users always get the project's open billing period. `status` defaults to `under_review` and is ignored when the invoice is in a workflow; users without Admin can only send `draft` or `under_review`, otherwise the request returns 400. On a `progressive` commitment, create also adds every billable schedule of values line and every billable change order without markup, and it can send email notifications, start a workflow and, when Procore Pay is enabled, create compliance documents and lien waivers; fields hidden by the project's configurable fieldset are dropped silently.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -2299,15 +2384,16 @@
               },
               "detail_line_item_id": {
                "type": "integer",
-               "description": "Contract Detail Item ID",
+               "description": "Parent detail line item ID. For `contract_detail_item`, this is a Work Order / Purchase Order Contract Detail Line Item ID. For `change_order_detail_item`, this is a Change Order Detail Line Item ID (Commitment Change Order SSOV).",
                "example": 1001
               },
               "item_type": {
                "type": "string",
-               "description": "The type of the item your are updating. Required if you are updating a line item.",
+               "description": "The type of the item you are updating. Required if you are updating a line item. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row (a detail row that hangs off an approved change order rather than the base contract SOV).",
                "enum": [
                 "contract_item",
                 "contract_detail_item",
+                "change_order_detail_item",
                 "change_order_item"
                ],
                "example": "contract_detail_item"
@@ -2395,6 +2481,12 @@
                "type": "string",
                "description": "Comment about the invoice line item",
                "example": "This work was not yet completed"
+              },
+              "funding_rule_id": {
+               "type": "integer",
+               "description": "ID of the funding rule to assign to this line item. Pass null to clear it. Only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+               "nullable": true,
+               "example": 12345
               }
              }
             }
@@ -2488,6 +2580,11 @@
               "01HZB4TFERXDDQ354NTB09GEA6"
              ]
             }
+           },
+           "currency_exchange_rate": {
+            "type": "number",
+            "description": "Exchange rate from the project currency to the commitment currency for this Requisition (Subcontractor Invoice). Only accepted when creating, from users with Admin permission on the Commitments tool, when multi-currency is enabled and the commitment currency differs from the project currency. Must be greater than 0 with at most 6 decimal places. When omitted, the commitment exchange rate is used.",
+            "example": 1.25
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -2588,6 +2685,12 @@
            "description": "true or false value indicating whether or not this is the final invoice",
            "example": true,
            "nullable": true
+          },
+          "version": {
+           "type": "integer",
+           "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+           "example": 3,
+           "readOnly": true
           },
           "vendor_name": {
            "type": "string",
@@ -3144,7 +3247,7 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -3163,6 +3266,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -3262,8 +3371,20 @@
              },
              "item_type": {
               "type": "string",
-              "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+              "deprecated": true,
+              "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
               "example": "contract_detail_item"
+             },
+             "item_type_v2": {
+              "type": "string",
+              "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+              "enum": [
+               "contract_item",
+               "change_order_detail_item",
+               "change_order_item",
+               "contract_detail_item",
+               "whole_change_order_item"
+              ]
              },
              "accounting_method": {
               "type": "string",
@@ -3537,6 +3658,12 @@
               "description": "Line Number for the item",
               "example": "1.1"
              },
+             "funding_rule_id": {
+              "type": "integer",
+              "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+              "nullable": true,
+              "example": 12345
+             },
              "ssr_manual_override": {
               "type": "boolean",
               "description": "SSR Manual Override",
@@ -3580,7 +3707,7 @@
              "uom": {
               "type": "string",
               "description": "Unit of measure for this line item",
-              "example": "m\u00b2"
+              "example": "m²"
              }
             }
            }
@@ -3685,12 +3812,39 @@
            }
           }
          }
+        },
+        "examples": {
+         "progressive": {
+          "summary": "Progressive commitment",
+          "value": {
+           "id": 58820,
+           "previous_requisition_id": 58819,
+           "project_id": 789,
+           "commitment_id": 66005,
+           "invoice_number": "ABC-1234",
+           "status": "draft",
+           "contract_invoicing_method": "progressive"
+          }
+         },
+         "simplified": {
+          "summary": "Simplified commitment",
+          "description": "`previous_requisition_id` is the invoice on the same commitment with the next lower id, or null for the first invoice. The `summary_text` object is never returned for `simplified` commitments.",
+          "value": {
+           "id": 58830,
+           "previous_requisition_id": 58829,
+           "project_id": 789,
+           "commitment_id": 66006,
+           "invoice_number": "SI-0007",
+           "status": "draft",
+           "contract_invoicing_method": "simplified"
+          }
+         }
         }
        }
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. For a `simplified` commitment, also returned when the save fails validation against the totals billed across all invoices on the commitment. `errors.line_items` lists each failing line, identified by `line_item_id`, `line_item_contract_detail_id`, or `line_item_change_order_detail_id`, with its messages. `errors.contract` lists contract-level messages. A line or the contract is overbilled when its total billed exceeds its scheduled value; overbilling is allowed when the project allows overbilling of invoices. Retainage released cannot exceed retainage retained on a line. A line removed from the schedule of values can only be billed toward zero.",
       "content": {
        "application/json": {
         "schema": {
@@ -3715,6 +3869,95 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing validation error",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": 1001,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             },
+             {
+              "line_item_id": 1002,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "Retainage released cannot exceed retainage retained for a line item."
+              ]
+             },
+             {
+              "line_item_id": 1003,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This line was removed from the schedule of values and can only be billed toward zero. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": [
+             "This invoice could not be saved because the contract total is over billed. Please adjust your billing amounts."
+            ]
+           }
+          }
+         },
+         "simplified_validation_error_with_detail_items": {
+          "summary": "Simplified Invoicing validation error on detail lines",
+          "description": "A detail line is identified only by its detail id: `line_item_contract_detail_id` for a subcontractor schedule of values detail line, and `line_item_change_order_detail_id` for a commitment change order detail line. `line_item_id` is null for both.",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2001,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": 3001,
+              "errors": [
+               "Retainage released cannot exceed retainage retained for a line item."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2002,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This line was removed from the schedule of values and can only be billed toward zero. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": []
+           }
+          }
+         },
+         "item_errors": {
+          "summary": "Line item validation error",
+          "description": "Returned when individual line items fail validation. Only the failing items are listed.",
+          "value": {
+           "errors": [
+            {
+             "id": 5001,
+             "line_item_id": 1001,
+             "item_type": "contract_item",
+             "errors": [
+              "Work completed this period is not a number"
+             ]
+            }
+           ]
           }
          }
         }
@@ -3841,25 +4084,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.1/requisitions',\n  qs: {view: 'SOME_STRING_VALUE', invite_id: 'SOME_INTEGER_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    commitment_id: 66005,\n    requisition: {\n      items: [\n        {\n          line_item_id: 1001,\n          detail_line_item_id: 1001,\n          item_type: 'contract_detail_item',\n          work_completed_this_period: 1000,\n          materials_presently_stored: 500,\n          materials_presently_stored_from_previous_progress: 250,\n          new_materials: 30,\n          new_materials_quantity: 30.1234,\n          stored_materials: 50,\n          stored_materials_quantity: 0.1,\n          work_completed_retainage_retained_this_period: 100,\n          materials_stored_retainage_currently_retained: 50,\n          work_completed_retainage_released_this_period: 0,\n          work_completed_this_period_quantity: 10,\n          work_completed_retainage_percent_this_period: 10,\n          materials_stored_retainage_percent_this_period: 10,\n          subcontractor_claimed_amount: 20.5,\n          status: 'rejected',\n          comment: 'This work was not yet completed'\n        }\n      ],\n      period_id: 20093,\n      requisition_start: '2013-10-01',\n      requisition_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      final: true,\n      invoice_number: 'ABC-1234',\n      payment_date: '2013-11-15',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review',\n      submitted_at: '2013-11-02',\n      prostore_file_ids: [42],\n      upload_ids: [['01HZB4TFFBZWDQ92N3RJFM5J2Z', '01HZB4TFERXDDQ354NTB09GEA6']],\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.1/requisitions',\n  qs: {view: 'SOME_STRING_VALUE', invite_id: 'SOME_INTEGER_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    commitment_id: 66005,\n    requisition: {\n      items: [\n        {\n          line_item_id: 1001,\n          detail_line_item_id: 1001,\n          item_type: 'contract_detail_item',\n          work_completed_this_period: 1000,\n          materials_presently_stored: 500,\n          materials_presently_stored_from_previous_progress: 250,\n          new_materials: 30,\n          new_materials_quantity: 30.1234,\n          stored_materials: 50,\n          stored_materials_quantity: 0.1,\n          work_completed_retainage_retained_this_period: 100,\n          materials_stored_retainage_currently_retained: 50,\n          work_completed_retainage_released_this_period: 0,\n          work_completed_this_period_quantity: 10,\n          work_completed_retainage_percent_this_period: 10,\n          materials_stored_retainage_percent_this_period: 10,\n          subcontractor_claimed_amount: 20.5,\n          status: 'rejected',\n          comment: 'This work was not yet completed',\n          funding_rule_id: 12345\n        }\n      ],\n      period_id: 20093,\n      requisition_start: '2013-10-01',\n      requisition_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      final: true,\n      invoice_number: 'ABC-1234',\n      payment_date: '2013-11-15',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review',\n      submitted_at: '2013-11-02',\n      prostore_file_ids: [42],\n      upload_ids: [['01HZB4TFFBZWDQ92N3RJFM5J2Z', '01HZB4TFERXDDQ354NTB09GEA6']],\n      currency_exchange_rate: 1.25,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":50,\\\"stored_materials_quantity\\\":0.1,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\"}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":50,\\\"stored_materials_quantity\\\":0.1,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\",\\\"funding_rule_id\\\":12345}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"currency_exchange_rate\\\":1.25,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"commitment_id\":66005,\"requisition\":{\"items\":[{\"line_item_id\":1001,\"detail_line_item_id\":1001,\"item_type\":\"contract_detail_item\",\"work_completed_this_period\":1000,\"materials_presently_stored\":500,\"materials_presently_stored_from_previous_progress\":250,\"new_materials\":30,\"new_materials_quantity\":30.1234,\"stored_materials\":50,\"stored_materials_quantity\":0.1,\"work_completed_retainage_retained_this_period\":100,\"materials_stored_retainage_currently_retained\":50,\"work_completed_retainage_released_this_period\":0,\"work_completed_this_period_quantity\":10,\"work_completed_retainage_percent_this_period\":10,\"materials_stored_retainage_percent_this_period\":10,\"subcontractor_claimed_amount\":20.5,\"status\":\"rejected\",\"comment\":\"This work was not yet completed\"}],\"period_id\":20093,\"requisition_start\":\"2013-10-01\",\"requisition_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"final\":true,\"invoice_number\":\"ABC-1234\",\"payment_date\":\"2013-11-15\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\",\"submitted_at\":\"2013-11-02\",\"prostore_file_ids\":[42],\"upload_ids\":[[\"01HZB4TFFBZWDQ92N3RJFM5J2Z\",\"01HZB4TFERXDDQ354NTB09GEA6\"]],\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"commitment_id\":66005,\"requisition\":{\"items\":[{\"line_item_id\":1001,\"detail_line_item_id\":1001,\"item_type\":\"contract_detail_item\",\"work_completed_this_period\":1000,\"materials_presently_stored\":500,\"materials_presently_stored_from_previous_progress\":250,\"new_materials\":30,\"new_materials_quantity\":30.1234,\"stored_materials\":50,\"stored_materials_quantity\":0.1,\"work_completed_retainage_retained_this_period\":100,\"materials_stored_retainage_currently_retained\":50,\"work_completed_retainage_released_this_period\":0,\"work_completed_this_period_quantity\":10,\"work_completed_retainage_percent_this_period\":10,\"materials_stored_retainage_percent_this_period\":10,\"subcontractor_claimed_amount\":20.5,\"status\":\"rejected\",\"comment\":\"This work was not yet completed\",\"funding_rule_id\":12345}],\"period_id\":20093,\"requisition_start\":\"2013-10-01\",\"requisition_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"final\":true,\"invoice_number\":\"ABC-1234\",\"payment_date\":\"2013-11-15\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\",\"submitted_at\":\"2013-11-02\",\"prostore_file_ids\":[42],\"upload_ids\":[[\"01HZB4TFFBZWDQ92N3RJFM5J2Z\",\"01HZB4TFERXDDQ354NTB09GEA6\"]],\"currency_exchange_rate\":1.25,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":50,\\\"stored_materials_quantity\\\":0.1,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\"}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/requisitions?view=SOME_STRING_VALUE&invite_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":50,\\\"stored_materials_quantity\\\":0.1,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\",\\\"funding_rule_id\\\":12345}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"currency_exchange_rate\\\":1.25,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4279,7 +4522,7 @@
      },
      {
       "summary": "Added header_only view",
-      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and \u2014 for `progressive` contracts only \u2014 `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
+      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and — for `progressive` contracts only — `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
       "endpoint": "POST /requisitions",
       "type": "feature",
       "breaking": false,
@@ -4344,6 +4587,126 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "previous_requisition_id is now populated for Simplified Invoicing invoices",
+      "description": "`previous_requisition_id` was always `null` for invoices whose `contract_invoicing_method` is `simplified`, because Simplified Invoicing does not store an invoice chain. It is now resolved as the non-deleted invoice on the same commitment that immediately precedes this one (`null` for the first invoice on the commitment). The field, its type and its nullability are unchanged; only the value for Simplified Invoicing invoices changes, and the field was never functional for them. Simplified Invoicing is not generally available, so no existing integration is affected. Progressive invoices are unaffected.",
+      "endpoint": "POST /requisitions",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Create Requisition (Subcontractor Invoice) accepts an exchange rate",
+      "description": "Admins can now set the exchange rate when creating a Requisition (Subcontractor Invoice) on a commitment whose currency differs from the project currency. When no rate is provided, the commitment exchange rate is used, as before.",
+      "endpoint": "POST /requisitions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-19",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "POST /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Added funding_rule_id line item request parameter",
+      "description": "The request body now documents a funding_rule_id line item parameter for assigning a funding rule to the line item, or null to clear it. The parameter is only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+      "endpoint": "POST /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Documented Simplified Invoicing and added examples",
+      "description": "Documented Simplified Invoicing behavior and the 400 per-line validation error body, including errors on detail lines, and added named examples for progressive and simplified invoices. The response is unchanged.",
+      "endpoint": "POST /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Documented create defaults, side effects and the item error body",
+      "description": "Documented how the billing period and status are chosen, the records create adds, and the 400 body for line item errors. The behavior is unchanged.",
+      "endpoint": "POST /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only, and a version sent in the request is ignored.",
+      "endpoint": "POST /requisitions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#create-requisition-subcontractor-invoices-for-commitment"
      }
     ]
    },
@@ -4387,8 +4750,8 @@
      "stage": "ga",
      "exposure": "public"
     },
-    "summary": "Show Requisition (Subcontractor Invoice)",
-    "description": "Return a Requisition (Subcontractor Invoice) on a specified Project",
+    "summary": "Show Requisition (Subcontractor Invoice) (v1.1)",
+    "description": "Return a Requisition (Subcontractor Invoice) on a specified Project\n\nThe default view returns the header and `summary` without `items`; request lines with `view=items` or `view=extended`, and an unrecognized `view` returns the default view. A requisition on a commitment the user cannot see returns 404.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -4487,6 +4850,12 @@
            "example": true,
            "nullable": true
           },
+          "version": {
+           "type": "integer",
+           "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+           "example": 3,
+           "readOnly": true
+          },
           "vendor_name": {
            "type": "string",
            "description": "Name of Vendor for Invoice",
@@ -5042,7 +5411,7 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -5061,6 +5430,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -5160,8 +5535,20 @@
              },
              "item_type": {
               "type": "string",
-              "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+              "deprecated": true,
+              "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
               "example": "contract_detail_item"
+             },
+             "item_type_v2": {
+              "type": "string",
+              "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+              "enum": [
+               "contract_item",
+               "change_order_detail_item",
+               "change_order_item",
+               "contract_detail_item",
+               "whole_change_order_item"
+              ]
              },
              "accounting_method": {
               "type": "string",
@@ -5435,6 +5822,12 @@
               "description": "Line Number for the item",
               "example": "1.1"
              },
+             "funding_rule_id": {
+              "type": "integer",
+              "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+              "nullable": true,
+              "example": 12345
+             },
              "ssr_manual_override": {
               "type": "boolean",
               "description": "SSR Manual Override",
@@ -5478,7 +5871,7 @@
              "uom": {
               "type": "string",
               "description": "Unit of measure for this line item",
-              "example": "m\u00b2"
+              "example": "m²"
              }
             }
            }
@@ -5651,6 +6044,16 @@
        }
       }
      },
+     "404": {
+      "description": "Not Found. Returned with an empty `{}` body when the requisition does not exist or is on a commitment the user cannot see.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
      "default": {
       "description": "Unexpected error",
       "content": {
@@ -5712,6 +6115,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Added view_add_change_orders_modal control to the Requisition action_policy",
+      "description": "The `action_policy` returned for a Requisition now includes a `view_add_change_orders_modal` control with a `requisition` verdict (`allowed`, `tooltip`) that indicates whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while approved or pending billable change orders are waiting on an approved schedule of values.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-30",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
+     },
+     {
       "summary": "Show Requisition (Subcontractor Invoice) now includes Requisition Items",
       "description": "This endpoint now includes information about each requisition item.",
       "endpoint": "GET /requisitions/{id}",
@@ -5726,7 +6146,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Support view parameter",
@@ -5743,7 +6163,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added custom_fields to the output.",
@@ -5760,7 +6180,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added detailed WBS Segment information to the extended response",
@@ -5777,7 +6197,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added line_number to the extended response",
@@ -5794,7 +6214,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added currency_configuration to the output.",
@@ -5811,7 +6231,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Show Requisition (Subcontractor Invoice) is now publicly available.",
@@ -5828,7 +6248,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Show Requisition (Subcontractor Invoice) should now return the previous requisition id.",
@@ -5845,7 +6265,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added total_completed_stored_to_date_from_previous, net_amount, gross_amount, and materials_stored_retainage_new_materials to Requisitions (Subcontractor Invoice) endpoint response",
@@ -5862,7 +6282,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added move_materials_to_previous_work_completed to the response.",
@@ -5879,7 +6299,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added stored materials fields to unit based items in response",
@@ -5896,7 +6316,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added exchange rate and base currency code to the response",
@@ -5913,7 +6333,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added materials moved fields to items in response",
@@ -5930,7 +6350,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added Invoice Type to response",
@@ -5947,7 +6367,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added item packages attribute in response",
@@ -5964,7 +6384,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "custom_fields will always show independently of project settings.",
@@ -5981,7 +6401,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added previous_progress_id to requisition items",
@@ -5998,7 +6418,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added tax_code information to requisition items",
@@ -6015,7 +6435,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added tax summary",
@@ -6032,7 +6452,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added unit of measure (uom) field to requisition items",
@@ -6049,11 +6469,11 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added header_only view",
-      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and \u2014 for `progressive` contracts only \u2014 `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
+      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and — for `progressive` contracts only — `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
       "endpoint": "GET /requisitions/{id}",
       "type": "feature",
       "breaking": false,
@@ -6066,7 +6486,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added subtiers_certified_by to the response",
@@ -6083,7 +6503,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "summary_text is now gated on progressive contracts in the extended view",
@@ -6100,7 +6520,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Added contract_invoicing_method to the response.",
@@ -6117,7 +6537,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      },
      {
       "summary": "Notice of General Availability",
@@ -6134,7 +6554,75 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
+     },
+     {
+      "summary": "previous_requisition_id is now populated for Simplified Invoicing invoices",
+      "description": "`previous_requisition_id` was always `null` for invoices whose `contract_invoicing_method` is `simplified`, because Simplified Invoicing does not store an invoice chain. It is now resolved as the non-deleted invoice on the same commitment that immediately precedes this one (`null` for the first invoice on the commitment). The field, its type and its nullability are unchanged; only the value for Simplified Invoicing invoices changes, and the field was never functional for them. Simplified Invoicing is not generally available, so no existing integration is affected. Progressive invoices are unaffected.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
+     },
+     {
+      "summary": "Documented the default view and the 404 response",
+      "description": "Documented that the default view has no items and that a missing or invisible requisition returns 404 with an empty body. The response is unchanged.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#show-requisition-subcontractor-invoice-v11"
      }
     ]
    },
@@ -6145,7 +6633,7 @@
      "exposure": "public"
     },
     "summary": "Update Requisition (Subcontractor Invoice)",
-    "description": "Update a specified Requisition (Subcontractor Invoice). Users without admin permissions can only update a requisition (sub invoice) if it is the most recent and has a status of 'draft' or 'revise_and_resubmit'. Users with admin permissions can update a requisition (sub invoice) regardless of its status or whether it is the most recent. Requisition items are optional.",
+    "description": "Update a specified Requisition (Subcontractor Invoice). Users without admin permissions can only update a requisition (sub invoice) if it is the most recent and has a status of 'draft' or 'revise_and_resubmit'. Users with admin permissions can update a requisition (sub invoice) regardless of its status or whether it is the most recent. Requisition items are optional.\n\n**Simplified Invoicing:** A commitment is invoiced with one of two methods, returned as `contract_invoicing_method`: `progressive` (Construction Progress Invoicing) or `simplified` (Simplified Invoicing). On a `simplified` commitment every invoice stands on its own, so the most-recent restriction above does not apply; the status restriction still does. Line items can be sent without an invoice line `id`: each item is matched to its schedule of values line by `line_item_id` (`contract_item`, `change_order_item`) or `detail_line_item_id` (`contract_detail_item`, `change_order_detail_item`). Lines not yet on the invoice are added when they bill a non-zero amount, and lines whose amounts are all sent as zero are removed from the invoice unless the item sets a different `funding_rule_id`. See the request examples. The save is validated against the totals billed across all invoices on the commitment and returns 400 with per-line errors when it fails.\n\n`requisition.due_date` is ignored on update, and fields hidden by the project's configurable fieldset are dropped silently. Permission rules run on each field whose submitted value differs from the stored value. Values are compared without type conversion, so dates and amounts sent as strings, and `items`, are always checked. A rejected field returns 403 with `errors` keyed by field name.",
     "tags": [
      "Requisitions (Subcontractor Invoice)"
     ],
@@ -6175,8 +6663,7 @@
         "title": "Body",
         "type": "object",
         "required": [
-         "project_id",
-         "commitment_id"
+         "project_id"
         ],
         "properties": {
          "project_id": {
@@ -6186,7 +6673,7 @@
          },
          "commitment_id": {
           "type": "integer",
-          "description": "Commitment ID",
+          "description": "ID of the requisition's commitment. Optional; when omitted, permissions are checked against the requisition's own commitment.",
           "example": 66005
          },
          "requisition": {
@@ -6196,34 +6683,35 @@
           "properties": {
            "items": {
             "type": "array",
+            "description": "Line items to update. On a `progressive` commitment, identify each item by its `id` and `item_type`.\n\nOn a `simplified` commitment, `id` is optional. An item without an `id` is matched to the invoice line for the same schedule of values line: by `line_item_id` for `contract_item` and `change_order_item`, and by `detail_line_item_id` for `contract_detail_item` and `change_order_detail_item`. A line that is not on the invoice yet is added when the item bills a non-zero amount or sets a different `funding_rule_id`, and is skipped otherwise. A line already on the invoice is removed when every amount sent for it is zero and the item does not set a different `funding_rule_id`. These ids are the `source_id` values returned by the v2.0 new line items endpoint, and the `line_item_id` and `detail_line_item_id` values on the invoice's items.",
             "items": {
              "type": "object",
              "required": [
-              "id",
               "item_type"
              ],
              "properties": {
               "id": {
                "type": "integer",
-               "description": "The id of a requisition line item",
+               "description": "The id of a requisition line item. Required on a `progressive` commitment. Optional on a `simplified` commitment, where the item can be identified by `line_item_id` or `detail_line_item_id` instead.",
                "example": 1001
               },
               "line_item_id": {
                "type": "integer",
-               "description": "The line item id of a contract line item",
+               "description": "The schedule of values line item id. On a `simplified` commitment, identifies a `contract_item` or `change_order_item` sent without an `id`.",
                "example": 1001
               },
               "detail_line_item_id": {
                "type": "integer",
-               "description": "Contract Detail Item ID",
+               "description": "Parent detail line item ID. For `contract_detail_item`, this is a Work Order / Purchase Order Contract Detail Line Item ID. For `change_order_detail_item`, this is a Change Order Detail Line Item ID (Commitment Change Order SSOV).",
                "example": 1001
               },
               "item_type": {
                "type": "string",
-               "description": "The type of the item your are updating. Required if you are updating a line item.",
+               "description": "The type of the item you are updating. Required if you are updating a line item. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row (a detail row that hangs off an approved change order rather than the base contract SOV).",
                "enum": [
                 "contract_item",
                 "contract_detail_item",
+                "change_order_detail_item",
                 "change_order_item"
                ],
                "example": "contract_detail_item"
@@ -6240,7 +6728,8 @@
               },
               "materials_presently_stored_from_previous_progress": {
                "type": "string",
-               "description": "The amount of materials presently stored from the previous progress",
+               "deprecated": true,
+               "description": "Not accepted on update; the server ignores this field.",
                "example": 250
               },
               "new_materials": {
@@ -6313,6 +6802,12 @@
                "type": "string",
                "description": "Comment about the invoice line item",
                "example": "This work was not yet completed"
+              },
+              "funding_rule_id": {
+               "type": "integer",
+               "description": "ID of the funding rule to assign to this line item. Pass null to clear it. Only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+               "nullable": true,
+               "example": 12345
               }
              }
             }
@@ -6349,6 +6844,21 @@
             "type": "string",
             "description": "Invoice number",
             "example": "ABC-1234"
+           },
+           "comment": {
+            "type": "string",
+            "description": "Comment on the Requisition (Subcontractor Invoice).",
+            "example": "Includes stored materials for level 2."
+           },
+           "total_claimed_amount": {
+            "type": "string",
+            "description": "Total amount claimed on the Requisition (Subcontractor Invoice). Only users with Admin on the Commitments tool can change it; other users get 403. When omitted and line items change, the server recalculates it from the line items.",
+            "example": "1500.00"
+           },
+           "currency_exchange_rate": {
+            "type": "number",
+            "description": "Exchange rate from the project currency to the commitment currency for this Requisition (Subcontractor Invoice). Accepted from users with Admin permission on the Commitments tool when multi-currency is enabled and the commitment currency differs from the project currency. Only the latest invoice can be changed, and not after it has synced or started exporting to ERP. Must be greater than 0 with at most 6 decimal places. When omitted, the stored rate is left unchanged.",
+            "example": 1.25
            },
            "payment_date": {
             "type": "string",
@@ -6435,6 +6945,79 @@
           }
          }
         }
+       },
+       "examples": {
+        "simplified_bill_lines_without_ids": {
+         "summary": "Simplified commitment, bill lines without invoice line ids",
+         "description": "Each item names its schedule of values line instead of an invoice line `id`. Lines already on the invoice are updated, and lines not on it yet are added: a base contract line and an approved change order line by `line_item_id`, and a subcontractor schedule of values detail line and a change order detail line by `detail_line_item_id`.",
+         "value": {
+          "project_id": 55001,
+          "commitment_id": 66006,
+          "requisition": {
+           "items": [
+            {
+             "item_type": "contract_item",
+             "line_item_id": 1001,
+             "work_completed_this_period": "2500.00"
+            },
+            {
+             "item_type": "change_order_item",
+             "line_item_id": 1005,
+             "work_completed_this_period": "800.00"
+            },
+            {
+             "item_type": "contract_detail_item",
+             "detail_line_item_id": 2001,
+             "work_completed_this_period": "1200.00"
+            },
+            {
+             "item_type": "change_order_detail_item",
+             "detail_line_item_id": 3001,
+             "work_completed_this_period": "400.00"
+            }
+           ]
+          }
+         }
+        },
+        "simplified_remove_line_without_id": {
+         "summary": "Simplified commitment, remove a line without its invoice line id",
+         "description": "Sending zero for every amount on a line that is already on the invoice, without setting a different `funding_rule_id`, removes the line from the invoice.",
+         "value": {
+          "project_id": 55001,
+          "commitment_id": 66006,
+          "requisition": {
+           "items": [
+            {
+             "item_type": "contract_detail_item",
+             "detail_line_item_id": 2001,
+             "work_completed_this_period": "0"
+            }
+           ]
+          }
+         }
+        },
+        "progressive_update_by_id": {
+         "summary": "Progressive commitment, update lines by invoice line id",
+         "description": "On a progressive commitment every item is identified by the invoice line `id` and `item_type`.",
+         "value": {
+          "project_id": 55001,
+          "commitment_id": 66005,
+          "requisition": {
+           "items": [
+            {
+             "id": 5001,
+             "item_type": "contract_item",
+             "work_completed_this_period": "2500.00"
+            },
+            {
+             "id": 5002,
+             "item_type": "contract_detail_item",
+             "work_completed_this_period": "1200.00"
+            }
+           ]
+          }
+         }
+        }
        }
       }
      }
@@ -6506,6 +7089,12 @@
            "description": "true or false value indicating whether or not this is the final invoice",
            "example": true,
            "nullable": true
+          },
+          "version": {
+           "type": "integer",
+           "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+           "example": 3,
+           "readOnly": true
           },
           "vendor_name": {
            "type": "string",
@@ -7062,7 +7651,7 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -7081,6 +7670,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -7180,8 +7775,20 @@
              },
              "item_type": {
               "type": "string",
-              "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+              "deprecated": true,
+              "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
               "example": "contract_detail_item"
+             },
+             "item_type_v2": {
+              "type": "string",
+              "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+              "enum": [
+               "contract_item",
+               "change_order_detail_item",
+               "change_order_item",
+               "contract_detail_item",
+               "whole_change_order_item"
+              ]
              },
              "accounting_method": {
               "type": "string",
@@ -7455,6 +8062,12 @@
               "description": "Line Number for the item",
               "example": "1.1"
              },
+             "funding_rule_id": {
+              "type": "integer",
+              "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+              "nullable": true,
+              "example": 12345
+             },
              "ssr_manual_override": {
               "type": "boolean",
               "description": "SSR Manual Override",
@@ -7498,7 +8111,7 @@
              "uom": {
               "type": "string",
               "description": "Unit of measure for this line item",
-              "example": "m\u00b2"
+              "example": "m²"
              }
             }
            }
@@ -7603,12 +8216,39 @@
            }
           }
          }
+        },
+        "examples": {
+         "progressive": {
+          "summary": "Progressive commitment",
+          "value": {
+           "id": 58820,
+           "previous_requisition_id": 58819,
+           "project_id": 789,
+           "commitment_id": 66005,
+           "invoice_number": "ABC-1234",
+           "status": "under_review",
+           "contract_invoicing_method": "progressive"
+          }
+         },
+         "simplified": {
+          "summary": "Simplified commitment",
+          "description": "`previous_requisition_id` is the invoice on the same commitment with the next lower id, or null for the first invoice. The `summary_text` object is never returned for `simplified` commitments.",
+          "value": {
+           "id": 58830,
+           "previous_requisition_id": 58829,
+           "project_id": 789,
+           "commitment_id": 66006,
+           "invoice_number": "SI-0007",
+           "status": "under_review",
+           "contract_invoicing_method": "simplified"
+          }
+         }
         }
        }
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. For a `simplified` commitment, also returned when the save fails validation against the totals billed across all invoices on the commitment. `errors.line_items` lists each failing line, identified by `line_item_id`, `line_item_contract_detail_id`, or `line_item_change_order_detail_id`, with its messages. `errors.contract` lists contract-level messages. A line or the contract is overbilled when its total billed exceeds its scheduled value; overbilling is allowed when the project allows overbilling of invoices. Retainage released cannot exceed retainage retained on a line. A line removed from the schedule of values can only be billed toward zero.",
       "content": {
        "application/json": {
         "schema": {
@@ -7633,6 +8273,63 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing validation error",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": 1001,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": [
+             "This invoice could not be saved because the contract total is over billed. Please adjust your billing amounts."
+            ]
+           }
+          }
+         },
+         "simplified_validation_error_with_detail_items": {
+          "summary": "Simplified Invoicing validation error on detail lines",
+          "description": "A detail line is identified only by its detail id: `line_item_contract_detail_id` for a subcontractor schedule of values detail line, and `line_item_change_order_detail_id` for a commitment change order detail line. `line_item_id` is null for both.",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2001,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": 3001,
+              "errors": [
+               "Retainage released cannot exceed retainage retained for a line item."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2002,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This line was removed from the schedule of values and can only be billed toward zero. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": []
+           }
           }
          }
         }
@@ -7697,6 +8394,16 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "field_not_permitted": {
+          "summary": "Field change not permitted",
+          "value": {
+           "errors": {
+            "status": "The status of this invoice cannot be changed because there is a workflow enabled for this project."
+           }
           }
          }
         }
@@ -7791,25 +8498,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    commitment_id: 66005,\n    requisition: {\n      items: [\n        {\n          id: 1001,\n          line_item_id: 1001,\n          detail_line_item_id: 1001,\n          item_type: 'contract_detail_item',\n          work_completed_this_period: 1000,\n          materials_presently_stored: 500,\n          materials_presently_stored_from_previous_progress: 250,\n          new_materials: 30,\n          new_materials_quantity: 30.1234,\n          stored_materials: '0.00',\n          stored_materials_quantity: 50.456,\n          work_completed_retainage_retained_this_period: 100,\n          materials_stored_retainage_currently_retained: 50,\n          work_completed_retainage_released_this_period: 0,\n          work_completed_this_period_quantity: 10,\n          work_completed_retainage_percent_this_period: 10,\n          materials_stored_retainage_percent_this_period: 10,\n          subcontractor_claimed_amount: 20.5,\n          status: 'rejected',\n          comment: 'This work was not yet completed'\n        }\n      ],\n      period_id: 20093,\n      requisition_start: '2013-10-01',\n      requisition_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      final: true,\n      invoice_number: 'ABC-1234',\n      payment_date: '2013-11-15',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review',\n      submitted_at: '2013-11-02',\n      prostore_file_ids: [42],\n      upload_ids: [['01HZB4TFFBZWDQ92N3RJFM5J2Z', '01HZB4TFERXDDQ354NTB09GEA6']],\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    commitment_id: 66005,\n    requisition: {\n      items: [\n        {\n          id: 1001,\n          line_item_id: 1001,\n          detail_line_item_id: 1001,\n          item_type: 'contract_detail_item',\n          work_completed_this_period: 1000,\n          materials_presently_stored: 500,\n          materials_presently_stored_from_previous_progress: 250,\n          new_materials: 30,\n          new_materials_quantity: 30.1234,\n          stored_materials: '0.00',\n          stored_materials_quantity: 50.456,\n          work_completed_retainage_retained_this_period: 100,\n          materials_stored_retainage_currently_retained: 50,\n          work_completed_retainage_released_this_period: 0,\n          work_completed_this_period_quantity: 10,\n          work_completed_retainage_percent_this_period: 10,\n          materials_stored_retainage_percent_this_period: 10,\n          subcontractor_claimed_amount: 20.5,\n          status: 'rejected',\n          comment: 'This work was not yet completed',\n          funding_rule_id: 12345\n        }\n      ],\n      period_id: 20093,\n      requisition_start: '2013-10-01',\n      requisition_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      final: true,\n      invoice_number: 'ABC-1234',\n      comment: 'Includes stored materials for level 2.',\n      total_claimed_amount: '1500.00',\n      currency_exchange_rate: 1.25,\n      payment_date: '2013-11-15',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review',\n      submitted_at: '2013-11-02',\n      prostore_file_ids: [42],\n      upload_ids: [['01HZB4TFFBZWDQ92N3RJFM5J2Z', '01HZB4TFERXDDQ354NTB09GEA6']],\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"id\\\":1001,\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":\\\"0.00\\\",\\\"stored_materials_quantity\\\":50.456,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\"}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"id\\\":1001,\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":\\\"0.00\\\",\\\"stored_materials_quantity\\\":50.456,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\",\\\"funding_rule_id\\\":12345}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"comment\\\":\\\"Includes stored materials for level 2.\\\",\\\"total_claimed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":1.25,\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"commitment_id\":66005,\"requisition\":{\"items\":[{\"id\":1001,\"line_item_id\":1001,\"detail_line_item_id\":1001,\"item_type\":\"contract_detail_item\",\"work_completed_this_period\":1000,\"materials_presently_stored\":500,\"materials_presently_stored_from_previous_progress\":250,\"new_materials\":30,\"new_materials_quantity\":30.1234,\"stored_materials\":\"0.00\",\"stored_materials_quantity\":50.456,\"work_completed_retainage_retained_this_period\":100,\"materials_stored_retainage_currently_retained\":50,\"work_completed_retainage_released_this_period\":0,\"work_completed_this_period_quantity\":10,\"work_completed_retainage_percent_this_period\":10,\"materials_stored_retainage_percent_this_period\":10,\"subcontractor_claimed_amount\":20.5,\"status\":\"rejected\",\"comment\":\"This work was not yet completed\"}],\"period_id\":20093,\"requisition_start\":\"2013-10-01\",\"requisition_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"final\":true,\"invoice_number\":\"ABC-1234\",\"payment_date\":\"2013-11-15\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\",\"submitted_at\":\"2013-11-02\",\"prostore_file_ids\":[42],\"upload_ids\":[[\"01HZB4TFFBZWDQ92N3RJFM5J2Z\",\"01HZB4TFERXDDQ354NTB09GEA6\"]],\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"commitment_id\":66005,\"requisition\":{\"items\":[{\"id\":1001,\"line_item_id\":1001,\"detail_line_item_id\":1001,\"item_type\":\"contract_detail_item\",\"work_completed_this_period\":1000,\"materials_presently_stored\":500,\"materials_presently_stored_from_previous_progress\":250,\"new_materials\":30,\"new_materials_quantity\":30.1234,\"stored_materials\":\"0.00\",\"stored_materials_quantity\":50.456,\"work_completed_retainage_retained_this_period\":100,\"materials_stored_retainage_currently_retained\":50,\"work_completed_retainage_released_this_period\":0,\"work_completed_this_period_quantity\":10,\"work_completed_retainage_percent_this_period\":10,\"materials_stored_retainage_percent_this_period\":10,\"subcontractor_claimed_amount\":20.5,\"status\":\"rejected\",\"comment\":\"This work was not yet completed\",\"funding_rule_id\":12345}],\"period_id\":20093,\"requisition_start\":\"2013-10-01\",\"requisition_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"final\":true,\"invoice_number\":\"ABC-1234\",\"comment\":\"Includes stored materials for level 2.\",\"total_claimed_amount\":\"1500.00\",\"currency_exchange_rate\":1.25,\"payment_date\":\"2013-11-15\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\",\"submitted_at\":\"2013-11-02\",\"prostore_file_ids\":[42],\"upload_ids\":[[\"01HZB4TFFBZWDQ92N3RJFM5J2Z\",\"01HZB4TFERXDDQ354NTB09GEA6\"]],\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"id\\\":1001,\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":\\\"0.00\\\",\\\"stored_materials_quantity\\\":50.456,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\"}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/requisitions/%7Bid%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"commitment_id\\\":66005,\\\"requisition\\\":{\\\"items\\\":[{\\\"id\\\":1001,\\\"line_item_id\\\":1001,\\\"detail_line_item_id\\\":1001,\\\"item_type\\\":\\\"contract_detail_item\\\",\\\"work_completed_this_period\\\":1000,\\\"materials_presently_stored\\\":500,\\\"materials_presently_stored_from_previous_progress\\\":250,\\\"new_materials\\\":30,\\\"new_materials_quantity\\\":30.1234,\\\"stored_materials\\\":\\\"0.00\\\",\\\"stored_materials_quantity\\\":50.456,\\\"work_completed_retainage_retained_this_period\\\":100,\\\"materials_stored_retainage_currently_retained\\\":50,\\\"work_completed_retainage_released_this_period\\\":0,\\\"work_completed_this_period_quantity\\\":10,\\\"work_completed_retainage_percent_this_period\\\":10,\\\"materials_stored_retainage_percent_this_period\\\":10,\\\"subcontractor_claimed_amount\\\":20.5,\\\"status\\\":\\\"rejected\\\",\\\"comment\\\":\\\"This work was not yet completed\\\",\\\"funding_rule_id\\\":12345}],\\\"period_id\\\":20093,\\\"requisition_start\\\":\\\"2013-10-01\\\",\\\"requisition_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"final\\\":true,\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"comment\\\":\\\"Includes stored materials for level 2.\\\",\\\"total_claimed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":1.25,\\\"payment_date\\\":\\\"2013-11-15\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"submitted_at\\\":\\\"2013-11-02\\\",\\\"prostore_file_ids\\\":[42],\\\"upload_ids\\\":[[\\\"01HZB4TFFBZWDQ92N3RJFM5J2Z\\\",\\\"01HZB4TFERXDDQ354NTB09GEA6\\\"]],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -8195,7 +8902,7 @@
      },
      {
       "summary": "Added header_only view",
-      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and \u2014 for `progressive` contracts only \u2014 `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
+      "description": "Added a new `header_only` view value to the `view` query parameter. When specified, the response includes the default header fields plus `action_policy`, `tax_summary`, `accounting_method`, and — for `progressive` contracts only — `summary_text`. The `items` and `item_packages` collections are intentionally omitted. This view is intended for split header / line-items rendering, where the SOV line items are fetched separately.",
       "endpoint": "PATCH /requisitions/{id}",
       "type": "feature",
       "breaking": false,
@@ -8277,6 +8984,126 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "previous_requisition_id is now populated for Simplified Invoicing invoices",
+      "description": "`previous_requisition_id` was always `null` for invoices whose `contract_invoicing_method` is `simplified`, because Simplified Invoicing does not store an invoice chain. It is now resolved as the non-deleted invoice on the same commitment that immediately precedes this one (`null` for the first invoice on the commitment). The field, its type and its nullability are unchanged; only the value for Simplified Invoicing invoices changes, and the field was never functional for them. Simplified Invoicing is not generally available, so no existing integration is affected. Progressive invoices are unaffected.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Update Requisition (Subcontractor Invoice) accepts an exchange rate",
+      "description": "Admins can now set the exchange rate when updating the latest Requisition (Subcontractor Invoice) on a commitment whose currency differs from the project currency. The rate can be changed in any status until the invoice is synced or exporting to ERP. When no rate is sent, the stored rate is left unchanged.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-22",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added funding_rule_id line item request parameter",
+      "description": "The request body now documents a funding_rule_id line item parameter for assigning a funding rule to the line item, or null to clear it. The parameter is only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented Simplified Invoicing and added examples",
+      "description": "Documented Simplified Invoicing behavior and the 400 per-line validation error body, including errors on detail lines, and added named examples for progressive and simplified invoices. Documented that on a simplified commitment line items can be sent without an `id` and are matched by `line_item_id` or `detail_line_item_id`, so `id` is no longer listed as required, and added request examples. The response is unchanged.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented comment and total_claimed_amount; commitment_id is optional",
+      "description": "Added the accepted comment and total_claimed_amount (Admin on Commitments only) fields, marked commitment_id optional, and documented that due_date is ignored and the 403 body shape. The behavior is unchanged.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.1#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only, and a version sent in the request is ignored.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#update-requisition-subcontractor-invoice"
      }
     ]
    },
@@ -8307,7 +9134,7 @@
       "description": "OK"
      },
      "400": {
-      "description": "Bad Request. For Simplified Invoicing, returned when the delete's cumulative reversal would overbill a contract that disallows overbilling; the invoice is left intact.",
+      "description": "Bad Request. For Simplified Invoicing, returned when the delete's cumulative reversal would overbill a contract that disallows overbilling; the invoice is left intact. The body has the same `errors.line_items` and `errors.contract` shape as a failed create or update.",
       "content": {
        "application/json": {
         "schema": {
@@ -8332,6 +9159,26 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing delete rejected",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": 1001,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": []
+           }
           }
          }
         }
@@ -8563,6 +9410,24 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#delete-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added Simplified Invoicing delete error example",
+      "description": "Added an example of the 400 per-line validation error body returned when a Simplified Invoicing delete is rejected. The response is unchanged.",
+      "endpoint": "DELETE /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#delete-requisition-subcontractor-invoice"
      }
     ]
    },
@@ -8576,7 +9441,7 @@
      "exposure": "public"
     },
     "summary": "Add Change Order Package to a Requisition (Subcontractor Invoice)",
-    "description": "The Add Change Order Package endpoint allows for the addition of a Change Order Package to a Requisition (Subcontractor Invoice)\nwhich will cause change_order_items to be added to the Requisition (Subcontractor Invoice)",
+    "description": "The Add Change Order Package endpoint allows for the addition of a Change Order Package to a Requisition (Subcontractor Invoice)\nwhich will cause change_order_items to be added to the Requisition (Subcontractor Invoice)\n\nRejected for invoices whose `contract_invoicing_method` is `simplified`; approved change orders already appear on every simplified invoice.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -8639,6 +9504,12 @@
             "example": 21585118,
             "nullable": true,
             "type": "integer"
+           },
+           "funding_rule_id": {
+            "type": "integer",
+            "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+            "nullable": true,
+            "example": 12345
            },
            "line_item_id": {
             "type": "integer",
@@ -8873,7 +9744,7 @@
       }
      },
      "403": {
-      "description": "Forbidden",
+      "description": "Forbidden. Also returned when the invoice's `contract_invoicing_method` is `simplified`.",
       "content": {
        "application/json": {
         "schema": {
@@ -9097,6 +9968,40 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#add-change-order-package-to-a-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "POST /requisitions/{requisition_id}/add_change_order_package",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#add-change-order-package-to-a-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented Simplified Invoicing rejection",
+      "description": "Documented that this action is rejected for Simplified Invoicing invoices. The response is unchanged.",
+      "endpoint": "POST /requisitions/{requisition_id}/add_change_order_package",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#add-change-order-package-to-a-requisition-subcontractor-invoice"
      }
     ]
    },
@@ -9121,7 +10026,7 @@
      "exposure": "public"
     },
     "summary": "Remove Change Order Package from a Requisition (Subcontractor Invoice)",
-    "description": "Remove a specified Change Order Package from a Requisition (Subcontractor Invoice)",
+    "description": "Remove a specified Change Order Package from a Requisition (Subcontractor Invoice)\n\nRejected for invoices whose `contract_invoicing_method` is `simplified`; approved change orders already appear on every simplified invoice.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -9232,7 +10137,7 @@
       }
      },
      "403": {
-      "description": "Forbidden",
+      "description": "Forbidden. Also returned when the invoice's `contract_invoicing_method` is `simplified`.",
       "content": {
        "application/json": {
         "schema": {
@@ -9371,6 +10276,23 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#remove-change-order-package-from-a-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented Simplified Invoicing rejection",
+      "description": "Documented that this action is rejected for Simplified Invoicing invoices. The response is unchanged.",
+      "endpoint": "DELETE /requisitions/{requisition_id}/remove_change_order_package",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#remove-change-order-package-from-a-requisition-subcontractor-invoice"
      }
     ]
    },
@@ -9414,8 +10336,8 @@
      "stage": "ga",
      "exposure": "public"
     },
-    "summary": "Show Detail for Requisition (Subcontractor Invoice)",
-    "description": "Return Requisition (Subcontractor Invoice) Detail",
+    "summary": "Show G703 Detail Lines for Requisition (Subcontractor Invoice)",
+    "description": "Returns every G703 line of the Requisition (Subcontractor Invoice), contract and change order lines alike, in one unpaginated array. Requires permission to view the G703; a requisition on a commitment the user cannot see returns 404.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -9495,14 +10417,25 @@
            },
            "item_type": {
             "type": "string",
+            "deprecated": true,
             "enum": [
              "change_order_item",
              "whole_change_order_item",
              "contract_detail_item",
              "contract_item"
             ],
-            "description": "Requisition (Subcontractor Invoice) detail line type",
-            "example": "contract_detail_item"
+            "description": "Deprecated. Use `item_type_v2`. Requisition (Subcontractor Invoice) detail line type. Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here."
+           },
+           "item_type_v2": {
+            "type": "string",
+            "enum": [
+             "change_order_item",
+             "change_order_detail_item",
+             "whole_change_order_item",
+             "contract_detail_item",
+             "contract_item"
+            ],
+            "description": "Requisition (Subcontractor Invoice) detail line type. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row (a detail row that hangs off an approved change order rather than the base contract SOV)."
            },
            "cost_code_id": {
             "type": "integer",
@@ -9767,7 +10700,24 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#show-detail-for-requisition-subcontractor-invoice"
+      "link": "requisitions-subcontractor-invoices?version=1.0#show-g703-detail-lines-for-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented that detail returns every G703 line unpaginated",
+      "description": "Renamed the summary and documented that every G703 line comes back in one unpaginated array and needs permission to view the G703. The response is unchanged.",
+      "endpoint": "GET /requisitions/{requisition_id}/detail",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#show-g703-detail-lines-for-requisition-subcontractor-invoice"
      }
     ]
    },
@@ -9780,8 +10730,8 @@
      "stage": "ga",
      "exposure": "public"
     },
-    "summary": "List Requisitions (Subcontractor Invoices) for Project",
-    "description": "Return a list of Requisitions (Subcontractor Invoices) on a specified project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "summary": "List Requisitions (Subcontractor Invoices) for Project (v1.0)",
+    "description": "Return a list of Requisitions (Subcontractor Invoices) on a specified project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.\n\nReturns the v1.0 shape; `view` is not supported (use v1.1 for views and `filters[is_last]`). `per_page` defaults to 10,000, which is also the maximum, a value of 0 or less returns 400, and rows are limited to commitments the user can see.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -9939,7 +10889,8 @@
            },
            "electronic_signature_id": {
             "type": "integer",
-            "description": "Eletronic Signature ID (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": 20
            },
            "billing_date": {
@@ -9960,7 +10911,8 @@
            },
            "contract_name": {
             "type": "string",
-            "description": "Contract Name (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": "Contract SC-001"
            },
            "created_at": {
@@ -10010,7 +10962,8 @@
            },
            "invoice_type": {
             "type": "string",
-            "description": "Invoice type (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": "progress_and_retainage_release",
             "enum": [
              "progress",
@@ -10021,7 +10974,8 @@
            },
            "contract_invoicing_method": {
             "type": "string",
-            "description": "The invoicing method for the contract, either progressive or simplified (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": "progressive",
             "enum": [
              "progressive",
@@ -10031,7 +10985,8 @@
            },
            "move_materials_to_previous_work_completed": {
             "type": "boolean",
-            "description": "True if the Project Invoice Configuration is set to move materials to previous work completed (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": true,
             "nullable": false
            },
@@ -10052,6 +11007,13 @@
             "format": "date",
             "description": "Date requisition was paid (present in all views)",
             "example": "2013-11-15",
+            "nullable": true
+           },
+           "due_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Payment due date for the Requisition (Subcontractor Invoice). Returned only to users with Admin on the Commitments tool when Procore Pay is enabled for the project.",
+            "example": "2013-12-15",
             "nullable": true
            },
            "period_id": {
@@ -10085,7 +11047,9 @@
             "example": "approved"
            },
            "erp_status": {
-            "type": "string"
+            "type": "string",
+            "deprecated": true,
+            "description": "Not returned by v1.0."
            },
            "submitted_at": {
             "type": "string",
@@ -10123,12 +11087,14 @@
            },
            "total_claimed_amount": {
             "type": "string",
-            "description": "Total Claimed Amount for the Invoice (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": "100.00"
            },
            "deletable": {
             "type": "boolean",
-            "description": "A boolean indicating whether or not the invoice can be deleted. (present in all views)",
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "example": false
            },
            "custom_fields": {
@@ -10313,6 +11279,11 @@
               "description": "Current payment due",
               "example": 10812.6
              },
+             "current_payment_due_with_tax": {
+              "type": "string",
+              "description": "Current payment due, including applicable tax",
+              "example": 11353.23
+             },
              "formatted_period": {
               "type": "string",
               "description": "Formatted billing period",
@@ -10376,7 +11347,7 @@
              "tax_applicable_to_this_payment": {
               "type": "string",
               "description": "Tax applicable to this payment",
-              "example": 0
+              "example": 540.63
              },
              "total_completed_and_stored_to_date": {
               "type": "string",
@@ -10396,10 +11367,12 @@
             }
            },
            "action_policy": {
+            "deprecated": true,
+            "description": "Not returned by v1.0.",
             "allOf": [
              {
               "type": "object",
-              "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+              "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
               "properties": {
                "controls": {
                 "type": "object",
@@ -10418,6 +11391,12 @@
                  "requisition": {
                   "allowed": false,
                   "tooltip": "This invoice is not in a status that can be sent to ERP"
+                 }
+                },
+                "view_add_change_orders_modal": {
+                 "requisition": {
+                  "allowed": true,
+                  "tooltip": null
                  }
                 },
                 "remove_billable_change_orders": {
@@ -10609,7 +11588,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
      },
      {
       "summary": "Added custom_fields to the output.",
@@ -10626,7 +11605,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
      },
      {
       "summary": "Remove items from the docs response, as it's not returned in this endpoint",
@@ -10643,7 +11622,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
      },
      {
       "summary": "Added currency_configuration to the output.",
@@ -10660,7 +11639,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
      },
      {
       "summary": "Documented invoice_type, contract_invoicing_method, and move_materials_to_previous_work_completed in the response.",
@@ -10677,10 +11656,43 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project"
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
+     },
+     {
+      "summary": "Added current_payment_due_with_tax to the summary object",
+      "description": "Added current_payment_due_with_tax to the summary object, a tax-inclusive convenience figure equal to current_payment_due plus the applicable tax.",
+      "endpoint": "GET /requisitions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-27",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
+     },
+     {
+      "summary": "Deprecated v1.0 list fields the response never returns",
+      "description": "Marked as deprecated the fields the v1.0 response never returns (action_policy, contract_invoicing_method, contract_name, deletable, electronic_signature_id, erp_status, invoice_type, move_materials_to_previous_work_completed, total_claimed_amount), added the conditional due_date, and documented the per_page default and maximum. The response is unchanged.",
+      "endpoint": "GET /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#list-requisitions-subcontractor-invoices-for-project-v10"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "post": {
     "x-doc": {
@@ -10689,7 +11701,7 @@
      "exposure": "public"
     },
     "summary": "Create Requisition (Subcontractor Invoices) for Commitment",
-    "description": "Create a new Requisition (Subcontractor Invoices) for the specified Commitment",
+    "description": "Create a new Requisition (Subcontractor Invoices) for the specified Commitment\n\n**Simplified Invoicing:** A commitment is invoiced with one of two methods, returned as `contract_invoicing_method`: `progressive` (Construction Progress Invoicing) or `simplified` (Simplified Invoicing). On a `simplified` commitment every invoice stands on its own: any invoice can be edited, not only the most recent one, and new schedule of values lines and approved change orders are available on every invoice without being added. A new invoice only keeps the lines billed in the request. The save is validated against the totals billed across all invoices on the commitment; when it fails this version returns 422 without per-line details. Use version 1.1 to receive the per-line errors.",
     "tags": [
      "Requisitions (Subcontractor Invoices)"
     ],
@@ -10899,6 +11911,12 @@
            "description": "true or false value indicating whether or not this is the final invoice",
            "example": true,
            "nullable": true
+          },
+          "version": {
+           "type": "integer",
+           "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+           "example": 3,
+           "readOnly": true
           },
           "vendor_name": {
            "type": "string",
@@ -11455,7 +12473,7 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -11474,6 +12492,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -11573,8 +12597,20 @@
              },
              "item_type": {
               "type": "string",
-              "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+              "deprecated": true,
+              "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
               "example": "contract_detail_item"
+             },
+             "item_type_v2": {
+              "type": "string",
+              "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+              "enum": [
+               "contract_item",
+               "change_order_detail_item",
+               "change_order_item",
+               "contract_detail_item",
+               "whole_change_order_item"
+              ]
              },
              "accounting_method": {
               "type": "string",
@@ -11848,6 +12884,12 @@
               "description": "Line Number for the item",
               "example": "1.1"
              },
+             "funding_rule_id": {
+              "type": "integer",
+              "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+              "nullable": true,
+              "example": 12345
+             },
              "ssr_manual_override": {
               "type": "boolean",
               "description": "SSR Manual Override",
@@ -11891,7 +12933,7 @@
              "uom": {
               "type": "string",
               "description": "Unit of measure for this line item",
-              "example": "m\u00b2"
+              "example": "m²"
              }
             }
            }
@@ -11994,6 +13036,30 @@
              }
             }
            }
+          }
+         }
+        },
+        "examples": {
+         "progressive": {
+          "summary": "Progressive commitment",
+          "value": {
+           "id": 58820,
+           "project_id": 789,
+           "commitment_id": 66005,
+           "invoice_number": "ABC-1234",
+           "status": "draft",
+           "contract_invoicing_method": "progressive"
+          }
+         },
+         "simplified": {
+          "summary": "Simplified commitment",
+          "value": {
+           "id": 58830,
+           "project_id": 789,
+           "commitment_id": 66006,
+           "invoice_number": "SI-0007",
+           "status": "draft",
+           "contract_invoicing_method": "simplified"
           }
          }
         }
@@ -12108,6 +13174,46 @@
           },
           "exception": {
            "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. For a `simplified` commitment, returned when the save fails validation against the totals billed across all invoices on the commitment.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing validation error",
+          "value": {
+           "error": "unprocessable_entity"
           }
          }
         }
@@ -12264,9 +13370,43 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Documented Simplified Invoicing and added examples",
+      "description": "Documented Simplified Invoicing behavior and the 422 returned when a simplified invoice fails cumulative validation, and added named examples for progressive and simplified invoices. The response is unchanged.",
+      "endpoint": "POST /requisitions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#create-requisition-subcontractor-invoices-for-commitment"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only, and a version sent in the request is ignored.",
+      "endpoint": "POST /requisitions",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#create-requisition-subcontractor-invoices-for-commitment"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -12345,7 +13485,8 @@
           },
           "electronic_signature_id": {
            "type": "integer",
-           "description": "Eletronic Signature ID (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": 20
           },
           "billing_date": {
@@ -12366,7 +13507,8 @@
           },
           "contract_name": {
            "type": "string",
-           "description": "Contract Name (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": "Contract SC-001"
           },
           "created_at": {
@@ -12416,7 +13558,8 @@
           },
           "invoice_type": {
            "type": "string",
-           "description": "Invoice type (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": "progress_and_retainage_release",
            "enum": [
             "progress",
@@ -12427,7 +13570,8 @@
           },
           "contract_invoicing_method": {
            "type": "string",
-           "description": "The invoicing method for the contract, either progressive or simplified (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": "progressive",
            "enum": [
             "progressive",
@@ -12437,7 +13581,8 @@
           },
           "move_materials_to_previous_work_completed": {
            "type": "boolean",
-           "description": "True if the Project Invoice Configuration is set to move materials to previous work completed (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": true,
            "nullable": false
           },
@@ -12458,6 +13603,13 @@
            "format": "date",
            "description": "Date requisition was paid (present in all views)",
            "example": "2013-11-15",
+           "nullable": true
+          },
+          "due_date": {
+           "type": "string",
+           "format": "date",
+           "description": "Payment due date for the Requisition (Subcontractor Invoice). Returned only to users with Admin on the Commitments tool when Procore Pay is enabled for the project.",
+           "example": "2013-12-15",
            "nullable": true
           },
           "period_id": {
@@ -12491,7 +13643,9 @@
            "example": "approved"
           },
           "erp_status": {
-           "type": "string"
+           "type": "string",
+           "deprecated": true,
+           "description": "Not returned by v1.0."
           },
           "submitted_at": {
            "type": "string",
@@ -12529,12 +13683,14 @@
           },
           "total_claimed_amount": {
            "type": "string",
-           "description": "Total Claimed Amount for the Invoice (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": "100.00"
           },
           "deletable": {
            "type": "boolean",
-           "description": "A boolean indicating whether or not the invoice can be deleted. (present in all views)",
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "example": false
           },
           "custom_fields": {
@@ -12719,6 +13875,11 @@
              "description": "Current payment due",
              "example": 10812.6
             },
+            "current_payment_due_with_tax": {
+             "type": "string",
+             "description": "Current payment due, including applicable tax",
+             "example": 11353.23
+            },
             "formatted_period": {
              "type": "string",
              "description": "Formatted billing period",
@@ -12782,7 +13943,7 @@
             "tax_applicable_to_this_payment": {
              "type": "string",
              "description": "Tax applicable to this payment",
-             "example": 0
+             "example": 540.63
             },
             "total_completed_and_stored_to_date": {
              "type": "string",
@@ -12802,10 +13963,12 @@
            }
           },
           "action_policy": {
+           "deprecated": true,
+           "description": "Not returned by v1.0.",
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -12824,6 +13987,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -13083,9 +14252,25 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#show-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Deprecated fields the v1.0 show response never returns",
+      "description": "Marked as deprecated the fields the v1.0 response never returns and added the conditional due_date. The response is unchanged.",
+      "endpoint": "GET /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#show-requisition-subcontractor-invoice"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "patch": {
     "x-doc": {
@@ -13094,7 +14279,7 @@
      "exposure": "public"
     },
     "summary": "Update Requisition (Subcontractor Invoice)",
-    "description": "Update a specified Requisition (Subcontractor Invoice). Users without admin permissions can only update a requisition (sub invoice) if it is the most recent and has a status of 'draft' or 'revise_and_resubmit'. Users with admin permissions can update a requisition (sub invoice) regardless of its status or whether it is the most recent.",
+    "description": "Update a specified Requisition (Subcontractor Invoice). Users without admin permissions can only update a requisition (sub invoice) if it is the most recent and has a status of 'draft' or 'revise_and_resubmit'. Users with admin permissions can update a requisition (sub invoice) regardless of its status or whether it is the most recent.\n\n**Simplified Invoicing:** A commitment is invoiced with one of two methods, returned as `contract_invoicing_method`: `progressive` (Construction Progress Invoicing) or `simplified` (Simplified Invoicing). On a `simplified` commitment every invoice stands on its own, so the most-recent restriction above does not apply; the status restriction still does. This version updates the invoice's own fields only and does not accept line items. Use version 1.1 to bill line items, including lines sent without an invoice line `id`. The save is validated against the totals billed across all invoices on the commitment and returns 400 with per-line errors when it fails.",
     "tags": [
      "Requisitions (Subcontractor Invoice)"
     ],
@@ -13304,6 +14489,12 @@
            "description": "true or false value indicating whether or not this is the final invoice",
            "example": true,
            "nullable": true
+          },
+          "version": {
+           "type": "integer",
+           "description": "Version of the requisition. Read-only; any value sent in a request is ignored.",
+           "example": 3,
+           "readOnly": true
           },
           "vendor_name": {
            "type": "string",
@@ -13860,7 +15051,7 @@
            "allOf": [
             {
              "type": "object",
-             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict.",
+             "description": "Action policy for a Requisition (Subcontractor Invoice). Each key under `controls` is the name of an action (e.g. `update`, `destroy`, `send_to_erp`); each leaf is a `{ allowed: boolean, tooltip: string|null }` pair indicating whether the calling user can perform that action and, if not, why. Action-shaped controls (like `destroy`) nest a single `requisition` key, while field-shaped controls (like `update`) list one key per editable field; field-shaped controls may also nest an `items` object to gate edits on individual line item fields. `remove_billable_change_orders` additionally nests a `change_orders` object keyed by change order id, giving a per-change-order verdict (for example, a change order that was already billed on a previous invoice cannot be removed) alongside the requisition-level verdict. `view_add_change_orders_modal` reports whether the Add Change Orders modal can be shown. It applies the same checks as `add_billable_change_orders`, except that having no billable change orders left to add does not deny it while change orders in an approved or pending billable package are waiting on an approved schedule of values (SSOV). That waiting case needs the `invoicing.pending-change-orders.include-non-billable` flag. Any other failed check, such as the invoice not being the last one, still denies it.",
              "properties": {
               "controls": {
                "type": "object",
@@ -13879,6 +15070,12 @@
                 "requisition": {
                  "allowed": false,
                  "tooltip": "This invoice is not in a status that can be sent to ERP"
+                }
+               },
+               "view_add_change_orders_modal": {
+                "requisition": {
+                 "allowed": true,
+                 "tooltip": null
                 }
                },
                "remove_billable_change_orders": {
@@ -13978,8 +15175,20 @@
              },
              "item_type": {
               "type": "string",
-              "description": "Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item)",
+              "deprecated": true,
+              "description": "Deprecated. Use `item_type_v2`. Item Type - (contract_item, contract_detail_item, change_order_item, whole_change_order_item). Commitment Change Order SSOV detail rows are reported as `contract_detail_item` here.",
               "example": "contract_detail_item"
+             },
+             "item_type_v2": {
+              "type": "string",
+              "description": "Item Type - one of `contract_item`, `contract_detail_item`, `change_order_detail_item`, `change_order_item`, or `whole_change_order_item`. `change_order_detail_item` identifies a Commitment Change Order (CCO) SSOV detail row.",
+              "enum": [
+               "contract_item",
+               "change_order_detail_item",
+               "change_order_item",
+               "contract_detail_item",
+               "whole_change_order_item"
+              ]
              },
              "accounting_method": {
               "type": "string",
@@ -14253,6 +15462,12 @@
               "description": "Line Number for the item",
               "example": "1.1"
              },
+             "funding_rule_id": {
+              "type": "integer",
+              "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+              "nullable": true,
+              "example": 12345
+             },
              "ssr_manual_override": {
               "type": "boolean",
               "description": "SSR Manual Override",
@@ -14296,7 +15511,7 @@
              "uom": {
               "type": "string",
               "description": "Unit of measure for this line item",
-              "example": "m\u00b2"
+              "example": "m²"
              }
             }
            }
@@ -14401,12 +15616,36 @@
            }
           }
          }
+        },
+        "examples": {
+         "progressive": {
+          "summary": "Progressive commitment",
+          "value": {
+           "id": 58820,
+           "project_id": 789,
+           "commitment_id": 66005,
+           "invoice_number": "ABC-1234",
+           "status": "under_review",
+           "contract_invoicing_method": "progressive"
+          }
+         },
+         "simplified": {
+          "summary": "Simplified commitment",
+          "value": {
+           "id": 58830,
+           "project_id": 789,
+           "commitment_id": 66006,
+           "invoice_number": "SI-0007",
+           "status": "under_review",
+           "contract_invoicing_method": "simplified"
+          }
+         }
         }
        }
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. For a `simplified` commitment, also returned when the save fails validation against the totals billed across all invoices on the commitment. `errors.line_items` lists each failing line, identified by `line_item_id`, `line_item_contract_detail_id`, or `line_item_change_order_detail_id`, with its messages. `errors.contract` lists contract-level messages. A line or the contract is overbilled when its total billed exceeds its scheduled value; overbilling is allowed when the project allows overbilling of invoices. Retainage released cannot exceed retainage retained on a line. A line removed from the schedule of values can only be billed toward zero.",
       "content": {
        "application/json": {
         "schema": {
@@ -14431,6 +15670,63 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing validation error",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": 1001,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": [
+             "This invoice could not be saved because the contract total is over billed. Please adjust your billing amounts."
+            ]
+           }
+          }
+         },
+         "simplified_validation_error_with_detail_items": {
+          "summary": "Simplified Invoicing validation error on detail lines",
+          "description": "A detail line is identified only by its detail id: `line_item_contract_detail_id` for a subcontractor schedule of values detail line, and `line_item_change_order_detail_id` for a commitment change order detail line. `line_item_id` is null for both.",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2001,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": 3001,
+              "errors": [
+               "Retainage released cannot exceed retainage retained for a line item."
+              ]
+             },
+             {
+              "line_item_id": null,
+              "line_item_contract_detail_id": 2002,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This line was removed from the schedule of values and can only be billed toward zero. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": []
+           }
           }
          }
         }
@@ -14701,9 +15997,43 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Documented Simplified Invoicing and added examples",
+      "description": "Documented Simplified Invoicing behavior and the 400 per-line validation error body, including errors on detail lines, and added named examples for progressive and simplified invoices. Noted that this version does not accept line items. The response is unchanged.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#update-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added read-only version to the Requisition response",
+      "description": "The response now includes version, the version of the requisition. It is read-only, and a version sent in the request is ignored.",
+      "endpoint": "PATCH /requisitions/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#update-requisition-subcontractor-invoice"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "delete": {
     "x-doc": {
@@ -14732,7 +16062,7 @@
       "description": "OK"
      },
      "400": {
-      "description": "Bad Request. For Simplified Invoicing, returned when the delete's cumulative reversal would overbill a contract that disallows overbilling; the invoice is left intact.",
+      "description": "Bad Request. For Simplified Invoicing, returned when the delete's cumulative reversal would overbill a contract that disallows overbilling; the invoice is left intact. The body has the same `errors.line_items` and `errors.contract` shape as a failed update.",
       "content": {
        "application/json": {
         "schema": {
@@ -14757,6 +16087,26 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "simplified_validation_error": {
+          "summary": "Simplified Invoicing delete rejected",
+          "value": {
+           "errors": {
+            "line_items": [
+             {
+              "line_item_id": 1001,
+              "line_item_contract_detail_id": null,
+              "line_item_change_order_detail_id": null,
+              "errors": [
+               "This invoice could not be saved because a line item was over billed. Please adjust your billing amount."
+              ]
+             }
+            ],
+            "contract": []
+           }
           }
          }
         }
@@ -14954,9 +16304,26 @@
        "exposure": "public"
       },
       "link": "requisitions-subcontractor-invoices?version=1.0#delete-requisition-subcontractor-invoice"
+     },
+     {
+      "summary": "Added Simplified Invoicing delete error example",
+      "description": "Added an example of the 400 per-line validation error body returned when a Simplified Invoicing delete is rejected. The response is unchanged.",
+      "endpoint": "DELETE /requisitions/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "requisitions-subcontractor-invoices?version=1.0#delete-requisition-subcontractor-invoice"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   }

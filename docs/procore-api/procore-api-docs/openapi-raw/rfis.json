@@ -16,6 +16,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.1/projects/{project_id}/rfis/export": {
    "get": {
@@ -60,9 +73,9 @@
       }
      },
      {
-      "name": "table_configuration_for_export",
+      "name": "table_config",
       "in": "query",
-      "description": "Table configuration for the export that controls which columns are visible and their order in the generated PDF or CSV.\n\nWhen provided, the export will respect both the column visibility settings and the column order from the frontend table configuration.\nColumns marked as `hidden: true` will be excluded from the export, and visible columns will appear in the same order \nas specified in the columnState array.\n\nIf this parameter is not provided, the export will use default column visibility and order based on configurable field sets.\n",
+      "description": "URL-encoded JSON table configuration that controls which columns appear in the generated PDF or CSV and in what order.\n\nVisible columns are exported in the order they appear in `columnState`; hidden columns and columns without an identifier are skipped.\nRow action and other non-data list columns are never exported.\nIf this parameter is not provided, the export uses default column visibility and order based on configurable field sets.\n",
       "schema": {
        "type": "object",
        "description": "Table configuration object containing column state information",
@@ -74,40 +87,68 @@
           "type": "object",
           "properties": {
            "field": {
-            "type": "string",
-            "description": "The field name/identifier for the column. The order of fields in the array determines the column order in the export.",
-            "enum": [
-             "subject",
-             "received_from_login_information_id",
-             "revision",
-             "status",
-             "position",
-             "responsible_contractor_id",
-             "initiated_at",
-             "rfi_manager_id",
-             "assignees",
-             "ball_in_courts",
-             "due_date",
-             "time_resolved",
-             "location_id",
-             "schedule_impact",
-             "cost_impact",
-             "cost_code_id",
-             "sub_job_id",
-             "project_stage_id",
-             "priority",
-             "private"
+            "description": "Identifier of the column; either `field` or `colId` may be sent, and `field` takes precedence when both are present. Accepts RFI field names, the equivalent list column ids (for example `number` for `position`), or `custom_field_{id}` for a custom field.",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "subject",
+               "received_from_login_information_id",
+               "received_from",
+               "revision",
+               "status",
+               "position",
+               "number",
+               "responsible_contractor_id",
+               "responsible_contractor",
+               "initiated_at",
+               "created_at",
+               "created_by",
+               "rfi_manager_id",
+               "rfi_manager",
+               "assignees",
+               "ball_in_courts",
+               "distribution_list",
+               "due_date",
+               "time_resolved",
+               "closed_date",
+               "latest_assignee_response_date",
+               "location_id",
+               "location",
+               "schedule_impact",
+               "cost_impact",
+               "cost_code_id",
+               "cost_code",
+               "sub_job_id",
+               "sub_job",
+               "project_stage_id",
+               "project_stage",
+               "drawing_number",
+               "reference",
+               "linked_to",
+               "priority",
+               "private"
+              ]
+             },
+             {
+              "type": "string",
+              "pattern": "^custom_field_\\d+$"
+             }
             ]
+           },
+           "colId": {
+            "type": "string",
+            "description": "Column identifier used when `field` is not provided. Accepts the same values as `field`."
            },
            "hidden": {
             "type": "boolean",
-            "description": "Whether the column should be hidden in the export"
+            "description": "Whether the column is excluded from the export."
+           },
+           "hide": {
+            "type": "boolean",
+            "description": "Whether the column is excluded from the export, used when `hidden` is not provided. Columns with neither key are exported."
            }
           },
-          "required": [
-           "field",
-           "hidden"
-          ],
           "additionalProperties": true
          }
         }
@@ -140,6 +181,10 @@
          },
          {
           "field": "priority",
+          "hidden": false
+         },
+         {
+          "field": "custom_field_403",
           "hidden": false
          },
          {
@@ -216,22 +261,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export',\n  qs: {\n    'filters[query]': 'SOME_STRING_VALUE',\n    export_format: 'SOME_STRING_VALUE',\n    columnState: '[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export',\n  qs: {\n    'filters[query]': 'SOME_STRING_VALUE',\n    export_format: 'SOME_STRING_VALUE',\n    columnState: '[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -273,6 +318,24 @@
        "exposure": "public"
       },
       "link": "rfis?version=1.1#download-rfis-list"
+     },
+     {
+      "summary": "RFI export accepts list column ids and exports Priority to CSV",
+      "description": "The RFI export's table configuration now accepts list column ids (for example `number` for `position`) alongside RFI field names, reads the column id from `colId` when `field` is absent, and reads visibility from `hide` when `hidden` is absent. Columns without an identifier are skipped instead of failing the export. CSV exports now include the Priority column. The documentation also corrects the query parameter name to `table_config`, which is the name the endpoint has always read.",
+      "endpoint": "GET /projects/{project_id}/rfis/export",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#download-rfis-list"
      }
     ]
    },
@@ -2675,13 +2738,14 @@
      {
       "name": "serializer_view",
       "in": "query",
-      "description": "Controls the RFI list item response shape. The default response schema shown\nfor this endpoint documents the standard list item shape; the values below\nreturn alternate shapes used by existing clients.\n\n- `ids_only` - Returns an array of RFI IDs only. Filters and pagination apply\n  as usual, but `search`, `q`, and `sort[attribute]` are ignored for this\n  view; results are always ordered by RFI ID descending.\n- `base_web_index` - Returns compact web index objects containing only the RFI\n  ID, full RFI number, and subject.\n- `web_index` - Returns web index objects with list display fields, full\n  object associations for project stage, cost code, location, sub job,\n  responsible contractor, user fields, assignees, ball-in-court users, custom\n  fields, requester edit permissions, linked external RFIs, and connected RFI\n  origin data.\n- `flatten_v0` - Returns flattened mobile-compatible objects with related\n  resource IDs instead of several full objects, question and answer data,\n  assignees, ball-in-court users, distribution list users, linked external\n  RFIs, deletion metadata, and connected RFI origin data.\n- Default (not specified) - Returns the standard RFI list item shape shown in\n  the response schema.\n\nUnrecognized values are not rejected. Any value outside the list above returns\nthe default RFI list item shape, so a misspelled view returns a successful\nresponse in the wrong shape.\n",
+      "description": "Controls the RFI list item response shape. The default response schema shown\nfor this endpoint documents the standard list item shape; the values below\nreturn alternate shapes used by existing clients.\n\n- `ids_only` - Returns an array of RFI IDs only. Filters and pagination apply\n  as usual, but `search`, `q`, and `sort[attribute]` are ignored for this\n  view; results are always ordered by RFI ID descending.\n- `base_web_index` - Returns compact web index objects containing only the RFI\n  ID, full RFI number, and subject.\n- `web_index` - Returns web index objects with list display fields, full\n  object associations for project stage, cost code, location, sub job,\n  responsible contractor, user fields, assignees, ball-in-court users, custom\n  fields, requester edit permissions, linked external RFIs, and connected RFI\n  origin data.\n- `web_index_v2` - Returns the `web_index` shape without `created_at`,\n  `updated_at`, `custom_fields`, `has_revisions`, `link`,\n  `linked_external_rfis`, `prefix`, `proposed_solution`, and\n  `source_rfi_header_id`. Intended for list clients that do not read those\n  fields; every field it does return matches `web_index` in name, type, and\n  value. Request `web_index` instead if you need any of the omitted fields.\n- `flatten_v0` - Returns flattened mobile-compatible objects with related\n  resource IDs instead of several full objects, question and answer data,\n  assignees, ball-in-court users, distribution list users, linked external\n  RFIs, deletion metadata, and connected RFI origin data.\n- Default (not specified) - Returns the standard RFI list item shape shown in\n  the response schema.\n\nUnrecognized values are not rejected. Any value outside the list above returns\nthe default RFI list item shape, so a misspelled view returns a successful\nresponse in the wrong shape.\n",
       "schema": {
        "type": "string",
        "enum": [
         "ids_only",
         "base_web_index",
         "web_index",
+        "web_index_v2",
         "flatten_v0"
        ]
       },
@@ -4208,6 +4272,546 @@
            }
           },
           {
+           "title": "web_index_v2",
+           "description": "When `serializer_view=web_index_v2`",
+           "type": "array",
+           "items": {
+            "title": "web_index_v2",
+            "type": "object",
+            "description": "RFI list item returned when `serializer_view=web_index_v2`. Carries the same fields as `web_index` except `created_at`, `updated_at`, `custom_fields`, `has_revisions`, `link`, `prefix`, `proposed_solution`, and `source_rfi_header_id`, which this view omits. Request `serializer_view=web_index` instead if you need any of those.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "Unique identifier for the RFI.",
+              "example": 12345
+             },
+             "number": {
+              "type": "string",
+              "nullable": true,
+              "description": "RFI number within the project.",
+              "example": "1"
+             },
+             "full_number": {
+              "type": "string",
+              "nullable": true,
+              "description": "Full RFI number displayed to users.",
+              "example": "RFI-001"
+             },
+             "subject": {
+              "type": "string",
+              "description": "RFI subject.",
+              "example": "Confirm slab edge detail"
+             },
+             "status": {
+              "type": "string",
+              "description": "Current RFI status.",
+              "example": "open"
+             },
+             "translated_status": {
+              "type": "string",
+              "description": "Localized display value for the RFI status.",
+              "example": "Open"
+             },
+             "revision": {
+              "type": "string",
+              "description": "Revision number for this RFI.",
+              "example": "0"
+             },
+             "current_revision": {
+              "type": "boolean",
+              "description": "Whether this record is the current RFI revision.",
+              "example": true
+             },
+             "initiated_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "Timestamp when the RFI was initiated.",
+              "example": "2026-07-01T12:00:00Z"
+             },
+             "due_date": {
+              "oneOf": [
+               {
+                "type": "string",
+                "format": "date"
+               },
+               {
+                "type": "string",
+                "format": "date-time"
+               }
+              ],
+              "nullable": true,
+              "description": "Date when the RFI response is due. Returned as date-time when `as_datetimes=true`.",
+              "example": "2026-07-31"
+             },
+             "time_resolved": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "Timestamp when the RFI was resolved.",
+              "example": "2026-08-01T12:00:00Z"
+             },
+             "private": {
+              "type": "boolean",
+              "description": "Whether the RFI is marked private.",
+              "example": false
+             },
+             "cost_code": {
+              "nullable": true,
+              "description": "Cost code associated with the RFI.",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID",
+                "example": 12345
+               },
+               "name": {
+                "type": "string",
+                "description": "Name",
+                "example": "Earthwork"
+               }
+              }
+             },
+             "location": {
+              "nullable": true,
+              "description": "Location associated with the RFI.",
+              "type": "object",
+              "title": "Location",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Location ID",
+                "example": 15504
+               },
+               "name": {
+                "type": "string",
+                "description": "Location name",
+                "example": "North Building>First Floor>Electrical Closet"
+               },
+               "node_name": {
+                "type": "string",
+                "description": "Location node name",
+                "example": "Electrical Closet"
+               },
+               "parent_id": {
+                "type": "integer",
+                "description": "Location parent id",
+                "example": 788866,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp of Location creation",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp of last update to Location",
+                "example": "2016-08-01T23:33:54Z"
+               }
+              }
+             },
+             "sub_job": {
+              "nullable": true,
+              "description": "Sub job associated with the RFI.",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID",
+                "example": 3483483
+               },
+               "name": {
+                "type": "string",
+                "description": "Name",
+                "example": "Floor 2"
+               },
+               "code": {
+                "type": "string",
+                "description": "Unique code in the scope of a Project",
+                "example": 18
+               }
+              }
+             },
+             "responsible_contractor": {
+              "nullable": true,
+              "description": "Responsible contractor associated with the RFI.",
+              "type": "object",
+              "title": "Compact",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Unique integer identifier for this vendor/company.",
+                "example": 161072
+               },
+               "name": {
+                "type": "string",
+                "description": "Display name of the vendor or contractor company.",
+                "example": "SID Architecture"
+               }
+              }
+             },
+             "project_stage": {
+              "nullable": true,
+              "description": "Project stage associated with the RFI.",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Unique identifier for the project stage.",
+                "example": 12345
+               },
+               "name": {
+                "type": "string",
+                "description": "Project stage name.",
+                "example": "Course of Construction"
+               },
+               "is_concept_stage": {
+                "type": "boolean",
+                "description": "Whether this project stage is a concept stage.",
+                "example": false
+               },
+               "procore_category": {
+                "type": "boolean",
+                "description": "Whether this is a Procore default project stage category.",
+                "example": false
+               },
+               "default_stage": {
+                "type": "boolean",
+                "description": "Whether this project stage is the default stage.",
+                "example": true
+               },
+               "parent_id": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Identifier of the parent project stage, or null for a root stage.",
+                "example": 12344
+               },
+               "formatted_name": {
+                "type": "string",
+                "description": "Display name formatted for project-stage hierarchy.",
+                "example": "Course of Construction"
+               },
+               "formatted_parent_name": {
+                "type": "string",
+                "nullable": true,
+                "description": "Display name of the parent project stage.",
+                "example": "Construction"
+               },
+               "dependent_projects": {
+                "type": "integer",
+                "description": "Number of projects that depend on this project stage.",
+                "example": 0
+               }
+              }
+             },
+             "created_by": {
+              "description": "User who created the RFI.",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Unique identifier for the user's login information.",
+                "example": 161072
+               },
+               "login": {
+                "type": "string",
+                "description": "User email address.",
+                "example": "carl.contractor@example.com"
+               },
+               "name": {
+                "type": "string",
+                "description": "Display name for the user, including the company they are associated with when one is available. Falls back to the user's name alone otherwise.",
+                "example": "Carl the Contractor - SID Architecture"
+               }
+              }
+             },
+             "rfi_manager": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Login Information ID of the User",
+                "example": 161072
+               },
+               "name": {
+                "type": "string",
+                "example": "Carl the Contractor"
+               }
+              },
+              "nullable": true,
+              "description": "RFI manager."
+             },
+             "received_from": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Login Information ID of the User",
+                "example": 161072
+               },
+               "name": {
+                "type": "string",
+                "example": "Carl the Contractor"
+               }
+              },
+              "nullable": true,
+              "description": "User or contact from whom the RFI was received."
+             },
+             "assignees": {
+              "type": "array",
+              "description": "Users assigned to respond to the RFI.",
+              "items": {
+               "type": "object",
+               "description": "User assigned to respond to an RFI.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the assignee's login information.",
+                 "example": 161072
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Display name for the assignee.",
+                 "example": "Carl the Contractor"
+                },
+                "response_required": {
+                 "type": "boolean",
+                 "description": "Whether this assignee is required to respond to the RFI.",
+                 "example": true
+                }
+               }
+              }
+             },
+             "ball_in_courts": {
+              "type": "array",
+              "description": "Users currently responsible for the next RFI action.",
+              "items": {
+               "type": "object",
+               "description": "Compact user identity returned by RFI serializer views that render the company-aware display name.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Login Information ID of the User",
+                 "example": 161072
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Display name for the user, including the company they are associated with when one is available. Falls back to the user's name alone otherwise.",
+                 "example": "Carl the Contractor - SID Architecture"
+                }
+               }
+              }
+             },
+             "distribution_list": {
+              "type": "array",
+              "description": "Users on the RFI distribution list.",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Login Information ID of the User",
+                 "example": 161072
+                },
+                "name": {
+                 "type": "string",
+                 "example": "Carl the Contractor"
+                }
+               }
+              }
+             },
+             "linked_external_rfis": {
+              "type": "array",
+              "description": "Linked external RFIs visible to the caller.",
+              "items": {
+               "type": "object",
+               "description": "Linked external RFI returned by RFI serializer views using the with_status linked-RFI view.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "Unique identifier for the linked external RFI.",
+                 "example": 9876
+                },
+                "formatted_name": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Display name for the linked external RFI. Null when the RFI has no full number and is not a draft.",
+                 "example": "RFI-004: Confirm slab edge detail"
+                },
+                "status": {
+                 "type": "string",
+                 "description": "Current status of the linked external RFI. If the upstream RFI is in the recycle bin, the status is returned with a `_recycled` suffix.",
+                 "example": "open",
+                 "enum": [
+                  "open",
+                  "open_recycled",
+                  "draft",
+                  "draft_recycled",
+                  "closed",
+                  "closed_recycled",
+                  "closed_with_revision",
+                  "closed_with_revision_recycled",
+                  "closed_draft",
+                  "closed_draft_recycled"
+                 ]
+                },
+                "sync_status": {
+                 "type": "string",
+                 "description": "Synchronization status for the linked external RFI. Returns `upstream_private` when the upstream RFI is private. The mobile linked-RFI view reports this same state as `private` instead.",
+                 "example": "in_sync",
+                 "enum": [
+                  "in_sync",
+                  "upstream_private"
+                 ]
+                },
+                "connection_status": {
+                 "type": "string",
+                 "description": "Status of the project connection used by the linked external RFI.",
+                 "example": "connected",
+                 "enum": [
+                  "connected",
+                  "disconnected"
+                 ]
+                },
+                "upstream_company_name": {
+                 "type": "string",
+                 "description": "Name of the upstream company for the linked external RFI.",
+                 "example": "SC Subcontractors"
+                },
+                "project_connection": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Project and company names and IDs for the connection that relates a local RFI to its origin project.",
+                 "properties": {
+                  "upstream_project_name": {
+                   "type": "string",
+                   "description": "Name of the origin project.",
+                   "example": "Main Street Tower"
+                  },
+                  "upstream_company_name": {
+                   "type": "string",
+                   "description": "Name of the company that owns the origin project.",
+                   "example": "Acme Construction"
+                  },
+                  "upstream_project_id": {
+                   "type": "integer",
+                   "description": "ID of the origin project.",
+                   "example": 42
+                  },
+                  "upstream_company_id": {
+                   "type": "integer",
+                   "description": "ID of the company that owns the origin project.",
+                   "example": 7
+                  }
+                 }
+                },
+                "origin_rfi_url": {
+                 "type": "string",
+                 "format": "url",
+                 "nullable": true,
+                 "description": "URL for opening the origin RFI in Procore.",
+                 "example": "https://app.procore.com/123456/project/rfi/show/9876"
+                }
+               }
+              }
+             },
+             "cost_impact": {
+              "type": "object",
+              "description": "Cost impact status and value.",
+              "properties": {
+               "status": {
+                "type": "string",
+                "nullable": true,
+                "example": "yes_known"
+               },
+               "value": {
+                "type": "number",
+                "nullable": true,
+                "example": 12039.55
+               }
+              }
+             },
+             "priority": {
+              "type": "object",
+              "description": "Priority display name and value.",
+              "properties": {
+               "name": {
+                "type": "string",
+                "nullable": true,
+                "example": "High"
+               },
+               "value": {
+                "type": "string",
+                "nullable": true,
+                "example": "high"
+               }
+              }
+             },
+             "schedule_impact": {
+              "type": "object",
+              "description": "Schedule impact status and value.",
+              "properties": {
+               "status": {
+                "type": "string",
+                "nullable": true,
+                "example": "yes_known"
+               },
+               "value": {
+                "type": "integer",
+                "nullable": true,
+                "example": 14
+               }
+              }
+             },
+             "permissions": {
+              "type": "object",
+              "description": "Edit capabilities for the current user on this RFI list item.",
+              "properties": {
+               "can_update": {
+                "type": "boolean",
+                "example": true
+               },
+               "can_edit_due_date": {
+                "type": "boolean",
+                "example": true
+               },
+               "can_edit_subject": {
+                "type": "boolean",
+                "example": true
+               },
+               "can_edit_project_stage": {
+                "type": "boolean",
+                "example": false
+               },
+               "can_edit_distribution_list": {
+                "type": "boolean",
+                "example": true
+               }
+              }
+             },
+             "connect_export_origin": {
+              "type": "object",
+              "nullable": true,
+              "description": "Source project information when this RFI was imported through connected project collaboration.",
+              "properties": {
+               "source_provider_name": {
+                "type": "string",
+                "example": "SC Subcontractors"
+               },
+               "rfi_number": {
+                "type": "string",
+                "example": "RFI-042"
+               }
+              }
+             }
+            }
+           }
+          },
+          {
            "title": "flatten_v0",
            "description": "When `serializer_view=flatten_v0`",
            "type": "array",
@@ -4640,7 +5244,7 @@
                   "properties": {
                    "id": {
                     "type": "integer",
-                    "description": "File ID",
+                    "description": "Prostore file ID. Only present for Prostore-backed attachments. Attachments sourced from document management or the File Access Service omit this field and are identified by `attached_to_item_id`.",
                     "example": 1
                    },
                    "name": {
@@ -4659,6 +5263,12 @@
                     "deprecated": true,
                     "example": "contract.pdf"
                    },
+                   "content_type": {
+                    "type": "string",
+                    "description": "MIME type of the file. Only present for File Access Service attachments.",
+                    "nullable": true,
+                    "example": "image/png"
+                   },
                    "can_be_viewed": {
                     "type": "boolean",
                     "description": "Can be viewed",
@@ -4669,15 +5279,20 @@
                     "description": "Viewable",
                     "example": true
                    },
+                   "type": {
+                    "type": "string",
+                    "description": "Source of the attachment. Only present for attachments that are not Prostore-backed. Currently `file_access` for File Access Service files.",
+                    "example": "file_access"
+                   },
                    "attached_to_item_id": {
                     "type": "string",
-                    "description": "Attached to item ID",
+                    "description": "Identifier of the underlying record for attachments that are not Prostore-backed. For File Access Service attachments this is the FAS file UUID.",
                     "nullable": true,
                     "example": "51GW47XAV5N64CQ2F8HTWFW0M4"
                    },
                    "attached_to_item_type": {
                     "type": "string",
-                    "description": "Attached to item type",
+                    "description": "Type of the underlying record, used to discriminate the attachment source. For example `document_management_document_revision` or `file_access_file`.",
                     "nullable": true,
                     "example": "document_management_document_revision"
                    },
@@ -5329,7 +5944,7 @@
              },
              "connect_exported_project_ids": {
               "type": "array",
-              "description": "IDs of connected projects to which this RFI has already been exported. Use this list with connected project permissions to identify prior export destinations and avoid offering duplicate export targets. Returns an empty array when cross-account collaboration is unavailable to the caller.",
+              "description": "IDs of connected projects that already hold this RFI: the projects it has been exported to and, for a received copy, the project it was received from. Use this list with connected project permissions to avoid offering export targets that would be refused. Returns an empty array when cross-account collaboration is unavailable to the caller.",
               "items": {
                "type": "integer",
                "example": 42
@@ -5451,7 +6066,7 @@
      },
      {
       "summary": "Added `reference` field to the `flatten_v0` serializer view",
-      "description": "The `reference` field is now included in the response when using `serializer_view=flatten_v0`. Previously, this field was only available in the default and extended views. The field is a nullable string  and its value is identical to what is returned by the standard v1.0 API.",
+      "description": "The `reference` field is now included in the response when using `serializer_view=flatten_v0`. Previously, this field was only available in the default and extended views. The field is a nullable string and its value is identical to what is returned by the standard v1.0 API.",
       "endpoint": "GET /projects/{project_id}/rfis",
       "type": "refinement",
       "breaking": false,
@@ -5564,6 +6179,24 @@
       "type": "refinement",
       "breaking": true,
       "datestamp": "2026-08-25",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#list-rfis"
+     },
+     {
+      "summary": "Added the `web_index_v2` serializer view to the RFI list endpoint",
+      "description": "`serializer_view=web_index_v2` returns a leaner variant of the `web_index` shape for clients that do not consume every field the web index emits. It omits `created_at`, `updated_at`, `custom_fields`, `has_revisions`, `link`, `linked_external_rfis`, `prefix`, `proposed_solution`, and `source_rfi_header_id`. All other `web_index` fields are unchanged in name, type, and value.",
+      "endpoint": "GET /projects/{project_id}/rfis",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-10",
       "versions": [
        "1.0",
        "1.1"
@@ -5690,7 +6323,7 @@
            },
            "number": {
             "type": "string",
-            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft\n**When creating a new revision of an RFI, if not provided, it will inherit the number from the source RFI.",
+            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft. It is ignored when the RFI is created as a draft, because a draft has no number until it is opened.\n**When creating a new revision of an RFI, if not provided, it will inherit the number from the source RFI.",
             "example": "1234"
            },
            "private": {
@@ -5864,6 +6497,17 @@
                "de07e35a-4860-4f96-acd8-8360833dc495"
               ]
              },
+             "file_access_file_ids": {
+              "type": "array",
+              "description": "File Access Service file IDs to associate with the RFI question as attachments",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "5c9800d3-bd12-45dd-a280-85fe887858b2",
+               "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
+              ]
+             },
              "document_management_document_revision_ids": {
               "type": "array",
               "description": "Document Management Document Revisions to attach to the response",
@@ -6012,7 +6656,7 @@
            },
            "number": {
             "type": "string",
-            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft\n**When creating a new revision of an RFI, if not provided, it will inherit the number from the source RFI.",
+            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft. It is ignored when the RFI is created as a draft, because a draft has no number until it is opened.\n**When creating a new revision of an RFI, if not provided, it will inherit the number from the source RFI.",
             "example": "1234"
            },
            "private": {
@@ -6195,6 +6839,17 @@
               "example": [
                "4120226e-36a8-416f-970e-880bae78164f",
                "de07e35a-4860-4f96-acd8-8360833dc495"
+              ]
+             },
+             "file_access_file_ids": {
+              "type": "array",
+              "description": "File Access Service file IDs to associate with the RFI question as attachments",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "5c9800d3-bd12-45dd-a280-85fe887858b2",
+               "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
               ]
              },
              "document_management_document_revision_ids": {
@@ -6442,7 +7097,8 @@
                  "type": "object",
                  "properties": {
                   "id": {
-                   "type": "integer"
+                   "type": "integer",
+                   "description": "Prostore file ID. Only present for Prostore-backed attachments. Attachments sourced from document management or the File Access Service omit this field and are identified by :attached_to_item_id."
                   },
                   "name": {
                    "type": "string",
@@ -6454,6 +7110,29 @@
                   "filename": {
                    "type": "string",
                    "description": ":filename to be deprecated, use :name"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "MIME type of the file. Only present for File Access Service attachments."
+                  },
+                  "viewable": {
+                   "type": "boolean",
+                   "description": "Viewable"
+                  },
+                  "type": {
+                   "type": "string",
+                   "description": "Source of the attachment. Only present for attachments that are not Prostore-backed. Currently :file_access for File Access Service files."
+                  },
+                  "attached_to_item_id": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Identifier of the underlying record for attachments that are not Prostore-backed. For File Access Service attachments this is the FAS file UUID."
+                  },
+                  "attached_to_item_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Type of the underlying record, used to discriminate the attachment source. For example :document_management_document_revision or :file_access_file."
                   }
                  }
                 }
@@ -7080,7 +7759,7 @@
             },
             "connect_exported_project_ids": {
              "type": "array",
-             "description": "IDs of connected projects to which this RFI has already been exported. Use this list with connected project permissions to identify prior export destinations and avoid offering duplicate export targets.",
+             "description": "IDs of connected projects that already hold this RFI: the projects it has been exported to and, for a received copy, the project it was received from. Use this list with connected project permissions to avoid offering export targets that would be refused.",
              "items": {
               "type": "integer",
               "example": 42
@@ -7227,49 +7906,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    rfi: {\n      subject: 'Wall Color',\n      reference: 'Color of the kitchen wall',\n      assignee_id: 0,\n      assignee_ids: [123, 456],\n      required_assignee_ids: [123, 456],\n      draft: false,\n      due_date: '2021-07-26',\n      received_from_login_information_id: 123,\n      responsible_contractor_id: 123,\n      distribution_ids: [123, 456],\n      number: '1234',\n      private: false,\n      project_stage_id: 21,\n      schedule_impact: {status: 'yes_known', value: 0},\n      cost_impact: {status: 'yes_known', value: 12039.55},\n      location_id: 123,\n      drawing_number: '1A',\n      specification_section_id: 123,\n      cost_code_id: 123,\n      rfi_manager_id: 1,\n      question: {\n        body: 'What color should the kitchen wall be?',\n        attachments: ['<attachment.png>'],\n        prostore_file_ids: [6, 7],\n        drawing_revision_ids: [4, 5],\n        file_version_ids: [6, 7],\n        form_ids: [7, 8],\n        image_ids: [9, 10],\n        upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n        document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203']\n      },\n      custom_textfield_1: 'string',\n      custom_textfield_2: 'string',\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      revision: '1',\n      source_rfi_header_id: 12345\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    rfi: {\n      subject: 'Wall Color',\n      reference: 'Color of the kitchen wall',\n      assignee_id: 0,\n      assignee_ids: [123, 456],\n      required_assignee_ids: [123, 456],\n      draft: false,\n      due_date: '2021-07-26',\n      received_from_login_information_id: 123,\n      responsible_contractor_id: 123,\n      distribution_ids: [123, 456],\n      number: '1234',\n      private: false,\n      project_stage_id: 21,\n      schedule_impact: {status: 'yes_known', value: 0},\n      cost_impact: {status: 'yes_known', value: 12039.55},\n      location_id: 123,\n      drawing_number: '1A',\n      specification_section_id: 123,\n      cost_code_id: 123,\n      rfi_manager_id: 1,\n      question: {\n        body: 'What color should the kitchen wall be?',\n        attachments: ['<attachment.png>'],\n        prostore_file_ids: [6, 7],\n        drawing_revision_ids: [4, 5],\n        file_version_ids: [6, 7],\n        form_ids: [7, 8],\n        image_ids: [9, 10],\n        upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n        file_access_file_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203'],\n        document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203']\n      },\n      custom_textfield_1: 'string',\n      custom_textfield_2: 'string',\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      revision: '1',\n      source_rfi_header_id: 12345\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"<attachment.png>\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"revision\\\":\\\"1\\\",\\\"source_rfi_header_id\\\":12345}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"<attachment.png>\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"revision\\\":\\\"1\\\",\\\"source_rfi_header_id\\\":12345}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rfi\":{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"<attachment.png>\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"revision\":\"1\",\"source_rfi_header_id\":12345}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rfi\":{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"<attachment.png>\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"revision\":\"1\",\"source_rfi_header_id\":12345}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"<attachment.png>\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"revision\\\":\\\"1\\\",\\\"source_rfi_header_id\\\":12345}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"<attachment.png>\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"revision\\\":\\\"1\\\",\\\"source_rfi_header_id\\\":12345}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    rfi: '{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"revision\":\"5\",\"source_rfi_header_id\":12345,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"Content-Type: text/plain\\\\nContent of a.txt.\\\\n\",\"Content-Type: text/html\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\n\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    rfi: '{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"revision\":\"5\",\"source_rfi_header_id\":12345,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"Content-Type: text/plain\\\\nContent of a.txt.\\\\n\",\"Content-Type: text/html\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\n\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"rfi\\\"\\r\\n\\r\\n{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"revision\\\":\\\"5\\\",\\\"source_rfi_header_id\\\":12345,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"Content-Type: text/plain\\\\\\\\nContent of a.txt.\\\\\\\\n\\\",\\\"Content-Type: text/html\\\\\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\\\\\n\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"rfi\\\"\\r\\n\\r\\n{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"revision\\\":\\\"5\\\",\\\"source_rfi_header_id\\\":12345,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"Content-Type: text/plain\\\\\\\\nContent of a.txt.\\\\\\\\n\\\",\\\"Content-Type: text/html\\\\\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\\\\\n\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'rfi={\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"revision\":\"5\",\"source_rfi_header_id\":12345,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"Content-Type: text/plain\\\\nContent of a.txt.\\\\n\",\"Content-Type: text/html\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\n\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'rfi={\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":\"1234\",\"private\":false,\"project_stage_id\":21,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":1,\"revision\":\"5\",\"source_rfi_header_id\":12345,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"Content-Type: text/plain\\\\nContent of a.txt.\\\\n\",\"Content-Type: text/html\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\n\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"revision\\\":\\\"5\\\",\\\"source_rfi_header_id\\\":12345,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"Content-Type: text/plain\\\\\\\\nContent of a.txt.\\\\\\\\n\\\",\\\"Content-Type: text/html\\\\\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\\\\\n\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"rfi\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":\\\"1234\\\",\\\"private\\\":false,\\\"project_stage_id\\\":21,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":1,\\\"revision\\\":\\\"5\\\",\\\"source_rfi_header_id\\\":12345,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"Content-Type: text/plain\\\\\\\\nContent of a.txt.\\\\\\\\n\\\",\\\"Content-Type: text/html\\\\\\\\n<!DOCTYPE html><title>Content of a.html.</title>\\\\\\\\n\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"rfi\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -7302,6 +7981,42 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-09-10",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#create-rfi"
+     },
+     {
+      "summary": "Add File Access attachments by reference",
+      "description": "You can now attach File Access Service files to an RFI question by sending `question.file_access_file_ids` (an array of FAS file IDs). Existing `prostore_file_ids` and `upload_ids` are unchanged. The IDs must belong to the same company and project as the RFI; invalid IDs return 400 with `file_access_file_ids: invalid`. On read, File Access attachments omit the integer Prostore `id` and are identified by `attached_to_item_id` and `attached_to_item_type` (`file_access_file`), with `type` (`file_access`) and `name`. Show also includes optional `content_type`, `viewable`, and a signed `url`. The list (`serializer_view=flatten_v0`) omits that signed `url`.",
+      "endpoint": "POST /projects/{project_id}/rfis",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#create-rfi"
+     },
+     {
+      "summary": "The RFI create endpoint accepts a Send Copy from either side of a Collaboration",
+      "description": "`POST /projects/{project_id}/rfis` with `connect_rfi_import` now accepts a copy from the downstream or upstream side of an approved Collaboration. A blank `exporting_rfi_number`, sent for a draft RFI, is stored as no number. `connect_export_origin.rfi_number` reads \"Draft\" for these copies, and for copies stored earlier with a blank number.",
+      "endpoint": "POST /projects/{project_id}/rfis",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-07",
       "versions": [
        "1.0",
        "1.1"
@@ -7656,6 +8371,328 @@
      }
     ]
    },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/rfis/export": {
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Download RFIs List",
+    "description": "Downloads a PDF or CSV of the RFIs List",
+    "tags": [
+     "RFIs"
+    ],
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[query]",
+      "in": "query",
+      "description": "Search Query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "export_format",
+      "in": "query",
+      "description": "File format for the export - 'pdf' or 'csv'.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pdf",
+        "csv"
+       ]
+      }
+     },
+     {
+      "name": "table_config",
+      "in": "query",
+      "description": "URL-encoded JSON table configuration that controls which columns appear in the generated PDF or CSV and in what order.\n\nVisible columns are exported in the order they appear in `columnState`; hidden columns and columns without an identifier are skipped.\nRow action and other non-data list columns are never exported.\nIf this parameter is not provided, the export uses default column visibility and order based on configurable field sets.\n",
+      "schema": {
+       "type": "object",
+       "description": "Table configuration object containing column state information",
+       "properties": {
+        "columnState": {
+         "type": "array",
+         "description": "Array of column configuration objects that determines both visibility and order of columns in the export",
+         "items": {
+          "type": "object",
+          "properties": {
+           "field": {
+            "description": "Identifier of the column; either `field` or `colId` may be sent, and `field` takes precedence when both are present. Accepts RFI field names, the equivalent list column ids (for example `number` for `position`), or `custom_field_{id}` for a custom field.",
+            "anyOf": [
+             {
+              "type": "string",
+              "enum": [
+               "subject",
+               "received_from_login_information_id",
+               "received_from",
+               "revision",
+               "status",
+               "position",
+               "number",
+               "responsible_contractor_id",
+               "responsible_contractor",
+               "initiated_at",
+               "created_at",
+               "created_by",
+               "rfi_manager_id",
+               "rfi_manager",
+               "assignees",
+               "ball_in_courts",
+               "distribution_list",
+               "due_date",
+               "time_resolved",
+               "closed_date",
+               "latest_assignee_response_date",
+               "location_id",
+               "location",
+               "schedule_impact",
+               "cost_impact",
+               "cost_code_id",
+               "cost_code",
+               "sub_job_id",
+               "sub_job",
+               "project_stage_id",
+               "project_stage",
+               "drawing_number",
+               "reference",
+               "linked_to",
+               "priority",
+               "private"
+              ]
+             },
+             {
+              "type": "string",
+              "pattern": "^custom_field_\\d+$"
+             }
+            ]
+           },
+           "colId": {
+            "type": "string",
+            "description": "Column identifier used when `field` is not provided. Accepts the same values as `field`."
+           },
+           "hidden": {
+            "type": "boolean",
+            "description": "Whether the column is excluded from the export."
+           },
+           "hide": {
+            "type": "boolean",
+            "description": "Whether the column is excluded from the export, used when `hidden` is not provided. Columns with neither key are exported."
+           }
+          },
+          "additionalProperties": true
+         }
+        }
+       },
+       "example": {
+        "columnState": [
+         {
+          "field": "position",
+          "hidden": false
+         },
+         {
+          "field": "subject",
+          "hidden": false
+         },
+         {
+          "field": "status",
+          "hidden": false
+         },
+         {
+          "field": "assignees",
+          "hidden": false
+         },
+         {
+          "field": "due_date",
+          "hidden": false
+         },
+         {
+          "field": "initiated_at",
+          "hidden": false
+         },
+         {
+          "field": "priority",
+          "hidden": false
+         },
+         {
+          "field": "custom_field_403",
+          "hidden": false
+         },
+         {
+          "field": "responsible_contractor_id",
+          "hidden": true
+         },
+         {
+          "field": "ball_in_courts",
+          "hidden": false
+         },
+         {
+          "field": "location_id",
+          "hidden": true
+         },
+         {
+          "field": "private",
+          "hidden": true
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "string",
+         "description": "CSV Format (if export_format=csv)",
+         "example": "#,Created By,Initiated At,Assigned,Due Date,Subject,Responsible Contractor,Received From,Cost Impact,Cost Impact Value,Schedule Impact,Schedule Impact Value,Drawing Number,Reference,Closed Date,Cost Code,Location,Closed?,Ball In Court,Latest Assignee Response Date,Private,\"\",\"\"\n61,\"The Contractor, Carl \",2017-02-16,\"The Contractor, Carl\",2017-02-19,An Interesting Subject,,,\"\",,\"\",,\"\",\"\",\"\",N/A,,false,\"The Contractor, Carl\",02/16/17,true,,"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Accepted"
+     },
+     "400": {
+      "description": "Bad Request - returned when an unsupported `export_format` is provided (only `pdf` and `csv` are accepted).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export',\n  qs: {\n    'filters[query]': 'SOME_STRING_VALUE',\n    export_format: 'SOME_STRING_VALUE',\n    columnState: '[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added table configuration support for RFI exports",
+      "description": "RFI PDF exports now support configurable column visibility and ordering through the `table_configuration_for_export` parameter. When provided, the export will include only the columns marked as visible in the configuration and display them in the specified order. Supports all RFI fields including subject, status, assignees, dates, and custom fields. If no configuration is provided, default column visibility and order based on configurable field sets will be used.",
+      "endpoint": "GET /projects/{project_id}/rfis/export",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-07-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#download-rfis-list"
+     },
+     {
+      "summary": "Improved error response for invalid export_format on RFI list export",
+      "description": "The RFIs list export endpoint now returns a 400 Bad Request with a clear validation message when an unsupported `export_format` is provided. Only `csv` and `pdf` are accepted. Previously, unsupported values caused a 500 Internal Server Error.",
+      "endpoint": "GET /projects/{project_id}/rfis/export",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-04-22",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#download-rfis-list"
+     },
+     {
+      "summary": "RFI export accepts list column ids and exports Priority to CSV",
+      "description": "The RFI export's table configuration now accepts list column ids (for example `number` for `position`) alongside RFI field names, reads the column id from `colId` when `field` is absent, and reads visibility from `hide` when `hidden` is absent. Columns without an identifier are skipped instead of failing the export. CSV exports now include the Priority column. The documentation also corrects the query parameter name to `table_config`, which is the name the endpoint has always read.",
+      "endpoint": "GET /projects/{project_id}/rfis/export",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-01",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#download-rfis-list"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
    "x-compliance-level": "full"
   },
   "/rest/v1.0/projects/{project_id}/rfis/recycle_bin": {
@@ -8761,7 +9798,8 @@
                  "type": "object",
                  "properties": {
                   "id": {
-                   "type": "integer"
+                   "type": "integer",
+                   "description": "Prostore file ID. Only present for Prostore-backed attachments. Attachments sourced from document management or the File Access Service omit this field and are identified by :attached_to_item_id."
                   },
                   "name": {
                    "type": "string",
@@ -8773,6 +9811,29 @@
                   "filename": {
                    "type": "string",
                    "description": ":filename to be deprecated, use :name"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "MIME type of the file. Only present for File Access Service attachments."
+                  },
+                  "viewable": {
+                   "type": "boolean",
+                   "description": "Viewable"
+                  },
+                  "type": {
+                   "type": "string",
+                   "description": "Source of the attachment. Only present for attachments that are not Prostore-backed. Currently :file_access for File Access Service files."
+                  },
+                  "attached_to_item_id": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Identifier of the underlying record for attachments that are not Prostore-backed. For File Access Service attachments this is the FAS file UUID."
+                  },
+                  "attached_to_item_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Type of the underlying record, used to discriminate the attachment source. For example :document_management_document_revision or :file_access_file."
                   }
                  }
                 }
@@ -9399,7 +10460,7 @@
             },
             "connect_exported_project_ids": {
              "type": "array",
-             "description": "IDs of connected projects to which this RFI has already been exported. Use this list with connected project permissions to identify prior export destinations and avoid offering duplicate export targets.",
+             "description": "IDs of connected projects that already hold this RFI: the projects it has been exported to and, for a received copy, the project it was received from. Use this list with connected project permissions to avoid offering export targets that would be refused.",
              "items": {
               "type": "integer",
               "example": 42
@@ -9539,6 +10600,24 @@
        "exposure": "public"
       },
       "link": "rfis?version=1.0#show-rfi"
+     },
+     {
+      "summary": "connect_exported_project_ids includes the project a copy was received from",
+      "description": "For an RFI received through Send Copy, `connect_exported_project_ids` now also lists the project it was received from, because that project already holds the RFI and refuses it.",
+      "endpoint": "GET /projects/{project_id}/rfis/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-07",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#show-rfi"
      }
     ]
    },
@@ -9663,7 +10742,7 @@
            },
            "number": {
             "type": "string",
-            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft",
+            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft. It is ignored while the RFI stays a draft, and applied when the same request opens it (`draft: false`).",
             "example": 1234
            },
            "private": {
@@ -9827,6 +10906,17 @@
                "de07e35a-4860-4f96-acd8-8360833dc495"
               ]
              },
+             "file_access_file_ids": {
+              "type": "array",
+              "description": "File Access Service file IDs to associate with the RFI question as attachments",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "5c9800d3-bd12-45dd-a280-85fe887858b2",
+               "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
+              ]
+             },
              "document_management_document_revision_ids": {
               "type": "array",
               "description": "Document Management Document Revisions to attach to the response",
@@ -9973,7 +11063,7 @@
            },
            "number": {
             "type": "string",
-            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft",
+            "description": "The Number of the RFI\n*This field will be auto-populated if the RFI is not draft. It is ignored while the RFI stays a draft, and applied when the same request opens it (`draft: false`).",
             "example": 1234
            },
            "private": {
@@ -10142,6 +11232,17 @@
               "example": [
                "4120226e-36a8-416f-970e-880bae78164f",
                "de07e35a-4860-4f96-acd8-8360833dc495"
+              ]
+             },
+             "file_access_file_ids": {
+              "type": "array",
+              "description": "File Access Service file IDs to associate with the RFI question as attachments",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "5c9800d3-bd12-45dd-a280-85fe887858b2",
+               "da4b5e3b-ddaf-406f-8b2c-dceb6a60a203"
               ]
              },
              "document_management_document_revision_ids": {
@@ -10389,7 +11490,8 @@
                  "type": "object",
                  "properties": {
                   "id": {
-                   "type": "integer"
+                   "type": "integer",
+                   "description": "Prostore file ID. Only present for Prostore-backed attachments. Attachments sourced from document management or the File Access Service omit this field and are identified by :attached_to_item_id."
                   },
                   "name": {
                    "type": "string",
@@ -10401,6 +11503,29 @@
                   "filename": {
                    "type": "string",
                    "description": ":filename to be deprecated, use :name"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "MIME type of the file. Only present for File Access Service attachments."
+                  },
+                  "viewable": {
+                   "type": "boolean",
+                   "description": "Viewable"
+                  },
+                  "type": {
+                   "type": "string",
+                   "description": "Source of the attachment. Only present for attachments that are not Prostore-backed. Currently :file_access for File Access Service files."
+                  },
+                  "attached_to_item_id": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Identifier of the underlying record for attachments that are not Prostore-backed. For File Access Service attachments this is the FAS file UUID."
+                  },
+                  "attached_to_item_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Type of the underlying record, used to discriminate the attachment source. For example :document_management_document_revision or :file_access_file."
                   }
                  }
                 }
@@ -11027,7 +12152,7 @@
             },
             "connect_exported_project_ids": {
              "type": "array",
-             "description": "IDs of connected projects to which this RFI has already been exported. Use this list with connected project permissions to identify prior export destinations and avoid offering duplicate export targets.",
+             "description": "IDs of connected projects that already hold this RFI: the projects it has been exported to and, for a received copy, the project it was received from. Use this list with connected project permissions to avoid offering export targets that would be refused.",
              "items": {
               "type": "integer",
               "example": 42
@@ -11174,49 +12299,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    rfi: {\n      subject: 'Wall Color',\n      reference: 'Color of the kitchen wall',\n      accepted: false,\n      assignee_id: 0,\n      assignee_ids: [123, 456],\n      required_assignee_ids: [123, 456],\n      ball_in_court_id: 0,\n      draft: false,\n      due_date: '2021-07-26',\n      received_from_login_information_id: 123,\n      responsible_contractor_id: 123,\n      distribution_ids: [123, 456],\n      number: 1234,\n      private: false,\n      project_stage_id: 42,\n      schedule_impact: {status: 'yes_known', value: 0},\n      cost_impact: {status: 'yes_known', value: 12039.55},\n      location_id: 123,\n      drawing_number: '1A',\n      specification_section_id: 123,\n      cost_code_id: 123,\n      rfi_manager_id: 123,\n      question: {\n        body: 'What color should the kitchen wall be?',\n        prostore_file_ids: [6, 7],\n        drawing_revision_ids: [4, 5],\n        file_version_ids: [6, 7],\n        form_ids: [7, 8],\n        image_ids: [9, 10],\n        upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n        document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203']\n      },\n      custom_textfield_1: 'string',\n      custom_textfield_2: 'string',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    rfi: {\n      subject: 'Wall Color',\n      reference: 'Color of the kitchen wall',\n      accepted: false,\n      assignee_id: 0,\n      assignee_ids: [123, 456],\n      required_assignee_ids: [123, 456],\n      ball_in_court_id: 0,\n      draft: false,\n      due_date: '2021-07-26',\n      received_from_login_information_id: 123,\n      responsible_contractor_id: 123,\n      distribution_ids: [123, 456],\n      number: 1234,\n      private: false,\n      project_stage_id: 42,\n      schedule_impact: {status: 'yes_known', value: 0},\n      cost_impact: {status: 'yes_known', value: 12039.55},\n      location_id: 123,\n      drawing_number: '1A',\n      specification_section_id: 123,\n      cost_code_id: 123,\n      rfi_manager_id: 123,\n      question: {\n        body: 'What color should the kitchen wall be?',\n        prostore_file_ids: [6, 7],\n        drawing_revision_ids: [4, 5],\n        file_version_ids: [6, 7],\n        form_ids: [7, 8],\n        image_ids: [9, 10],\n        upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n        file_access_file_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203'],\n        document_management_document_revision_ids: ['5c9800d3-bd12-45dd-a280-85fe887858b2', 'da4b5e3b-ddaf-406f-8b2c-dceb6a60a203']\n      },\n      custom_textfield_1: 'string',\n      custom_textfield_2: 'string',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rfi\":{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rfi\":{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"rfi\\\":{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    rfi: '{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"string\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D',\n  qs: {run_configurable_validations: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    rfi: '{\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"string\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"rfi\\\"\\r\\n\\r\\n{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"rfi\\\"\\r\\n\\r\\n{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'rfi={\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"string\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'rfi={\"subject\":\"Wall Color\",\"reference\":\"Color of the kitchen wall\",\"accepted\":false,\"assignee_id\":0,\"assignee_ids\":[123,456],\"required_assignee_ids\":[123,456],\"ball_in_court_id\":0,\"draft\":false,\"due_date\":\"2021-07-26\",\"received_from_login_information_id\":123,\"responsible_contractor_id\":123,\"distribution_ids\":[123,456],\"number\":1234,\"private\":false,\"project_stage_id\":42,\"schedule_impact\":{\"status\":\"yes_known\",\"value\":0},\"cost_impact\":{\"status\":\"yes_known\",\"value\":12039.55},\"location_id\":123,\"drawing_number\":\"1A\",\"specification_section_id\":123,\"cost_code_id\":123,\"rfi_manager_id\":123,\"question\":{\"body\":\"What color should the kitchen wall be?\",\"attachments\":[\"string\"],\"prostore_file_ids\":[6,7],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"file_access_file_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"],\"document_management_document_revision_ids\":[\"5c9800d3-bd12-45dd-a280-85fe887858b2\",\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\"]},\"custom_textfield_1\":\"string\",\"custom_textfield_2\":\"string\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"rfi\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D?run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"subject\\\":\\\"Wall Color\\\",\\\"reference\\\":\\\"Color of the kitchen wall\\\",\\\"accepted\\\":false,\\\"assignee_id\\\":0,\\\"assignee_ids\\\":[123,456],\\\"required_assignee_ids\\\":[123,456],\\\"ball_in_court_id\\\":0,\\\"draft\\\":false,\\\"due_date\\\":\\\"2021-07-26\\\",\\\"received_from_login_information_id\\\":123,\\\"responsible_contractor_id\\\":123,\\\"distribution_ids\\\":[123,456],\\\"number\\\":1234,\\\"private\\\":false,\\\"project_stage_id\\\":42,\\\"schedule_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":0},\\\"cost_impact\\\":{\\\"status\\\":\\\"yes_known\\\",\\\"value\\\":12039.55},\\\"location_id\\\":123,\\\"drawing_number\\\":\\\"1A\\\",\\\"specification_section_id\\\":123,\\\"cost_code_id\\\":123,\\\"rfi_manager_id\\\":123,\\\"question\\\":{\\\"body\\\":\\\"What color should the kitchen wall be?\\\",\\\"attachments\\\":[\\\"string\\\"],\\\"prostore_file_ids\\\":[6,7],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"file_access_file_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"],\\\"document_management_document_revision_ids\\\":[\\\"5c9800d3-bd12-45dd-a280-85fe887858b2\\\",\\\"da4b5e3b-ddaf-406f-8b2c-dceb6a60a203\\\"]},\\\"custom_textfield_1\\\":\\\"string\\\",\\\"custom_textfield_2\\\":\\\"string\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"rfi\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -11249,6 +12374,24 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2023-10-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "rfis?version=1.0#update-rfi"
+     },
+     {
+      "summary": "Update File Access attachments by reference",
+      "description": "You can now associate File Access Service files with an existing RFI question by sending `question.file_access_file_ids` on update. The array replaces the question's File Access attachments, the same way `prostore_file_ids` replaces Prostore attachments. Omit the field to leave existing File Access attachments in place; send an empty array to remove them. Invalid IDs return 400 with `file_access_file_ids: invalid`. File Access attachments in the response follow the same shape as on create (no integer `id`; identity is `attached_to_item_id` / `attached_to_item_type`).",
+      "endpoint": "PATCH /projects/{project_id}/rfis/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-09-23",
       "versions": [
        "1.0",
        "1.1"
@@ -11506,7 +12649,8 @@
                  "type": "object",
                  "properties": {
                   "id": {
-                   "type": "integer"
+                   "type": "integer",
+                   "description": "Prostore file ID. Only present for Prostore-backed attachments. Attachments sourced from document management or the File Access Service omit this field and are identified by :attached_to_item_id."
                   },
                   "name": {
                    "type": "string",
@@ -11518,6 +12662,29 @@
                   "filename": {
                    "type": "string",
                    "description": ":filename to be deprecated, use :name"
+                  },
+                  "content_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "MIME type of the file. Only present for File Access Service attachments."
+                  },
+                  "viewable": {
+                   "type": "boolean",
+                   "description": "Viewable"
+                  },
+                  "type": {
+                   "type": "string",
+                   "description": "Source of the attachment. Only present for attachments that are not Prostore-backed. Currently :file_access for File Access Service files."
+                  },
+                  "attached_to_item_id": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Identifier of the underlying record for attachments that are not Prostore-backed. For File Access Service attachments this is the FAS file UUID."
+                  },
+                  "attached_to_item_type": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Type of the underlying record, used to discriminate the attachment source. For example :document_management_document_revision or :file_access_file."
                   }
                  }
                 }
@@ -12144,7 +13311,7 @@
             },
             "connect_exported_project_ids": {
              "type": "array",
-             "description": "IDs of connected projects to which this RFI has already been exported. Use this list with connected project permissions to identify prior export destinations and avoid offering duplicate export targets.",
+             "description": "IDs of connected projects that already hold this RFI: the projects it has been exported to and, for a received copy, the project it was received from. Use this list with connected project permissions to avoid offering export targets that would be refused.",
              "items": {
               "type": "integer",
               "example": 42
@@ -12300,557 +13467,6 @@
      }
     ]
    },
-   "x-compliance-level": "full"
-  },
-  "/rest/v1.0/projects/{project_id}/rfis/{id}/recycle": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "project_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the project.",
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "id",
-     "in": "path",
-     "description": "RFI ID",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "patch": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Recycle RFI",
-    "description": "Send a specified RFI to the Recycle Bin.",
-    "tags": [
-     "RFIs"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK"
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ]
-   },
-   "x-compliance-level": "full"
-  },
-  "/rest/v1.0/projects/{project_id}/rfis/{id}/retrieve": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "project_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the project.",
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "id",
-     "in": "path",
-     "description": "RFI ID",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "patch": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Retrieve Recycled RFI",
-    "description": "Retrieve a specified RFI from the Recycle Bin.",
-    "tags": [
-     "RFIs"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK"
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ]
-   },
-   "x-compliance-level": "full"
-  },
-  "/rest/v1.0/projects/{project_id}/rfis/export": {
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Download RFIs List",
-    "description": "Downloads a PDF or CSV of the RFIs List",
-    "tags": [
-     "RFIs"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "path",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "filters[query]",
-      "in": "query",
-      "description": "Search Query",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "export_format",
-      "in": "query",
-      "description": "File format for the export - 'pdf' or 'csv'.",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "pdf",
-        "csv"
-       ]
-      }
-     },
-     {
-      "name": "table_configuration_for_export",
-      "in": "query",
-      "description": "Table configuration for the export that controls which columns are visible and their order in the generated PDF or CSV.\n\nWhen provided, the export will respect both the column visibility settings and the column order from the frontend table configuration.\nColumns marked as `hidden: true` will be excluded from the export, and visible columns will appear in the same order \nas specified in the columnState array.\n\nIf this parameter is not provided, the export will use default column visibility and order based on configurable field sets.\n",
-      "schema": {
-       "type": "object",
-       "description": "Table configuration object containing column state information",
-       "properties": {
-        "columnState": {
-         "type": "array",
-         "description": "Array of column configuration objects that determines both visibility and order of columns in the export",
-         "items": {
-          "type": "object",
-          "properties": {
-           "field": {
-            "type": "string",
-            "description": "The field name/identifier for the column. The order of fields in the array determines the column order in the export.",
-            "enum": [
-             "subject",
-             "received_from_login_information_id",
-             "revision",
-             "status",
-             "position",
-             "responsible_contractor_id",
-             "initiated_at",
-             "rfi_manager_id",
-             "assignees",
-             "ball_in_courts",
-             "due_date",
-             "time_resolved",
-             "location_id",
-             "schedule_impact",
-             "cost_impact",
-             "cost_code_id",
-             "sub_job_id",
-             "project_stage_id",
-             "priority",
-             "private"
-            ]
-           },
-           "hidden": {
-            "type": "boolean",
-            "description": "Whether the column should be hidden in the export"
-           }
-          },
-          "required": [
-           "field",
-           "hidden"
-          ],
-          "additionalProperties": true
-         }
-        }
-       },
-       "example": {
-        "columnState": [
-         {
-          "field": "position",
-          "hidden": false
-         },
-         {
-          "field": "subject",
-          "hidden": false
-         },
-         {
-          "field": "status",
-          "hidden": false
-         },
-         {
-          "field": "assignees",
-          "hidden": false
-         },
-         {
-          "field": "due_date",
-          "hidden": false
-         },
-         {
-          "field": "initiated_at",
-          "hidden": false
-         },
-         {
-          "field": "priority",
-          "hidden": false
-         },
-         {
-          "field": "responsible_contractor_id",
-          "hidden": true
-         },
-         {
-          "field": "ball_in_courts",
-          "hidden": false
-         },
-         {
-          "field": "location_id",
-          "hidden": true
-         },
-         {
-          "field": "private",
-          "hidden": true
-         }
-        ]
-       }
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "string",
-         "description": "CSV Format (if export_format=csv)",
-         "example": "#,Created By,Initiated At,Assigned,Due Date,Subject,Responsible Contractor,Received From,Cost Impact,Cost Impact Value,Schedule Impact,Schedule Impact Value,Drawing Number,Reference,Closed Date,Cost Code,Location,Closed?,Ball In Court,Latest Assignee Response Date,Private,\"\",\"\"\n61,\"The Contractor, Carl \",2017-02-16,\"The Contractor, Carl\",2017-02-19,An Interesting Subject,,,\"\",,\"\",,\"\",\"\",\"\",N/A,,false,\"The Contractor, Carl\",02/16/17,true,,"
-        }
-       }
-      }
-     },
-     "202": {
-      "description": "Accepted"
-     },
-     "400": {
-      "description": "Bad Request - returned when an unsupported `export_format` is provided (only `pdf` and `csv` are accepted).",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export',\n  qs: {\n    'filters[query]': 'SOME_STRING_VALUE',\n    export_format: 'SOME_STRING_VALUE',\n    columnState: '[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/export?filters%5Bquery%5D=SOME_STRING_VALUE&export_format=SOME_STRING_VALUE&columnState=%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D%2C%5Bobject%20Object%5D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added table configuration support for RFI exports",
-      "description": "RFI PDF exports now support configurable column visibility and ordering through the `table_configuration_for_export` parameter. When provided, the export will include only the columns marked as visible in the configuration and display them in the specified order. Supports all RFI fields including subject, status, assignees, dates, and custom fields. If no configuration is provided, default column visibility and order based on configurable field sets will be used.",
-      "endpoint": "GET /projects/{project_id}/rfis/export",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-07-09",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "rfis?version=1.0#download-rfis-list"
-     },
-     {
-      "summary": "Improved error response for invalid export_format on RFI list export",
-      "description": "The RFIs list export endpoint now returns a 400 Bad Request with a clear validation message when an unsupported `export_format` is provided. Only `csv` and `pdf` are accepted. Previously, unsupported values caused a 500 Internal Server Error.",
-      "endpoint": "GET /projects/{project_id}/rfis/export",
-      "type": "refinement",
-      "breaking": false,
-      "datestamp": "2026-04-22",
-      "versions": [
-       "1.0",
-       "1.1"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "rfis?version=1.0#download-rfis-list"
-     }
-    ],
-    "x-superseded": true
-   },
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
    "x-compliance-level": "full"
   },
   "/rest/v1.0/projects/{project_id}/rfis/{id}/advance_ball_in_court": {
@@ -13709,8 +14325,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -14601,8 +15216,285 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/rfis/{id}/recycle": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "description": "RFI ID",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Recycle RFI",
+    "description": "Send a specified RFI to the Recycle Bin.",
+    "tags": [
+     "RFIs"
     ],
-    "x-superseded": true
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/recycle\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/rfis/{id}/retrieve": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "description": "RFI ID",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Retrieve Recycled RFI",
+    "description": "Retrieve a specified RFI from the Recycle Bin.",
+    "tags": [
+     "RFIs"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/rfis/%7Bid%7D/retrieve\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
    },
    "x-compliance-level": "full"
   }

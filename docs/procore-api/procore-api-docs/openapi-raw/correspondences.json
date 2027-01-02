@@ -1728,6 +1728,19 @@
       }
      },
      {
+      "name": "filters[asset_id]",
+      "in": "query",
+      "description": "Array of Asset IDs. Returns item(s) linked to any of the specified Assets via Related Items.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "filters[received_from_id]",
       "in": "query",
       "description": "Received From ID",
@@ -2111,42 +2124,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -2177,27 +2303,27 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the specification section.",
               "example": 161072
              },
              "number": {
               "type": "string",
-              "description": "Number",
+              "description": "Identifying number of the specification section.",
               "example": "08560"
              },
              "description": {
               "type": "string",
-              "description": "Description",
+              "description": "Descriptive title of the specification section.",
               "example": "Vinyl Windows"
              },
              "label": {
               "type": "string",
-              "description": "Label",
+              "description": "Combined label of the section, formatted as \"number description\".",
               "example": "08560 Vinyl Windows"
              },
              "current_revision_id": {
               "type": "integer",
-              "description": "Current Revision ID",
+              "description": "ID of the section's current revision. Null if no revision exists.",
               "nullable": true,
               "example": 145092
              }
@@ -2210,23 +2336,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -2241,23 +2367,23 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Trade ID",
+               "description": "Unique identifier for this trade.",
                "example": 999
               },
               "name": {
                "type": "string",
-               "description": "Trade name",
+               "description": "Display name of the trade.",
                "example": "09 - acoustical panels"
               },
               "active": {
                "type": "boolean",
-               "description": "Trade availability",
+               "description": "Whether the trade is active.",
                "example": true
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Trade",
+               "description": "Timestamp when this trade was last updated.",
                "example": "2016-08-01T23:33:54Z"
               }
              }
@@ -2346,17 +2472,17 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the attachment.",
                "example": 5324
               },
               "url": {
                "type": "string",
-               "description": "URL",
+               "description": "URL of the attachment.",
                "example": "http://www.example.com/"
               },
               "filename": {
                "type": "string",
-               "description": "Filename",
+               "description": "Filename of the attachment.",
                "example": "january_receipt_copy.jpg"
               }
              }
@@ -2371,6 +2497,16 @@
             "example": [
              "51GW47XAV5N64CQ2F8HTWFW0M4",
              "51H5MADM07T70B3DAK6X2TFVB0"
+            ]
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+            "items": {
+             "type": "string"
+            },
+            "example": [
+             "01M0SKJTWQX24M5WF6N1JGNNZR"
             ]
            },
            "distribution_members": {
@@ -2689,22 +2825,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[login_information_id]': 'SOME_ARRAY_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[overdue]': 'SOME_BOOLEAN_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[recycle_bin]': 'SOME_BOOLEAN_VALUE',\n    'filters[generic_tool_id]': 'SOME_ARRAY_VALUE',\n    'filters[received_from_id]': 'SOME_INTEGER_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[issued_at]': 'SOME_STRING_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    group: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[login_information_id]': 'SOME_ARRAY_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[overdue]': 'SOME_BOOLEAN_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[recycle_bin]': 'SOME_BOOLEAN_VALUE',\n    'filters[generic_tool_id]': 'SOME_ARRAY_VALUE',\n    'filters[asset_id]': 'SOME_ARRAY_VALUE',\n    'filters[received_from_id]': 'SOME_INTEGER_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[issued_at]': 'SOME_STRING_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    group: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Bgeneric_tool_id%5D=SOME_ARRAY_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&group=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2779,6 +2915,23 @@
        "exposure": "public"
       },
       "link": "correspondences?version=1.0#list-correspondence-type-items"
+     },
+     {
+      "summary": "Return and filter by linked Asset IDs on Correspondence Type Items",
+      "description": "Correspondence items now include `asset_ids`, the IDs of the Assets linked to the item through Related Items, and the endpoint accepts `filters[asset_id]` to return only items linked to any of the given Assets. `asset_ids` is empty for Custom Tools and when the Assets field is not enabled for the company.",
+      "endpoint": "GET /projects/{project_id}/correspondence_type_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#list-correspondence-type-items"
      }
     ]
    },
@@ -2843,12 +2996,26 @@
             "schedule_impact": {
              "type": "string",
              "description": "The schedule impact of the generic tool item.",
-             "example": "no_impact"
+             "example": "no_impact",
+             "enum": [
+              "yes_known",
+              "yes_unknown",
+              "no_impact",
+              "tbd",
+              "n_a"
+             ]
             },
             "cost_impact": {
              "type": "string",
              "description": "The cost impact of the generic tool item.",
-             "example": "no_impact"
+             "example": "no_impact",
+             "enum": [
+              "yes_known",
+              "yes_unknown",
+              "no_impact",
+              "tbd",
+              "n_a"
+             ]
             },
             "status": {
              "type": "string",
@@ -2861,6 +3028,14 @@
               "type": "integer",
               "description": "The unique identifier of the assignee.",
               "example": 83659267
+             }
+            },
+            "asset_ids": {
+             "type": "array",
+             "description": "Asset IDs to link to the Correspondence item. Omit to leave links unchanged; send an empty array to remove all links. Ignored for Custom Tools and when the Assets field is hidden.",
+             "items": {
+              "type": "string",
+              "example": "01M0SKJTWQX24M5WF6N1JGNNZR"
              }
             },
             "received_from_id": {
@@ -3084,30 +3259,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_items: [\n      {\n        id: 123,\n        due_date: '2020-08-31',\n        private: true,\n        schedule_impact: 'no_impact',\n        cost_impact: 'no_impact',\n        status: 'Open',\n        assignee_ids: [83659267],\n        received_from_id: 84674967,\n        location_id: 1032218,\n        cost_code_id: 78261048,\n        specification_section_id: 7855556,\n        sub_job_id: 7855556,\n        trade_ids: [779365],\n        task_ids: [779333]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_items: [\n      {\n        id: 123,\n        due_date: '2020-08-31',\n        private: true,\n        schedule_impact: 'no_impact',\n        cost_impact: 'no_impact',\n        status: 'Open',\n        assignee_ids: [83659267],\n        asset_ids: ['01M0SKJTWQX24M5WF6N1JGNNZR'],\n        received_from_id: 84674967,\n        location_id: 1032218,\n        cost_code_id: 78261048,\n        specification_section_id: 7855556,\n        sub_job_id: 7855556,\n        trade_ids: [779365],\n        task_ids: [779333]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855556,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855556,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_items\":[{\"id\":123,\"due_date\":\"2020-08-31\",\"private\":true,\"schedule_impact\":\"no_impact\",\"cost_impact\":\"no_impact\",\"status\":\"Open\",\"assignee_ids\":[83659267],\"received_from_id\":84674967,\"location_id\":1032218,\"cost_code_id\":78261048,\"specification_section_id\":7855556,\"sub_job_id\":7855556,\"trade_ids\":[779365],\"task_ids\":[779333]}]}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_items\":[{\"id\":123,\"due_date\":\"2020-08-31\",\"private\":true,\"schedule_impact\":\"no_impact\",\"cost_impact\":\"no_impact\",\"status\":\"Open\",\"assignee_ids\":[83659267],\"asset_ids\":[\"01M0SKJTWQX24M5WF6N1JGNNZR\"],\"received_from_id\":84674967,\"location_id\":1032218,\"cost_code_id\":78261048,\"specification_section_id\":7855556,\"sub_job_id\":7855556,\"trade_ids\":[779365],\"task_ids\":[779333]}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855556,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/correspondence_type_items?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855556,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Link Assets in a batch update of Correspondence Type Items",
+      "description": "Each item in the request body accepts `asset_ids`, an array of Asset IDs to link to the Correspondence item through Related Items. Omit it to leave links unchanged; send an empty array to remove all links.",
+      "endpoint": "PATCH /projects/{project_id}/correspondence_type_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#batch-update-correspondence-type-items"
+     }
     ]
    },
    "x-compliance-level": "full"
@@ -4693,7 +4887,7 @@
             "properties": {
              "notes": {
               "type": "string",
-              "description": "The notes property."
+              "description": "Notes for the generic tool item response."
              },
              "official": {
               "type": "boolean",
@@ -4802,7 +4996,7 @@
             "properties": {
              "notes": {
               "type": "string",
-              "description": "The notes property."
+              "description": "Notes for the generic tool item response."
              },
              "official": {
               "type": "boolean",
@@ -6347,6 +6541,19 @@
       }
      },
      {
+      "name": "filters[asset_id]",
+      "in": "query",
+      "description": "Array of Asset IDs. Returns item(s) linked to any of the specified Assets via Related Items.",
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "filters[received_from_id]",
       "in": "query",
       "description": "Received From ID",
@@ -6442,7 +6649,9 @@
         "extended",
         "compact",
         "ids_only",
-        "flatten_v0"
+        "flatten_v0",
+        "with_permissions",
+        "with_permissions_reduced"
        ]
       }
      }
@@ -6701,42 +6910,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -6767,27 +7089,27 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the specification section.",
               "example": 161072
              },
              "number": {
               "type": "string",
-              "description": "Number",
+              "description": "Identifying number of the specification section.",
               "example": "08560"
              },
              "description": {
               "type": "string",
-              "description": "Description",
+              "description": "Descriptive title of the specification section.",
               "example": "Vinyl Windows"
              },
              "label": {
               "type": "string",
-              "description": "Label",
+              "description": "Combined label of the section, formatted as \"number description\".",
               "example": "08560 Vinyl Windows"
              },
              "current_revision_id": {
               "type": "integer",
-              "description": "Current Revision ID",
+              "description": "ID of the section's current revision. Null if no revision exists.",
               "nullable": true,
               "example": 145092
              }
@@ -6800,23 +7122,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -6831,23 +7153,23 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Trade ID",
+               "description": "Unique identifier for this trade.",
                "example": 999
               },
               "name": {
                "type": "string",
-               "description": "Trade name",
+               "description": "Display name of the trade.",
                "example": "09 - acoustical panels"
               },
               "active": {
                "type": "boolean",
-               "description": "Trade availability",
+               "description": "Whether the trade is active.",
                "example": true
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Trade",
+               "description": "Timestamp when this trade was last updated.",
                "example": "2016-08-01T23:33:54Z"
               }
              }
@@ -6936,17 +7258,17 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the attachment.",
                "example": 5324
               },
               "url": {
                "type": "string",
-               "description": "URL",
+               "description": "URL of the attachment.",
                "example": "http://www.example.com/"
               },
               "filename": {
                "type": "string",
-               "description": "Filename",
+               "description": "Filename of the attachment.",
                "example": "january_receipt_copy.jpg"
               }
              }
@@ -6961,6 +7283,16 @@
             "example": [
              "51GW47XAV5N64CQ2F8HTWFW0M4",
              "51H5MADM07T70B3DAK6X2TFVB0"
+            ]
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+            "items": {
+             "type": "string"
+            },
+            "example": [
+             "01M0SKJTWQX24M5WF6N1JGNNZR"
             ]
            },
            "distribution_members": {
@@ -7279,22 +7611,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[login_information_id]': 'SOME_ARRAY_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[overdue]': 'SOME_BOOLEAN_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[recycle_bin]': 'SOME_BOOLEAN_VALUE',\n    'filters[received_from_id]': 'SOME_INTEGER_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[issued_at]': 'SOME_STRING_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[login_information_id]': 'SOME_ARRAY_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[overdue]': 'SOME_BOOLEAN_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    'filters[recycle_bin]': 'SOME_BOOLEAN_VALUE',\n    'filters[asset_id]': 'SOME_ARRAY_VALUE',\n    'filters[received_from_id]': 'SOME_INTEGER_VALUE',\n    'filters[created_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[closed_at]': 'SOME_STRING_VALUE',\n    'filters[issued_at]': 'SOME_STRING_VALUE',\n    'filters[vendor_id]': 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Blogin_information_id%5D=SOME_ARRAY_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Boverdue%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&filters%5Brecycle_bin%5D=SOME_BOOLEAN_VALUE&filters%5Basset_id%5D=SOME_ARRAY_VALUE&filters%5Breceived_from_id%5D=SOME_INTEGER_VALUE&filters%5Bcreated_by_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bclosed_at%5D=SOME_STRING_VALUE&filters%5Bissued_at%5D=SOME_STRING_VALUE&filters%5Bvendor_id%5D=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -7326,6 +7658,40 @@
       "type": "fix",
       "breaking": false,
       "datestamp": "2026-02-23",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#list-generic-tool-items"
+     },
+     {
+      "summary": "Permit with_permissions_reduced view on generic tool items",
+      "description": "Generic tool items now accept view=with_permissions_reduced, which includes permissions.can_edit without the full with_permissions payload. List also documents view=with_permissions, which was already supported. Update and delete accept the reduced view as well.",
+      "endpoint": "GET /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#list-generic-tool-items"
+     },
+     {
+      "summary": "Return and filter by linked Asset IDs on Generic Tool Items",
+      "description": "Correspondence items now include `asset_ids`, the IDs of the Assets linked to the item through Related Items, and the endpoint accepts `filters[asset_id]` to return only items linked to any of the given Assets. `asset_ids` is empty for Custom Tools and when the Assets field is not enabled for the company.",
+      "endpoint": "GET /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
       "versions": [
        "1.0"
       ],
@@ -7491,6 +7857,14 @@
                "example": "january_receipt_copy.jpg"
               }
              }
+            }
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "An array of Asset IDs to link to the Correspondence item through Related Items. Omit to leave links unchanged; send an empty array to remove all links. Ignored for Custom Tools and when the Assets field is hidden.",
+            "items": {
+             "type": "string",
+             "example": "01M0SKJTWQX24M5WF6N1JGNNZR"
             }
            },
            "custom_field_%{custom_field_definition_id}": {
@@ -7823,42 +8197,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -7889,27 +8376,27 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the specification section.",
              "example": 161072
             },
             "number": {
              "type": "string",
-             "description": "Number",
+             "description": "Identifying number of the specification section.",
              "example": "08560"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Descriptive title of the specification section.",
              "example": "Vinyl Windows"
             },
             "label": {
              "type": "string",
-             "description": "Label",
+             "description": "Combined label of the section, formatted as \"number description\".",
              "example": "08560 Vinyl Windows"
             },
             "current_revision_id": {
              "type": "integer",
-             "description": "Current Revision ID",
+             "description": "ID of the section's current revision. Null if no revision exists.",
              "nullable": true,
              "example": 145092
             }
@@ -7922,23 +8409,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -7953,23 +8440,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -8058,17 +8545,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the attachment.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "URL of the attachment.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "Filename of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -8083,6 +8570,16 @@
            "example": [
             "51GW47XAV5N64CQ2F8HTWFW0M4",
             "51H5MADM07T70B3DAK6X2TFVB0"
+           ]
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01M0SKJTWQX24M5WF6N1JGNNZR"
            ]
           },
           "distribution_members": {
@@ -8465,25 +8962,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      asset_ids: ['01M0SKJTWQX24M5WF6N1JGNNZR'],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"asset_ids\":[\"01M0SKJTWQX24M5WF6N1JGNNZR\"],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -8549,6 +9046,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2024-09-13",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#create-generic-tool-item"
+     },
+     {
+      "summary": "Link Assets when creating a Generic Tool Item",
+      "description": "The request body accepts `asset_ids`, an array of Asset IDs to link to the Correspondence item through Related Items. Omit it to leave links unchanged; send an empty array to remove all links. It is ignored for Custom Tools and when the Assets field is hidden.",
+      "endpoint": "POST /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
       "versions": [
        "1.0"
       ],
@@ -8630,17 +9144,31 @@
             "schedule_impact": {
              "type": "string",
              "description": "The schedule impact of the generic tool item.",
-             "example": "no_impact"
+             "example": "no_impact",
+             "enum": [
+              "yes_known",
+              "yes_unknown",
+              "no_impact",
+              "tbd",
+              "n_a"
+             ]
             },
             "schedule_impact_value": {
              "type": "string",
-             "description": "Specifies a value for the schedue impact of the generic tool item.",
+             "description": "Specifies a value for the schedule impact of the generic tool item.",
              "example": "none"
             },
             "cost_impact": {
              "type": "string",
              "description": "The cost impact of the generic tool item.",
-             "example": "no_impact"
+             "example": "no_impact",
+             "enum": [
+              "yes_known",
+              "yes_unknown",
+              "no_impact",
+              "tbd",
+              "n_a"
+             ]
             },
             "cost_impact_value": {
              "type": "string",
@@ -8658,6 +9186,14 @@
               "type": "integer",
               "description": "The unique identifier of the assignee.",
               "example": 83659267
+             }
+            },
+            "asset_ids": {
+             "type": "array",
+             "description": "Asset IDs to link to the Correspondence item. Omit to leave links unchanged; send an empty array to remove all links. Ignored for Custom Tools and when the Assets field is hidden.",
+             "items": {
+              "type": "string",
+              "example": "01M0SKJTWQX24M5WF6N1JGNNZR"
              }
             },
             "received_from_id": {
@@ -8921,25 +9457,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    completion_mode: 'SOME_STRING_VALUE',\n    run_configurable_validations: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_items: [\n      {\n        id: 123,\n        due_date: '2020-08-31',\n        private: true,\n        schedule_impact: 'no_impact',\n        schedule_impact_value: 'none',\n        cost_impact: 'no_impact',\n        cost_impact_value: 'none',\n        status: 'Open',\n        assignee_ids: [83659267],\n        received_from_id: 84674967,\n        location_id: 1032218,\n        cost_code_id: 78261048,\n        specification_section_id: 7855556,\n        sub_job_id: 7855543,\n        trade_ids: [779365],\n        task_ids: [779333],\n        quantity: 7855543,\n        uom: 'ea',\n        trade_id: 779365,\n        'custom_field_%{custom_field_definition_id}': 'custom field value'\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    completion_mode: 'SOME_STRING_VALUE',\n    run_configurable_validations: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_items: [\n      {\n        id: 123,\n        due_date: '2020-08-31',\n        private: true,\n        schedule_impact: 'no_impact',\n        schedule_impact_value: 'none',\n        cost_impact: 'no_impact',\n        cost_impact_value: 'none',\n        status: 'Open',\n        assignee_ids: [83659267],\n        asset_ids: ['01M0SKJTWQX24M5WF6N1JGNNZR'],\n        received_from_id: 84674967,\n        location_id: 1032218,\n        cost_code_id: 78261048,\n        specification_section_id: 7855556,\n        sub_job_id: 7855543,\n        trade_ids: [779365],\n        task_ids: [779333],\n        quantity: 7855543,\n        uom: 'ea',\n        trade_id: 779365,\n        'custom_field_%{custom_field_definition_id}': 'custom field value'\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855543,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333],\\\"quantity\\\":7855543,\\\"uom\\\":\\\"ea\\\",\\\"trade_id\\\":779365,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855543,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333],\\\"quantity\\\":7855543,\\\"uom\\\":\\\"ea\\\",\\\"trade_id\\\":779365,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_items\":[{\"id\":123,\"due_date\":\"2020-08-31\",\"private\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"assignee_ids\":[83659267],\"received_from_id\":84674967,\"location_id\":1032218,\"cost_code_id\":78261048,\"specification_section_id\":7855556,\"sub_job_id\":7855543,\"trade_ids\":[779365],\"task_ids\":[779333],\"quantity\":7855543,\"uom\":\"ea\",\"trade_id\":779365,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}]}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_items\":[{\"id\":123,\"due_date\":\"2020-08-31\",\"private\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"assignee_ids\":[83659267],\"asset_ids\":[\"01M0SKJTWQX24M5WF6N1JGNNZR\"],\"received_from_id\":84674967,\"location_id\":1032218,\"cost_code_id\":78261048,\"specification_section_id\":7855556,\"sub_job_id\":7855543,\"trade_ids\":[779365],\"task_ids\":[779333],\"quantity\":7855543,\"uom\":\"ea\",\"trade_id\":779365,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855543,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333],\\\"quantity\\\":7855543,\\\"uom\\\":\\\"ea\\\",\\\"trade_id\\\":779365,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items?view=SOME_STRING_VALUE&completion_mode=SOME_STRING_VALUE&run_configurable_validations=SOME_BOOLEAN_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_items\\\":[{\\\"id\\\":123,\\\"due_date\\\":\\\"2020-08-31\\\",\\\"private\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"assignee_ids\\\":[83659267],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"received_from_id\\\":84674967,\\\"location_id\\\":1032218,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":7855556,\\\"sub_job_id\\\":7855543,\\\"trade_ids\\\":[779365],\\\"task_ids\\\":[779333],\\\"quantity\\\":7855543,\\\"uom\\\":\\\"ea\\\",\\\"trade_id\\\":779365,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -8954,6 +9490,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2025-11-03",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#batch-update-generic-tool-items"
+     },
+     {
+      "summary": "Link Assets in a batch update of Generic Tool Items",
+      "description": "Each item in the request body accepts `asset_ids`, an array of Asset IDs to link to the Correspondence item through Related Items. Omit it to leave links unchanged; send an empty array to remove all links.",
+      "endpoint": "PATCH /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
       "versions": [
        "1.0"
       ],
@@ -10029,42 +10582,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -10095,27 +10761,27 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the specification section.",
              "example": 161072
             },
             "number": {
              "type": "string",
-             "description": "Number",
+             "description": "Identifying number of the specification section.",
              "example": "08560"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Descriptive title of the specification section.",
              "example": "Vinyl Windows"
             },
             "label": {
              "type": "string",
-             "description": "Label",
+             "description": "Combined label of the section, formatted as \"number description\".",
              "example": "08560 Vinyl Windows"
             },
             "current_revision_id": {
              "type": "integer",
-             "description": "Current Revision ID",
+             "description": "ID of the section's current revision. Null if no revision exists.",
              "nullable": true,
              "example": 145092
             }
@@ -10128,23 +10794,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -10159,23 +10825,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -10264,17 +10930,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the attachment.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "URL of the attachment.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "Filename of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -10289,6 +10955,16 @@
            "example": [
             "51GW47XAV5N64CQ2F8HTWFW0M4",
             "51H5MADM07T70B3DAK6X2TFVB0"
+           ]
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01M0SKJTWQX24M5WF6N1JGNNZR"
            ]
           },
           "distribution_members": {
@@ -10677,6 +11353,23 @@
        "exposure": "public"
       },
       "link": "correspondences?version=1.0#show-generic-tool-item"
+     },
+     {
+      "summary": "Return linked Asset IDs on a Generic Tool Item",
+      "description": "Correspondence items now include `asset_ids`, the IDs of the Assets linked to the item through Related Items. `asset_ids` is empty for Custom Tools and when the Assets field is not enabled for the company.",
+      "endpoint": "GET /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items/{generic_tool_item_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#show-generic-tool-item"
      }
     ]
    },
@@ -10699,6 +11392,7 @@
        "enum": [
         "extended",
         "with_permissions",
+        "with_permissions_reduced",
         "ids_only",
         "flatten_v0"
        ]
@@ -10850,6 +11544,14 @@
                "example": "january_receipt_copy.jpg"
               }
              }
+            }
+           },
+           "asset_ids": {
+            "type": "array",
+            "description": "An array of Asset IDs to link to the Correspondence item through Related Items. Omit to leave links unchanged; send an empty array to remove all links. Ignored for Custom Tools and when the Assets field is hidden.",
+            "items": {
+             "type": "string",
+             "example": "01M0SKJTWQX24M5WF6N1JGNNZR"
             }
            },
            "custom_field_%{custom_field_definition_id}": {
@@ -11182,42 +11884,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -11248,27 +12063,27 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the specification section.",
              "example": 161072
             },
             "number": {
              "type": "string",
-             "description": "Number",
+             "description": "Identifying number of the specification section.",
              "example": "08560"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Descriptive title of the specification section.",
              "example": "Vinyl Windows"
             },
             "label": {
              "type": "string",
-             "description": "Label",
+             "description": "Combined label of the section, formatted as \"number description\".",
              "example": "08560 Vinyl Windows"
             },
             "current_revision_id": {
              "type": "integer",
-             "description": "Current Revision ID",
+             "description": "ID of the section's current revision. Null if no revision exists.",
              "nullable": true,
              "example": 145092
             }
@@ -11281,23 +12096,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -11312,23 +12127,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -11417,17 +12232,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the attachment.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "URL of the attachment.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "Filename of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -11442,6 +12257,16 @@
            "example": [
             "51GW47XAV5N64CQ2F8HTWFW0M4",
             "51H5MADM07T70B3DAK6X2TFVB0"
+           ]
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01M0SKJTWQX24M5WF6N1JGNNZR"
            ]
           },
           "distribution_members": {
@@ -11824,25 +12649,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D',\n  qs: {view: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      asset_ids: ['01M0SKJTWQX24M5WF6N1JGNNZR'],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"asset_ids\":[\"01M0SKJTWQX24M5WF6N1JGNNZR\"],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D?view=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -11934,6 +12759,23 @@
        "exposure": "public"
       },
       "link": "correspondences?version=1.0#update-generic-tool-item"
+     },
+     {
+      "summary": "Link Assets when updating a Generic Tool Item",
+      "description": "The request body accepts `asset_ids`, an array of Asset IDs to link to the Correspondence item through Related Items. Omit it to leave links unchanged; send an empty array to remove all links. It is ignored for Custom Tools and when the Assets field is hidden.",
+      "endpoint": "PATCH /projects/{project_id}/generic_tools/{generic_tool_id}/generic_tool_items/{generic_tool_item_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "correspondences?version=1.0#update-generic-tool-item"
      }
     ]
    },
@@ -11956,6 +12798,7 @@
        "enum": [
         "extended",
         "with_permissions",
+        "with_permissions_reduced",
         "ids_only",
         "flatten_v0"
        ]
@@ -12322,6 +13165,14 @@
              }
             }
            },
+           "asset_ids": {
+            "type": "array",
+            "description": "An array of Asset IDs to link to the Correspondence item through Related Items. Omit to leave links unchanged; send an empty array to remove all links. Ignored for Custom Tools and when the Assets field is hidden.",
+            "items": {
+             "type": "string",
+             "example": "01M0SKJTWQX24M5WF6N1JGNNZR"
+            }
+           },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
             "example": "custom field value",
@@ -12423,7 +13274,7 @@
             "properties": {
              "notes": {
               "type": "string",
-              "description": "The notes property."
+              "description": "Notes for the generic tool item response."
              },
              "official": {
               "type": "boolean",
@@ -12751,42 +13602,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -12817,27 +13781,27 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the specification section.",
              "example": 161072
             },
             "number": {
              "type": "string",
-             "description": "Number",
+             "description": "Identifying number of the specification section.",
              "example": "08560"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Descriptive title of the specification section.",
              "example": "Vinyl Windows"
             },
             "label": {
              "type": "string",
-             "description": "Label",
+             "description": "Combined label of the section, formatted as \"number description\".",
              "example": "08560 Vinyl Windows"
             },
             "current_revision_id": {
              "type": "integer",
-             "description": "Current Revision ID",
+             "description": "ID of the section's current revision. Null if no revision exists.",
              "nullable": true,
              "example": 145092
             }
@@ -12850,23 +13814,23 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Trade ID",
+             "description": "Unique identifier for this trade.",
              "example": 999
             },
             "name": {
              "type": "string",
-             "description": "Trade name",
+             "description": "Display name of the trade.",
              "example": "09 - acoustical panels"
             },
             "active": {
              "type": "boolean",
-             "description": "Trade availability",
+             "description": "Whether the trade is active.",
              "example": true
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Trade",
+             "description": "Timestamp when this trade was last updated.",
              "example": "2016-08-01T23:33:54Z"
             }
            }
@@ -12881,23 +13845,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -12986,17 +13950,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the attachment.",
               "example": 5324
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "URL of the attachment.",
               "example": "http://www.example.com/"
              },
              "filename": {
               "type": "string",
-              "description": "Filename",
+              "description": "Filename of the attachment.",
               "example": "january_receipt_copy.jpg"
              }
             }
@@ -13011,6 +13975,16 @@
            "example": [
             "51GW47XAV5N64CQ2F8HTWFW0M4",
             "51H5MADM07T70B3DAK6X2TFVB0"
+           ]
+          },
+          "asset_ids": {
+           "type": "array",
+           "description": "IDs of the Assets linked to the Generic Tool Item through Related Items. Always empty for Custom Tools and when the company does not have the Assets field enabled.",
+           "items": {
+            "type": "string"
+           },
+           "example": [
+            "01M0SKJTWQX24M5WF6N1JGNNZR"
            ]
           },
           "distribution_members": {
@@ -13329,25 +14303,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response',\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    },\n    generic_tool_item_response: {\n      notes: 'string',\n      official: true,\n      skip_emails: true,\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response',\n  headers: {'content-type': 'application/json'},\n  body: {\n    generic_tool_item: {\n      description: 'Ready for review/approval on finishes.',\n      due_date: '2020-08-31',\n      position: 'interior-002',\n      private: true,\n      skip_emails: true,\n      schedule_impact: 'no_impact',\n      schedule_impact_value: 'none',\n      cost_impact: 'no_impact',\n      cost_impact_value: 'none',\n      status: 'Open',\n      title: 'Interior Finishes',\n      received_from_id: 1386682,\n      location_id: 1234,\n      cost_code_id: 78261048,\n      specification_section_id: 782356,\n      trade_id: 779365,\n      distribution_member_ids: [0],\n      assignee_ids: [0],\n      attachments: [\n        {id: 5324, url: 'http://www.example.com/', filename: 'january_receipt_copy.jpg'}\n      ],\n      asset_ids: ['01M0SKJTWQX24M5WF6N1JGNNZR'],\n      'custom_field_%{custom_field_definition_id}': 'custom field value',\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    },\n    generic_tool_item_response: {\n      notes: 'string',\n      official: true,\n      skip_emails: true,\n      attachments: ['string'],\n      drawing_revision_ids: [4, 5],\n      file_version_ids: [6, 7],\n      form_ids: [7, 8],\n      image_ids: [9, 10],\n      upload_ids: ['4120226e-36a8-416f-970e-880bae78164f', 'de07e35a-4860-4f96-acd8-8360833dc495'],\n      document_management_document_revision_ids: ['01JC3TZNKJK6121Z1A2V7G574Q', '01JC3TZPXCJMC6P88CHHD6PTZ9']\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]},\\\"generic_tool_item_response\\\":{\\\"notes\\\":\\\"string\\\",\\\"official\\\":true,\\\"skip_emails\\\":true,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]},\\\"generic_tool_item_response\\\":{\\\"notes\\\":\\\"string\\\",\\\"official\\\":true,\\\"skip_emails\\\":true,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]},\"generic_tool_item_response\":{\"notes\":\"string\",\"official\":true,\"skip_emails\":true,\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response \\\n  --header 'content-type: application/json' \\\n  --data '{\"generic_tool_item\":{\"description\":\"Ready for review/approval on finishes.\",\"due_date\":\"2020-08-31\",\"position\":\"interior-002\",\"private\":true,\"skip_emails\":true,\"schedule_impact\":\"no_impact\",\"schedule_impact_value\":\"none\",\"cost_impact\":\"no_impact\",\"cost_impact_value\":\"none\",\"status\":\"Open\",\"title\":\"Interior Finishes\",\"received_from_id\":1386682,\"location_id\":1234,\"cost_code_id\":78261048,\"specification_section_id\":782356,\"trade_id\":779365,\"distribution_member_ids\":[0],\"assignee_ids\":[0],\"attachments\":[{\"id\":5324,\"url\":\"http://www.example.com/\",\"filename\":\"january_receipt_copy.jpg\"}],\"asset_ids\":[\"01M0SKJTWQX24M5WF6N1JGNNZR\"],\"custom_field_%{custom_field_definition_id}\":\"custom field value\",\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]},\"generic_tool_item_response\":{\"notes\":\"string\",\"official\":true,\"skip_emails\":true,\"attachments\":[\"string\"],\"drawing_revision_ids\":[4,5],\"file_version_ids\":[6,7],\"form_ids\":[7,8],\"image_ids\":[9,10],\"upload_ids\":[\"4120226e-36a8-416f-970e-880bae78164f\",\"de07e35a-4860-4f96-acd8-8360833dc495\"],\"document_management_document_revision_ids\":[\"01JC3TZNKJK6121Z1A2V7G574Q\",\"01JC3TZPXCJMC6P88CHHD6PTZ9\"]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]},\\\"generic_tool_item_response\\\":{\\\"notes\\\":\\\"string\\\",\\\"official\\\":true,\\\"skip_emails\\\":true,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/generic_tools/%7Bgeneric_tool_id%7D/generic_tool_items/%7Bgeneric_tool_item_id%7D/update_and_send_response\"),\n    Content = new StringContent(\"{\\\"generic_tool_item\\\":{\\\"description\\\":\\\"Ready for review/approval on finishes.\\\",\\\"due_date\\\":\\\"2020-08-31\\\",\\\"position\\\":\\\"interior-002\\\",\\\"private\\\":true,\\\"skip_emails\\\":true,\\\"schedule_impact\\\":\\\"no_impact\\\",\\\"schedule_impact_value\\\":\\\"none\\\",\\\"cost_impact\\\":\\\"no_impact\\\",\\\"cost_impact_value\\\":\\\"none\\\",\\\"status\\\":\\\"Open\\\",\\\"title\\\":\\\"Interior Finishes\\\",\\\"received_from_id\\\":1386682,\\\"location_id\\\":1234,\\\"cost_code_id\\\":78261048,\\\"specification_section_id\\\":782356,\\\"trade_id\\\":779365,\\\"distribution_member_ids\\\":[0],\\\"assignee_ids\\\":[0],\\\"attachments\\\":[{\\\"id\\\":5324,\\\"url\\\":\\\"http://www.example.com/\\\",\\\"filename\\\":\\\"january_receipt_copy.jpg\\\"}],\\\"asset_ids\\\":[\\\"01M0SKJTWQX24M5WF6N1JGNNZR\\\"],\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\",\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]},\\\"generic_tool_item_response\\\":{\\\"notes\\\":\\\"string\\\",\\\"official\\\":true,\\\"skip_emails\\\":true,\\\"attachments\\\":[\\\"string\\\"],\\\"drawing_revision_ids\\\":[4,5],\\\"file_version_ids\\\":[6,7],\\\"form_ids\\\":[7,8],\\\"image_ids\\\":[9,10],\\\"upload_ids\\\":[\\\"4120226e-36a8-416f-970e-880bae78164f\\\",\\\"de07e35a-4860-4f96-acd8-8360833dc495\\\"],\\\"document_management_document_revision_ids\\\":[\\\"01JC3TZNKJK6121Z1A2V7G574Q\\\",\\\"01JC3TZPXCJMC6P88CHHD6PTZ9\\\"]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

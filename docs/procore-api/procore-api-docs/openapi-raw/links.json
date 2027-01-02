@@ -28,7 +28,7 @@
     },
     "x-support-level": "Production",
     "summary": "List project links",
-    "description": "Returns a list of Home Links on a given project.",
+    "description": "Returns Home Links for the project, ordered by position.",
     "tags": [
      "Links"
     ],
@@ -71,6 +71,21 @@
        "minimum": 1,
        "maximum": 100
       }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "Response shape. `extended` includes project_id, position, and created_at; default `normal` returns id, title, and url.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "extended"
+       ],
+       "default": "normal"
+      },
+      "example": "extended"
      }
     ],
     "responses": {
@@ -108,32 +123,32 @@
             "properties": {
              "id": {
               "type": "string",
-              "description": "Link unique identifier",
+              "description": "Unique identifier for the Home Link.",
               "example": "999"
              },
              "title": {
               "type": "string",
-              "description": "Title shown to the user",
+              "description": "Display title of the Home Link.",
               "example": "Site cam"
              },
              "url": {
               "type": "string",
-              "description": "Link address",
+              "description": "Destination URL of the Home Link.",
               "example": "https://developers.procore.com/reference/authentication"
              },
              "position": {
               "type": "integer",
-              "description": "Position of the link in the list",
+              "description": "Sort order among project Home Links. Present when view is extended.",
               "example": 1
              },
              "project_id": {
               "type": "string",
-              "description": "Unique identifier for the project.",
+              "description": "ID of the project that owns the link. Present when view is extended.",
               "example": "99"
              },
              "created_at": {
               "type": "string",
-              "description": "Creation date",
+              "description": "When the link was created. Present when view is extended.",
               "format": "date-time",
               "example": "2016-10-25T17:53:35Z"
              }
@@ -256,22 +271,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links',\n  qs: {page: 'SOME_INTEGER_VALUE', per_page: 'SOME_INTEGER_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links',\n  qs: {page: 'SOME_INTEGER_VALUE', per_page: 'SOME_INTEGER_VALUE', view: 'extended'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=extended\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=extended'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/links?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=extended\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -337,7 +352,7 @@
     },
     "x-support-level": "Production",
     "summary": "Bulk update links",
-    "description": "Create and update multiple Home Links on a given project based on present and missing ID.\nThe order of the links in the request will be the order stored in the position field.",
+    "description": "Creates or updates Home Links for the project. Entries with an id update existing links; entries without an id create new ones. Request order becomes each link's position.",
     "tags": [
      "Links"
     ],
@@ -377,17 +392,17 @@
          "properties": {
           "id": {
            "type": "string",
-           "description": "Link unique identifier",
+           "description": "Unique identifier of an existing Home Link to update. Omit to create.",
            "example": "999"
           },
           "title": {
            "type": "string",
-           "description": "Title shown to the user",
+           "description": "Display title of the Home Link.",
            "example": "Site cam"
           },
           "url": {
            "type": "string",
-           "description": "Link address",
+           "description": "Destination URL of the Home Link.",
            "example": "https://developers.procore.com/reference/authentication"
           }
          }
@@ -411,32 +426,32 @@
             "properties": {
              "id": {
               "type": "string",
-              "description": "Link unique identifier",
+              "description": "Unique identifier for the Home Link.",
               "example": "999"
              },
              "title": {
               "type": "string",
-              "description": "Title shown to the user",
+              "description": "Display title of the Home Link.",
               "example": "Site cam"
              },
              "url": {
               "type": "string",
-              "description": "Link address",
+              "description": "Destination URL of the Home Link.",
               "example": "https://developers.procore.com/reference/authentication"
              },
              "position": {
               "type": "integer",
-              "description": "Position of the link in the list",
+              "description": "Sort order among project Home Links. Present when view is extended.",
               "example": 1
              },
              "project_id": {
               "type": "string",
-              "description": "Unique identifier for the project.",
+              "description": "ID of the project that owns the link. Present when view is extended.",
               "example": "99"
              },
              "created_at": {
               "type": "string",
-              "description": "Creation date",
+              "description": "When the link was created. Present when view is extended.",
               "format": "date-time",
               "example": "2016-10-25T17:53:35Z"
              }
@@ -680,7 +695,7 @@
     },
     "x-support-level": "Production",
     "summary": "Delete a link",
-    "description": "Send a specific Project Home Link to the recycle bin.",
+    "description": "Soft-deletes the Home Link (moves it to the recycle bin).",
     "tags": [
      "Links"
     ],
@@ -706,7 +721,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "Link unique identifier",
+      "description": "Unique identifier of the Home Link to delete.",
       "required": true,
       "schema": {
        "type": "string"
@@ -1023,17 +1038,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the Project Home Link.",
               "example": 999
              },
              "title": {
               "type": "string",
-              "description": "Title",
+              "description": "User-facing title of the link.",
               "example": "Site cam"
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "Destination URL of the link.",
               "example": "https://developers.procore.com/reference/authentication"
              }
             }
@@ -1217,30 +1232,30 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the user who created the link.",
                "example": 160586
               },
               "login": {
                "type": "string",
-               "description": "Email",
+               "description": "Login email of the user who created the link.",
                "example": "carl.contractor@example.com"
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Display name of the user who created the link.",
                "example": "Carl Contractor"
               }
              }
             },
             "created_at": {
              "type": "string",
-             "description": "Time created",
+             "description": "Timestamp when the link was created.",
              "format": "date-time",
              "example": "2016-10-25T17:53:35Z"
             },
             "project_id": {
              "type": "integer",
-             "description": "Unique identifier for the project.",
+             "description": "Unique identifier for the project that owns the link.",
              "example": 99
             }
            }
@@ -1250,17 +1265,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Project Home Link.",
              "example": 999
             },
             "title": {
              "type": "string",
-             "description": "Title",
+             "description": "User-facing title of the link.",
              "example": "Site cam"
             },
             "url": {
              "type": "string",
-             "description": "URL",
+             "description": "Destination URL of the link.",
              "example": "https://developers.procore.com/reference/authentication"
             }
            }
@@ -1442,7 +1457,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "Link ID",
+     "description": "Unique identifier for the Project Home Link.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -1456,7 +1471,7 @@
      "exposure": "public"
     },
     "summary": "Show link",
-    "description": "Show detailed information for a specific Project Home Link",
+    "description": "Returns detailed information for a specific Project Home Link.",
     "tags": [
      "Links"
     ],
@@ -1475,30 +1490,30 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the user who created the link.",
                "example": 160586
               },
               "login": {
                "type": "string",
-               "description": "Email",
+               "description": "Login email of the user who created the link.",
                "example": "carl.contractor@example.com"
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Display name of the user who created the link.",
                "example": "Carl Contractor"
               }
              }
             },
             "created_at": {
              "type": "string",
-             "description": "Time created",
+             "description": "Timestamp when the link was created.",
              "format": "date-time",
              "example": "2016-10-25T17:53:35Z"
             },
             "project_id": {
              "type": "integer",
-             "description": "Unique identifier for the project.",
+             "description": "Unique identifier for the project that owns the link.",
              "example": 99
             }
            }
@@ -1508,17 +1523,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Project Home Link.",
              "example": 999
             },
             "title": {
              "type": "string",
-             "description": "Title",
+             "description": "User-facing title of the link.",
              "example": "Site cam"
             },
             "url": {
              "type": "string",
-             "description": "URL",
+             "description": "Destination URL of the link.",
              "example": "https://developers.procore.com/reference/authentication"
             }
            }
@@ -1682,30 +1697,30 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the user who created the link.",
                "example": 160586
               },
               "login": {
                "type": "string",
-               "description": "Email",
+               "description": "Login email of the user who created the link.",
                "example": "carl.contractor@example.com"
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Display name of the user who created the link.",
                "example": "Carl Contractor"
               }
              }
             },
             "created_at": {
              "type": "string",
-             "description": "Time created",
+             "description": "Timestamp when the link was created.",
              "format": "date-time",
              "example": "2016-10-25T17:53:35Z"
             },
             "project_id": {
              "type": "integer",
-             "description": "Unique identifier for the project.",
+             "description": "Unique identifier for the project that owns the link.",
              "example": 99
             }
            }
@@ -1715,17 +1730,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Project Home Link.",
              "example": 999
             },
             "title": {
              "type": "string",
-             "description": "Title",
+             "description": "User-facing title of the link.",
              "example": "Site cam"
             },
             "url": {
              "type": "string",
-             "description": "URL",
+             "description": "Destination URL of the link.",
              "example": "https://developers.procore.com/reference/authentication"
             }
            }
@@ -2072,7 +2087,7 @@
      "exposure": "public"
     },
     "summary": "List recycled links",
-    "description": "Returns a list of all Project Home Links in the recycle bin for a specific project. Note: Requires either Company Admin or Project Home Admin permission.",
+    "description": "Returns Project Home Links in the recycle bin for the project. Requires Company Admin or Project Home Admin permission.",
     "tags": [
      "Links"
     ],
@@ -2122,7 +2137,7 @@
             "properties": {
              "deleted_at": {
               "type": "string",
-              "description": "Time deleted",
+              "description": "Timestamp when the link was soft-deleted.",
               "format": "date-time",
               "example": "2016-10-25T17:53:35Z"
              }
@@ -2133,17 +2148,17 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the Project Home Link.",
               "example": 999
              },
              "title": {
               "type": "string",
-              "description": "Title",
+              "description": "User-facing title of the link.",
               "example": "Site cam"
              },
              "url": {
               "type": "string",
-              "description": "URL",
+              "description": "Destination URL of the link.",
               "example": "https://developers.procore.com/reference/authentication"
              }
             }
@@ -2271,7 +2286,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "Link ID",
+     "description": "Unique identifier for the Project Home Link.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -2285,7 +2300,7 @@
      "exposure": "public"
     },
     "summary": "Retrieve recycled link",
-    "description": "Retrieves and restores a specific Project Home Link from the recycle bin. Note: Requires either Company Admin or Project Home Admin permission.",
+    "description": "Restores a specific Project Home Link from the recycle bin. Requires Company Admin or Project Home Admin permission.",
     "tags": [
      "Links"
     ],
@@ -2304,30 +2319,30 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the user who created the link.",
                "example": 160586
               },
               "login": {
                "type": "string",
-               "description": "Email",
+               "description": "Login email of the user who created the link.",
                "example": "carl.contractor@example.com"
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Display name of the user who created the link.",
                "example": "Carl Contractor"
               }
              }
             },
             "created_at": {
              "type": "string",
-             "description": "Time created",
+             "description": "Timestamp when the link was created.",
              "format": "date-time",
              "example": "2016-10-25T17:53:35Z"
             },
             "project_id": {
              "type": "integer",
-             "description": "Unique identifier for the project.",
+             "description": "Unique identifier for the project that owns the link.",
              "example": 99
             }
            }
@@ -2337,17 +2352,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Project Home Link.",
              "example": 999
             },
             "title": {
              "type": "string",
-             "description": "Title",
+             "description": "User-facing title of the link.",
              "example": "Site cam"
             },
             "url": {
              "type": "string",
-             "description": "URL",
+             "description": "Destination URL of the link.",
              "example": "https://developers.procore.com/reference/authentication"
             }
            }

@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Create a batch of BIM Viewpoints",
-    "description": "Create a batch of BIM Viewpoints",
+    "description": "Creates up to 100 BIM Viewpoints in a single request. Payloads that fail validation are returned in `errors` instead of `bim_viewpoints`.",
     "tags": [
      "BIM Viewpoints"
     ],
@@ -46,18 +46,17 @@
          },
          "bim_viewpoints": {
           "type": "array",
-          "description": "An array of BIM Viewpoint payloads. Limited to 100 items per request",
+          "description": "BIM Viewpoint payloads to create. Limited to 100 items per request.",
           "items": {
            "type": "object",
            "required": [
             "bim_file_id",
-            "camera_data",
-            "upload_uuid"
+            "camera_data"
            ],
            "properties": {
             "bim_file_id": {
              "type": "integer",
-             "description": "ID of a BIM File to be associated to the viewpoint"
+             "description": "ID of the BIM File the viewpoint belongs to."
             },
             "name": {
              "type": "string",
@@ -70,7 +69,7 @@
             },
             "upload_uuid": {
              "type": "string",
-             "description": "UUID of uploaded snapshot",
+             "description": "UUID of the upload containing the viewpoint snapshot image. When omitted, a placeholder snapshot is returned.",
              "example": "1ZE146W9K804SAJJZX19JVAD0R"
             },
             "uuid": {
@@ -166,6 +165,7 @@
          "properties": {
           "bim_viewpoints": {
            "type": "array",
+           "description": "BIM Viewpoints that were created.",
            "items": {
             "type": "object",
             "allOf": [
@@ -174,7 +174,7 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the BIM Viewpoint.",
                 "example": 206
                },
                "bim_file_id": {
@@ -185,19 +185,19 @@
                "view_folder_id": {
                 "type": "integer",
                 "nullable": true,
-                "description": "ID of associated BIM View Folder",
+                "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                 "example": 316
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Created date",
+                "description": "Timestamp when the viewpoint was created.",
                 "example": "2018-04-19T09:36:42Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Updated date",
+                "description": "Timestamp when the viewpoint was last updated.",
                 "example": "2018-04-20T09:36:42Z"
                },
                "snapshot": {
@@ -230,7 +230,7 @@
                },
                "render_mode": {
                 "type": "string",
-                "description": "Viewer render mode when viewpoint is applied",
+                "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                 "enum": [
                  "shaded",
                  "xray"
@@ -324,6 +324,7 @@
           },
           "errors": {
            "type": "array",
+           "description": "Submitted payloads that failed validation, each with its field errors.",
            "items": {
             "type": "object",
             "allOf": [
@@ -489,6 +490,9 @@
         }
        }
       }
+     },
+     "413": {
+      "description": "Payload Too Large. More than 100 BIM Viewpoint payloads were submitted."
      },
      "default": {
       "description": "Unexpected error",

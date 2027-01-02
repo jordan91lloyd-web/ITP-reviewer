@@ -23,7 +23,7 @@
      "default-field-controller"
     ],
     "summary": "List Default Field Values",
-    "description": "Returns default field values for a given field code.",
+    "description": "Returns the active default field values for a given field code. Only ATTACHMENT_TYPE is supported today; any other field code returns 404.",
     "operationId": "getDefaultFieldValuesByCodeForProject",
     "parameters": [
      {
@@ -49,12 +49,29 @@
      {
       "name": "field_code",
       "in": "query",
-      "description": "Unique field code to retrieve values for (e.g., ATTACHMENT_TYPE)",
+      "description": "Unique field code to retrieve values for. Only ATTACHMENT_TYPE is supported; any other code returns 404.",
       "required": true,
       "schema": {
        "type": "string"
       },
       "example": "ATTACHMENT_TYPE"
+     },
+     {
+      "name": "applies_to",
+      "in": "query",
+      "description": "Optional attachment origins to filter by (DRAWINGS, PHOTOS, DOCUMENTS). Repeatable: when one or more values are provided, active types applicable to any of them (union) are returned; omit to return all active types.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "DRAWINGS",
+         "PHOTOS",
+         "DOCUMENTS"
+        ]
+       }
+      }
      },
      {
       "name": "Accept-Language",
@@ -80,27 +97,64 @@
             "type": "object",
             "properties": {
              "id": {
-              "type": "string"
+              "type": "string",
+              "description": "Unique identifier of the record type."
              },
              "name": {
-              "type": "string"
+              "type": "string",
+              "description": "Display name of the record type."
              },
              "key": {
-              "type": "string"
+              "type": "string",
+              "description": "Stable key of the record type. A lowercase slug of the name for types defined in Assets, or the source-system type key for source-added types."
              },
              "active": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether the record type is active."
              },
              "company_id": {
-              "type": "string"
+              "type": "string",
+              "description": "Unique identifier of the company that owns the record type."
+             },
+             "source": {
+              "type": "string",
+              "description": "Where the record type originated: ASSETS (manually defined) or DOCUMENT_MANAGEMENT (imported).",
+              "enum": [
+               "ASSETS",
+               "DOCUMENT_MANAGEMENT"
+              ]
+             },
+             "applies_to": {
+              "type": "array",
+              "description": "Attachment origins this record type applies to.",
+              "items": {
+               "type": "string",
+               "description": "Attachment origins this record type applies to.",
+               "enum": [
+                "DRAWINGS",
+                "PHOTOS",
+                "DOCUMENTS"
+               ]
+              }
+             },
+             "source_type_stale": {
+              "type": "boolean",
+              "description": "For source-added (e.g. DOCUMENT_MANAGEMENT) record types, true when the linked source type is no longer active in the source tool, so the admin should delete this row. Null when not applicable (ASSETS-sourced) or when the source could not be checked."
+             },
+             "display_order": {
+              "type": "integer",
+              "format": "int32",
+              "description": "Admin-configured position of this record type within its company list."
              },
              "created_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Time the record type was created."
              },
              "modified_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "Time the record type was last modified."
              },
              "created_by": {
               "description": "Contact Information",
@@ -172,22 +226,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values',\n  qs: {field_code: 'ATTACHMENT_TYPE'},\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values',\n  qs: {field_code: 'ATTACHMENT_TYPE', applies_to: 'SOME_ARRAY_VALUE'},\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE&applies_to=SOME_ARRAY_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE&applies_to=SOME_ARRAY_VALUE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/projects/1234/assets/field_values?field_code=ATTACHMENT_TYPE&applies_to=SOME_ARRAY_VALUE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

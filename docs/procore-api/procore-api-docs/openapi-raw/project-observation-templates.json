@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/projects/{project_id}/observation_templates/bulk_update": {
    "parameters": [
@@ -44,7 +57,7 @@
      "exposure": "public"
     },
     "summary": "Bulk Update Project Observation Templates",
-    "description": "Applies the same attribute changes to several Project Observation Templates in one request. The templates are validated first \u2014 if any fails, nothing is written and the response is a `422` listing the offending template IDs and their errors.",
+    "description": "Applies the same attribute changes to several Project Observation Templates in one request. The templates are validated first — if any fails, nothing is written and the response is a `422` listing the offending template IDs and their errors.",
     "tags": [
      "Project Observation Templates"
     ],
@@ -85,11 +98,11 @@
            "assignee_id": {
             "type": "integer",
             "example": 54,
-            "description": "User ID of a single default assignee to set on every template in `observation_template_ids`. Mutually exclusive with `assignee_ids`."
+            "description": "User ID of the default assignee to set on every template in `observation_template_ids`. Use when Assignee is a single-select. When Assignee is a multi-select, send `assignee_ids` instead. Sending both this and `assignee_ids` is rejected with a 422."
            },
            "assignee_ids": {
             "type": "array",
-            "description": "User IDs of the default assignees to set on every template in `observation_template_ids`, replacing their existing assignee lists. Mutually exclusive with `assignee_id`.",
+            "description": "User IDs of the default assignees to set on every template in `observation_template_ids`, replacing their current lists. Use when Assignee is a multi-select, including when setting one person. When Assignee is a single-select, send `assignee_id` instead. Sending both this and `assignee_id` is rejected with a 422.",
             "items": {
              "type": "integer"
             },
@@ -133,7 +146,7 @@
             "example": true
            },
            "assignee": {
-            "description": "Most recently added default assignee applied to Observations created from this template. Null when the template has no assignees. Read the full list from `assignees`.",
+            "description": "Most recently added default assignee applied to Observations created from this template. Null when the template has no assignees. When Assignee is a multi-select, read the full list from `assignees`. When Assignee is a single-select, this is the default assignee to use.",
             "type": "object",
             "properties": {
              "id": {
@@ -155,7 +168,7 @@
            },
            "assignees": {
             "type": "array",
-            "description": "Every default assignee applied to Observations created from this template, most recently added first. Empty when the template has no assignees. Set with `observation_template[assignee_ids]`.",
+            "description": "Every default assignee applied to Observations created from this template, most recently added first. Empty when the template has no assignees. When Assignee is a multi-select, set with `observation_template[assignee_ids]`. When Assignee is a single-select, set `assignee` with `observation_template[assignee_id]`.",
             "items": {
              "type": "object",
              "properties": {
@@ -280,23 +293,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -506,6 +519,23 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2020-07-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-observation-templates?version=1.0#bulk-update-project-observation-templates"
+     },
+     {
+      "summary": "Support multiple default assignees on Bulk Update Project Observation Templates",
+      "description": "The bulk update endpoint now accepts `observation_template[assignee_ids]` to replace the default assignee list on every template in `observation_template_ids`. Assignee is changing from a single-select to a multi-select: use `observation_template[assignee_ids]` when Assignee is a multi-select, and `observation_template[assignee_id]` when Assignee is a single-select. The two are mutually exclusive — sending both is rejected with a `422`.",
+      "endpoint": "PATCH /projects/{project_id}/observation_templates/bulk_update",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-08-19",
       "versions": [
        "1.0"
       ],

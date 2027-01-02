@@ -63,7 +63,7 @@
      {
       "name": "tool_type",
       "in": "query",
-      "description": "Return workflow managers for the associated tool.",
+      "description": "Workflow-enabled tool to return workflow managers for (for example, `subcontract_invoice`).",
       "required": true,
       "schema": {
        "type": "string"
@@ -72,10 +72,19 @@
      {
       "name": "tool_subtype",
       "in": "query",
-      "description": "Return workflow managers for the associated tool_subtype. Required when tool_type is 'correspondence'.",
+      "description": "For correspondence, the correspondence type's domain id. Required when tool_type is 'correspondence'. For a tool that passes the workflow template subtype to its permissions adapter, the template subtype. Observations sends the observation type id. That value is forwarded to the tool's permissions adapter.",
       "required": false,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "filters[search]",
+      "in": "query",
+      "description": "Case-insensitive filter on the workflow manager's name. Matches a partial value against the first name, the last name, or the full name, so \"jane d\" matches \"Jane Doe\".",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -387,22 +396,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -410,6 +419,57 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Forward the workflow template subtype for opted-in tools",
+      "description": "For a tool that opts in, tool_subtype is the workflow template subtype and is passed to that tool's permissions adapter. Observations uses the observation type id.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-project"
+     },
+     {
+      "summary": "Reject company-level tool_type values",
+      "description": "This endpoint now returns 400 Bad Request when tool_type is a company-level tool. Use the company-level endpoint for those tools.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-project"
+     },
+     {
+      "summary": "Filter workflow managers by name",
+      "description": "Added an optional `filters[search]` parameter that filters the list by a case-insensitive partial match on the workflow manager's first name, last name, or full name.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-16",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-project"
+     },
      {
       "summary": "Workflow managers include company name",
       "description": "List items now include a company object with name when a vendor is present.",
@@ -484,7 +544,7 @@
      {
       "name": "tool_type",
       "in": "query",
-      "description": "Return workflow managers for the associated tool.",
+      "description": "Workflow-enabled tool to return workflow managers for (for example, `subcontract_invoice`).",
       "required": true,
       "schema": {
        "type": "string"
@@ -493,10 +553,19 @@
      {
       "name": "tool_subtype",
       "in": "query",
-      "description": "Return workflow managers for the associated tool_subtype. Required when tool_type is 'correspondence'.",
+      "description": "For a tool that passes the workflow template subtype to its permissions adapter, the template subtype. Observations sends the observation type id. That value is forwarded to the tool's permissions adapter.",
       "required": false,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "filters[search]",
+      "in": "query",
+      "description": "Case-insensitive filter on the workflow manager's name. Matches a partial value against the first name, the last name, or the full name, so \"jane d\" matches \"Jane Doe\".",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -808,22 +877,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/workflow_managers?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -831,6 +900,57 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Forward the workflow template subtype for opted-in tools",
+      "description": "For a tool that opts in, tool_subtype is the workflow template subtype and is passed to that tool's permissions adapter. Observations uses the observation type id.",
+      "endpoint": "GET /companies/{company_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-company"
+     },
+     {
+      "summary": "Reject project-level tool_type values",
+      "description": "This endpoint now returns 400 Bad Request when tool_type is a project-level tool, such as correspondence. Use the project-level endpoint for those tools.",
+      "endpoint": "GET /companies/{company_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-company"
+     },
+     {
+      "summary": "Filter workflow managers by name",
+      "description": "Added an optional `filters[search]` parameter that filters the list by a case-insensitive partial match on the workflow manager's first name, last name, or full name.",
+      "endpoint": "GET /companies/{company_id}/workflows/workflow_managers",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-16",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-managers?version=2.0#list-workflow-managers-company"
+     },
      {
       "summary": "Workflow managers include company name",
       "description": "List items now include a company object with name when a vendor is present.",

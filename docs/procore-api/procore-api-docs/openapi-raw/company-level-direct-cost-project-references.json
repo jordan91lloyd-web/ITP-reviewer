@@ -1,0 +1,2092 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Company Level Direct Cost Project References",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Company Level Direct Costs",
+  "x-resource-name": "Company Level Direct Cost Project References",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/project_references": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "direct_cost_id",
+     "in": "path",
+     "description": "Unique identifier for the Direct Cost.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "list_company_direct_cost_project_references_v2_0",
+    "summary": "List Company Direct Cost Project References",
+    "description": "Returns a paginated list of Project References for the specified Direct Cost.",
+    "tags": [
+     "Direct Costs"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Project Reference",
+            "required": [
+             "id",
+             "project",
+             "billed_amount",
+             "currency_configuration",
+             "created_at",
+             "updated_at"
+            ],
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "Unique identifier for this project reference, as a string. Use as the {id} path parameter to update or delete this reference via PATCH/DELETE /rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}.",
+              "example": "1"
+             },
+             "project": {
+              "type": "object",
+              "description": "Project this Direct Cost is associated with through this reference.",
+              "required": [
+               "id",
+               "name"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Identifier of the referenced project, as a string. Pass as project_id when creating or updating references.",
+                "example": "1"
+               },
+               "name": {
+                "type": "string",
+                "description": "Display name of the referenced project.",
+                "example": "Project A"
+               }
+              }
+             },
+             "billed_amount": {
+              "type": "string",
+              "description": "Allocation amount attributed to the referenced project, as a decimal string. On a Direct Cost with one project it follows the Direct Cost billed amount.",
+              "example": "1500.0"
+             },
+             "currency_configuration": {
+              "type": "object",
+              "description": "Currency context for this project reference, combining the base (company) currency and the parent Direct Cost's selected currency.",
+              "required": [
+               "multicurrency_enabled",
+               "base_currency_iso_code",
+               "currency_exchange_rate",
+               "currency_iso_code"
+              ],
+              "properties": {
+               "multicurrency_enabled": {
+                "type": "boolean",
+                "description": "Whether multi-currency is enabled for this project reference.",
+                "example": true
+               },
+               "base_currency_iso_code": {
+                "type": "string",
+                "nullable": true,
+                "description": "ISO 4217 code of the base (company) currency. Null when no base currency configuration is available.",
+                "example": "USD"
+               },
+               "currency_exchange_rate": {
+                "type": "string",
+                "description": "Exchange rate applied to convert from the base currency, as a decimal string. Inherits from the parent Direct Cost when not explicitly set.",
+                "example": "1"
+               },
+               "currency_iso_code": {
+                "type": "string",
+                "nullable": true,
+                "description": "ISO 4217 code of the parent Direct Cost's selected currency. Null when no Direct Cost currency is available.",
+                "example": "USD"
+               },
+               "project_to_company_exchange_rate": {
+                "type": "string",
+                "nullable": true,
+                "description": "Read-only exchange rate fixed for this reference to convert from the referenced project's currency to the company currency, as a decimal string. Null when no rate has been fixed or when multicurrency_enabled is false.",
+                "example": "0.85"
+               }
+              }
+             },
+             "tax_enabled": {
+              "type": "boolean",
+              "description": "Whether tax codes can be added to or changed on line items for the referenced project.",
+              "example": true
+             },
+             "funding_rules_visible": {
+              "type": "boolean",
+              "description": "Whether the current user can see funding rules on line items for the referenced project. False when the project's currency isn't confirmed (including a project with no currency configuration), or when the parent Direct Cost has no currency or its currency differs from the project's currency.",
+              "example": true
+             },
+             "funding_rules_editable": {
+              "type": "boolean",
+              "description": "Whether the current user can set or change funding rules on line items for the referenced project. Always false when funding_rules_visible is false.",
+              "example": true
+             },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp when this project reference was created, in ISO 8601 format.",
+              "example": "2025-03-27T15:55:01Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp when this project reference was last updated, in ISO 8601 format.",
+              "example": "2025-03-27T15:55:01Z"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references',\n  qs: {page: 'SOME_INTEGER_VALUE', per_page: 'SOME_INTEGER_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add funding rule visibility to Project Reference responses",
+      "description": "Project Reference responses now include funding_rules_visible and funding_rules_editable, which are true when the current user can see, and can set or change, funding rules on line items for the referenced project. Both are false while the project's currency isn't confirmed.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     },
+     {
+      "summary": "Add tax_enabled to Project Reference responses",
+      "description": "Project Reference responses now include tax_enabled, which is true when tax codes can be added to or changed on line items for the referenced project.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     },
+     {
+      "summary": "Add project-to-company exchange rate to Project Reference responses",
+      "description": "Project Reference responses now include currency_configuration.project_to_company_exchange_rate, the read-only rate fixed for the reference to convert from the project's currency to the company currency. It is null when no rate has been fixed.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     },
+     {
+      "summary": "Add currency configuration to Project Reference responses",
+      "description": "Project Reference responses now include currency_configuration with multicurrency_enabled, base_currency_iso_code, currency_exchange_rate, and currency_iso_code. The previous top-level currency_exchange_rate response field has moved under currency_configuration.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-06-08",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     },
+     {
+      "summary": "Introduce List Project References Endpoint",
+      "description": "Returns a paginated list of Project References for the specified Direct Cost.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-05-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     },
+     {
+      "summary": "List Company Direct Cost Project References is now generally available",
+      "description": "The List Company Direct Cost Project References endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#list-company-direct-cost-project-references"
+     }
+    ]
+   },
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "create_company_direct_cost_project_reference_v2_0",
+    "summary": "Create Company Direct Cost Project Reference",
+    "description": "Creates a Project Reference for the specified Direct Cost. Creating a Project Reference also creates one default Line Item for the same Direct Cost and Project, using default quantity, unit cost, unit of measure, and budget code values. A Direct Cost can have at most 1 Project Reference, or at most 25 when multiple projects per Direct Cost are enabled for the company. Adding a second or later Project Reference requires the Direct Cost to be a Draft. A project can be referenced only once per Direct Cost, and References cannot be created on an approved or rejected Direct Cost.\n",
+    "tags": [
+     "Direct Costs"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "project_id"
+        ],
+        "properties": {
+         "project_id": {
+          "type": "string",
+          "description": "Identifier of the project to associate with this Direct Cost, as a string. Required. Creating the reference also creates one default line item on the Direct Cost for this project.",
+          "example": "1"
+         },
+         "billed_amount": {
+          "type": "string",
+          "description": "Allocation amount attributed to the project, as a decimal string. Optional; a negative value returns 400. The first project on a Direct Cost takes the Direct Cost billed amount instead of this value, and returns 400 when that amount is negative. Defaults to zero for later projects.",
+          "example": "1500.00"
+         },
+         "currency_exchange_rate": {
+          "type": "string",
+          "description": "Exchange rate to apply for this project reference, as a decimal string. Optional; inherits the parent Direct Cost's exchange rate when omitted. Must be greater than 0. Only accepted when multi-currency is enabled for the company; otherwise the request is rejected.",
+          "example": "1.5"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Project Reference",
+           "required": [
+            "id",
+            "project",
+            "billed_amount",
+            "currency_configuration",
+            "created_at",
+            "updated_at"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Unique identifier for this project reference, as a string. Use as the {id} path parameter to update or delete this reference via PATCH/DELETE /rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}.",
+             "example": "1"
+            },
+            "project": {
+             "type": "object",
+             "description": "Project this Direct Cost is associated with through this reference.",
+             "required": [
+              "id",
+              "name"
+             ],
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Identifier of the referenced project, as a string. Pass as project_id when creating or updating references.",
+               "example": "1"
+              },
+              "name": {
+               "type": "string",
+               "description": "Display name of the referenced project.",
+               "example": "Project A"
+              }
+             }
+            },
+            "billed_amount": {
+             "type": "string",
+             "description": "Allocation amount attributed to the referenced project, as a decimal string. On a Direct Cost with one project it follows the Direct Cost billed amount.",
+             "example": "1500.0"
+            },
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency context for this project reference, combining the base (company) currency and the parent Direct Cost's selected currency.",
+             "required": [
+              "multicurrency_enabled",
+              "base_currency_iso_code",
+              "currency_exchange_rate",
+              "currency_iso_code"
+             ],
+             "properties": {
+              "multicurrency_enabled": {
+               "type": "boolean",
+               "description": "Whether multi-currency is enabled for this project reference.",
+               "example": true
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "ISO 4217 code of the base (company) currency. Null when no base currency configuration is available.",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Exchange rate applied to convert from the base currency, as a decimal string. Inherits from the parent Direct Cost when not explicitly set.",
+               "example": "1"
+              },
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "ISO 4217 code of the parent Direct Cost's selected currency. Null when no Direct Cost currency is available.",
+               "example": "USD"
+              },
+              "project_to_company_exchange_rate": {
+               "type": "string",
+               "nullable": true,
+               "description": "Read-only exchange rate fixed for this reference to convert from the referenced project's currency to the company currency, as a decimal string. Null when no rate has been fixed or when multicurrency_enabled is false.",
+               "example": "0.85"
+              }
+             }
+            },
+            "tax_enabled": {
+             "type": "boolean",
+             "description": "Whether tax codes can be added to or changed on line items for the referenced project.",
+             "example": true
+            },
+            "funding_rules_visible": {
+             "type": "boolean",
+             "description": "Whether the current user can see funding rules on line items for the referenced project. False when the project's currency isn't confirmed (including a project with no currency configuration), or when the parent Direct Cost has no currency or its currency differs from the project's currency.",
+             "example": true
+            },
+            "funding_rules_editable": {
+             "type": "boolean",
+             "description": "Whether the current user can set or change funding rules on line items for the referenced project. Always false when funding_rules_visible is false.",
+             "example": true
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when this project reference was created, in ISO 8601 format.",
+             "example": "2025-03-27T15:55:01Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when this project reference was last updated, in ISO 8601 format.",
+             "example": "2025-03-27T15:55:01Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict. Another request is modifying this Direct Cost; retry.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references',\n  headers: {'content-type': 'application/json'},\n  body: {project_id: '1', billed_amount: '1500.00', currency_exchange_rate: '1.5'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":\\\"1\\\",\\\"billed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":\\\"1.5\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":\"1\",\"billed_amount\":\"1500.00\",\"currency_exchange_rate\":\"1.5\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references\"),\n    Content = new StringContent(\"{\\\"project_id\\\":\\\"1\\\",\\\"billed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":\\\"1.5\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Set the first Project Reference allocation from the Direct Cost",
+      "description": "The first Project Reference on a Direct Cost now takes the Direct Cost billed amount and ignores a non-negative billed_amount in the request. A negative billed_amount in the request, or a negative Direct Cost billed amount on the first Project Reference, returns 400.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Document project reference limits and restrictions on create",
+      "description": "A Direct Cost has at most 1 project reference, or 25 with multi-project enabled. Additional references require a draft Direct Cost, duplicate projects are rejected, and approved or rejected Direct Costs cannot take new references. Returns 409 when another request holds the Direct Cost lock.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add funding rule visibility to Project Reference create response",
+      "description": "Project Reference create responses now include funding_rules_visible and funding_rules_editable, which are true when the current user can see, and can set or change, funding rules on line items for the referenced project. Both are false while the project's currency isn't confirmed.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add tax_enabled to Project Reference create response",
+      "description": "Project Reference create responses now include tax_enabled, which is true when tax codes can be added to or changed on line items for the referenced project.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add project-to-company exchange rate to Project Reference create response",
+      "description": "Project Reference create responses now include currency_configuration.project_to_company_exchange_rate, the read-only rate fixed for the reference to convert from the project's currency to the company currency. It is null when no rate has been fixed.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add currency configuration to Project Reference create response",
+      "description": "Project Reference create responses now include currency_configuration with multicurrency_enabled, base_currency_iso_code, currency_exchange_rate, and currency_iso_code. The previous top-level currency_exchange_rate response field has moved under currency_configuration.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-06-08",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Introduce Create Project Reference Endpoint",
+      "description": "Creates a Project Reference for the specified Direct Cost and creates one default Line Item for the same Direct Cost and Project.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-05-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Create Company Direct Cost Project Reference is now generally available",
+      "description": "The Create Company Direct Cost Project Reference endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/project_references",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#create-company-direct-cost-project-reference"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "direct_cost_id",
+     "in": "path",
+     "description": "Unique identifier for the Direct Cost.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "description": "Project Reference Id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "update_company_direct_cost_project_reference_v2_0",
+    "summary": "Update Company Direct Cost Project Reference",
+    "description": "Updates a Project Reference for the specified Direct Cost. When project_id changes, the change cascades to all Line Items on the Direct Cost that were associated with the previous Project, and their budget codes are reset to the default budget code for the new Project. The project cannot be changed once the Direct Cost has payment records; the request is then rejected with a 422 status code. References cannot be updated on an approved or rejected Direct Cost.\n",
+    "tags": [
+     "Direct Costs"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "project_id": {
+          "type": "string",
+          "description": "Identifier of the project to associate with this Direct Cost, as a string. Changing it cascades to all line items on the Direct Cost tied to the previous project and resets their budget codes to the new project's default.",
+          "example": "1"
+         },
+         "billed_amount": {
+          "type": "string",
+          "description": "Allocation amount attributed to the project, as a decimal string. Optional; a negative value returns 400. Only applied when the Direct Cost has more than one Project Reference; otherwise a non-negative value is ignored and the allocation follows the Direct Cost billed amount.",
+          "example": "1500.00"
+         },
+         "currency_exchange_rate": {
+          "type": "string",
+          "description": "Exchange rate to apply for this project reference, as a decimal string. Optional; inherits the parent Direct Cost's exchange rate when omitted. Must be greater than 0. Only accepted when multi-currency is enabled for the company; otherwise the request is rejected. The Direct Cost must have a currency, and the project's currency must be different from the Direct Cost's currency; otherwise the request is rejected.",
+          "example": "1.5"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Project Reference",
+           "required": [
+            "id",
+            "project",
+            "billed_amount",
+            "currency_configuration",
+            "created_at",
+            "updated_at"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Unique identifier for this project reference, as a string. Use as the {id} path parameter to update or delete this reference via PATCH/DELETE /rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}.",
+             "example": "1"
+            },
+            "project": {
+             "type": "object",
+             "description": "Project this Direct Cost is associated with through this reference.",
+             "required": [
+              "id",
+              "name"
+             ],
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Identifier of the referenced project, as a string. Pass as project_id when creating or updating references.",
+               "example": "1"
+              },
+              "name": {
+               "type": "string",
+               "description": "Display name of the referenced project.",
+               "example": "Project A"
+              }
+             }
+            },
+            "billed_amount": {
+             "type": "string",
+             "description": "Allocation amount attributed to the referenced project, as a decimal string. On a Direct Cost with one project it follows the Direct Cost billed amount.",
+             "example": "1500.0"
+            },
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency context for this project reference, combining the base (company) currency and the parent Direct Cost's selected currency.",
+             "required": [
+              "multicurrency_enabled",
+              "base_currency_iso_code",
+              "currency_exchange_rate",
+              "currency_iso_code"
+             ],
+             "properties": {
+              "multicurrency_enabled": {
+               "type": "boolean",
+               "description": "Whether multi-currency is enabled for this project reference.",
+               "example": true
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "ISO 4217 code of the base (company) currency. Null when no base currency configuration is available.",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Exchange rate applied to convert from the base currency, as a decimal string. Inherits from the parent Direct Cost when not explicitly set.",
+               "example": "1"
+              },
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "ISO 4217 code of the parent Direct Cost's selected currency. Null when no Direct Cost currency is available.",
+               "example": "USD"
+              },
+              "project_to_company_exchange_rate": {
+               "type": "string",
+               "nullable": true,
+               "description": "Read-only exchange rate fixed for this reference to convert from the referenced project's currency to the company currency, as a decimal string. Null when no rate has been fixed or when multicurrency_enabled is false.",
+               "example": "0.85"
+              }
+             }
+            },
+            "tax_enabled": {
+             "type": "boolean",
+             "description": "Whether tax codes can be added to or changed on line items for the referenced project.",
+             "example": true
+            },
+            "funding_rules_visible": {
+             "type": "boolean",
+             "description": "Whether the current user can see funding rules on line items for the referenced project. False when the project's currency isn't confirmed (including a project with no currency configuration), or when the parent Direct Cost has no currency or its currency differs from the project's currency.",
+             "example": true
+            },
+            "funding_rules_editable": {
+             "type": "boolean",
+             "description": "Whether the current user can set or change funding rules on line items for the referenced project. Always false when funding_rules_visible is false.",
+             "example": true
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when this project reference was created, in ISO 8601 format.",
+             "example": "2025-03-27T15:55:01Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when this project reference was last updated, in ISO 8601 format.",
+             "example": "2025-03-27T15:55:01Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict. Another request is modifying this Direct Cost; retry.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {project_id: '1', billed_amount: '1500.00', currency_exchange_rate: '1.5'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":\\\"1\\\",\\\"billed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":\\\"1.5\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":\"1\",\"billed_amount\":\"1500.00\",\"currency_exchange_rate\":\"1.5\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/project_references/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"project_id\\\":\\\"1\\\",\\\"billed_amount\\\":\\\"1500.00\\\",\\\"currency_exchange_rate\\\":\\\"1.5\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Reject negative Project Reference allocations",
+      "description": "A negative billed_amount now returns 400, including on a Direct Cost with one Project Reference, where billed_amount is otherwise ignored.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Document project reference update restrictions",
+      "description": "Returns 422 when payment records block a project change, and approved or rejected Direct Costs cannot be updated. Returns 409 when another request holds the Direct Cost lock.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add funding rule visibility to Project Reference update response",
+      "description": "Project Reference update responses now include funding_rules_visible and funding_rules_editable, which are true when the current user can see, and can set or change, funding rules on line items for the referenced project. Both are false while the project's currency isn't confirmed.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add tax_enabled to Project Reference update response",
+      "description": "Project Reference update responses now include tax_enabled, which is true when tax codes can be added to or changed on line items for the referenced project.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add project-to-company exchange rate to Project Reference update response",
+      "description": "Project Reference update responses now include currency_configuration.project_to_company_exchange_rate, the read-only rate fixed for the reference to convert from the project's currency to the company currency. It is null when no rate has been fixed.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Add currency configuration to Project Reference update response",
+      "description": "Project Reference update responses now include currency_configuration with multicurrency_enabled, base_currency_iso_code, currency_exchange_rate, and currency_iso_code. The previous top-level currency_exchange_rate response field has moved under currency_configuration.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-06-08",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Introduce Update Project Reference Endpoint",
+      "description": "Updates a Project Reference for the specified Direct Cost. Project ID changes cascade to existing Line Items for the previous Project and reset their budget codes to the default budget code for the new Project.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-05-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     },
+     {
+      "summary": "Update Company Direct Cost Project Reference is now generally available",
+      "description": "The Update Company Direct Cost Project Reference endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/project_references/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-project-references?version=2.0#update-company-direct-cost-project-reference"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ }
+}

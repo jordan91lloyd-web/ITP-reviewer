@@ -176,6 +176,89 @@
             "type": "string",
             "format": "date-time",
             "description": "Timestamp of the most recent revision update in this Drawing Area, falls back to the area's updated_at if no revisions exist. Only included in the mfe view."
+           },
+           "drawing_sets": {
+            "type": "array",
+            "description": "Array of Drawing Sets belonging to this Drawing Area. Included in the extended view.",
+            "items": {
+             "type": "object",
+             "title": "DrawingSet",
+             "description": "Drawing Set",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Drawing Set ID",
+               "example": 268062
+              },
+              "project_id": {
+               "type": "integer",
+               "description": "Drawing Set project ID",
+               "example": 225096
+              },
+              "name": {
+               "type": "string",
+               "description": "Drawing Set name",
+               "example": "another new drawing set"
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Drawing Set created at",
+               "example": "2016-09-01T20:02:27Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Drawing Set updated at",
+               "example": "2016-09-01T20:02:27Z"
+              },
+              "date": {
+               "type": "string",
+               "format": "date",
+               "description": "Drawing Set date",
+               "example": "2016-08-31"
+              },
+              "position": {
+               "type": "integer",
+               "description": "Drawing Set position",
+               "example": 1
+              },
+              "drawing_revisions_count": {
+               "type": "integer",
+               "description": "Amount of Drawing Revisions",
+               "example": 3
+              },
+              "published_drawing_revisions_count": {
+               "type": "integer",
+               "description": "Number of published drawing revisions in this set for the drawing area. Includes current and superseded published revisions. Does not include unreviewed, reviewed, withdrawn, or deleted revisions, or revisions of obsolete or deleted drawings.",
+               "example": 2
+              }
+             }
+            }
+           },
+           "drawing_disciplines": {
+            "type": "array",
+            "description": "Array of Drawing Disciplines belonging to this Drawing Area. Included in the extended view.",
+            "items": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Drawing Discipline ID",
+               "example": 6739
+              },
+              "name": {
+               "type": "string",
+               "description": "Drawing Discipline name",
+               "example": "Architectural"
+              },
+              "position": {
+               "type": "integer",
+               "description": "Drawing Discipline position",
+               "example": 1
+              }
+             }
+            }
            }
           }
          }
@@ -403,6 +486,42 @@
       "type": "fix",
       "breaking": false,
       "datestamp": "2026-07-16",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "drawing-areas?version=1.0#list-drawing-areas"
+     },
+     {
+      "summary": "Fixed drawing_disciplines to list only published drawings",
+      "description": "A drawing area's `drawing_disciplines` now only lists disciplines that have at least one published, non-obsolete drawing in that area. Disciplines whose only drawings in the area are unreviewed, reviewed but not yet published, or obsolete are no longer listed. The response schema is unchanged.",
+      "endpoint": "GET /projects/{project_id}/drawing_areas",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-29",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "drawing-areas?version=1.0#list-drawing-areas"
+     },
+     {
+      "summary": "Added published_drawing_revisions_count to drawing sets",
+      "description": "Each drawing set returned by the drawing areas index for the normal and extended views now includes `published_drawing_revisions_count`. The count includes current and superseded published revisions in that area. It excludes unreviewed, reviewed, withdrawn, and deleted revisions. `drawing_revisions_count` is unchanged.",
+      "endpoint": "GET /projects/{project_id}/drawing_areas",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-11",
       "versions": [
        "1.0",
        "1.1"
@@ -1375,9 +1494,9 @@
             "description": "Drawing Area updated at",
             "example": "2015-03-19T12:00:00Z"
            },
-           "area_deletable": {
+           "deletable": {
             "type": "boolean",
-            "description": "True if Drawing Area can be deleted. Does not check permissions",
+            "description": "Whether the Drawing Area can be deleted.",
             "example": true
            }
           }
@@ -1599,9 +1718,44 @@
        "exposure": "public"
       },
       "link": "drawing-areas?version=1.0#list-drawing-areas"
+     },
+     {
+      "summary": "Fixed drawing_disciplines to list only published drawings",
+      "description": "A drawing area's `drawing_disciplines` now only lists disciplines that have at least one published, non-obsolete drawing in that area. Disciplines whose only drawings in the area are unreviewed, reviewed but not yet published, or obsolete are no longer listed. The response schema is unchanged.",
+      "endpoint": "GET /projects/{project_id}/drawing_areas",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-09-29",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "drawing-areas?version=1.0#list-drawing-areas"
+     },
+     {
+      "summary": "Added published_drawing_revisions_count to drawing sets",
+      "description": "Each drawing set returned by the drawing areas index for the normal and extended views now includes `published_drawing_revisions_count`. The count includes current and superseded published revisions in that area. It excludes unreviewed, reviewed, withdrawn, and deleted revisions. `drawing_revisions_count` is unchanged.",
+      "endpoint": "GET /projects/{project_id}/drawing_areas",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-11",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "drawing-areas?version=1.0#list-drawing-areas"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "post": {
     "x-doc": {
@@ -1852,8 +2006,7 @@
       },
       "link": "drawing-areas?version=1.0#create-drawing-area"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   },
@@ -2130,8 +2283,7 @@
       },
       "link": "drawing-areas?version=1.0#update-a-drawing-area"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "delete": {
     "x-doc": {
@@ -2344,8 +2496,7 @@
       },
       "link": "drawing-areas?version=1.0#delete-a-drawing-area"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "x-compliance-level": "full"
   }

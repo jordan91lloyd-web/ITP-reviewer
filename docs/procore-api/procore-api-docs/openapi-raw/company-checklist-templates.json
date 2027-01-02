@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/companies/{company_id}/checklist/list_templates": {
    "parameters": [
@@ -180,17 +193,17 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the checklist template.",
             "example": 142
            },
            "name": {
             "type": "string",
-            "description": "Name",
+            "description": "Name of the checklist template.",
             "example": "Window Inspection"
            },
            "description": {
             "type": "string",
-            "description": "Description",
+            "description": "Description of the checklist template.",
             "example": "Checklist for windows"
            },
            "inspection_type": {
@@ -200,12 +213,12 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the inspection type.",
               "example": 142
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Name of the inspection type.",
               "example": "Safety Compliance"
              },
              "created_at": {
@@ -220,14 +233,9 @@
               "description": "Timestamp of last update",
               "example": "2014-12-11T04:58:42Z"
              },
-             "audit_transaction_timestamp": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp of audit",
-              "example": "2014-12-11T04:58:42Z"
-             },
              "source_id": {
               "type": "integer",
+              "description": "ID of the global inspection type this type was derived from. Null for types created directly for the company.",
               "example": 1,
               "nullable": true
              },
@@ -240,13 +248,23 @@
              },
              "company_id": {
               "type": "integer",
-              "description": "Company ID",
+              "description": "ID of the company that owns this inspection type.",
               "example": 388
              },
              "is_deletable": {
               "type": "boolean",
-              "description": "Is deletable",
+              "description": "Whether the inspection type can be deleted. True when no active inspections or templates reference it.",
               "example": true
+             },
+             "grouping": {
+              "type": "string",
+              "description": "Category grouping of the inspection type.",
+              "enum": [
+               "quality",
+               "safety"
+              ],
+              "example": "quality",
+              "nullable": true
              }
             }
            },
@@ -257,23 +275,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -292,7 +310,12 @@
            },
            "deletable": {
             "type": "boolean",
-            "description": "Deletable",
+            "description": "Whether the checklist template can be deleted.",
+            "example": false
+           },
+           "broken_config": {
+            "type": "boolean",
+            "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
             "example": false
            }
           }
@@ -391,6 +414,26 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added configuration validity to Company Checklist Template responses",
+      "description": "Added the `broken_config` boolean to Company Checklist Template responses so consumers can identify templates that require configuration updates.",
+      "endpoint": "GET /companies/{company_id}/checklist/list_templates",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-09",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-checklist-templates?version=1.0#list-company-checklist-templates"
+     }
     ]
    },
    "post": {
@@ -422,7 +465,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description"
+            "description": "Description of the Checklist Template."
            },
            "inspection_type_id": {
             "type": "integer",
@@ -435,7 +478,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name"
+            "description": "Name of the Checklist Template."
            },
            "trade_id": {
             "type": "integer",
@@ -469,17 +512,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -489,12 +532,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -550,6 +593,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -567,7 +615,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -590,17 +638,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -638,17 +686,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -666,12 +714,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -681,7 +729,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -904,6 +952,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added configuration validity to created Company Checklist Templates",
+      "description": "Added the `broken_config` boolean to Company Checklist Template responses so consumers can identify templates that require configuration updates.",
+      "endpoint": "POST /companies/{company_id}/checklist/list_templates",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-checklist-templates?version=1.0#create-company-checklist-template"
+     }
     ]
    },
    "x-compliance-level": "full"
@@ -962,17 +1029,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -982,12 +1049,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -1043,6 +1110,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -1060,7 +1132,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -1083,17 +1155,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -1131,17 +1203,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -1159,12 +1231,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -1174,7 +1246,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -1329,6 +1401,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added configuration validity to Company Checklist Template details",
+      "description": "Added the `broken_config` boolean to Company Checklist Template responses so consumers can identify templates that require configuration updates.",
+      "endpoint": "GET /companies/{company_id}/checklist/list_templates/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-checklist-templates?version=1.0#show-company-checklist-template"
+     }
     ]
    },
    "patch": {
@@ -1360,7 +1451,7 @@
           "properties": {
            "description": {
             "type": "string",
-            "description": "Description"
+            "description": "Description of the Checklist Template."
            },
            "inspection_type_id": {
             "type": "integer",
@@ -1373,7 +1464,7 @@
            },
            "name": {
             "type": "string",
-            "description": "Name"
+            "description": "Name of the Checklist Template."
            },
            "trade_id": {
             "type": "integer",
@@ -1407,17 +1498,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -1427,12 +1518,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -1488,6 +1579,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -1505,7 +1601,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -1528,17 +1624,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -1576,17 +1672,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -1604,12 +1700,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -1619,7 +1715,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -1842,6 +1938,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added configuration validity to updated Company Checklist Templates",
+      "description": "Added the `broken_config` boolean to Company Checklist Template responses so consumers can identify templates that require configuration updates.",
+      "endpoint": "PATCH /companies/{company_id}/checklist/list_templates/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-checklist-templates?version=1.0#update-company-checklist-template"
+     }
     ]
    },
    "delete": {
@@ -2110,17 +2225,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -2130,12 +2245,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -2191,6 +2306,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -2208,7 +2328,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -2231,17 +2351,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -2279,17 +2399,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -2307,12 +2427,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -2322,7 +2442,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -2571,17 +2691,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -2591,12 +2711,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -2652,6 +2772,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -2669,7 +2794,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -2692,17 +2817,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -2740,17 +2865,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -2768,12 +2893,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -2783,7 +2908,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -3028,17 +3153,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the checklist template.",
              "example": 142
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Name of the checklist template.",
              "example": "Window Inspection"
             },
             "description": {
              "type": "string",
-             "description": "Description",
+             "description": "Description of the checklist template.",
              "example": "Checklist for windows"
             },
             "inspection_type": {
@@ -3048,12 +3173,12 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the inspection type.",
                "example": 142
               },
               "name": {
                "type": "string",
-               "description": "Name",
+               "description": "Name of the inspection type.",
                "example": "Safety Compliance"
               },
               "created_at": {
@@ -3109,6 +3234,11 @@
              "format": "date-time",
              "description": "Timestamp of last update",
              "example": "2014-12-11T04:58:42Z"
+            },
+            "broken_config": {
+             "type": "boolean",
+             "description": "Indicates whether the template has an invalid configuration because an item requirement or display condition references a response option or status that its response set does not provide. When true, update the affected items or response sets before using the template.",
+             "example": false
             }
            }
           },
@@ -3126,7 +3256,7 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier of the user who created the template.",
                "example": 160586
               },
               "login": {
@@ -3149,17 +3279,17 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the attachment.",
                 "example": 5324
                },
                "url": {
                 "type": "string",
-                "description": "URL",
+                "description": "URL of the attachment.",
                 "example": "http://www.example.com/"
                },
                "filename": {
                 "type": "string",
-                "description": "Filename",
+                "description": "Filename of the attachment.",
                 "example": "january_receipt_copy.jpg"
                }
               }
@@ -3197,17 +3327,17 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the checklist section.",
                   "example": 142
                  },
                  "name": {
                   "type": "string",
-                  "description": "Name",
+                  "description": "Name of the checklist section.",
                   "example": "Fall Protection and Perimeter Protection"
                  },
                  "position": {
                   "type": "integer",
-                  "description": "Position",
+                  "description": "Sort position of the section within its checklist template.",
                   "example": 2
                  }
                 }
@@ -3225,12 +3355,12 @@
                      "properties": {
                       "id": {
                        "type": "integer",
-                       "description": "ID",
+                       "description": "Unique identifier for the checklist item.",
                        "example": 2
                       },
                       "name": {
                        "type": "string",
-                       "description": "Name",
+                       "description": "Name of the checklist item.",
                        "example": "Item 1"
                       },
                       "section_id": {
@@ -3240,7 +3370,7 @@
                       },
                       "position": {
                        "type": "integer",
-                       "description": "Position",
+                       "description": "Sort position of the item within its section.",
                        "example": 1
                       },
                       "response_set": {
@@ -3555,12 +3685,12 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the inspection type.",
               "example": 142
              },
              "name": {
               "type": "string",
-              "description": "Name",
+              "description": "Name of the inspection type.",
               "example": "Safety Compliance"
              },
              "created_at": {
@@ -3575,14 +3705,9 @@
               "description": "Timestamp of last update",
               "example": "2014-12-11T04:58:42Z"
              },
-             "audit_transaction_timestamp": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp of audit",
-              "example": "2014-12-11T04:58:42Z"
-             },
              "source_id": {
               "type": "integer",
+              "description": "ID of the global inspection type this type was derived from. Null for types created directly for the company.",
               "example": 1,
               "nullable": true
              },
@@ -3595,13 +3720,23 @@
              },
              "company_id": {
               "type": "integer",
-              "description": "Company ID",
+              "description": "ID of the company that owns this inspection type.",
               "example": 388
              },
              "is_deletable": {
               "type": "boolean",
-              "description": "Is deletable",
+              "description": "Whether the inspection type can be deleted. True when no active inspections or templates reference it.",
               "example": true
+             },
+             "grouping": {
+              "type": "string",
+              "description": "Category grouping of the inspection type.",
+              "enum": [
+               "quality",
+               "safety"
+              ],
+              "example": "quality",
+              "nullable": true
              }
             }
            },
@@ -3612,23 +3747,23 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Trade ID",
+              "description": "Unique identifier for this trade.",
               "example": 999
              },
              "name": {
               "type": "string",
-              "description": "Trade name",
+              "description": "Display name of the trade.",
               "example": "09 - acoustical panels"
              },
              "active": {
               "type": "boolean",
-              "description": "Trade availability",
+              "description": "Whether the trade is active.",
               "example": true
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Trade",
+              "description": "Timestamp when this trade was last updated.",
               "example": "2016-08-01T23:33:54Z"
              }
             }
@@ -3731,6 +3866,24 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Recycled Company Checklist Templates list always requires recycle bin permission",
+      "description": "Security fix. The Recycled Company Checklist (Inspection) Templates list now requires permission to view the template recycle bin regardless of the `view` parameter. Users without that permission, who could previously list deleted templates by omitting `view` or sending a value other than `recycle_bin`, now receive 403 Forbidden.",
+      "endpoint": "GET /companies/{company_id}/recycle_bin/checklist/list_templates",
+      "type": "fix",
+      "breaking": true,
+      "datestamp": "2026-11-26",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-checklist-templates?version=1.0#list-recycled-company-checklist-templates"
+     },
      {
       "summary": "Added Recycled Company Checklist (Inspection) Templates list endpoint",
       "description": "Get a list of Recycled Checklist (Inspection) Templates for a given company.",

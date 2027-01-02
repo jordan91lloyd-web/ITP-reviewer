@@ -24,10 +24,10 @@
      "exposure": "public"
     },
     "x-deprecated-at": "2024-11-04",
-    "x-sunset": "2025-11-30",
+    "x-sunset": "2027-12-31",
     "deprecated": true,
     "summary": "Create BIM Geometry File Bundle",
-    "description": "Create a BIM Geometry File Bundle in a Project",
+    "description": "Creates a BIM Geometry File Bundle from uploaded geometry files and links it to a BIM model revision in the project.",
     "tags": [
      "BIM Geometry Files"
     ],
@@ -49,7 +49,7 @@
          },
          "view": {
           "type": "string",
-          "description": "Specify response schema view",
+          "description": "Response view to render. Defaults to `normal`.",
           "enum": [
            "compact",
            "normal",
@@ -58,7 +58,7 @@
          },
          "bim_geometry_file_bundle": {
           "type": "object",
-          "description": "BIM Geometry File",
+          "description": "Attributes of the BIM Geometry File Bundle to create.",
           "required": [
            "bim_model_revision_id",
            "cell_upload_uuid",
@@ -69,27 +69,27 @@
           "properties": {
            "bim_model_revision_id": {
             "type": "integer",
-            "description": "ID of the model revision to be associated",
+            "description": "ID of the BIM model revision in the project to link the bundle to.",
             "example": 1984
            },
            "cell_upload_uuid": {
             "type": "string",
-            "description": "UUID of uploaded cell geometry file",
+            "description": "UUID of the upload containing the cell geometry file. The upload must belong to the requesting user.",
             "example": "1ZE258W9K804SAJJZX19JVAB3P"
            },
            "node_upload_uuid": {
             "type": "string",
-            "description": "UUID of uploaded node geometry file",
+            "description": "UUID of the upload containing the node geometry file. The upload must belong to the requesting user.",
             "example": "1ZE258W9K804SAJJZX19JVAB3Q"
            },
            "mesh_node_upload_uuid": {
             "type": "string",
-            "description": "UUID of uploaded mesh node geometry file",
+            "description": "UUID of the upload containing the mesh node geometry file. The upload must belong to the requesting user.",
             "example": "1ZE258W9K804SAJJZX19JVAB3R"
            },
            "mesh_upload_uuid": {
             "type": "string",
-            "description": "UUID of uploaded mesh geometry file",
+            "description": "UUID of the upload containing the mesh geometry file. The upload must belong to the requesting user.",
             "example": "1ZE258W9K804SAJJZX19JVAB3S"
            }
           }
@@ -106,141 +106,223 @@
       "content": {
        "application/json": {
         "schema": {
-         "allOf": [
+         "oneOf": [
           {
-           "type": "object",
-           "description": "BIM Geometry File Bundle stores the details of a model geometry files",
-           "properties": {
-            "id": {
-             "type": "integer",
-             "description": "ID",
-             "example": 189
+           "allOf": [
+            {
+             "type": "object",
+             "description": "Set of geometry files produced for a BIM model revision.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Unique identifier for the BIM Geometry File Bundle.",
+               "example": 189
+              },
+              "project_id": {
+               "type": "integer",
+               "description": "ID of the project the bundle belongs to.",
+               "example": 101
+              },
+              "created_by_id": {
+               "type": "integer",
+               "description": "ID of the user who created the bundle.",
+               "example": 101
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the bundle was created.",
+               "example": "2019-01-04T06:13:10Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the bundle was last updated.",
+               "example": "2019-01-06T11:26:08Z"
+              }
+             }
             },
-            "bim_model_revision_id": {
-             "type": "integer",
-             "description": "ID of associated model revision",
-             "example": 2264
-            },
-            "project_id": {
-             "type": "integer",
-             "description": "Unique identifier for the project.",
-             "example": 101
-            },
-            "created_by_id": {
-             "type": "integer",
-             "description": "Creator ID",
-             "example": 101
-            },
-            "created_at": {
-             "type": "string",
-             "format": "date-time",
-             "description": "Created date",
-             "example": "2019-01-04T06:13:10Z"
-            },
-            "updated_at": {
-             "type": "string",
-             "format": "date-time",
-             "description": "Updated date",
-             "example": "2019-01-06T11:26:08Z"
+            {
+             "type": "object",
+             "properties": {
+              "bim_model_revision_id": {
+               "type": "integer",
+               "description": "ID of associated model revision",
+               "nullable": true,
+               "example": 2264
+              },
+              "cell_file_id": {
+               "type": "integer",
+               "description": "ID of associated cell geometry file",
+               "nullable": true,
+               "example": 2265
+              },
+              "node_file_id": {
+               "type": "integer",
+               "description": "ID of associated node geometry file",
+               "example": 2266
+              },
+              "mesh_node_file_id": {
+               "type": "integer",
+               "description": "ID of associated mesh node geometry file",
+               "example": 2267
+              },
+              "mesh_file_id": {
+               "type": "integer",
+               "description": "ID of associated mesh geometry file",
+               "example": 2268
+              }
+             }
             }
-           }
+           ]
           },
           {
-           "type": "object",
-           "properties": {
-            "cell_file": {
+           "allOf": [
+            {
              "type": "object",
+             "description": "Set of geometry files produced for a BIM model revision.",
              "properties": {
               "id": {
-               "type": "integer"
+               "type": "integer",
+               "description": "Unique identifier for the BIM Geometry File Bundle.",
+               "example": 189
               },
-              "name": {
-               "type": "string",
-               "description": "Base name of the file without its path",
-               "example": "filename.ext"
+              "bim_model_revision_id": {
+               "type": "integer",
+               "description": "ID of the BIM model revision the bundle belongs to.",
+               "nullable": true,
+               "example": 2264
               },
-              "content_type": {
-               "type": "string",
-               "description": "A mime type or a file extension",
-               "example": "application/vnd.ext"
+              "project_id": {
+               "type": "integer",
+               "description": "ID of the project the bundle belongs to.",
+               "example": 101
               },
-              "url": {
+              "created_by_id": {
+               "type": "integer",
+               "description": "ID of the user who created the bundle.",
+               "example": 101
+              },
+              "created_at": {
                "type": "string",
-               "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-               "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+               "format": "date-time",
+               "description": "Timestamp when the bundle was created.",
+               "example": "2019-01-04T06:13:10Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the bundle was last updated.",
+               "example": "2019-01-06T11:26:08Z"
               }
              }
             },
-            "node_file": {
+            {
              "type": "object",
              "properties": {
-              "id": {
-               "type": "integer"
+              "cell_file": {
+               "type": "object",
+               "description": "Cell geometry file of the bundle.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the file."
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Base name of the file without its path",
+                 "example": "filename.ext"
+                },
+                "content_type": {
+                 "type": "string",
+                 "description": "A mime type or a file extension",
+                 "example": "application/vnd.ext"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                 "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                }
+               }
               },
-              "name": {
-               "type": "string",
-               "description": "Base name of the file without its path",
-               "example": "filename.ext"
+              "node_file": {
+               "type": "object",
+               "description": "Node geometry file of the bundle.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the file."
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Base name of the file without its path",
+                 "example": "filename.ext"
+                },
+                "content_type": {
+                 "type": "string",
+                 "description": "A mime type or a file extension",
+                 "example": "application/vnd.ext"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                 "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                }
+               }
               },
-              "content_type": {
-               "type": "string",
-               "description": "A mime type or a file extension",
-               "example": "application/vnd.ext"
+              "mesh_node_file": {
+               "type": "object",
+               "description": "Mesh node geometry file of the bundle.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the file."
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Base name of the file without its path",
+                 "example": "filename.ext"
+                },
+                "content_type": {
+                 "type": "string",
+                 "description": "A mime type or a file extension",
+                 "example": "application/vnd.ext"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                 "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                }
+               }
               },
-              "url": {
-               "type": "string",
-               "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-               "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-              }
-             }
-            },
-            "mesh_node_file": {
-             "type": "object",
-             "properties": {
-              "id": {
-               "type": "integer"
-              },
-              "name": {
-               "type": "string",
-               "description": "Base name of the file without its path",
-               "example": "filename.ext"
-              },
-              "content_type": {
-               "type": "string",
-               "description": "A mime type or a file extension",
-               "example": "application/vnd.ext"
-              },
-              "url": {
-               "type": "string",
-               "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-               "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
-              }
-             }
-            },
-            "mesh_file": {
-             "type": "object",
-             "properties": {
-              "id": {
-               "type": "integer"
-              },
-              "name": {
-               "type": "string",
-               "description": "Base name of the file without its path",
-               "example": "filename.ext"
-              },
-              "content_type": {
-               "type": "string",
-               "description": "A mime type or a file extension",
-               "example": "application/vnd.ext"
-              },
-              "url": {
-               "type": "string",
-               "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
-               "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+              "mesh_file": {
+               "type": "object",
+               "description": "Mesh geometry file of the bundle.",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID of the file."
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Base name of the file without its path",
+                 "example": "filename.ext"
+                },
+                "content_type": {
+                 "type": "string",
+                 "description": "A mime type or a file extension",
+                 "example": "application/vnd.ext"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                 "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                }
+               }
               }
              }
             }
-           }
+           ]
           }
          ]
         }
@@ -423,6 +505,23 @@
        "exposure": "public"
       },
       "link": "bim-geometry-file-bundles?version=1.0#create-bim-geometry-file-bundle"
+     },
+     {
+      "summary": "Create BIM Geometry File Bundle removal date moved to 2027-12-31",
+      "description": "The removal date for this deprecated endpoint is now December 31, 2027. Migrate to v1.1 of the API before that date.",
+      "endpoint": "POST /bim_geometry_file_bundles",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-12-08",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bim-geometry-file-bundles?version=1.0#create-bim-geometry-file-bundle"
      }
     ]
    },
@@ -453,7 +552,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "BIM Geometry File Bundle ID",
+     "description": "ID of the BIM Geometry File Bundle.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -467,7 +566,7 @@
      "exposure": "public"
     },
     "x-deprecated-at": "2024-11-04",
-    "x-sunset": "2025-11-30",
+    "x-sunset": "2027-12-31",
     "deprecated": true,
     "summary": "Show BIM Geometry File Bundle",
     "description": "Return BIM Geometry File Bundle details.",
@@ -509,33 +608,33 @@
            "allOf": [
             {
              "type": "object",
-             "description": "BIM Geometry File Bundle stores the details of a model geometry files",
+             "description": "Set of geometry files produced for a BIM model revision.",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the BIM Geometry File Bundle.",
                "example": 189
               },
               "project_id": {
                "type": "integer",
-               "description": "Project ID",
+               "description": "ID of the project the bundle belongs to.",
                "example": 101
               },
               "created_by_id": {
                "type": "integer",
-               "description": "Creator ID",
+               "description": "ID of the user who created the bundle.",
                "example": 101
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Created date",
+               "description": "Timestamp when the bundle was created.",
                "example": "2019-01-04T06:13:10Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Updated date",
+               "description": "Timestamp when the bundle was last updated.",
                "example": "2019-01-06T11:26:08Z"
               }
              }
@@ -552,6 +651,7 @@
               "cell_file_id": {
                "type": "integer",
                "description": "ID of associated cell geometry file",
+               "nullable": true,
                "example": 2265
               },
               "node_file_id": {
@@ -568,12 +668,6 @@
                "type": "integer",
                "description": "ID of associated mesh geometry file",
                "example": 2268
-              },
-              "manifest_file_id": {
-               "type": "integer",
-               "description": "ID of associated manifest file",
-               "nullable": true,
-               "example": 2269
               }
              }
             }
@@ -583,38 +677,39 @@
            "allOf": [
             {
              "type": "object",
-             "description": "BIM Geometry File Bundle stores the details of a model geometry files",
+             "description": "Set of geometry files produced for a BIM model revision.",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "ID",
+               "description": "Unique identifier for the BIM Geometry File Bundle.",
                "example": 189
               },
               "bim_model_revision_id": {
                "type": "integer",
-               "description": "ID of associated model revision",
+               "description": "ID of the BIM model revision the bundle belongs to.",
+               "nullable": true,
                "example": 2264
               },
               "project_id": {
                "type": "integer",
-               "description": "Unique identifier for the project.",
+               "description": "ID of the project the bundle belongs to.",
                "example": 101
               },
               "created_by_id": {
                "type": "integer",
-               "description": "Creator ID",
+               "description": "ID of the user who created the bundle.",
                "example": 101
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Created date",
+               "description": "Timestamp when the bundle was created.",
                "example": "2019-01-04T06:13:10Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Updated date",
+               "description": "Timestamp when the bundle was last updated.",
                "example": "2019-01-06T11:26:08Z"
               }
              }
@@ -624,9 +719,11 @@
              "properties": {
               "cell_file": {
                "type": "object",
+               "description": "Cell geometry file of the bundle.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "ID of the file."
                 },
                 "name": {
                  "type": "string",
@@ -647,9 +744,11 @@
               },
               "node_file": {
                "type": "object",
+               "description": "Node geometry file of the bundle.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "ID of the file."
                 },
                 "name": {
                  "type": "string",
@@ -670,9 +769,11 @@
               },
               "mesh_node_file": {
                "type": "object",
+               "description": "Mesh node geometry file of the bundle.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "ID of the file."
                 },
                 "name": {
                  "type": "string",
@@ -693,9 +794,11 @@
               },
               "mesh_file": {
                "type": "object",
+               "description": "Mesh geometry file of the bundle.",
                "properties": {
                 "id": {
-                 "type": "integer"
+                 "type": "integer",
+                 "description": "ID of the file."
                 },
                 "name": {
                  "type": "string",
@@ -854,6 +957,23 @@
       "type": "deprecated",
       "breaking": false,
       "datestamp": "2024-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bim-geometry-file-bundles?version=1.0#show-bim-geometry-file-bundle"
+     },
+     {
+      "summary": "Show BIM Geometry File Bundle removal date moved to 2027-12-31",
+      "description": "The removal date for this deprecated endpoint is now December 31, 2027. Migrate to v1.1 of the API before that date.",
+      "endpoint": "GET /bim_geometry_file_bundles/{id}",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-12-08",
       "versions": [
        "1.0"
       ],

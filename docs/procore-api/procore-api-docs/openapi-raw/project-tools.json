@@ -27,7 +27,7 @@
      "exposure": "public"
     },
     "summary": "List project tools",
-    "description": "Returns all Tools available to the provided Project.",
+    "description": "Returns tools available on the project.",
     "tags": [
      "Project Tools"
     ],
@@ -44,7 +44,7 @@
      {
       "name": "filters[is_active]",
       "in": "query",
-      "description": "Retrieve active or inactive tools.",
+      "description": "When true, returns only active tools; when false, only inactive tools.",
       "required": false,
       "schema": {
        "type": "boolean"
@@ -53,7 +53,7 @@
      {
       "name": "for_mobile",
       "in": "query",
-      "description": "Filters tools that Procore's iOS and Android apps support.",
+      "description": "When true, limits results to tools supported by Procore mobile apps.",
       "required": false,
       "schema": {
        "type": "boolean"
@@ -62,7 +62,7 @@
      {
       "name": "include_configurable_generic_tools",
       "in": "query",
-      "description": "Includes configurable custom tools in the for_mobile view.",
+      "description": "When true with for_mobile, includes configurable custom tools in the mobile result set.",
       "required": false,
       "schema": {
        "type": "boolean"
@@ -117,32 +117,32 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "The ID of the Tool",
+            "description": "Unique identifier for the tool.",
             "example": 1
            },
            "engine_name": {
             "type": "string",
-            "description": "The name of the Tool engine",
+            "description": "Engine name of the tool.",
             "example": "checklists"
            },
            "is_active": {
             "type": "boolean",
-            "description": "Indicates whether the tool is currently active",
+            "description": "Whether the tool is active on the project.",
             "example": true
            },
            "position": {
             "type": "integer",
-            "description": "The ordering position of the Tool",
+            "description": "Display order of the tool.",
             "example": 3
            },
            "required": {
             "type": "boolean",
-            "description": "Indicates whether the tool must be active",
+            "description": "Whether the tool must remain active.",
             "example": false
            },
            "title": {
             "type": "string",
-            "description": "A display name for the tool",
+            "description": "Display name of the tool.",
             "example": "Inspections"
            }
           }
@@ -239,6 +239,42 @@
     ],
     "x-changelog": [
      {
+      "summary": "Hide the Procore AI project tool from project tool lists",
+      "description": "The Procore AI (`procore_ai`) project tool is no longer returned by this endpoint. It is managed only from the Procore AI settings page, for every company and user. All other tools are returned as before.",
+      "endpoint": "GET /projects/{project_id}/tools",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-02",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-tools?version=1.0#list-project-tools"
+     },
+     {
+      "summary": "Add Drone Deploy project tool visibility gating in project tools responses",
+      "description": "Project tools responses can now include a Drone Deploy (`drone_deploy`) tool entry. It is hidden unless the `dd-embedded-reality-capture` feature flag is enabled for the company. No behavioral change is expected for existing customers.",
+      "endpoint": "GET /projects/{project_id}/tools",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-tools?version=1.0#list-project-tools"
+     },
+     {
       "summary": "Add ERP Integrations project tool visibility gating in project tools responses",
       "description": "Project tools responses can now include an ERP Integrations tool entry. It is currently hidden from all users except Procore super users on ERP-integrated companies, and is not yet self-enableable by customers. No behavioral change is expected for existing customers.",
       "endpoint": "GET /projects/{project_id}/tools",
@@ -299,7 +335,7 @@
      "exposure": "public"
     },
     "summary": "Update project tools",
-    "description": "Updates the order and active status of Project Tools.",
+    "description": "Updates the active status and display order of project tools.",
     "tags": [
      "Project Tools"
     ],
@@ -330,17 +366,17 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "The ID of the Tool",
+             "description": "ID of the tool.",
              "example": 1
             },
             "is_active": {
              "type": "boolean",
-             "description": "Indicates whether the tool is currently active.\nadmin, home, and connection_hub are tools that can't be disabled.",
+             "description": "Whether the tool is active on the project.\nhome, admin, and connection_hub cannot be disabled.",
              "example": true
             },
             "position": {
              "type": "integer",
-             "description": "The ordering position of the Tool",
+             "description": "Display order of the tool.",
              "example": 3
             }
            }
@@ -363,32 +399,32 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "The ID of the Tool",
+            "description": "Unique identifier for the tool.",
             "example": 1
            },
            "engine_name": {
             "type": "string",
-            "description": "The name of the Tool engine",
+            "description": "Engine name of the tool.",
             "example": "checklists"
            },
            "is_active": {
             "type": "boolean",
-            "description": "Indicates whether the tool is currently active",
+            "description": "Whether the tool is active on the project.",
             "example": true
            },
            "position": {
             "type": "integer",
-            "description": "The ordering position of the Tool",
+            "description": "Display order of the tool.",
             "example": 3
            },
            "required": {
             "type": "boolean",
-            "description": "Indicates whether the tool must be active",
+            "description": "Whether the tool must remain active.",
             "example": false
            },
            "title": {
             "type": "string",
-            "description": "A display name for the tool",
+            "description": "Display name of the tool.",
             "example": "Inspections"
            }
           }
@@ -521,6 +557,40 @@
     ],
     "x-changelog": [
      {
+      "summary": "Reject changes to the Procore AI project tool in project tool updates",
+      "description": "A request that changes `is_active` of the Procore AI (`procore_ai`) project tool returns `400 Bad Request` and saves none of the tools in the request. The Procore AI settings page is the only way to change it. A request that carries the tool with its current `is_active`, or without `is_active`, is processed as before.",
+      "endpoint": "PATCH /projects/{project_id}/tools",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-tools?version=1.0#update-project-tools"
+     },
+     {
+      "summary": "Ignore Drone Deploy in project tool updates during its closed beta",
+      "description": "During the Drone Deploy closed beta, updates to the Drone Deploy (`drone_deploy`) tool are ignored, even when the `dd-embedded-reality-capture` feature flag is enabled. Closed beta access is controlled by the feature flag alone. No behavioral change is expected for existing customers.",
+      "endpoint": "PATCH /projects/{project_id}/tools",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-05",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-tools?version=1.0#update-project-tools"
+     },
+     {
       "summary": "Published Update Project Tools list endpoint to production from Alpha",
       "description": "Updates the order and active status of Project Tools.",
       "endpoint": "PATCH /projects/{project_id}/tools",
@@ -579,7 +649,7 @@
     "summary": "List project tools",
     "deprecated": true,
     "x-deprecated-at": "2021-11-15",
-    "description": "Returns all Tools available to the provided Project.",
+    "description": "Returns active tools available on the project.",
     "tags": [
      "Project Tools"
     ],
@@ -642,42 +712,37 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "The ID of the Tool",
+            "description": "Unique identifier for the tool.",
             "example": 1
            },
            "engine_name": {
             "type": "string",
-            "description": "The name of the Tool engine",
+            "description": "Engine name of the tool.",
             "example": "checklists"
-           },
-           "is_active": {
-            "type": "boolean",
-            "description": "Indicates whether the tool is currently active",
-            "example": true
            },
            "position": {
             "type": "integer",
-            "description": "The ordering position of the Tool",
+            "description": "Display order of the tool.",
             "example": 3
            },
            "required": {
             "type": "boolean",
-            "description": "Indicates whether the tool must be active",
+            "description": "Whether the tool must remain active.",
             "example": false
            },
            "user_access_level": {
             "type": "string",
-            "description": "The user access level",
+            "description": "Access level name of the current user for the tool.",
             "example": "Admin"
            },
            "provider_id": {
             "type": "integer",
-            "description": "The Provider id",
+            "description": "ID of the tool provider.",
             "example": 3
            },
            "provider_type": {
             "type": "string",
-            "description": "The Provider type",
+            "description": "Provider type of the tool.",
             "example": "Project"
            }
           }
@@ -800,8 +865,7 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {

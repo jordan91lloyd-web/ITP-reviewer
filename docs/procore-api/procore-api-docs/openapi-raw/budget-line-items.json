@@ -49,7 +49,7 @@
    "get": {
     "x-doc": {
      "visibility": "public",
-     "stage": "beta",
+     "stage": "ga",
      "exposure": "public"
     },
     "summary": "List Budget Line Items",
@@ -82,7 +82,7 @@
      {
       "name": "filters[wbs_code_id]",
       "in": "query",
-      "description": "Work Breakdown Structure Code ID(s). Returns only budget line items for the specified WBS Code ID(s).",
+      "description": "Work Breakdown Structure Code ID(s). Returns only budget line items for the specified WBS Code ID(s). A single value (filters[wbs_code_id]=1) is also accepted.",
       "required": false,
       "schema": {
        "type": "array",
@@ -220,7 +220,7 @@
                 "properties": {
                  "base_currency_iso_code": {
                   "type": "string",
-                  "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                  "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                   "example": "USD",
                   "nullable": true
                  },
@@ -237,7 +237,7 @@
                 "properties": {
                  "currency_exchange_rate": {
                   "nullable": true,
-                  "description": "Exchange Rate from currency_iso_code to base_currency_iso_code; It will be populated only when multicurrency phase two feature flag is enabled",
+                  "description": "Number of units of `currency_iso_code` per one unit of `base_currency_iso_code`; dividing an amount in `currency_iso_code` by this rate gives the amount in `base_currency_iso_code`. On contracts, change orders and RFQs the rate is `'1.0'` when the record is already in `base_currency_iso_code`, null when no currency is configured, and omitted when extended multicurrency is not enabled. Direct costs always send it; a missing rate comes back as an empty string, or as `'1'` on company-level direct costs.",
                   "example": "1.234567",
                   "type": "string",
                   "pattern": "^[-+]?[0-9]*\\.?[0-9]+$"
@@ -612,7 +612,24 @@
       ],
       "x-doc": {
        "visibility": "public",
-       "stage": "beta",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=2.0#list-budget-line-items"
+     },
+     {
+      "summary": "Added support for a single value in the filters[wbs_code_id] filter",
+      "description": "The v2.0 List Budget Line Items endpoint now accepts `filters[wbs_code_id]` as a single value\n(e.g. `filters[wbs_code_id]=123`), in addition to the existing array form\n(`filters[wbs_code_id][]=123`). Both forms return only the budget line items for the specified\nWBS Code ID(s). The array form is unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_line_items",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-05",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
        "exposure": "public"
       },
       "link": "budget-line-items?version=2.0#list-budget-line-items"
@@ -1103,7 +1120,7 @@
      "exposure": "public"
     },
     "summary": "Create Budget Line Item",
-    "description": "Add a new line item to a budget.",
+    "description": "Add a new line item to a budget. On a locked budget, a non-zero original_budget_amount returns 400, and amount, unit cost and calculation strategy are not saved; they are also not saved when the user lacks the Modify Original Budget Amount permission.",
     "tags": [
      "Budget Line Items"
     ],
@@ -1139,7 +1156,7 @@
            "original_budget_amount": {
             "type": "number",
             "format": "float",
-            "description": "Original budgeted amount for this line.",
+            "description": "Original budgeted amount for this line. Not saved without the Modify Original Budget Amount permission or on a locked budget.",
             "example": "10000.00"
            },
            "uom": {
@@ -1159,12 +1176,12 @@
            "unit_cost": {
             "type": "number",
             "format": "float",
-            "description": "Cost per unit of measure. Used with quantity when calculation_strategy is 'automatic'.",
+            "description": "Cost per unit of measure, used with quantity when calculation_strategy is 'automatic'. Not saved without the Modify Original Budget Amount permission or on a locked budget.",
             "example": 123.5
            },
            "calculation_strategy": {
             "type": "string",
-            "description": "Determines how the budgeted amount is derived for this line.",
+            "description": "How the budgeted amount is derived. Defaults to manual when omitted; not saved without the Modify Original Budget Amount permission or on a locked budget.",
             "example": "manual",
             "enum": [
              "automatic",
@@ -1264,7 +1281,7 @@
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. Includes a non-zero original_budget_amount on a locked budget.",
       "content": {
        "application/json": {
         "schema": {
@@ -1457,6 +1474,23 @@
        "exposure": "public"
       },
       "link": "budget-line-items?version=1.0#create-budget-line-item"
+     },
+     {
+      "summary": "Document when line item amounts are not saved and locked-budget rules",
+      "description": "Create, update and bulk create document when amount, unit cost and calculation\nstrategy are not saved, the locked-budget 400, and the 500-row bulk create limit.",
+      "endpoint": "POST /budget_line_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.1#create-budget-line-item"
      }
     ]
    },
@@ -1800,7 +1834,7 @@
      "exposure": "public"
     },
     "summary": "Update Budget Line Item",
-    "description": "Update a line item of a specified budget.",
+    "description": "Update a line item of a specified budget. Omitting calculation_strategy resets it to manual. On a locked budget, any request that includes original_budget_amount, even 0, returns 400; amount, unit cost and calculation strategy are also not saved when the user lacks the Modify Original Budget Amount permission.",
     "tags": [
      "Budget Line Items"
     ],
@@ -1833,7 +1867,7 @@
            "original_budget_amount": {
             "type": "number",
             "format": "float",
-            "description": "Original budgeted amount for this line, before any budget changes.",
+            "description": "Original budgeted amount for this line, before any budget changes. Not saved without the Modify Original Budget Amount permission; rejected on a locked budget.",
             "example": "10000.00"
            },
            "uom": {
@@ -1853,12 +1887,12 @@
            "unit_cost": {
             "type": "number",
             "format": "float",
-            "description": "Cost per unit of measure. Used with quantity when calculation_strategy is 'automatic'.",
+            "description": "Cost per unit of measure, used with quantity when calculation_strategy is 'automatic'. Not saved without the Modify Original Budget Amount permission or on a locked budget.",
             "example": 123.5
            },
            "calculation_strategy": {
             "type": "string",
-            "description": "Determines how the budgeted amount is derived for this line.",
+            "description": "How the budgeted amount is derived. Resets to manual when omitted; not saved without the Modify Original Budget Amount permission or on a locked budget.",
             "example": "manual",
             "enum": [
              "automatic",
@@ -1958,7 +1992,7 @@
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. Includes a locked budget when original_budget_amount is sent.",
       "content": {
        "application/json": {
         "schema": {
@@ -2156,433 +2190,18 @@
    },
    "x-compliance-level": "full"
   },
-  "/rest/v1.0/budget_line_items/sync": {
-   "post": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "beta",
-     "exposure": "public"
-    },
-    "summary": "Sync Budget Line Items",
-    "description": "Create or update multiple Budget Line Items",
-    "tags": [
-     "Budget Line Items"
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "title": "Body",
-        "type": "object",
-        "required": [
-         "project_id",
-         "budget_line_items"
-        ],
-        "properties": {
-         "project_id": {
-          "type": "integer",
-          "description": "Project ID",
-          "example": 12345
-         },
-         "budget_line_items": {
-          "type": "array",
-          "items": {
-           "allOf": [
-            {
-             "title": "Budget Line Item",
-             "type": "object",
-             "description": "Budget Line Item object",
-             "required": [
-              "wbs_code_id"
-             ],
-             "properties": {
-              "wbs_code_id": {
-               "type": "integer",
-               "description": "ID of the Work Breakdown Structure (WBS) code to budget this line against. Required.",
-               "example": 67890
-              },
-              "original_budget_amount": {
-               "type": "number",
-               "format": "float",
-               "description": "Original budgeted amount for this line.",
-               "example": "10000.00"
-              },
-              "uom": {
-               "type": "string",
-               "description": "Unit of measure for the quantity, such as hours. Must be a value from the company's Units of Measure list.",
-               "example": "hours",
-               "enum": [
-                "Any value present in the Company list of Units of Measure"
-               ]
-              },
-              "quantity": {
-               "type": "number",
-               "format": "float",
-               "description": "Budgeted quantity in the unit of measure. Used with unit_cost when calculation_strategy is 'automatic'.",
-               "example": 250.5
-              },
-              "unit_cost": {
-               "type": "number",
-               "format": "float",
-               "description": "Cost per unit of measure. Used with quantity when calculation_strategy is 'automatic'.",
-               "example": 123.5
-              },
-              "calculation_strategy": {
-               "type": "string",
-               "description": "Determines how the budgeted amount is derived for this line.",
-               "example": "manual",
-               "enum": [
-                "automatic",
-                "manual"
-               ]
-              }
-             }
-            },
-            {
-             "type": "object",
-             "properties": {
-              "id": {
-               "type": "integer",
-               "description": "Budget Line Item ID",
-               "example": 1232
-              }
-             }
-            }
-           ]
-          }
-         }
-        }
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "type": "object",
-          "description": "Budget Line Item",
-          "properties": {
-           "id": {
-            "type": "integer",
-            "description": "Unique identifier for this budget line item. Use as the {id} path parameter for the Show and Update endpoints.",
-            "example": 75414
-           },
-           "original_budget_amount": {
-            "type": "number",
-            "format": "float",
-            "description": "Original budgeted amount for this line, before any budget changes.",
-            "example": "20000.0"
-           },
-           "uom": {
-            "type": "string",
-            "description": "Unit of measure for the line's quantity, such as hours. Any value from the company's configured Units of Measure list.",
-            "example": "hours"
-           },
-           "quantity": {
-            "type": "number",
-            "format": "float",
-            "description": "Budgeted quantity in the line's unit of measure. Multiplied by unit_cost when calculation_strategy is 'automatic'.",
-            "example": "250.5"
-           },
-           "unit_cost": {
-            "type": "number",
-            "format": "float",
-            "description": "Cost per unit of measure. Multiplied by quantity when calculation_strategy is 'automatic'.",
-            "example": "123.5"
-           },
-           "calculation_strategy": {
-            "type": "string",
-            "description": "How original_budget_amount is derived, such as entered directly ('manual') or computed from quantity and unit_cost ('automatic').",
-            "example": "manual"
-           },
-           "wbs_code": {
-            "type": "object",
-            "description": "Work Breakdown Structure (WBS) code this line item is budgeted against.",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "Unique identifier of the WBS code. Pass as wbs_code_id when creating or updating a line item.",
-              "example": 999
-             },
-             "flat_code": {
-              "type": "string",
-              "description": "Flattened WBS code string combining all segment values.",
-              "example": "01-011.CT1"
-             },
-             "description": {
-              "type": "string",
-              "description": "Human-readable description of the WBS code.",
-              "example": "Project Engineer.Cost Type 1"
-             }
-            },
-            "example": {
-             "id": 44,
-             "flat_code": "2.E",
-             "description": "Earthwork.Equipment"
-            }
-           },
-           "currency_configuration": {
-            "type": "object",
-            "description": "Currency in which this line item's monetary amounts are denominated.",
-            "properties": {
-             "currency_iso_code": {
-              "type": "string",
-              "description": "ISO 4217 currency code for the line item's amounts.",
-              "example": "USD"
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Unprocessable Currency",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "message": {
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the Budget Currency error.",
-           "type": "string",
-           "example": "422 - Unprocessable Currency",
-           "nullable": false
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "mimeType": "application/json",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/budget_line_items/sync',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 12345,\n    budget_line_items: [\n      {\n        wbs_code_id: 67890,\n        original_budget_amount: '10000.00',\n        uom: 'hours',\n        quantity: 250.5,\n        unit_cost: 123.5,\n        calculation_strategy: 'manual',\n        id: 1232\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "mimeType": "application/json",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":12345,\\\"budget_line_items\\\":[{\\\"wbs_code_id\\\":67890,\\\"original_budget_amount\\\":\\\"10000.00\\\",\\\"uom\\\":\\\"hours\\\",\\\"quantity\\\":250.5,\\\"unit_cost\\\":123.5,\\\"calculation_strategy\\\":\\\"manual\\\",\\\"id\\\":1232}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/budget_line_items/sync\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "mimeType": "application/json",
-      "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/budget_line_items/sync \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":12345,\"budget_line_items\":[{\"wbs_code_id\":67890,\"original_budget_amount\":\"10000.00\",\"uom\":\"hours\",\"quantity\":250.5,\"unit_cost\":123.5,\"calculation_strategy\":\"manual\",\"id\":1232}]}'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "mimeType": "application/json",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/budget_line_items/sync\"),\n    Content = new StringContent(\"{\\\"project_id\\\":12345,\\\"budget_line_items\\\":[{\\\"wbs_code_id\\\":67890,\\\"original_budget_amount\\\":\\\"10000.00\\\",\\\"uom\\\":\\\"hours\\\",\\\"quantity\\\":250.5,\\\"unit_cost\\\":123.5,\\\"calculation_strategy\\\":\\\"manual\\\",\\\"id\\\":1232}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Introducing v1.0 Sync Budget Line Items endpoint",
-      "description": "The Sync Budget Line Items endpoint is a new endpoint that allows developers to create and update Budget Line Items in bulk.\nIt has a limit of 500 updates/inserts per request.\n\nFor each Budget Line Item one of two parameters are necessary, 'wbs_code_id' or 'id'.\nIn case of using 'wbs_code_id' and already exists a Budget Line Item assigned to a WBS Code, it will update the Budget Line Item, otherwise, it will create a new Budget Line Item.",
-      "endpoint": "POST /budget_line_items/sync",
-      "type": "new",
-      "breaking": true,
-      "datestamp": "2023-04-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "beta",
-       "exposure": "public"
-      },
-      "link": "budget-line-items?version=1.0#sync-budget-line-items"
-     },
-     {
-      "summary": "Added new currency_configuration property to each budget_line_item object in the sync endpoint",
-      "description": "Each budget line item object now contains the currency_configuration object.",
-      "endpoint": "POST /budget_line_items/sync",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-07-14",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "beta",
-       "exposure": "public"
-      },
-      "link": "budget-line-items?version=1.0#sync-budget-line-items"
-     }
-    ]
-   },
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "x-compliance-level": "full"
-  },
   "/rest/v1.0/budget_line_items": {
    "post": {
+    "deprecated": true,
+    "x-deprecated-at": "2026-11-16",
+    "x-sunset": "2027-11-17",
     "x-doc": {
      "visibility": "public",
      "stage": "ga",
      "exposure": "public"
     },
     "summary": "Create Budget Line Item",
-    "description": "Add a new line item to a budget.",
+    "description": "**Deprecated.** This endpoint is deprecated and will be removed on 2027-11-17.\nUse `POST /rest/v1.1/budget_line_items` instead.\n\nAdd a new line item to a budget.",
     "tags": [
      "Budget Line Items"
     ],
@@ -3055,9 +2674,25 @@
        "exposure": "public"
       },
       "link": "budget-line-items?version=1.0#create-budget-line-item"
+     },
+     {
+      "summary": "Notice of Deprecation",
+      "description": "This endpoint is deprecated and will be removed on 2027-11-17.\nUse POST /rest/v1.1/budget_line_items as a replacement.",
+      "endpoint": "POST /budget_line_items",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#create-budget-line-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -3094,13 +2729,16 @@
     }
    ],
    "get": {
+    "deprecated": true,
+    "x-deprecated-at": "2026-11-16",
+    "x-sunset": "2027-11-17",
     "x-doc": {
      "visibility": "public",
      "stage": "ga",
      "exposure": "public"
     },
     "summary": "Show Budget Line Item",
-    "description": "Return information about a Budget Line Item.",
+    "description": "**Deprecated.** This endpoint is deprecated and will be removed on 2027-11-17.\nUse `GET /rest/v1.1/budget_line_items/{id}` instead.\n\nReturn information about a Budget Line Item.",
     "tags": [
      "Budget Line Items"
     ],
@@ -3449,18 +3087,37 @@
        "exposure": "public"
       },
       "link": "budget-line-items?version=1.0#show-budget-line-item"
+     },
+     {
+      "summary": "Notice of Deprecation",
+      "description": "This endpoint is deprecated and will be removed on 2027-11-17.\nUse GET /rest/v1.1/budget_line_items/{id} as a replacement.",
+      "endpoint": "GET /budget_line_items/{id}",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#show-budget-line-item"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "patch": {
+    "deprecated": true,
+    "x-deprecated-at": "2026-11-16",
+    "x-sunset": "2027-11-17",
     "x-doc": {
      "visibility": "public",
      "stage": "ga",
      "exposure": "public"
     },
     "summary": "Update Budget Line Item",
-    "description": "Update a line item of a specified budget.",
+    "description": "**Deprecated.** This endpoint is deprecated and will be removed on 2027-11-17.\nUse `PATCH /rest/v1.1/budget_line_items/{id}` instead.\n\nUpdate a line item of a specified budget.",
     "tags": [
      "Budget Line Items"
     ],
@@ -3935,10 +3592,479 @@
        "exposure": "public"
       },
       "link": "budget-line-items?version=1.0#update-budget-line-item"
+     },
+     {
+      "summary": "Notice of Deprecation",
+      "description": "This endpoint is deprecated and will be removed on 2027-11-17.\nUse PATCH /rest/v1.1/budget_line_items/{id} as a replacement.",
+      "endpoint": "PATCH /budget_line_items/{id}",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#update-budget-line-item"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/budget_line_items/sync": {
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Sync Budget Line Items",
+    "description": "Create or update up to 500 budget line items in one all-or-nothing request. If any row fails, nothing is saved and the 400 body lists each failure with the index of its row. Rows are matched to existing line items by wbs_code_id; a row whose budget code already has a line item updates it, otherwise a new line item is created. On a locked budget, a row that sets a non-zero original_budget_amount fails unless it is sent with id only (no wbs_code_id) and the amount is unchanged.",
+    "tags": [
+     "Budget Line Items"
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Body",
+        "type": "object",
+        "required": [
+         "project_id",
+         "budget_line_items"
+        ],
+        "properties": {
+         "project_id": {
+          "type": "integer",
+          "description": "ID of the project whose budget line items are synced.",
+          "example": 12345
+         },
+         "budget_line_items": {
+          "type": "array",
+          "description": "Line items to create or update, at most 500 per request. Each row needs wbs_code_id, or the id of an existing line item to take the budget code from.",
+          "items": {
+           "allOf": [
+            {
+             "title": "Budget Line Item",
+             "type": "object",
+             "description": "Budget Line Item object",
+             "required": [
+              "wbs_code_id"
+             ],
+             "properties": {
+              "wbs_code_id": {
+               "type": "integer",
+               "description": "ID of the Work Breakdown Structure (WBS) code to budget this line against. Required.",
+               "example": 67890
+              },
+              "original_budget_amount": {
+               "type": "number",
+               "format": "float",
+               "description": "Original budgeted amount for this line. Not saved without the Modify Original Budget Amount permission or on a locked budget.",
+               "example": "10000.00"
+              },
+              "uom": {
+               "type": "string",
+               "description": "Unit of measure for the quantity, such as hours. Must be a value from the company's Units of Measure list.",
+               "example": "hours",
+               "enum": [
+                "Any value present in the Company list of Units of Measure"
+               ]
+              },
+              "quantity": {
+               "type": "number",
+               "format": "float",
+               "description": "Budgeted quantity in the unit of measure. Used with unit_cost when calculation_strategy is 'automatic'.",
+               "example": 250.5
+              },
+              "unit_cost": {
+               "type": "number",
+               "format": "float",
+               "description": "Cost per unit of measure, used with quantity when calculation_strategy is 'automatic'. Not saved without the Modify Original Budget Amount permission or on a locked budget.",
+               "example": 123.5
+              },
+              "calculation_strategy": {
+               "type": "string",
+               "description": "How the budgeted amount is derived. Defaults to manual when omitted; not saved without the Modify Original Budget Amount permission or on a locked budget.",
+               "example": "manual",
+               "enum": [
+                "automatic",
+                "manual"
+               ]
+              }
+             }
+            },
+            {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of an existing budget line item. Used only to look up the budget code when wbs_code_id is omitted; it does not select which line item is updated.",
+               "example": 1232
+              }
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK. The created and updated line items, in request order.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "description": "Budget Line Item",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Unique identifier for this budget line item. Use as the {id} path parameter for the Show and Update endpoints.",
+            "example": 75414
+           },
+           "original_budget_amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Original budgeted amount for this line, before any budget changes.",
+            "example": "20000.0"
+           },
+           "uom": {
+            "type": "string",
+            "description": "Unit of measure for the line's quantity, such as hours. Any value from the company's configured Units of Measure list.",
+            "example": "hours"
+           },
+           "quantity": {
+            "type": "number",
+            "format": "float",
+            "description": "Budgeted quantity in the line's unit of measure. Multiplied by unit_cost when calculation_strategy is 'automatic'.",
+            "example": "250.5"
+           },
+           "unit_cost": {
+            "type": "number",
+            "format": "float",
+            "description": "Cost per unit of measure. Multiplied by quantity when calculation_strategy is 'automatic'.",
+            "example": "123.5"
+           },
+           "calculation_strategy": {
+            "type": "string",
+            "description": "How original_budget_amount is derived, such as entered directly ('manual') or computed from quantity and unit_cost ('automatic').",
+            "example": "manual"
+           },
+           "wbs_code": {
+            "type": "object",
+            "description": "Work Breakdown Structure (WBS) code this line item is budgeted against.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "Unique identifier of the WBS code. Pass as wbs_code_id when creating or updating a line item.",
+              "example": 999
+             },
+             "flat_code": {
+              "type": "string",
+              "description": "Flattened WBS code string combining all segment values.",
+              "example": "01-011.CT1"
+             },
+             "description": {
+              "type": "string",
+              "description": "Human-readable description of the WBS code.",
+              "example": "Project Engineer.Cost Type 1"
+             }
+            },
+            "example": {
+             "id": 44,
+             "flat_code": "2.E",
+             "description": "Earthwork.Equipment"
+            }
+           },
+           "currency_configuration": {
+            "type": "object",
+            "description": "Currency in which this line item's monetary amounts are denominated.",
+            "properties": {
+             "currency_iso_code": {
+              "type": "string",
+              "description": "ISO 4217 currency code for the line item's amounts.",
+              "example": "USD"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request. Nothing was saved. The body is an array of objects with the index of the failing row and its errors, or a single error when more than 500 rows are sent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Currency",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the Budget Currency error.",
+           "type": "string",
+           "example": "422 - Unprocessable Currency",
+           "nullable": false
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/budget_line_items/sync',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 12345,\n    budget_line_items: [\n      {\n        wbs_code_id: 67890,\n        original_budget_amount: '10000.00',\n        uom: 'hours',\n        quantity: 250.5,\n        unit_cost: 123.5,\n        calculation_strategy: 'manual',\n        id: 1232\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":12345,\\\"budget_line_items\\\":[{\\\"wbs_code_id\\\":67890,\\\"original_budget_amount\\\":\\\"10000.00\\\",\\\"uom\\\":\\\"hours\\\",\\\"quantity\\\":250.5,\\\"unit_cost\\\":123.5,\\\"calculation_strategy\\\":\\\"manual\\\",\\\"id\\\":1232}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/budget_line_items/sync\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/budget_line_items/sync \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":12345,\"budget_line_items\":[{\"wbs_code_id\":67890,\"original_budget_amount\":\"10000.00\",\"uom\":\"hours\",\"quantity\":250.5,\"unit_cost\":123.5,\"calculation_strategy\":\"manual\",\"id\":1232}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/budget_line_items/sync\"),\n    Content = new StringContent(\"{\\\"project_id\\\":12345,\\\"budget_line_items\\\":[{\\\"wbs_code_id\\\":67890,\\\"original_budget_amount\\\":\\\"10000.00\\\",\\\"uom\\\":\\\"hours\\\",\\\"quantity\\\":250.5,\\\"unit_cost\\\":123.5,\\\"calculation_strategy\\\":\\\"manual\\\",\\\"id\\\":1232}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
-    "x-superseded": true
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introducing v1.0 Sync Budget Line Items endpoint",
+      "description": "The Sync Budget Line Items endpoint is a new endpoint that allows developers to create and update Budget Line Items in bulk.\nIt has a limit of 500 updates/inserts per request.\n\nFor each Budget Line Item one of two parameters are necessary, 'wbs_code_id' or 'id'.\nIn case of using 'wbs_code_id' and already exists a Budget Line Item assigned to a WBS Code, it will update the Budget Line Item, otherwise, it will create a new Budget Line Item.",
+      "endpoint": "POST /budget_line_items/sync",
+      "type": "new",
+      "breaking": true,
+      "datestamp": "2023-04-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#sync-budget-line-items"
+     },
+     {
+      "summary": "Added new currency_configuration property to each budget_line_item object in the sync endpoint",
+      "description": "Each budget line item object now contains the currency_configuration object.",
+      "endpoint": "POST /budget_line_items/sync",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2023-07-14",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#sync-budget-line-items"
+     },
+     {
+      "summary": "v1.0 Sync Budget Line Items endpoint is now generally available",
+      "description": "The v1.0 Sync Budget Line Items endpoint is now generally available (GA). It remains the\nrecommended way to create or update Budget Line Items in bulk.",
+      "endpoint": "POST /budget_line_items/sync",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#sync-budget-line-items"
+     },
+     {
+      "summary": "Document sync matching by budget code and the 500-row limit",
+      "description": "Sync matches rows by wbs_code_id, runs all-or-nothing and accepts up to 500 rows.",
+      "endpoint": "POST /budget_line_items/sync",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-line-items?version=1.0#sync-budget-line-items"
+     }
+    ]
    },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
    "x-compliance-level": "full"
   }
  }

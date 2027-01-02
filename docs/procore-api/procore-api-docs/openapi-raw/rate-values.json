@@ -1,0 +1,4461 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Rate Values",
+  "version": "2.0",
+  "x-resource-name": "Rate Values",
+  "x-product-category": "Core",
+  "x-tool-category": "Rates"
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/rates/rate_tables/{rate_table_id}/rate_values": {
+   "get": {
+    "description": "Retrieves all active rate values for a company-level rate table, grouped by condition. Optional effective_at resolves values as of that datetime.",
+    "operationId": "RateValuesCompanyController_findAllGroupedByCondition_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     },
+     {
+      "name": "effective_at",
+      "required": false,
+      "in": "query",
+      "description": "When provided, returns values active at this ISO 8601 datetime (empty if none). When omitted, listing uses now and still shows a future or expired table snapshot.",
+      "schema": {
+       "example": "2026-04-13T12:00:00Z",
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "required": false,
+      "in": "query",
+      "description": "Sort by condition: for Labor use work_classification (asc) or -work_classification (desc) by name, or work_classification_abbreviation (asc) or -work_classification_abbreviation (desc) by abbreviation; for Equipment use equipment_type (asc) or -equipment_type (desc) by name, or equipment_type_category_name (asc) or -equipment_type_category_name (desc) by category name. Wrong category is ignored (asc).",
+      "schema": {
+       "example": "work_classification",
+       "type": "string"
+      }
+     },
+     {
+      "name": "search",
+      "required": false,
+      "in": "query",
+      "description": "Search by condition: for Labor, matches work classification name or abbreviation; for Equipment, matches equipment type name or category name. Case-insensitive partial match.",
+      "schema": {
+       "example": "General",
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Page number (1-based)",
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "example": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "per_page",
+      "required": false,
+      "in": "query",
+      "description": "Number of items per page",
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 10,
+       "example": 10,
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rate values retrieved successfully, grouped by condition",
+      "headers": {
+       "Page": {
+        "description": "Current page number",
+        "schema": {
+         "type": "string",
+         "example": "1"
+        }
+       },
+       "Per-Page": {
+        "description": "Number of items per page",
+        "schema": {
+         "type": "string",
+         "example": "10"
+        }
+       },
+       "Total": {
+        "description": "Total number of items",
+        "schema": {
+         "type": "string",
+         "example": "25"
+        }
+       },
+       "Total-Pages": {
+        "description": "Total number of pages",
+        "schema": {
+         "type": "string",
+         "example": "3"
+        }
+       },
+       "Link": {
+        "description": "Pagination links (first, last, prev, next)",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "condition": {
+              "type": "object",
+              "description": "Condition (JSON)",
+              "example": {
+               "work_classification": {
+                "id": "3456789",
+                "name": "General Labor",
+                "abbreviation": "GL1"
+               }
+              },
+              "examples": [
+               {
+                "work_classification": {
+                 "id": "3456789",
+                 "name": "General Labor",
+                 "abbreviation": "GL1"
+                }
+               },
+               {
+                "equipment_type": {
+                 "id": "01J3F3015CWKSMHKY6KPDWFFHZ",
+                 "name": "Asphalt Paver",
+                 "category_name": "Asphalt Aggregate Concrete"
+                }
+               }
+              ],
+              "nullable": true,
+              "additionalProperties": true
+             },
+             "rate_columns": {
+              "description": "Rate columns with values",
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "rate_value_id": {
+                 "type": "string",
+                 "description": "Unique identifier of the rate value",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "rate_column_id": {
+                 "type": "string",
+                 "description": "Rate column ID",
+                 "example": "234567890"
+                },
+                "value": {
+                 "type": "number",
+                 "description": "Rate value",
+                 "example": 4567.67
+                },
+                "currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code",
+                 "example": "USD",
+                 "maxLength": 10
+                },
+                "is_overridden": {
+                 "type": "boolean",
+                 "description": "Whether this rate value is from a project-level override (true) or company-level rate (false). Only relevant when fetching rate values at project level.",
+                 "example": false
+                },
+                "company_value": {
+                 "type": "number",
+                 "description": "Company-level rate value for this column. Present only when is_overridden is true (project-level override). When no company-level value exists, returns 0.",
+                 "example": 75.5
+                },
+                "company_currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code for the company-level rate value. Present only when is_overridden is true and an actual company-level rate exists for this column (i.e., when company_value is sourced from a company rate). Omitted when company_value is the default 0 placeholder (no company-level rate).",
+                 "example": "USD",
+                 "maxLength": 10
+                }
+               },
+               "required": [
+                "rate_value_id",
+                "rate_column_id",
+                "value",
+                "currency_iso_code",
+                "is_overridden"
+               ]
+              }
+             }
+            },
+            "required": [
+             "rate_columns"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Get all rate values for a rate table (Company)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values',\n  qs: {\n    effective_at: '2026-04-13T12:00:00Z',\n    sort: 'work_classification',\n    search: 'General',\n    page: '1',\n    per_page: '10'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "post": {
+    "description": "Creates a new rate value for a company-level rate table",
+    "operationId": "RateValuesCompanyController_createRateValue_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "description": "Rate value creation data",
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rate_column_id": {
+          "type": "string",
+          "description": "Rate column ID",
+          "example": "01JFHMDB8AD4750F18KN8R2TF7"
+         },
+         "value": {
+          "type": "number",
+          "description": "Rate value (must be zero or positive)",
+          "example": 100.5
+         },
+         "condition": {
+          "description": "Condition object containing resource-specific fields. For LABOR rate tables: { work_classification_id: string }. For EQUIPMENT rate tables: { equipment_type_id: string }. For MATERIAL rate tables: { material_item_id: string }. The condition structure is validated based on the rate table's resource category.",
+          "oneOf": [
+           {
+            "type": "object",
+            "properties": {
+             "work_classification_id": {
+              "type": "string",
+              "description": "Work classification ID for labor",
+              "example": "4567890"
+             }
+            },
+            "required": [
+             "work_classification_id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "equipment_type_id": {
+              "type": "string",
+              "description": "Equipment type ID",
+              "example": "4567890"
+             }
+            },
+            "required": [
+             "equipment_type_id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "material_item_id": {
+              "type": "string",
+              "description": "Material item ID (from the project inventory)",
+              "example": "019ef8fb-fc7d-7e9b-b1c9-f07439ce2b37"
+             }
+            },
+            "required": [
+             "material_item_id"
+            ]
+           }
+          ],
+          "example": {
+           "work_classification_id": "4567890"
+          }
+         }
+        },
+        "required": [
+         "rate_column_id",
+         "value",
+         "condition"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Rate value created successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "batch_job_id": {
+             "type": "string",
+             "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6",
+             "nullable": true
+            },
+            "id": {
+             "type": "string",
+             "description": "Unique identifier of the rate value",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "company_id": {
+             "type": "string",
+             "description": "Company ID",
+             "example": "12345"
+            },
+            "project_id": {
+             "type": "string",
+             "description": "Project ID",
+             "example": "67890",
+             "nullable": true
+            },
+            "rate_table_id": {
+             "type": "string",
+             "description": "Rate table ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "rate_column_id": {
+             "type": "string",
+             "description": "Rate column ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF7"
+            },
+            "condition": {
+             "type": "object",
+             "description": "Condition (JSON)",
+             "example": {
+              "work_classification": {
+               "id": "4567890",
+               "name": "General Labor"
+              }
+             },
+             "nullable": true,
+             "additionalProperties": true
+            },
+            "effective_date": {
+             "type": "string",
+             "description": "Effective date",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "expiration_date": {
+             "type": "string",
+             "description": "Expiration date",
+             "example": "2030-12-31T23:59:59Z",
+             "nullable": true
+            },
+            "value": {
+             "type": "number",
+             "description": "Rate value",
+             "example": 100.5
+            },
+            "currency_iso_code": {
+             "type": "string",
+             "description": "Currency ISO code",
+             "example": "USD",
+             "maxLength": 10
+            },
+            "created_at": {
+             "type": "string",
+             "description": "Creation timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "created_by": {
+             "type": "string",
+             "description": "Login of the user who created the rate value",
+             "example": "john.doe"
+            },
+            "updated_at": {
+             "type": "string",
+             "description": "Last update timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "updated_by": {
+             "type": "string",
+             "description": "Login of the user who last updated the rate value",
+             "example": "john.doe"
+            }
+           },
+           "required": [
+            "id",
+            "company_id",
+            "rate_table_id",
+            "rate_column_id",
+            "effective_date",
+            "value",
+            "currency_iso_code",
+            "created_at",
+            "created_by",
+            "updated_at",
+            "updated_by"
+           ]
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors. When rates-multiple-labor-tables-enabled is on, a labor uniqueness conflict sets details[].code to LABOR_RATE_UNIQUENESS_CONFLICT. details[].message remains the JSON payload existing clients parse, and details[].meta is that same object: the conflicting rate table, work classification, rate column, overlapping window (left/right), and other_rate_table (the other table in the conflict, with its own name and date window). A company rate table date change that collides on more than one project copy returns one details[] entry per conflicting project, each with its own meta."
+     }
+    },
+    "summary": "Create rate value (Company)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values',\n  headers: {'content-type': 'application/json'},\n  body: {\n    rate_column_id: '01JFHMDB8AD4750F18KN8R2TF7',\n    value: 100.5,\n    condition: {work_classification_id: '4567890'}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values \\\n  --header 'content-type: application/json' \\\n  --data '{\"rate_column_id\":\"01JFHMDB8AD4750F18KN8R2TF7\",\"value\":100.5,\"condition\":{\"work_classification_id\":\"4567890\"}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values\"),\n    Content = new StringContent(\"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/rates/rate_tables/{rate_table_id}/rate_values/bulk_create": {
+   "post": {
+    "description": "Creates multiple rate values for a company-level rate table. Returns 207 with per-item status.",
+    "operationId": "RateValuesCompanyController_bulkCreateRateValues_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "description": "Array of rate values to create (1–100 items)",
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rate_column_id": {
+           "type": "string",
+           "description": "Rate column ID",
+           "example": "01JFHMDB8AD4750F18KN8R2TF7"
+          },
+          "value": {
+           "type": "number",
+           "description": "Rate value (must be zero or positive)",
+           "example": 100.5
+          },
+          "condition": {
+           "description": "Condition object containing resource-specific fields. For LABOR rate tables: { work_classification_id: string }. For EQUIPMENT rate tables: { equipment_type_id: string }. For MATERIAL rate tables: { material_item_id: string }. The condition structure is validated based on the rate table's resource category.",
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "work_classification_id": {
+               "type": "string",
+               "description": "Work classification ID for labor",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "work_classification_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "equipment_type_id": {
+               "type": "string",
+               "description": "Equipment type ID",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "equipment_type_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "material_item_id": {
+               "type": "string",
+               "description": "Material item ID (from the project inventory)",
+               "example": "019ef8fb-fc7d-7e9b-b1c9-f07439ce2b37"
+              }
+             },
+             "required": [
+              "material_item_id"
+             ]
+            }
+           ],
+           "example": {
+            "work_classification_id": "4567890"
+           }
+          }
+         },
+         "required": [
+          "rate_column_id",
+          "value",
+          "condition"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 100
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "Multi-Status: one result per item (201 = created, 409 = labor assignment changed while saving, retry the item, 422 = validation/business error). A labor uniqueness failure is one item 422. error.details[].message remains the JSON payload, and error.details[].meta is that same object: the conflicting rate table, work classification, rate column, and overlapping window. Other items still succeed. On the shared all-flat staging save, a 409 applies to every item in that transaction and nothing in it is written. On a mixed-column request, a 409 applies only to that item; other items can be 201 and are committed.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per request item, in order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this item (201 = created, 409 = labor assignment changed during the save, 422 = validation/business error)",
+              "example": 201,
+              "enum": [
+               201,
+               409,
+               422
+              ]
+             },
+             "data": {
+              "description": "Created rate value (present when status_code is 201)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "batch_job_id": {
+                  "type": "string",
+                  "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6",
+                  "nullable": true
+                 },
+                 "id": {
+                  "type": "string",
+                  "description": "Unique identifier of the rate value",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                 },
+                 "company_id": {
+                  "type": "string",
+                  "description": "Company ID",
+                  "example": "12345"
+                 },
+                 "project_id": {
+                  "type": "string",
+                  "description": "Project ID",
+                  "example": "67890",
+                  "nullable": true
+                 },
+                 "rate_table_id": {
+                  "type": "string",
+                  "description": "Rate table ID",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                 },
+                 "rate_column_id": {
+                  "type": "string",
+                  "description": "Rate column ID",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF7"
+                 },
+                 "condition": {
+                  "type": "object",
+                  "description": "Condition (JSON)",
+                  "example": {
+                   "work_classification": {
+                    "id": "4567890",
+                    "name": "General Labor"
+                   }
+                  },
+                  "nullable": true,
+                  "additionalProperties": true
+                 },
+                 "effective_date": {
+                  "type": "string",
+                  "description": "Effective date",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "expiration_date": {
+                  "type": "string",
+                  "description": "Expiration date",
+                  "example": "2030-12-31T23:59:59Z",
+                  "nullable": true
+                 },
+                 "value": {
+                  "type": "number",
+                  "description": "Rate value",
+                  "example": 100.5
+                 },
+                 "currency_iso_code": {
+                  "type": "string",
+                  "description": "Currency ISO code",
+                  "example": "USD",
+                  "maxLength": 10
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "description": "Creation timestamp",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "created_by": {
+                  "type": "string",
+                  "description": "Login of the user who created the rate value",
+                  "example": "john.doe"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "description": "Last update timestamp",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "updated_by": {
+                  "type": "string",
+                  "description": "Login of the user who last updated the rate value",
+                  "example": "john.doe"
+                 }
+                },
+                "required": [
+                 "id",
+                 "company_id",
+                 "rate_table_id",
+                 "rate_column_id",
+                 "effective_date",
+                 "value",
+                 "currency_iso_code",
+                 "created_at",
+                 "created_by",
+                 "updated_at",
+                 "updated_by"
+                ]
+               }
+              ]
+             },
+             "error": {
+              "description": "Error details (present when status_code is 409 or 422). 409 means a labor table assignment changed while that item waited for a lock, so the item was not written and can be retried. Items that share the flat staging transaction all get 409 and nothing in that transaction is written. A labor uniqueness conflict is 422 and sets details[].code to LABOR_RATE_UNIQUENESS_CONFLICT. details[].message remains the JSON payload, and details[].meta is that same object: the conflicting rate table, work classification, rate column, and overlapping window.",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    },
+                    "meta": {
+                     "description": "Present for a labor rate uniqueness conflict. Names each overlapping window.",
+                     "allOf": [
+                      {
+                       "type": "object",
+                       "properties": {
+                        "project_id": {
+                         "type": "string",
+                         "example": "11111"
+                        },
+                        "conflicts": {
+                         "type": "array",
+                         "items": {
+                          "type": "object",
+                          "properties": {
+                           "work_classification_id": {
+                            "type": "string",
+                            "example": "electrician"
+                           },
+                           "rate_column_id": {
+                            "type": "string",
+                            "example": "01HZCOLUMN123456789ABCDEFGH"
+                           },
+                           "left": {
+                            "type": "object",
+                            "properties": {
+                             "rate_table_id": {
+                              "type": "string",
+                              "example": "01HZTABLE123456789ABCDEFGHIJ"
+                             },
+                             "effective_date": {
+                              "type": "string",
+                              "example": "2026-01-01T00:00:00.000Z"
+                             },
+                             "expiration_date": {
+                              "type": "string",
+                              "example": "2026-12-31T00:00:00.000Z",
+                              "nullable": true
+                             }
+                            },
+                            "required": [
+                             "rate_table_id",
+                             "effective_date",
+                             "expiration_date"
+                            ]
+                           },
+                           "right": {
+                            "type": "object",
+                            "properties": {
+                             "rate_table_id": {
+                              "type": "string",
+                              "example": "01HZTABLE123456789ABCDEFGHIJ"
+                             },
+                             "effective_date": {
+                              "type": "string",
+                              "example": "2026-01-01T00:00:00.000Z"
+                             },
+                             "expiration_date": {
+                              "type": "string",
+                              "example": "2026-12-31T00:00:00.000Z",
+                              "nullable": true
+                             }
+                            },
+                            "required": [
+                             "rate_table_id",
+                             "effective_date",
+                             "expiration_date"
+                            ]
+                           },
+                           "other_rate_table": {
+                            "description": "The other rate table in the conflict (the one the client is not editing), with its own name and date window. Resolved to the project-level copy when one exists. Present on every real conflict; omitted only if that table cannot be read.",
+                            "allOf": [
+                             {
+                              "type": "object",
+                              "properties": {
+                               "id": {
+                                "type": "string",
+                                "example": "01HZOTHER123456789ABCDEFGHIJ"
+                               },
+                               "name": {
+                                "type": "string",
+                                "example": "Labor Table 1"
+                               },
+                               "effective_date": {
+                                "type": "string",
+                                "example": "2026-01-01T00:00:00.000Z",
+                                "description": "The other table's own effective date (not the rate window)."
+                               },
+                               "expiration_date": {
+                                "type": "string",
+                                "example": "2026-12-31T00:00:00.000Z",
+                                "nullable": true,
+                                "description": "The other table's own expiration date. Null when open-ended."
+                               }
+                              },
+                              "required": [
+                               "id",
+                               "name",
+                               "effective_date",
+                               "expiration_date"
+                              ]
+                             }
+                            ]
+                           }
+                          },
+                          "required": [
+                           "work_classification_id",
+                           "rate_column_id",
+                           "left",
+                           "right"
+                          ]
+                         }
+                        }
+                       },
+                       "required": [
+                        "project_id",
+                        "conflicts"
+                       ]
+                      }
+                     ]
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Bulk create rate values (Company)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create',\n  headers: {'content-type': 'application/json'},\n  body: [\n    {\n      rate_column_id: '01JFHMDB8AD4750F18KN8R2TF7',\n      value: 100.5,\n      condition: {work_classification_id: '4567890'}\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create \\\n  --header 'content-type: application/json' \\\n  --data '[{\"rate_column_id\":\"01JFHMDB8AD4750F18KN8R2TF7\",\"value\":100.5,\"condition\":{\"work_classification_id\":\"4567890\"}}]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create\"),\n    Content = new StringContent(\"[{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/rates/rate_tables/{rate_table_id}/rate_values/conditions": {
+   "delete": {
+    "description": "Removes one or more condition rows from a company-level rate table by expiring all associated rate values. Cascades to all project-level rate tables that are copies of the company-level table. Returns 207 with one result per condition; per-condition failures are isolated (one bad condition does not affect the others).",
+    "operationId": "RateValuesCompanyController_bulkDestroyConditions_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company-level rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "conditions": {
+          "type": "array",
+          "description": "Array of condition expressions to remove (1-100 items). All entries must match the rate table resource category: { work_classification_id } for LABOR or { equipment_type_id } for EQUIPMENT.",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "work_classification_id": {
+               "type": "string",
+               "description": "Work classification ID for labor",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "work_classification_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "equipment_type_id": {
+               "type": "string",
+               "description": "Equipment type ID",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "equipment_type_id"
+             ]
+            }
+           ]
+          },
+          "example": [
+           {
+            "work_classification_id": "4567890"
+           },
+           {
+            "work_classification_id": "4567891"
+           }
+          ],
+          "minItems": 1,
+          "maxItems": 100
+         }
+        },
+        "required": [
+         "conditions"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "Multi-Status: one result per condition (200 = removed or no-op, 422 = validation error). Successful entries report counts of expired rate values and project copies cascaded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per input condition, in input order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this condition (200 = removed or no-op, 422 = validation error)",
+              "example": 200,
+              "enum": [
+               200,
+               422
+              ]
+             },
+             "data": {
+              "description": "Outcome data (present when status_code is 200)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "condition": {
+                  "type": "object",
+                  "description": "The input condition expression for this result (echoed for correlation)",
+                  "example": {
+                   "work_classification_id": "4567890"
+                  },
+                  "additionalProperties": true
+                 },
+                 "expired_rate_value_count": {
+                  "type": "integer",
+                  "description": "Total number of rate values expired (company + all project copies) for this condition. Zero when no active values existed (idempotent no-op).",
+                  "example": 12
+                 },
+                 "cascaded_project_count": {
+                  "type": "integer",
+                  "description": "Number of project-level rate tables (copies of this company table) where at least one rate value was expired for this condition. Reflects the downward cascade on the company condition-destroy response; always 0 on the project condition-destroy response (cascades UP to a single 1:1 company parent).",
+                  "example": 3
+                 }
+                },
+                "required": [
+                 "condition",
+                 "expired_rate_value_count",
+                 "cascaded_project_count"
+                ]
+               }
+              ]
+             },
+             "error": {
+              "description": "Error details (present when status_code is 422)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Remove condition rows from a company rate table (Company)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions',\n  headers: {'content-type': 'application/json'},\n  body: {\n    conditions: [{work_classification_id: '4567890'}, {work_classification_id: '4567891'}]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"conditions\\\":[{\\\"work_classification_id\\\":\\\"4567890\\\"},{\\\"work_classification_id\\\":\\\"4567891\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions \\\n  --header 'content-type: application/json' \\\n  --data '{\"conditions\":[{\"work_classification_id\":\"4567890\"},{\"work_classification_id\":\"4567891\"}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions\"),\n    Content = new StringContent(\"{\\\"conditions\\\":[{\\\"work_classification_id\\\":\\\"4567890\\\"},{\\\"work_classification_id\\\":\\\"4567891\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values": {
+   "post": {
+    "description": "Creates a new rate value for a project-level rate table",
+    "operationId": "RateValuesProjectController_createRateValue_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "description": "Rate value creation data",
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rate_column_id": {
+          "type": "string",
+          "description": "Rate column ID",
+          "example": "01JFHMDB8AD4750F18KN8R2TF7"
+         },
+         "value": {
+          "type": "number",
+          "description": "Rate value (must be zero or positive)",
+          "example": 100.5
+         },
+         "condition": {
+          "description": "Condition object containing resource-specific fields. For LABOR rate tables: { work_classification_id: string }. For EQUIPMENT rate tables: { equipment_type_id: string }. For MATERIAL rate tables: { material_item_id: string }. The condition structure is validated based on the rate table's resource category.",
+          "oneOf": [
+           {
+            "type": "object",
+            "properties": {
+             "work_classification_id": {
+              "type": "string",
+              "description": "Work classification ID for labor",
+              "example": "4567890"
+             }
+            },
+            "required": [
+             "work_classification_id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "equipment_type_id": {
+              "type": "string",
+              "description": "Equipment type ID",
+              "example": "4567890"
+             }
+            },
+            "required": [
+             "equipment_type_id"
+            ]
+           },
+           {
+            "type": "object",
+            "properties": {
+             "material_item_id": {
+              "type": "string",
+              "description": "Material item ID (from the project inventory)",
+              "example": "019ef8fb-fc7d-7e9b-b1c9-f07439ce2b37"
+             }
+            },
+            "required": [
+             "material_item_id"
+            ]
+           }
+          ],
+          "example": {
+           "work_classification_id": "4567890"
+          }
+         }
+        },
+        "required": [
+         "rate_column_id",
+         "value",
+         "condition"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Rate value created successfully. A project labor write is the override for that table.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "batch_job_id": {
+             "type": "string",
+             "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6",
+             "nullable": true
+            },
+            "id": {
+             "type": "string",
+             "description": "Unique identifier of the rate value",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "company_id": {
+             "type": "string",
+             "description": "Company ID",
+             "example": "12345"
+            },
+            "project_id": {
+             "type": "string",
+             "description": "Project ID",
+             "example": "67890",
+             "nullable": true
+            },
+            "rate_table_id": {
+             "type": "string",
+             "description": "Rate table ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "rate_column_id": {
+             "type": "string",
+             "description": "Rate column ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF7"
+            },
+            "condition": {
+             "type": "object",
+             "description": "Condition (JSON)",
+             "example": {
+              "work_classification": {
+               "id": "4567890",
+               "name": "General Labor"
+              }
+             },
+             "nullable": true,
+             "additionalProperties": true
+            },
+            "effective_date": {
+             "type": "string",
+             "description": "Effective date",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "expiration_date": {
+             "type": "string",
+             "description": "Expiration date",
+             "example": "2030-12-31T23:59:59Z",
+             "nullable": true
+            },
+            "value": {
+             "type": "number",
+             "description": "Rate value",
+             "example": 100.5
+            },
+            "currency_iso_code": {
+             "type": "string",
+             "description": "Currency ISO code",
+             "example": "USD",
+             "maxLength": 10
+            },
+            "created_at": {
+             "type": "string",
+             "description": "Creation timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "created_by": {
+             "type": "string",
+             "description": "Login of the user who created the rate value",
+             "example": "john.doe"
+            },
+            "updated_at": {
+             "type": "string",
+             "description": "Last update timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "updated_by": {
+             "type": "string",
+             "description": "Login of the user who last updated the rate value",
+             "example": "john.doe"
+            }
+           },
+           "required": [
+            "id",
+            "company_id",
+            "rate_table_id",
+            "rate_column_id",
+            "effective_date",
+            "value",
+            "currency_iso_code",
+            "created_at",
+            "created_by",
+            "updated_at",
+            "updated_by"
+           ]
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors. When rates-multiple-labor-tables-enabled is on, a labor uniqueness conflict sets details[].code to LABOR_RATE_UNIQUENESS_CONFLICT. details[].message remains the JSON payload existing clients parse, and details[].meta is that same object: the conflicting rate table, work classification, rate column, overlapping window (left/right), and other_rate_table (the other table in the conflict, with its own name and date window). A company rate table date change that collides on more than one project copy returns one details[] entry per conflicting project, each with its own meta."
+     }
+    },
+    "summary": "Create rate value (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values',\n  headers: {'content-type': 'application/json'},\n  body: {\n    rate_column_id: '01JFHMDB8AD4750F18KN8R2TF7',\n    value: 100.5,\n    condition: {work_classification_id: '4567890'}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values \\\n  --header 'content-type: application/json' \\\n  --data '{\"rate_column_id\":\"01JFHMDB8AD4750F18KN8R2TF7\",\"value\":100.5,\"condition\":{\"work_classification_id\":\"4567890\"}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values\"),\n    Content = new StringContent(\"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "get": {
+    "description": "Retrieves all active rate values for a project-level rate table, grouped by condition. For each condition and rate column combination, if a project-level rate value exists, it is returned; otherwise, the company-level rate value is returned. Optional effective_at resolves values as of that datetime.",
+    "operationId": "RateValuesProjectController_findAllGroupedByCondition_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     },
+     {
+      "name": "effective_at",
+      "required": false,
+      "in": "query",
+      "description": "When provided, returns values active at this ISO 8601 datetime (empty if none). When omitted, listing uses now and still shows a future or expired table snapshot.",
+      "schema": {
+       "example": "2026-04-13T12:00:00Z",
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "required": false,
+      "in": "query",
+      "description": "Sort by condition: for Labor use work_classification (asc) or -work_classification (desc) by name, or work_classification_abbreviation (asc) or -work_classification_abbreviation (desc) by abbreviation; for Equipment use equipment_type (asc) or -equipment_type (desc) by name, or equipment_type_category_name (asc) or -equipment_type_category_name (desc) by category name. Wrong category is ignored (asc).",
+      "schema": {
+       "example": "work_classification",
+       "type": "string"
+      }
+     },
+     {
+      "name": "search",
+      "required": false,
+      "in": "query",
+      "description": "Search by condition: for Labor, matches work classification name or abbreviation; for Equipment, matches equipment type name or category name. Case-insensitive partial match.",
+      "schema": {
+       "example": "General",
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Page number (1-based)",
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "example": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "per_page",
+      "required": false,
+      "in": "query",
+      "description": "Number of items per page",
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 10,
+       "example": 10,
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Retrieves all active rate values for a project-level rate table, grouped by condition. Project-level rate values take precedence over company-level rate values.",
+      "headers": {
+       "Page": {
+        "description": "Current page number",
+        "schema": {
+         "type": "string",
+         "example": "1"
+        }
+       },
+       "Per-Page": {
+        "description": "Number of items per page",
+        "schema": {
+         "type": "string",
+         "example": "10"
+        }
+       },
+       "Total": {
+        "description": "Total number of items",
+        "schema": {
+         "type": "string",
+         "example": "25"
+        }
+       },
+       "Total-Pages": {
+        "description": "Total number of pages",
+        "schema": {
+         "type": "string",
+         "example": "3"
+        }
+       },
+       "Link": {
+        "description": "Pagination links (first, last, prev, next)",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "condition": {
+              "type": "object",
+              "description": "Condition (JSON)",
+              "example": {
+               "work_classification": {
+                "id": "3456789",
+                "name": "General Labor",
+                "abbreviation": "GL1"
+               }
+              },
+              "examples": [
+               {
+                "work_classification": {
+                 "id": "3456789",
+                 "name": "General Labor",
+                 "abbreviation": "GL1"
+                }
+               },
+               {
+                "equipment_type": {
+                 "id": "01J3F3015CWKSMHKY6KPDWFFHZ",
+                 "name": "Asphalt Paver",
+                 "category_name": "Asphalt Aggregate Concrete"
+                }
+               }
+              ],
+              "nullable": true,
+              "additionalProperties": true
+             },
+             "rate_columns": {
+              "description": "Rate columns with values",
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "rate_value_id": {
+                 "type": "string",
+                 "description": "Unique identifier of the rate value",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "rate_column_id": {
+                 "type": "string",
+                 "description": "Rate column ID",
+                 "example": "234567890"
+                },
+                "value": {
+                 "type": "number",
+                 "description": "Rate value",
+                 "example": 4567.67
+                },
+                "currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code",
+                 "example": "USD",
+                 "maxLength": 10
+                },
+                "is_overridden": {
+                 "type": "boolean",
+                 "description": "Whether this rate value is from a project-level override (true) or company-level rate (false). Only relevant when fetching rate values at project level.",
+                 "example": false
+                },
+                "company_value": {
+                 "type": "number",
+                 "description": "Company-level rate value for this column. Present only when is_overridden is true (project-level override). When no company-level value exists, returns 0.",
+                 "example": 75.5
+                },
+                "company_currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code for the company-level rate value. Present only when is_overridden is true and an actual company-level rate exists for this column (i.e., when company_value is sourced from a company rate). Omitted when company_value is the default 0 placeholder (no company-level rate).",
+                 "example": "USD",
+                 "maxLength": 10
+                }
+               },
+               "required": [
+                "rate_value_id",
+                "rate_column_id",
+                "value",
+                "currency_iso_code",
+                "is_overridden"
+               ]
+              }
+             }
+            },
+            "required": [
+             "rate_columns"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Get all rate values for a rate table (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values',\n  qs: {\n    effective_at: '2026-04-13T12:00:00Z',\n    sort: 'work_classification',\n    search: 'General',\n    page: '1',\n    per_page: '10'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values?effective_at=2026-04-13T12%3A00%3A00Z&sort=work_classification&search=General&page=1&per_page=10\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values/bulk_create": {
+   "post": {
+    "description": "Creates multiple rate values for a project-level rate table. Returns 207 with per-item status.",
+    "operationId": "RateValuesProjectController_bulkCreateRateValues_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "description": "Array of rate values to create (1–100 items)",
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "rate_column_id": {
+           "type": "string",
+           "description": "Rate column ID",
+           "example": "01JFHMDB8AD4750F18KN8R2TF7"
+          },
+          "value": {
+           "type": "number",
+           "description": "Rate value (must be zero or positive)",
+           "example": 100.5
+          },
+          "condition": {
+           "description": "Condition object containing resource-specific fields. For LABOR rate tables: { work_classification_id: string }. For EQUIPMENT rate tables: { equipment_type_id: string }. For MATERIAL rate tables: { material_item_id: string }. The condition structure is validated based on the rate table's resource category.",
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "work_classification_id": {
+               "type": "string",
+               "description": "Work classification ID for labor",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "work_classification_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "equipment_type_id": {
+               "type": "string",
+               "description": "Equipment type ID",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "equipment_type_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "material_item_id": {
+               "type": "string",
+               "description": "Material item ID (from the project inventory)",
+               "example": "019ef8fb-fc7d-7e9b-b1c9-f07439ce2b37"
+              }
+             },
+             "required": [
+              "material_item_id"
+             ]
+            }
+           ],
+           "example": {
+            "work_classification_id": "4567890"
+           }
+          }
+         },
+         "required": [
+          "rate_column_id",
+          "value",
+          "condition"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 100
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "Multi-Status: one result per item (201 = created, 409 = labor assignment changed while saving, retry the item, 422 = validation/business error). A labor uniqueness failure is one item 422. error.details[].message remains the JSON payload, and error.details[].meta is that same object: the conflicting rate table, work classification, rate column, and overlapping window. Other items still succeed. On the shared all-flat staging save, a 409 applies to every item in that transaction and nothing in it is written. On a mixed-column request, a 409 applies only to that item; other items can be 201 and are committed.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per request item, in order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this item (201 = created, 409 = labor assignment changed during the save, 422 = validation/business error)",
+              "example": 201,
+              "enum": [
+               201,
+               409,
+               422
+              ]
+             },
+             "data": {
+              "description": "Created rate value (present when status_code is 201)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "batch_job_id": {
+                  "type": "string",
+                  "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6",
+                  "nullable": true
+                 },
+                 "id": {
+                  "type": "string",
+                  "description": "Unique identifier of the rate value",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                 },
+                 "company_id": {
+                  "type": "string",
+                  "description": "Company ID",
+                  "example": "12345"
+                 },
+                 "project_id": {
+                  "type": "string",
+                  "description": "Project ID",
+                  "example": "67890",
+                  "nullable": true
+                 },
+                 "rate_table_id": {
+                  "type": "string",
+                  "description": "Rate table ID",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                 },
+                 "rate_column_id": {
+                  "type": "string",
+                  "description": "Rate column ID",
+                  "example": "01JFHMDB8AD4750F18KN8R2TF7"
+                 },
+                 "condition": {
+                  "type": "object",
+                  "description": "Condition (JSON)",
+                  "example": {
+                   "work_classification": {
+                    "id": "4567890",
+                    "name": "General Labor"
+                   }
+                  },
+                  "nullable": true,
+                  "additionalProperties": true
+                 },
+                 "effective_date": {
+                  "type": "string",
+                  "description": "Effective date",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "expiration_date": {
+                  "type": "string",
+                  "description": "Expiration date",
+                  "example": "2030-12-31T23:59:59Z",
+                  "nullable": true
+                 },
+                 "value": {
+                  "type": "number",
+                  "description": "Rate value",
+                  "example": 100.5
+                 },
+                 "currency_iso_code": {
+                  "type": "string",
+                  "description": "Currency ISO code",
+                  "example": "USD",
+                  "maxLength": 10
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "description": "Creation timestamp",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "created_by": {
+                  "type": "string",
+                  "description": "Login of the user who created the rate value",
+                  "example": "john.doe"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "description": "Last update timestamp",
+                  "example": "2024-01-01T00:00:00Z"
+                 },
+                 "updated_by": {
+                  "type": "string",
+                  "description": "Login of the user who last updated the rate value",
+                  "example": "john.doe"
+                 }
+                },
+                "required": [
+                 "id",
+                 "company_id",
+                 "rate_table_id",
+                 "rate_column_id",
+                 "effective_date",
+                 "value",
+                 "currency_iso_code",
+                 "created_at",
+                 "created_by",
+                 "updated_at",
+                 "updated_by"
+                ]
+               }
+              ]
+             },
+             "error": {
+              "description": "Error details (present when status_code is 409 or 422). 409 means a labor table assignment changed while that item waited for a lock, so the item was not written and can be retried. Items that share the flat staging transaction all get 409 and nothing in that transaction is written. A labor uniqueness conflict is 422 and sets details[].code to LABOR_RATE_UNIQUENESS_CONFLICT. details[].message remains the JSON payload, and details[].meta is that same object: the conflicting rate table, work classification, rate column, and overlapping window.",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    },
+                    "meta": {
+                     "description": "Present for a labor rate uniqueness conflict. Names each overlapping window.",
+                     "allOf": [
+                      {
+                       "type": "object",
+                       "properties": {
+                        "project_id": {
+                         "type": "string",
+                         "example": "11111"
+                        },
+                        "conflicts": {
+                         "type": "array",
+                         "items": {
+                          "type": "object",
+                          "properties": {
+                           "work_classification_id": {
+                            "type": "string",
+                            "example": "electrician"
+                           },
+                           "rate_column_id": {
+                            "type": "string",
+                            "example": "01HZCOLUMN123456789ABCDEFGH"
+                           },
+                           "left": {
+                            "type": "object",
+                            "properties": {
+                             "rate_table_id": {
+                              "type": "string",
+                              "example": "01HZTABLE123456789ABCDEFGHIJ"
+                             },
+                             "effective_date": {
+                              "type": "string",
+                              "example": "2026-01-01T00:00:00.000Z"
+                             },
+                             "expiration_date": {
+                              "type": "string",
+                              "example": "2026-12-31T00:00:00.000Z",
+                              "nullable": true
+                             }
+                            },
+                            "required": [
+                             "rate_table_id",
+                             "effective_date",
+                             "expiration_date"
+                            ]
+                           },
+                           "right": {
+                            "type": "object",
+                            "properties": {
+                             "rate_table_id": {
+                              "type": "string",
+                              "example": "01HZTABLE123456789ABCDEFGHIJ"
+                             },
+                             "effective_date": {
+                              "type": "string",
+                              "example": "2026-01-01T00:00:00.000Z"
+                             },
+                             "expiration_date": {
+                              "type": "string",
+                              "example": "2026-12-31T00:00:00.000Z",
+                              "nullable": true
+                             }
+                            },
+                            "required": [
+                             "rate_table_id",
+                             "effective_date",
+                             "expiration_date"
+                            ]
+                           },
+                           "other_rate_table": {
+                            "description": "The other rate table in the conflict (the one the client is not editing), with its own name and date window. Resolved to the project-level copy when one exists. Present on every real conflict; omitted only if that table cannot be read.",
+                            "allOf": [
+                             {
+                              "type": "object",
+                              "properties": {
+                               "id": {
+                                "type": "string",
+                                "example": "01HZOTHER123456789ABCDEFGHIJ"
+                               },
+                               "name": {
+                                "type": "string",
+                                "example": "Labor Table 1"
+                               },
+                               "effective_date": {
+                                "type": "string",
+                                "example": "2026-01-01T00:00:00.000Z",
+                                "description": "The other table's own effective date (not the rate window)."
+                               },
+                               "expiration_date": {
+                                "type": "string",
+                                "example": "2026-12-31T00:00:00.000Z",
+                                "nullable": true,
+                                "description": "The other table's own expiration date. Null when open-ended."
+                               }
+                              },
+                              "required": [
+                               "id",
+                               "name",
+                               "effective_date",
+                               "expiration_date"
+                              ]
+                             }
+                            ]
+                           }
+                          },
+                          "required": [
+                           "work_classification_id",
+                           "rate_column_id",
+                           "left",
+                           "right"
+                          ]
+                         }
+                        }
+                       },
+                       "required": [
+                        "project_id",
+                        "conflicts"
+                       ]
+                      }
+                     ]
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Bulk create rate values (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create',\n  headers: {'content-type': 'application/json'},\n  body: [\n    {\n      rate_column_id: '01JFHMDB8AD4750F18KN8R2TF7',\n      value: 100.5,\n      condition: {work_classification_id: '4567890'}\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create \\\n  --header 'content-type: application/json' \\\n  --data '[{\"rate_column_id\":\"01JFHMDB8AD4750F18KN8R2TF7\",\"value\":100.5,\"condition\":{\"work_classification_id\":\"4567890\"}}]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/bulk_create\"),\n    Content = new StringContent(\"[{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"value\\\":100.5,\\\"condition\\\":{\\\"work_classification_id\\\":\\\"4567890\\\"}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values/remove_override": {
+   "patch": {
+    "description": "Removes project-level override for a single rate column on this rate table by expiring all project-level rate values for that column. Returns the expired rate values. The project will fall back to company-level values. Rate table must exist and be active and not expired. Returns 422 when no override exists for the column.",
+    "operationId": "RateValuesProjectController_removeOverride_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project-level rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rate_column_id": {
+          "type": "string",
+          "description": "Rate column ID for which to remove the project-level override",
+          "example": "01JFHMDB8AD4750F18KN8R2TF7"
+         }
+        },
+        "required": [
+         "rate_column_id"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Project-level override removed for the rate column; returns the expired rate values. Project falls back to company-level values.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "batch_job_id": {
+              "type": "string",
+              "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6",
+              "nullable": true
+             },
+             "id": {
+              "type": "string",
+              "description": "Unique identifier of the rate value",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6"
+             },
+             "company_id": {
+              "type": "string",
+              "description": "Company ID",
+              "example": "12345"
+             },
+             "project_id": {
+              "type": "string",
+              "description": "Project ID",
+              "example": "67890",
+              "nullable": true
+             },
+             "rate_table_id": {
+              "type": "string",
+              "description": "Rate table ID",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6"
+             },
+             "rate_column_id": {
+              "type": "string",
+              "description": "Rate column ID",
+              "example": "01JFHMDB8AD4750F18KN8R2TF7"
+             },
+             "condition": {
+              "type": "object",
+              "description": "Condition (JSON)",
+              "example": {
+               "work_classification": {
+                "id": "4567890",
+                "name": "General Labor"
+               }
+              },
+              "nullable": true,
+              "additionalProperties": true
+             },
+             "effective_date": {
+              "type": "string",
+              "description": "Effective date",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "expiration_date": {
+              "type": "string",
+              "description": "Expiration date",
+              "example": "2030-12-31T23:59:59Z",
+              "nullable": true
+             },
+             "value": {
+              "type": "number",
+              "description": "Rate value",
+              "example": 100.5
+             },
+             "currency_iso_code": {
+              "type": "string",
+              "description": "Currency ISO code",
+              "example": "USD",
+              "maxLength": 10
+             },
+             "created_at": {
+              "type": "string",
+              "description": "Creation timestamp",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "created_by": {
+              "type": "string",
+              "description": "Login of the user who created the rate value",
+              "example": "john.doe"
+             },
+             "updated_at": {
+              "type": "string",
+              "description": "Last update timestamp",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "updated_by": {
+              "type": "string",
+              "description": "Login of the user who last updated the rate value",
+              "example": "john.doe"
+             }
+            },
+            "required": [
+             "id",
+             "company_id",
+             "rate_table_id",
+             "rate_column_id",
+             "effective_date",
+             "value",
+             "currency_iso_code",
+             "created_at",
+             "created_by",
+             "updated_at",
+             "updated_by"
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Remove override for one rate column (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_override',\n  headers: {'content-type': 'application/json'},\n  body: {rate_column_id: '01JFHMDB8AD4750F18KN8R2TF7'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_override\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_override \\\n  --header 'content-type: application/json' \\\n  --data '{\"rate_column_id\":\"01JFHMDB8AD4750F18KN8R2TF7\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_override\"),\n    Content = new StringContent(\"{\\\"rate_column_id\\\":\\\"01JFHMDB8AD4750F18KN8R2TF7\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values/remove_overrides": {
+   "patch": {
+    "description": "Removes project-level overrides for multiple rate columns on this rate table. Returns one result per rate_column_id: 200 with the expired rate values, or 422 when the column is not on the table or no override exists. Rate table must exist and be active and not expired.",
+    "operationId": "RateValuesProjectController_removeOverrides_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project-level rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rate_column_ids": {
+          "description": "Array of rate column IDs for which to remove project-level overrides",
+          "example": [
+           "01JFHMDB8AD4750F18KN8R2TF7",
+           "01JFHMDB8AD4750F18KN8R2TF8"
+          ],
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "rate_column_ids"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "One result per rate_column_id: 200 with expired rate values, or 422 when column not found or no override found.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per rate_column_id, in order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this item (200 = removed, 422 = no override found or validation error)",
+              "example": 200,
+              "enum": [
+               200,
+               422
+              ]
+             },
+             "data": {
+              "description": "Expired rate values for this column (present when status_code is 200)",
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "batch_job_id": {
+                 "type": "string",
+                 "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6",
+                 "nullable": true
+                },
+                "id": {
+                 "type": "string",
+                 "description": "Unique identifier of the rate value",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "company_id": {
+                 "type": "string",
+                 "description": "Company ID",
+                 "example": "12345"
+                },
+                "project_id": {
+                 "type": "string",
+                 "description": "Project ID",
+                 "example": "67890",
+                 "nullable": true
+                },
+                "rate_table_id": {
+                 "type": "string",
+                 "description": "Rate table ID",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "rate_column_id": {
+                 "type": "string",
+                 "description": "Rate column ID",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF7"
+                },
+                "condition": {
+                 "type": "object",
+                 "description": "Condition (JSON)",
+                 "example": {
+                  "work_classification": {
+                   "id": "4567890",
+                   "name": "General Labor"
+                  }
+                 },
+                 "nullable": true,
+                 "additionalProperties": true
+                },
+                "effective_date": {
+                 "type": "string",
+                 "description": "Effective date",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "expiration_date": {
+                 "type": "string",
+                 "description": "Expiration date",
+                 "example": "2030-12-31T23:59:59Z",
+                 "nullable": true
+                },
+                "value": {
+                 "type": "number",
+                 "description": "Rate value",
+                 "example": 100.5
+                },
+                "currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code",
+                 "example": "USD",
+                 "maxLength": 10
+                },
+                "created_at": {
+                 "type": "string",
+                 "description": "Creation timestamp",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "created_by": {
+                 "type": "string",
+                 "description": "Login of the user who created the rate value",
+                 "example": "john.doe"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "description": "Last update timestamp",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "updated_by": {
+                 "type": "string",
+                 "description": "Login of the user who last updated the rate value",
+                 "example": "john.doe"
+                }
+               },
+               "required": [
+                "id",
+                "company_id",
+                "rate_table_id",
+                "rate_column_id",
+                "effective_date",
+                "value",
+                "currency_iso_code",
+                "created_at",
+                "created_by",
+                "updated_at",
+                "updated_by"
+               ]
+              }
+             },
+             "error": {
+              "description": "Error details (present when status_code is 422)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Remove overrides for multiple rate columns (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_overrides',\n  headers: {'content-type': 'application/json'},\n  body: {rate_column_ids: ['01JFHMDB8AD4750F18KN8R2TF7', '01JFHMDB8AD4750F18KN8R2TF8']},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rate_column_ids\\\":[\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"01JFHMDB8AD4750F18KN8R2TF8\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_overrides\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_overrides \\\n  --header 'content-type: application/json' \\\n  --data '{\"rate_column_ids\":[\"01JFHMDB8AD4750F18KN8R2TF7\",\"01JFHMDB8AD4750F18KN8R2TF8\"]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_overrides\"),\n    Content = new StringContent(\"{\\\"rate_column_ids\\\":[\\\"01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"01JFHMDB8AD4750F18KN8R2TF8\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values/remove_value_overrides": {
+   "patch": {
+    "description": "Removes project-level overrides for individual rate values by their IDs. Returns one result per rate_value_id: 200 with the expired rate value, or 422 when the rate value does not belong to the table, is not a project-level override, or has already expired.",
+    "operationId": "RateValuesProjectController_removeValueOverrides_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project-level rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rate_value_ids": {
+          "description": "Array of rate value IDs for which to remove project-level overrides",
+          "example": [
+           "01JFHMDB8AD4750F18KN8R2TF6",
+           "01JFHMDB8AD4750F18KN8R2TF7"
+          ],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "rate_value_ids"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "One result per rate_value_id: 200 with expired rate value, or 422 when validation fails.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per rate_column_id, in order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this item (200 = removed, 422 = no override found or validation error)",
+              "example": 200,
+              "enum": [
+               200,
+               422
+              ]
+             },
+             "data": {
+              "description": "Expired rate values for this column (present when status_code is 200)",
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "batch_job_id": {
+                 "type": "string",
+                 "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6",
+                 "nullable": true
+                },
+                "id": {
+                 "type": "string",
+                 "description": "Unique identifier of the rate value",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "company_id": {
+                 "type": "string",
+                 "description": "Company ID",
+                 "example": "12345"
+                },
+                "project_id": {
+                 "type": "string",
+                 "description": "Project ID",
+                 "example": "67890",
+                 "nullable": true
+                },
+                "rate_table_id": {
+                 "type": "string",
+                 "description": "Rate table ID",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "rate_column_id": {
+                 "type": "string",
+                 "description": "Rate column ID",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF7"
+                },
+                "condition": {
+                 "type": "object",
+                 "description": "Condition (JSON)",
+                 "example": {
+                  "work_classification": {
+                   "id": "4567890",
+                   "name": "General Labor"
+                  }
+                 },
+                 "nullable": true,
+                 "additionalProperties": true
+                },
+                "effective_date": {
+                 "type": "string",
+                 "description": "Effective date",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "expiration_date": {
+                 "type": "string",
+                 "description": "Expiration date",
+                 "example": "2030-12-31T23:59:59Z",
+                 "nullable": true
+                },
+                "value": {
+                 "type": "number",
+                 "description": "Rate value",
+                 "example": 100.5
+                },
+                "currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code",
+                 "example": "USD",
+                 "maxLength": 10
+                },
+                "created_at": {
+                 "type": "string",
+                 "description": "Creation timestamp",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "created_by": {
+                 "type": "string",
+                 "description": "Login of the user who created the rate value",
+                 "example": "john.doe"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "description": "Last update timestamp",
+                 "example": "2024-01-01T00:00:00Z"
+                },
+                "updated_by": {
+                 "type": "string",
+                 "description": "Login of the user who last updated the rate value",
+                 "example": "john.doe"
+                }
+               },
+               "required": [
+                "id",
+                "company_id",
+                "rate_table_id",
+                "rate_column_id",
+                "effective_date",
+                "value",
+                "currency_iso_code",
+                "created_at",
+                "created_by",
+                "updated_at",
+                "updated_by"
+               ]
+              }
+             },
+             "error": {
+              "description": "Error details (present when status_code is 422)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "summary": "Remove overrides for individual rate values (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_value_overrides',\n  headers: {'content-type': 'application/json'},\n  body: {rate_value_ids: ['01JFHMDB8AD4750F18KN8R2TF6', '01JFHMDB8AD4750F18KN8R2TF7']},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"rate_value_ids\\\":[\\\"01JFHMDB8AD4750F18KN8R2TF6\\\",\\\"01JFHMDB8AD4750F18KN8R2TF7\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_value_overrides\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_value_overrides \\\n  --header 'content-type: application/json' \\\n  --data '{\"rate_value_ids\":[\"01JFHMDB8AD4750F18KN8R2TF6\",\"01JFHMDB8AD4750F18KN8R2TF7\"]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/remove_value_overrides\"),\n    Content = new StringContent(\"{\\\"rate_value_ids\\\":[\\\"01JFHMDB8AD4750F18KN8R2TF6\\\",\\\"01JFHMDB8AD4750F18KN8R2TF7\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_tables/{rate_table_id}/rate_values/conditions": {
+   "delete": {
+    "description": "Removes one or more condition rows from a project-level material rate table by expiring all associated rate values on the project row and cascading the removal UP to the 1:1 company parent. Material-only (non-material rate tables return 403). Returns 207 with one result per condition; per-condition failures are isolated (one bad condition does not affect the others).",
+    "operationId": "RateValuesProjectController_bulkDestroyProjectConditions_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_table_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project-level material rate table",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "conditions": {
+          "type": "array",
+          "description": "Array of condition expressions to remove (1-100 items). All entries must match the rate table resource category: { work_classification_id } for LABOR or { equipment_type_id } for EQUIPMENT.",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "work_classification_id": {
+               "type": "string",
+               "description": "Work classification ID for labor",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "work_classification_id"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "equipment_type_id": {
+               "type": "string",
+               "description": "Equipment type ID",
+               "example": "4567890"
+              }
+             },
+             "required": [
+              "equipment_type_id"
+             ]
+            }
+           ]
+          },
+          "example": [
+           {
+            "work_classification_id": "4567890"
+           },
+           {
+            "work_classification_id": "4567891"
+           }
+          ],
+          "minItems": 1,
+          "maxItems": 100
+         }
+        },
+        "required": [
+         "conditions"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "207": {
+      "description": "Multi-Status: one result per condition (200 = removed or no-op, 422 = validation error). Successful entries report the count of expired rate values (project row + company parent).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "One result per input condition, in input order",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "status_code": {
+              "type": "number",
+              "description": "HTTP status code for this condition (200 = removed or no-op, 422 = validation error)",
+              "example": 200,
+              "enum": [
+               200,
+               422
+              ]
+             },
+             "data": {
+              "description": "Outcome data (present when status_code is 200)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "condition": {
+                  "type": "object",
+                  "description": "The input condition expression for this result (echoed for correlation)",
+                  "example": {
+                   "work_classification_id": "4567890"
+                  },
+                  "additionalProperties": true
+                 },
+                 "expired_rate_value_count": {
+                  "type": "integer",
+                  "description": "Total number of rate values expired (company + all project copies) for this condition. Zero when no active values existed (idempotent no-op).",
+                  "example": 12
+                 },
+                 "cascaded_project_count": {
+                  "type": "integer",
+                  "description": "Number of project-level rate tables (copies of this company table) where at least one rate value was expired for this condition. Reflects the downward cascade on the company condition-destroy response; always 0 on the project condition-destroy response (cascades UP to a single 1:1 company parent).",
+                  "example": 3
+                 }
+                },
+                "required": [
+                 "condition",
+                 "expired_rate_value_count",
+                 "cascaded_project_count"
+                ]
+               }
+              ]
+             },
+             "error": {
+              "description": "Error details (present when status_code is 422)",
+              "allOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "code": {
+                  "type": "string",
+                  "description": "HTTP status code name",
+                  "example": "UNPROCESSABLE_ENTITY",
+                  "default": "422"
+                 },
+                 "message": {
+                  "type": "string",
+                  "description": "General error message",
+                  "example": "Unable to process the request",
+                  "default": "Unable to process the request"
+                 },
+                 "details": {
+                  "description": "List of detailed error information",
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "code": {
+                     "type": "string",
+                     "description": "Specific error code",
+                     "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                     "type": "string",
+                     "description": "Specific error message",
+                     "example": "Invalid resource type provided"
+                    },
+                    "source": {
+                     "type": "string",
+                     "description": "Source of the error (field name, component, etc.)",
+                     "example": "resourceType"
+                    }
+                   },
+                   "required": [
+                    "code",
+                    "message"
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "code",
+                 "message",
+                 "details"
+                ]
+               }
+              ]
+             }
+            },
+            "required": [
+             "status_code"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     },
+     "500": {
+      "description": "Fail-closed data-integrity error: the project material rate table is missing or has an out-of-scope company parent (`copied_from`). The whole request is aborted before any rate value is expired."
+     }
+    },
+    "summary": "Remove condition rows from a material rate table (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions',\n  headers: {'content-type': 'application/json'},\n  body: {\n    conditions: [{work_classification_id: '4567890'}, {work_classification_id: '4567891'}]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"conditions\\\":[{\\\"work_classification_id\\\":\\\"4567890\\\"},{\\\"work_classification_id\\\":\\\"4567891\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions \\\n  --header 'content-type: application/json' \\\n  --data '{\"conditions\":[{\"work_classification_id\":\"4567890\"},{\"work_classification_id\":\"4567891\"}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_tables/01JFHMDB8AD4750F18KN8R2TF6/rate_values/conditions\"),\n    Content = new StringContent(\"{\\\"conditions\\\":[{\\\"work_classification_id\\\":\\\"4567890\\\"},{\\\"work_classification_id\\\":\\\"4567891\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_values/query": {
+   "post": {
+    "description": "Returns rate values grouped by condition for a project without requiring a rate table ID. Internally resolves applicable rate tables and enriches rate columns with name, rate category, and unit of measure.",
+    "operationId": "RateValuesProjectQueryController_queryRateValues_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Page number (1-based)",
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "example": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "per_page",
+      "required": false,
+      "in": "query",
+      "description": "Number of items per page",
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 10,
+       "example": 10,
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "description": "Query object with optional filters for resource categories, rate categories, UOM IDs, condition, search, and effective_at",
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "query": {
+          "description": "The query object containing optional filter criteria",
+          "allOf": [
+           {
+            "type": "object",
+            "properties": {
+             "search": {
+              "type": "string",
+              "description": "Case-insensitive partial match on condition fields. For LABOR: matches work classification name or abbreviation. For EQUIPMENT: matches equipment type name or category name.",
+              "example": "General"
+             },
+             "resource_categories": {
+              "type": "string",
+              "description": "Filter by resource category. Valid values: LABOR, EQUIPMENT, MATERIAL. Comma-separated for multiple. Invalid values are silently ignored. MATERIAL is included only when the caller can view material rate tables and the material rate tables feature is enabled.",
+              "example": "LABOR,EQUIPMENT,MATERIAL"
+             },
+             "rate_categories": {
+              "type": "string",
+              "description": "Filter rate columns by rate category. Valid values: COST, BILLABLE. Comma-separated for multiple. Invalid values are silently ignored.",
+              "example": "COST,BILLABLE"
+             },
+             "unit_of_measure_ids": {
+              "type": "string",
+              "description": "Filter by master unit of measure id (comma-separated numeric ids from the company UOM list, any category, including company custom UOMs). Non-numeric values are silently ignored. LABOR and EQUIPMENT columns are kept when the column UOM id is in the list. MATERIAL columns store no UOM; a MATERIAL group is kept when condition.material_item.unit_of_measure matches the name or the description of a requested master UOM, ignoring case and surrounding whitespace. Groups with a null or blank UOM, or a UOM that matches neither field, are excluded. Pagination totals count only the groups that remain.",
+              "example": "161122,161123"
+             },
+             "rate_value_ids": {
+              "type": "string",
+              "description": "Filter by rate value IDs. Comma-separated ULID strings. Only rate values with matching IDs are returned.",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6,01JFHMDB8AD4750F18KN8R2TF7"
+             },
+             "condition": {
+              "type": "object",
+              "description": "Filter for a single condition (expression). When provided, only rate values matching this exact condition are returned. LABOR uses work_classification_id, EQUIPMENT uses equipment_type_id, and MATERIAL uses material_item_id.",
+              "example": {
+               "material_item_id": "01J3F3015CWKSMHKY6KPDWFFHZ"
+              }
+             },
+             "effective_at": {
+              "type": "string",
+              "description": "Point-in-time for rate value resolution (ISO 8601). Defaults to current UTC time if not provided.",
+              "example": "2026-04-13T12:00:00Z"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Rate values grouped by condition with enriched rate column metadata, across all applicable rate tables for the project",
+      "headers": {
+       "Page": {
+        "description": "Current page number",
+        "schema": {
+         "type": "string",
+         "example": "1"
+        }
+       },
+       "Per-Page": {
+        "description": "Number of items per page",
+        "schema": {
+         "type": "string",
+         "example": "10"
+        }
+       },
+       "Total": {
+        "description": "Total number of items",
+        "schema": {
+         "type": "string",
+         "example": "25"
+        }
+       },
+       "Total-Pages": {
+        "description": "Total number of pages",
+        "schema": {
+         "type": "string",
+         "example": "3"
+        }
+       },
+       "Link": {
+        "description": "Pagination links (first, last, prev, next)",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "Array of rate value groups",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "resource_category": {
+              "type": "string",
+              "description": "Resource category this group belongs to",
+              "enum": [
+               "EQUIPMENT",
+               "LABOR",
+               "MATERIAL"
+              ],
+              "example": "EQUIPMENT"
+             },
+             "condition": {
+              "type": "object",
+              "description": "Condition with enriched resource data",
+              "example": {
+               "work_classification": {
+                "id": "3456789",
+                "name": "General Labor",
+                "abbreviation": "GL1"
+               }
+              },
+              "nullable": true,
+              "additionalProperties": true
+             },
+             "rate_columns": {
+              "description": "Rate columns with values and metadata",
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "rate_value_id": {
+                 "type": "string",
+                 "description": "Unique identifier of the rate value",
+                 "example": "01JFHMDB8AD4750F18KN8R2TF6"
+                },
+                "rate_column_id": {
+                 "type": "string",
+                 "description": "Rate column ID",
+                 "example": "234567890"
+                },
+                "rate_column_name": {
+                 "type": "string",
+                 "description": "Name of the rate column",
+                 "example": "Base Rate"
+                },
+                "rate_category": {
+                 "type": "string",
+                 "description": "Rate category of this column",
+                 "enum": [
+                  "COST",
+                  "BILLABLE"
+                 ],
+                 "example": "COST"
+                },
+                "unit_of_measure": {
+                 "description": "Unit of measure for this rate column. Omitted entirely when the column has no unit of measure (e.g. material columns).",
+                 "allOf": [
+                  {
+                   "type": "object",
+                   "properties": {
+                    "id": {
+                     "type": "string",
+                     "description": "UOM ID",
+                     "example": "161122"
+                    },
+                    "name": {
+                     "type": "string",
+                     "description": "UOM display name",
+                     "example": "hour"
+                    }
+                   },
+                   "required": [
+                    "id",
+                    "name"
+                   ]
+                  }
+                 ]
+                },
+                "value": {
+                 "type": "number",
+                 "description": "Rate value (rounded to 2 decimal places)",
+                 "example": 45.5
+                },
+                "currency_iso_code": {
+                 "type": "string",
+                 "description": "Currency ISO code",
+                 "example": "USD"
+                }
+               },
+               "required": [
+                "rate_value_id",
+                "rate_column_id",
+                "rate_column_name",
+                "rate_category",
+                "value",
+                "currency_iso_code"
+               ]
+              }
+             }
+            },
+            "required": [
+             "resource_category",
+             "rate_columns"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "The server could not understand the request due to invalid syntax or parameters that fail to meet validation requirements."
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     }
+    },
+    "summary": "Query rate values for a project (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/query',\n  qs: {page: '1', per_page: '10'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    query: {\n      search: 'General',\n      resource_categories: 'LABOR,EQUIPMENT,MATERIAL',\n      rate_categories: 'COST,BILLABLE',\n      unit_of_measure_ids: '161122,161123',\n      rate_value_ids: '01JFHMDB8AD4750F18KN8R2TF6,01JFHMDB8AD4750F18KN8R2TF7',\n      condition: {material_item_id: '01J3F3015CWKSMHKY6KPDWFFHZ'},\n      effective_at: '2026-04-13T12:00:00Z'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"query\\\":{\\\"search\\\":\\\"General\\\",\\\"resource_categories\\\":\\\"LABOR,EQUIPMENT,MATERIAL\\\",\\\"rate_categories\\\":\\\"COST,BILLABLE\\\",\\\"unit_of_measure_ids\\\":\\\"161122,161123\\\",\\\"rate_value_ids\\\":\\\"01JFHMDB8AD4750F18KN8R2TF6,01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"condition\\\":{\\\"material_item_id\\\":\\\"01J3F3015CWKSMHKY6KPDWFFHZ\\\"},\\\"effective_at\\\":\\\"2026-04-13T12:00:00Z\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_values/query?page=1&per_page=10\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/query?page=1&per_page=10' \\\n  --header 'content-type: application/json' \\\n  --data '{\"query\":{\"search\":\"General\",\"resource_categories\":\"LABOR,EQUIPMENT,MATERIAL\",\"rate_categories\":\"COST,BILLABLE\",\"unit_of_measure_ids\":\"161122,161123\",\"rate_value_ids\":\"01JFHMDB8AD4750F18KN8R2TF6,01JFHMDB8AD4750F18KN8R2TF7\",\"condition\":{\"material_item_id\":\"01J3F3015CWKSMHKY6KPDWFFHZ\"},\"effective_at\":\"2026-04-13T12:00:00Z\"}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/query?page=1&per_page=10\"),\n    Content = new StringContent(\"{\\\"query\\\":{\\\"search\\\":\\\"General\\\",\\\"resource_categories\\\":\\\"LABOR,EQUIPMENT,MATERIAL\\\",\\\"rate_categories\\\":\\\"COST,BILLABLE\\\",\\\"unit_of_measure_ids\\\":\\\"161122,161123\\\",\\\"rate_value_ids\\\":\\\"01JFHMDB8AD4750F18KN8R2TF6,01JFHMDB8AD4750F18KN8R2TF7\\\",\\\"condition\\\":{\\\"material_item_id\\\":\\\"01J3F3015CWKSMHKY6KPDWFFHZ\\\"},\\\"effective_at\\\":\\\"2026-04-13T12:00:00Z\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_values": {
+   "get": {
+    "description": "Returns rate values reachable by the project (project-level overrides and merged company-level values) for the given IDs, including historical (expired/soft-deleted) values. A merged company value reports the company rate table id in rate_table_id.",
+    "operationId": "RateValuesProjectQueryController_findManyByIds_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": false,
+      "in": "query",
+      "description": "Page number (1-based)",
+      "schema": {
+       "minimum": 1,
+       "default": 1,
+       "example": 1,
+       "type": "number"
+      }
+     },
+     {
+      "name": "per_page",
+      "required": false,
+      "in": "query",
+      "description": "Number of items per page",
+      "schema": {
+       "minimum": 1,
+       "maximum": 100,
+       "default": 10,
+       "example": 10,
+       "type": "number"
+      }
+     },
+     {
+      "name": "filters[ids]",
+      "required": false,
+      "in": "query",
+      "description": "Filter by rate value IDs (comma-separated, max 100). Unreachable, unknown, or non-viewable IDs are silently omitted. When omitted or empty, an empty result is returned (all rate values are NOT returned). Supplying more than 100 ids returns 400.",
+      "schema": {
+       "example": "01HZ123456789ABCDEF,01HZ987654321ABCDEF",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rate values reachable by the project, by ID. Surfaces history: expired and soft-deleted values are included. A merged company value reports the COMPANY rate table id in rate_table_id.",
+      "headers": {
+       "Page": {
+        "description": "Current page number",
+        "schema": {
+         "type": "string",
+         "example": "1"
+        }
+       },
+       "Per-Page": {
+        "description": "Number of items per page",
+        "schema": {
+         "type": "string",
+         "example": "10"
+        }
+       },
+       "Total": {
+        "description": "Total number of items",
+        "schema": {
+         "type": "string",
+         "example": "25"
+        }
+       },
+       "Total-Pages": {
+        "description": "Total number of pages",
+        "schema": {
+         "type": "string",
+         "example": "3"
+        }
+       },
+       "Link": {
+        "description": "Pagination links (first, last, prev, next)",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "Array of rate values reachable by the project",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "batch_job_id": {
+              "type": "string",
+              "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6",
+              "nullable": true
+             },
+             "id": {
+              "type": "string",
+              "description": "Unique identifier of the rate value",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6"
+             },
+             "company_id": {
+              "type": "string",
+              "description": "Company ID",
+              "example": "12345"
+             },
+             "project_id": {
+              "type": "string",
+              "description": "Project ID",
+              "example": "67890",
+              "nullable": true
+             },
+             "rate_table_id": {
+              "type": "string",
+              "description": "Rate table ID",
+              "example": "01JFHMDB8AD4750F18KN8R2TF6"
+             },
+             "rate_column_id": {
+              "type": "string",
+              "description": "Rate column ID",
+              "example": "01JFHMDB8AD4750F18KN8R2TF7"
+             },
+             "condition": {
+              "type": "object",
+              "description": "Condition (JSON)",
+              "example": {
+               "work_classification": {
+                "id": "4567890",
+                "name": "General Labor"
+               }
+              },
+              "nullable": true,
+              "additionalProperties": true
+             },
+             "effective_date": {
+              "type": "string",
+              "description": "Effective date",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "expiration_date": {
+              "type": "string",
+              "description": "Expiration date",
+              "example": "2030-12-31T23:59:59Z",
+              "nullable": true
+             },
+             "value": {
+              "type": "number",
+              "description": "Rate value",
+              "example": 100.5
+             },
+             "currency_iso_code": {
+              "type": "string",
+              "description": "Currency ISO code",
+              "example": "USD",
+              "maxLength": 10
+             },
+             "created_at": {
+              "type": "string",
+              "description": "Creation timestamp",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "created_by": {
+              "type": "string",
+              "description": "Login of the user who created the rate value",
+              "example": "john.doe"
+             },
+             "updated_at": {
+              "type": "string",
+              "description": "Last update timestamp",
+              "example": "2024-01-01T00:00:00Z"
+             },
+             "updated_by": {
+              "type": "string",
+              "description": "Login of the user who last updated the rate value",
+              "example": "john.doe"
+             }
+            },
+            "required": [
+             "id",
+             "company_id",
+             "rate_table_id",
+             "rate_column_id",
+             "effective_date",
+             "value",
+             "currency_iso_code",
+             "created_at",
+             "created_by",
+             "updated_at",
+             "updated_by"
+            ]
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "The server could not understand the request due to invalid syntax or parameters that fail to meet validation requirements."
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     }
+    },
+    "summary": "Get rate values by ID (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values',\n  qs: {\n    page: '1',\n    per_page: '10',\n    'filters[ids]': '01HZ123456789ABCDEF,01HZ987654321ABCDEF'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_values?page=1&per_page=10&filters%5Bids%5D=01HZ123456789ABCDEF%2C01HZ987654321ABCDEF\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values?page=1&per_page=10&filters%5Bids%5D=01HZ123456789ABCDEF%2C01HZ987654321ABCDEF'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values?page=1&per_page=10&filters%5Bids%5D=01HZ123456789ABCDEF%2C01HZ987654321ABCDEF\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/rates/rate_values/{rate_value_id}": {
+   "get": {
+    "description": "Returns a single rate value reachable by the project (project-level override or merged company-level value), including historical (expired/soft-deleted) values. Returns 404 when the value is unreachable by the project. A merged company value reports the company rate table id in rate_table_id.",
+    "operationId": "RateValuesProjectQueryController_findById_rest/v2.0",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the company",
+      "schema": {
+       "example": "12345",
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the project",
+      "schema": {
+       "example": "67890",
+       "type": "string"
+      }
+     },
+     {
+      "name": "rate_value_id",
+      "required": true,
+      "in": "path",
+      "description": "The unique identifier of the rate value",
+      "schema": {
+       "example": "01JFHMDB8AD4750F18KN8R2TF6",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rate value retrieved successfully. Surfaces history: expired and soft-deleted values are returned. A merged company value reports the COMPANY rate table id in rate_table_id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "batch_job_id": {
+             "type": "string",
+             "description": "When the flat value is queued for async promotion, the background job id to poll via GET .../batch_jobs/:id until status is COMPLETED.",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6",
+             "nullable": true
+            },
+            "id": {
+             "type": "string",
+             "description": "Unique identifier of the rate value",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "company_id": {
+             "type": "string",
+             "description": "Company ID",
+             "example": "12345"
+            },
+            "project_id": {
+             "type": "string",
+             "description": "Project ID",
+             "example": "67890",
+             "nullable": true
+            },
+            "rate_table_id": {
+             "type": "string",
+             "description": "Rate table ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF6"
+            },
+            "rate_column_id": {
+             "type": "string",
+             "description": "Rate column ID",
+             "example": "01JFHMDB8AD4750F18KN8R2TF7"
+            },
+            "condition": {
+             "type": "object",
+             "description": "Condition (JSON)",
+             "example": {
+              "work_classification": {
+               "id": "4567890",
+               "name": "General Labor"
+              }
+             },
+             "nullable": true,
+             "additionalProperties": true
+            },
+            "effective_date": {
+             "type": "string",
+             "description": "Effective date",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "expiration_date": {
+             "type": "string",
+             "description": "Expiration date",
+             "example": "2030-12-31T23:59:59Z",
+             "nullable": true
+            },
+            "value": {
+             "type": "number",
+             "description": "Rate value",
+             "example": 100.5
+            },
+            "currency_iso_code": {
+             "type": "string",
+             "description": "Currency ISO code",
+             "example": "USD",
+             "maxLength": 10
+            },
+            "created_at": {
+             "type": "string",
+             "description": "Creation timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "created_by": {
+             "type": "string",
+             "description": "Login of the user who created the rate value",
+             "example": "john.doe"
+            },
+            "updated_at": {
+             "type": "string",
+             "description": "Last update timestamp",
+             "example": "2024-01-01T00:00:00Z"
+            },
+            "updated_by": {
+             "type": "string",
+             "description": "Login of the user who last updated the rate value",
+             "example": "john.doe"
+            }
+           },
+           "required": [
+            "id",
+            "company_id",
+            "rate_table_id",
+            "rate_column_id",
+            "effective_date",
+            "value",
+            "currency_iso_code",
+            "created_at",
+            "created_by",
+            "updated_at",
+            "updated_by"
+           ]
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     }
+    },
+    "summary": "Get rate value by ID (Project)",
+    "tags": [
+     "Rate Values"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/01JFHMDB8AD4750F18KN8R2TF6'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/12345/projects/67890/rates/rate_values/01JFHMDB8AD4750F18KN8R2TF6\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/01JFHMDB8AD4750F18KN8R2TF6"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/12345/projects/67890/rates/rate_values/01JFHMDB8AD4750F18KN8R2TF6\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  }
+ }
+}

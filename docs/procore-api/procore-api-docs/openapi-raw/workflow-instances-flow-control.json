@@ -64,7 +64,7 @@
      "exposure": "public"
     },
     "summary": "Restart a Workflow Instance (Project)",
-    "description": "Terminates the current instance and restarts a new instance from the beginning. Returns the new instance information.\n\n**Idempotency:** If the instance has already been restarted (i.e., it is already terminated and an active sibling instance exists), the endpoint returns 200 OK with the previously created instance instead of creating a duplicate. This makes the operation safe to retry.",
+    "description": "Terminates the current instance and starts a replacement instance from the first step, returning the new instance.\n\n**Idempotency:** If the instance is already terminated and an active sibling instance exists, that instance is returned instead of creating a duplicate.",
     "tags": [
      "Workflow Instances (Flow Control)"
     ],
@@ -151,7 +151,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -176,95 +177,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -286,46 +202,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -512,8 +388,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -558,7 +435,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -942,6 +819,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Restart Instance returns 404 for an instance the caller can't view (project)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/workflows/instances/{id}/restart",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#restart-a-workflow-instance-project"
+     },
+     {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",
       "endpoint": "POST /companies/{company_id}/projects/{project_id}/workflows/instances/{id}/restart",
@@ -1033,7 +927,7 @@
      "exposure": "public"
     },
     "summary": "Restart a Workflow Instance (Company)",
-    "description": "Terminates the current instance and restarts a new instance from the beginning. Returns the new instance information.\n\n**Idempotency:** If the instance has already been restarted (i.e., it is already terminated and an active sibling instance exists), the endpoint returns 200 OK with the previously created instance instead of creating a duplicate.",
+    "description": "Terminates the current instance and starts a replacement instance from the first step, returning the new instance.\n\n**Idempotency:** If the instance is already terminated and an active sibling instance exists, that instance is returned instead of creating a duplicate.",
     "tags": [
      "Workflow Instances (Flow Control)"
     ],
@@ -1120,7 +1014,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -1145,95 +1040,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -1255,46 +1065,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -1481,8 +1251,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -1527,7 +1298,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -1911,6 +1682,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Restart Instance returns 404 for an instance the caller can't view (company)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/workflows/instances/{id}/restart",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#restart-a-workflow-instance-company"
+     },
+     {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",
       "endpoint": "POST /companies/{company_id}/workflows/instances/{id}/restart",
@@ -2011,7 +1799,7 @@
      "exposure": "public"
     },
     "summary": "Refresh a Workflow Instance (Project)",
-    "description": "Refreshes and retries a blocked project workflow instance. Updates role assignees and retries failed steps.",
+    "description": "Re-resolves role-based assignees on a blocked project workflow instance and resumes it from the current step.",
     "tags": [
      "Workflow Instances (Flow Control)"
     ],
@@ -2077,7 +1865,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -2102,95 +1891,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -2212,46 +1916,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -2438,8 +2102,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -2484,7 +2149,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -2917,6 +2582,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Refresh Instance returns 404 for an instance the caller can't view (project)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/workflows/instances/{id}/refresh",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#refresh-a-workflow-instance-project"
+     },
+     {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",
       "endpoint": "POST /companies/{company_id}/projects/{project_id}/workflows/instances/{id}/refresh",
@@ -2991,7 +2673,7 @@
      "exposure": "public"
     },
     "summary": "Refresh a Workflow Instance (Company)",
-    "description": "Refreshes and retries a blocked company workflow instance. Updates role assignees and retries failed steps.",
+    "description": "Re-resolves role-based assignees on a blocked company workflow instance and resumes it from the current step.",
     "tags": [
      "Workflow Instances (Flow Control)"
     ],
@@ -3057,7 +2739,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -3082,95 +2765,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -3192,46 +2790,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -3418,8 +2976,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -3464,7 +3023,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -3897,6 +3456,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Refresh Instance returns 404 for an instance the caller can't view (company)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/workflows/instances/{id}/refresh",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#refresh-a-workflow-instance-company"
+     },
+     {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",
       "endpoint": "POST /companies/{company_id}/workflows/instances/{id}/refresh",
@@ -4046,7 +3622,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -4071,95 +3648,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -4181,46 +3673,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -4407,8 +3859,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -4453,7 +3906,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -4699,7 +4152,7 @@
       }
      },
      "403": {
-      "description": "Forbidden. The request is forbidden if the user lacks permission to terminate the instance, or if the terminate workflows feature is disabled for the company/tool.",
+      "description": "Forbidden. Returned when the user is not permitted to terminate the instance.",
       "content": {
        "application/json": {
         "schema": {
@@ -4832,6 +4285,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Terminate Instance returns 404 for an instance the caller can't view (project)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/workflows/instances/{id}/terminate",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#terminate-a-workflow-instance-project-public"
+     },
      {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",
@@ -4990,7 +4460,8 @@
             },
             "current_step_occurrence": {
              "type": "object",
-             "description": "Details of the current workflow step",
+             "description": "Details of the current workflow step. Null once the instance has ended or been terminated.",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -5015,95 +4486,10 @@
               },
               "overdue_at": {
                "type": "string",
-               "description": "Date when the step became overdue",
+               "description": "Due date for the step. Null when the step has no due date.",
                "format": "date-time",
-               "example": "2018-04-20T16:20:57Z"
-              },
-              "step_histories": {
-               "description": "History of assignee replacements for this step occurrence",
-               "type": "array",
                "nullable": true,
-               "items": {
-                "type": "object",
-                "properties": {
-                 "title": {
-                  "type": "string",
-                  "description": "Event category title",
-                  "example": "Assignees Replaced"
-                 },
-                 "subtitle": {
-                  "type": "string",
-                  "description": "Event timestamp for display",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "created_at": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "ISO timestamp for sorting against other assignee updates",
-                  "example": "2024-01-15T10:30:00Z"
-                 },
-                 "icon": {
-                  "type": "string",
-                  "description": "Icon identifier for the event type",
-                  "example": "gray-people"
-                 },
-                 "details": {
-                  "type": "array",
-                  "description": "Array of specific replacement details",
-                  "items": {
-                   "type": "object",
-                   "properties": {
-                    "title": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional detail title",
-                     "example": "A temporary replacement failed/expired"
-                    },
-                    "description": {
-                     "type": "string",
-                     "description": "Human-readable description of the change",
-                     "example": "Bob replaced Sally"
-                    },
-                    "subtitle": {
-                     "type": "string",
-                     "nullable": true,
-                     "description": "Optional timestamp for the detail",
-                     "example": "2024-01-15T10:30:00Z"
-                    },
-                    "icon": {
-                     "type": "string",
-                     "description": "Icon identifier for the detail type",
-                     "example": "dark-people"
-                    },
-                    "fields": {
-                     "type": "array",
-                     "description": "Array of labeled field information",
-                     "items": {
-                      "type": "object",
-                      "properties": {
-                       "label": {
-                        "type": "string",
-                        "description": "Field label for display",
-                        "example": "Change made by"
-                       },
-                       "value": {
-                        "type": "string",
-                        "description": "Field value",
-                        "example": "John"
-                       },
-                       "type": {
-                        "type": "string",
-                        "description": "Field type for styling",
-                        "example": "normal"
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                }
-               }
+               "example": "2018-04-20T16:20:57Z"
               },
               "available_response_options": {
                "type": "array",
@@ -5125,46 +4511,6 @@
                   "type": "string",
                   "description": "Name of the response option",
                   "example": "Approve"
-                 }
-                }
-               }
-              },
-              "individual_assignees": {
-               "type": "array",
-               "description": "Individual assignees for the current step, filtered by step UUID and enriched with login information",
-               "items": {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Login information ID of the assignee",
-                  "example": "161072"
-                 },
-                 "required": {
-                  "type": "boolean",
-                  "description": "Whether the assignee's response is required",
-                  "example": true
-                 },
-                 "role_type": {
-                  "type": "string",
-                  "enum": [
-                   "responder",
-                   "commenter"
-                  ],
-                  "description": "Role of the individual assignee on this step.",
-                  "example": "responder"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "Full name of the assignee",
-                  "example": "Carl the Contractor",
-                  "nullable": true
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "Email login of the assignee",
-                  "example": "carl.contractor@example.com",
-                  "nullable": true
                  }
                 }
                }
@@ -5351,8 +4697,9 @@
              }
             },
             "workflow_manager": {
-             "description": "Workflow manager",
+             "description": "Workflow manager. Null when the instance has no workflow manager assigned.",
              "type": "object",
+             "nullable": true,
              "properties": {
               "id": {
                "type": "string",
@@ -5397,7 +4744,7 @@
                "name": {
                 "type": "string",
                 "nullable": true,
-                "description": "Name of the responsible group",
+                "description": "Localized display name of the responsible group. For a tool role group, this is the tool's translated role name rather than the raw configuration key.",
                 "example": "Approvers"
                },
                "assignees": {
@@ -5643,7 +4990,7 @@
       }
      },
      "403": {
-      "description": "Forbidden. The request is forbidden if the user lacks permission to terminate the instance, or if the terminate workflows feature is disabled for the company/tool.",
+      "description": "Forbidden. Returned when the user is not permitted to terminate the instance.",
       "content": {
        "application/json": {
         "schema": {
@@ -5776,6 +5123,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Terminate Instance returns 404 for an instance the caller can't view (company)",
+      "description": "Returns 404 when List Instances would not return the instance to the caller.",
+      "endpoint": "POST /companies/{company_id}/workflows/instances/{id}/terminate",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-25",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-instances-flow-control?version=2.0#terminate-a-workflow-instance-company-public"
+     },
      {
       "summary": "Added responsible group name to instance memberships",
       "description": "Added a nullable `name` field on each `responsible_group_memberships[]` entry in the workflow instance response.",

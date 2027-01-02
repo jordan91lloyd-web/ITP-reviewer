@@ -116,6 +116,7 @@
             },
             "steps": {
              "type": "array",
+             "description": "Steps defined on this template version",
              "items": {
               "type": "object",
               "properties": {
@@ -166,41 +167,74 @@
                   }
                  }
                 }
-               }
-              }
-             }
-            },
-            "dynamic_steps": {
-             "type": "array",
-             "items": {
-              "type": "object",
-              "properties": {
-               "uuid": {
-                "type": "string",
-                "description": "UUID of the step",
-                "example": "2d931510-d99f-494a-8c67-87feb05e1594"
                },
-               "name": {
-                "type": "string",
-                "description": "The step name",
-                "example": "Step 1"
-               },
-               "type": {
-                "type": "string",
-                "description": "The step type",
-                "example": "WORKFLOW"
-               },
-               "configuration": {
+               "bypass_configuration": {
                 "type": "object",
-                "description": "Configuration for the dynamic step",
-                "additionalProperties": true
+                "nullable": true,
+                "description": "Optional. When the step is skipped and where the workflow routes instead. `null` or absent when the step has no bypass. Not allowed on FINISH or TERMINATION steps. A draft template version may hold any subset of these fields; a missing field is `null` or absent from the response. When the version is published, and on every save of an item-level (ad hoc) workflow, on_empty_assignees, to_entity_uuid and to_entity_type are required and must not be `null`. on_number_of_days and on_number_of_days_type are set together or not at all, and may be left out only when on_empty_assignees is `true`. to_relative is never required.",
+                "properties": {
+                 "on_number_of_days": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 1,
+                  "maximum": 36500,
+                  "description": "Bypass the step after this many days. Required at publish together with on_number_of_days_type, unless on_empty_assignees is `true`.",
+                  "example": 3
+                 },
+                 "on_number_of_days_type": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "How on_number_of_days is counted. Required at publish together with on_number_of_days, unless on_empty_assignees is `true`.",
+                  "example": "business",
+                  "enum": [
+                   "calendar",
+                   "business"
+                  ]
+                 },
+                 "on_empty_assignees": {
+                  "type": "boolean",
+                  "nullable": true,
+                  "description": "Bypass the step when it has no assignees. Required at publish; `false` counts as set. When `true`, the day trigger may be left out.",
+                  "example": true
+                 },
+                 "to_entity_uuid": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true,
+                  "description": "UUID of the step, dynamic step or gateway the workflow routes to on bypass. Required at publish. When to_relative is set on a linear template, the server computes it and overwrites any value sent, and it is `null` when there is no entity in that direction.",
+                  "example": "8c0a6b8e-3f0e-4d55-9a57-1d2b8f1f4c21"
+                 },
+                 "to_entity_type": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Type of the bypass destination. Same values as a transition's to_entity_type. Required at publish. Computed together with to_entity_uuid when to_relative is set on a linear template.",
+                  "example": "STEP",
+                  "enum": [
+                   "STEP",
+                   "SIMPLE_CONDITIONAL_GATEWAY",
+                   "DYNAMIC_GATEWAY",
+                   "ADVANCED_CONDITIONAL_GATEWAY",
+                   "DYNAMIC_STEP"
+                  ]
+                 },
+                 "to_relative": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Routes the bypass to the entity right after (`NEXT`) or right before (`PREVIOUS`) the step in a linear workflow. When set, every save of a linear template recomputes to_entity_uuid and to_entity_type from the step order, overwriting the values sent, and clears them when there is no entity in that direction. `null` when the destination is a specific entity.",
+                  "example": "NEXT",
+                  "enum": [
+                   "NEXT",
+                   "PREVIOUS"
+                  ]
+                 }
+                }
                }
               }
              }
             },
             "responsible_groups": {
              "type": "array",
-             "description": "List of responsible groups for the step",
+             "description": "Responsible groups defined on this template version",
              "items": {
               "type": "object",
               "properties": {
@@ -218,112 +252,6 @@
                 "type": "string",
                 "description": "The responsible group type",
                 "example": "ITEM_CREATOR"
-               }
-              }
-             }
-            },
-            "flow_visualizer_settings": {
-             "type": "object",
-             "description": "React-flow visualization settings for the workflow template",
-             "nullable": true,
-             "properties": {
-              "nodes": {
-               "type": "array",
-               "description": "React-flow nodes configuration",
-               "items": {
-                "type": "object",
-                "description": "Node configuration object",
-                "required": [
-                 "id",
-                 "type",
-                 "position"
-                ],
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Unique identifier for the node",
-                  "example": "node1"
-                 },
-                 "type": {
-                  "type": "string",
-                  "description": "Type of node (e.g., step, start, end)",
-                  "example": "step"
-                 },
-                 "position": {
-                  "type": "object",
-                  "required": [
-                   "x",
-                   "y"
-                  ],
-                  "properties": {
-                   "x": {
-                    "type": "number",
-                    "description": "X coordinate position",
-                    "example": 100
-                   },
-                   "y": {
-                    "type": "number",
-                    "description": "Y coordinate position",
-                    "example": 200
-                   }
-                  }
-                 },
-                 "data": {
-                  "type": "object",
-                  "description": "Additional node data",
-                  "additionalProperties": true,
-                  "example": {
-                   "label": "Start Step"
-                  }
-                 }
-                },
-                "additionalProperties": true
-               }
-              },
-              "edges": {
-               "type": "array",
-               "description": "React-flow edges configuration",
-               "items": {
-                "type": "object",
-                "description": "Edge configuration object",
-                "required": [
-                 "id",
-                 "source",
-                 "target"
-                ],
-                "properties": {
-                 "id": {
-                  "type": "string",
-                  "description": "Unique identifier for the edge",
-                  "example": "edge1"
-                 },
-                 "source": {
-                  "type": "string",
-                  "description": "Source node ID",
-                  "example": "node1"
-                 },
-                 "target": {
-                  "type": "string",
-                  "description": "Target node ID",
-                  "example": "node2"
-                 },
-                 "type": {
-                  "type": "string",
-                  "description": "Type of edge (e.g., default, smoothstep)",
-                  "example": "default"
-                 },
-                 "sourceHandle": {
-                  "type": "string",
-                  "description": "Source handle ID",
-                  "example": "handle1"
-                 },
-                 "targetHandle": {
-                  "type": "string",
-                  "description": "Target handle ID",
-                  "example": "handle2"
-                 }
-                },
-                "additionalProperties": true
                }
               }
              }
@@ -575,6 +503,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Added bypass_configuration to template version steps",
+      "description": "Added a `bypass_configuration` field on each `steps[]` entry in the workflow template version GET response. It defines when the step is bypassed and where the workflow routes instead: `on_number_of_days`, `on_number_of_days_type` (`calendar` or `business`), `on_empty_assignees`, `to_entity_uuid`, and `to_entity_type` (`STEP`, `SIMPLE_CONDITIONAL_GATEWAY`, `DYNAMIC_GATEWAY`, `ADVANCED_CONDITIONAL_GATEWAY`, or `DYNAMIC_STEP`), and `to_relative` (`NEXT`, `PREVIOUS`, or `null`), which routes a linear workflow's bypass to the entity right after or before the step. `null` when the step has no bypass.",
+      "endpoint": "GET /companies/{company_id}/workflows/templates/versions/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-03",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-template-versions?version=2.0#get-a-workflow-template-version"
+     },
      {
       "summary": "Added deferred to responsible_groups on template version steps",
       "description": "Added a `deferred` field on each `responsible_groups[]` entry under `steps[]` in the workflow template version GET response. When `true`, the assignee for that group is chosen at item configuration time rather than in the template. Defaults to `false`.",

@@ -55,7 +55,7 @@
      "exposure": "public"
     },
     "summary": "List Possible Assignees (Project)",
-    "description": "Returns a list of all workflows possible assignees for a given project and tool.",
+    "description": "Returns the users who can be assigned to a workflow step for the given project and tool.",
     "tags": [
      "Workflow Possible Assignees"
     ],
@@ -63,7 +63,7 @@
      {
       "name": "tool_type",
       "in": "query",
-      "description": "Return workflow possible assignees for the associated tool.",
+      "description": "Workflow-enabled tool to return possible assignees for (for example, `subcontract_invoice`).",
       "required": true,
       "schema": {
        "type": "string"
@@ -72,10 +72,28 @@
      {
       "name": "tool_subtype",
       "in": "query",
-      "description": "Return workflow possible assignees for the associated tool_subtype. Required when tool_type is 'correspondence'.",
+      "description": "For correspondence, the correspondence type's domain id. Required when tool_type is 'correspondence'. For a tool that passes the workflow template subtype to its permissions adapter, the template subtype. Observations sends the observation type id. That value is forwarded to the tool's permissions adapter and is not looked up as a domain id.",
       "required": false,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "step_occurrence_id",
+      "in": "query",
+      "description": "Workflow step occurrence whose already-assigned users are excluded from the results. Must be its instance's current step, belong to this project, and match the requested tool.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filters[search]",
+      "in": "query",
+      "description": "Case-insensitive substring matched against assignee names.",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -381,28 +399,81 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Unprocessable Entity. The supplied step occurrence is no longer the current step or does not match the requested tool.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
      }
     },
     "x-code-samples": [
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    step_occurrence_id: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -410,6 +481,74 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Forward the workflow template subtype for opted-in tools",
+      "description": "For a tool that opts in, tool_subtype is the workflow template subtype and is passed to that tool's permissions adapter. Observations uses the observation type id. For those tools, tool_subtype is not looked up as a domain id.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-project"
+     },
+     {
+      "summary": "Reject company-level tool_type values",
+      "description": "This endpoint now returns 400 Bad Request when tool_type is a company-level tool. Use the company-level endpoint for those tools.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-project"
+     },
+     {
+      "summary": "Search possible assignees by name",
+      "description": "Supply filters[search] to match formatted assignee names by case-insensitive substring before pagination.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-07",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-project"
+     },
+     {
+      "summary": "Optionally exclude current-step assignees",
+      "description": "Supply step_occurrence_id to exclude users already assigned to the provider-scoped current workflow step before pagination.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-project"
+     },
      {
       "summary": "Return 400 Bad Request instead of 500 for an unrecognized tool_type",
       "description": "This endpoint now returns 400 Bad Request when the tool_type parameter does not resolve to a tool enabled for the company, instead of returning an unhandled 500 Internal Server Error.",
@@ -493,7 +632,7 @@
      "exposure": "public"
     },
     "summary": "List Possible Assignees (Company)",
-    "description": "Returns a list of all workflows possible assignees for a given company and tool.",
+    "description": "Returns the users who can be assigned to a workflow step for the given company and tool.",
     "tags": [
      "Workflow Possible Assignees"
     ],
@@ -501,7 +640,7 @@
      {
       "name": "tool_type",
       "in": "query",
-      "description": "Return workflow possible assignees for the associated tool.",
+      "description": "Workflow-enabled tool to return possible assignees for (for example, `subcontract_invoice`).",
       "required": true,
       "schema": {
        "type": "string"
@@ -510,10 +649,28 @@
      {
       "name": "tool_subtype",
       "in": "query",
-      "description": "Return workflow possible assignees for the associated tool_subtype. Required when tool_type is 'correspondence'.",
+      "description": "For a tool that passes the workflow template subtype to its permissions adapter, the template subtype. Observations sends the observation type id. That value is forwarded to the tool's permissions adapter and is not looked up as a domain id.",
       "required": false,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "step_occurrence_id",
+      "in": "query",
+      "description": "Workflow step occurrence whose already-assigned users are excluded from the results. Must be its instance's current step, belong to a company-scoped instance, and match the requested tool.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filters[search]",
+      "in": "query",
+      "description": "Case-insensitive substring matched against assignee names.",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -819,28 +976,81 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Unprocessable Entity. The supplied step occurrence is no longer the current step or does not match the requested tool.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
      }
     },
     "x-code-samples": [
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees',\n  qs: {\n    tool_type: 'SOME_STRING_VALUE',\n    tool_subtype: 'SOME_INTEGER_VALUE',\n    step_occurrence_id: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/workflows/possible_assignees?tool_type=SOME_STRING_VALUE&tool_subtype=SOME_INTEGER_VALUE&step_occurrence_id=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -848,6 +1058,74 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Forward the workflow template subtype for opted-in tools",
+      "description": "For a tool that opts in, tool_subtype is the workflow template subtype and is passed to that tool's permissions adapter. Observations uses the observation type id. For those tools, tool_subtype is not looked up as a domain id.",
+      "endpoint": "GET /companies/{company_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-company"
+     },
+     {
+      "summary": "Reject project-level tool_type values",
+      "description": "This endpoint now returns 400 Bad Request when tool_type is a project-level tool, such as correspondence. Use the project-level endpoint for those tools.",
+      "endpoint": "GET /companies/{company_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-company"
+     },
+     {
+      "summary": "Search possible assignees by name",
+      "description": "Supply filters[search] to match formatted assignee names by case-insensitive substring before pagination.",
+      "endpoint": "GET /companies/{company_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-07",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-company"
+     },
+     {
+      "summary": "Optionally exclude current-step assignees",
+      "description": "Supply step_occurrence_id to exclude users already assigned to the current company-scoped workflow step before pagination.",
+      "endpoint": "GET /companies/{company_id}/workflows/possible_assignees",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "workflow-possible-assignees?version=2.0#list-possible-assignees-company"
+     },
      {
       "summary": "Return 400 Bad Request instead of 500 for an unrecognized tool_type",
       "description": "This endpoint now returns 400 Bad Request when the tool_type parameter does not resolve to a tool enabled for the company, instead of returning an unhandled 500 Internal Server Error.",

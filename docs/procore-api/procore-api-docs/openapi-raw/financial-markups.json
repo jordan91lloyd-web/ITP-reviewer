@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Retrieve a list of Markups",
-    "description": "Retrieves a list of markups associated with the specified holder.  This endpoint supports the Contract and Potential Change Order tools.  Access requires the user to have admin permissions for the relevant tool.",
+    "description": "Returns all Financial Markup rules configured on a Contract (Prime Contract or Commitment) or Change Order (Potential Change Order) in one unpaginated response. Contract markups are templates copied onto new change orders, and Potential Change Order markups are effective rules on that record. Access requires Admin permission on the tool that owns the holder's contract: Prime Contracts for Prime Contract holders and their Potential Change Orders, Commitments for Commitment holders and their Potential Change Orders.",
     "tags": [
      "Contracts",
      "Change Orders",
@@ -34,7 +34,7 @@
      {
       "name": "project_id",
       "in": "query",
-      "description": "ID of the Markup's Project",
+      "description": "Unique identifier for the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -43,7 +43,7 @@
      {
       "name": "holder_type",
       "in": "query",
-      "description": "Type of the Markup's Holder",
+      "description": "Type of record that owns the markups. Use `Contract` for Prime Contract or Commitment change-order markup templates, and `PotentialChangeOrder` for change order markups across 1-, 2-, and 3-tier projects.",
       "required": true,
       "schema": {
        "type": "string",
@@ -56,7 +56,7 @@
      {
       "name": "holder_id",
       "in": "query",
-      "description": "ID of the Markup's Holder",
+      "description": "Unique identifier of the Contract (Prime Contract or Commitment) or lowest-tier Change Order (Potential Change Order) within the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -65,7 +65,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "When set to `with_erp_data`, includes the `prime_line_item_id` field in the response.",
+      "description": "When set to `with_erp_data` for an ERP-integrated company, includes `prime_line_item_id` in the response.",
       "required": false,
       "schema": {
        "type": "string",
@@ -95,12 +95,12 @@
            "applies_to_all": {
             "type": "boolean",
             "default": false,
-            "description": "Indicates if the markup applies to all change management items within the holder.",
+            "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
             "example": true
            },
            "compound": {
             "type": "object",
-            "description": "Details of the compound calculations for the markup.",
+            "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
             "properties": {
              "selections": {
               "type": "array",
@@ -123,6 +123,11 @@
              }
             }
            },
+           "compounds_markups_above": {
+            "type": "boolean",
+            "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+            "example": false
+           },
            "holder_id": {
             "type": "integer",
             "description": "Unique identifier for the markup holder.",
@@ -137,16 +142,27 @@
             ],
             "example": "Contract"
            },
+           "line_item_type_ids": {
+            "type": "array",
+            "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+            "items": {
+             "type": "integer"
+            },
+            "example": [
+             41,
+             42
+            ]
+           },
            "markup_conditions": {
             "type": "array",
             "nullable": true,
-            "description": "Conditions that determine how the markup will be applied to change management items within the holder.",
+            "description": "Rules controlling which line items the markup applies to by WBS segment when `applies_to_all` is false. Returned on GET responses when Change Events is enabled on the project.",
             "items": {
              "type": "object",
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Unique identifier for the markup condition.",
+               "description": "Unique identifier for the markup condition. Null when synthesized from legacy Cost Type assignments.",
                "example": 231
               },
               "match_type": {
@@ -166,12 +182,13 @@
               "markup_condition_items": {
                "type": "array",
                "nullable": true,
+               "description": "WBS segment items matched by this markup condition.",
                "items": {
                 "type": "object",
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "Unique identifier for the markup condition item.",
+                  "description": "Unique identifier for the markup condition item. Null when synthesized from legacy Cost Type assignments.",
                   "example": 764
                  },
                  "wbs_segment_item_id": {
@@ -204,12 +221,12 @@
            "percentage": {
             "type": "string",
             "format": "decimal",
-            "description": "Percentage value of the markup. The default precision is 50.",
+            "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
             "example": "5.25"
            },
            "position": {
             "type": "integer",
-            "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+            "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
             "example": 1
            },
            "prime_line_item_id": {
@@ -226,19 +243,20 @@
            "tax_code_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
             "example": 101
            },
            "funding_rule_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
             "example": 42
            },
            "tax_code_ids": {
             "type": "array",
             "nullable": true,
-            "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+            "deprecated": true,
+            "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
             "items": {
              "type": "integer"
             },
@@ -248,7 +266,7 @@
            },
            "wbs_code": {
             "type": "object",
-            "description": "WBS Code to which the markup percentage will be applied on a project's budget.",
+            "description": "Destination WBS Code (shown as \"Maps To\" in the UI) for the markup totals in the project budget. \"None\" in the UI is still a WBS Code, with an empty `flat_code`. When the project budget has a line for this code, the totals go to that line. When it has none, Commitment Change Order totals stay on the source line item's budget row; for Prime Change Orders it depends on the budget view.",
             "properties": {
              "id": {
               "type": "integer",
@@ -268,23 +286,28 @@
              },
              "segment_items": {
               "type": "array",
+              "description": "WBS segment items that compose this WBS Code.",
               "items": {
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
+                 "description": "Unique identifier for the WBS segment item.",
                  "example": 77
                 },
                 "code": {
                  "type": "string",
+                 "description": "Code value of the WBS segment item.",
                  "example": "01-001"
                 },
                 "name": {
                  "type": "string",
+                 "description": "Display name of the WBS segment item.",
                  "example": "Purpose"
                 },
                 "path_codes": {
                  "type": "array",
+                 "description": "Hierarchical segment codes from root to this segment item.",
                  "items": {
                   "type": "string"
                  },
@@ -295,6 +318,7 @@
                 },
                 "path_ids": {
                  "type": "array",
+                 "description": "Hierarchical segment item IDs from root to this segment item.",
                  "items": {
                   "type": "integer"
                  },
@@ -305,10 +329,12 @@
                 },
                 "segment_type": {
                  "type": "string",
+                 "description": "Type of the owning WBS segment: cost_code, line_item_type (Cost Type), sub_job, custom, or attribute.",
                  "example": "cost_code"
                 },
                 "segment_id": {
                  "type": "integer",
+                 "description": "Unique identifier for the owning WBS segment.",
                  "example": 88
                 }
                }
@@ -560,6 +586,23 @@
        "exposure": "public"
       },
       "link": "financial-markups?version=1.0#retrieve-a-list-of-markups"
+     },
+     {
+      "summary": "Deprecate tax_code_ids on Financial Markups list API",
+      "description": "Deprecates legacy `tax_code_ids` in favor of `tax_code_id`. Migration path: replace `tax_code_ids` usage with `tax_code_id`. Planned sunset date for `tax_code_ids`: 2027-07-21.",
+      "endpoint": "GET /financials/markups",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-07-21",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#retrieve-a-list-of-markups"
      }
     ]
    },
@@ -580,7 +623,7 @@
      {
       "name": "project_id",
       "in": "query",
-      "description": "ID of the Markup's Project",
+      "description": "Unique identifier for the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -589,7 +632,7 @@
      {
       "name": "holder_type",
       "in": "query",
-      "description": "Type of the Markup's Holder",
+      "description": "Type of record that owns the markups. Use `Contract` for Prime Contract or Commitment change-order markup templates, and `PotentialChangeOrder` for change order markups across 1-, 2-, and 3-tier projects.",
       "required": true,
       "schema": {
        "type": "string",
@@ -602,7 +645,7 @@
      {
       "name": "holder_id",
       "in": "query",
-      "description": "ID of the Markup's Holder",
+      "description": "Unique identifier of the Contract (Prime Contract or Commitment) or lowest-tier Change Order (Potential Change Order) within the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -631,12 +674,12 @@
            "applies_to_all": {
             "type": "boolean",
             "default": false,
-            "description": "Indicates if the markup applies to all change management items within the holder.",
+            "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
             "example": true
            },
            "compound": {
             "type": "object",
-            "description": "Details of the compound calculations for the markup.",
+            "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
             "properties": {
              "selections": {
               "type": "array",
@@ -658,6 +701,22 @@
               "example": "above"
              }
             }
+           },
+           "compounds_markups_above": {
+            "type": "boolean",
+            "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+            "example": false
+           },
+           "line_item_type_ids": {
+            "type": "array",
+            "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+            "items": {
+             "type": "integer"
+            },
+            "example": [
+             41,
+             42
+            ]
            },
            "markup_conditions": {
             "type": "array",
@@ -716,12 +775,12 @@
            "percentage": {
             "type": "string",
             "format": "decimal",
-            "description": "Percentage value of the markup. The default precision is 50.",
+            "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
             "example": "5.25"
            },
            "position": {
             "type": "integer",
-            "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+            "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
             "example": 1
            },
            "prime_line_item_id": {
@@ -733,19 +792,20 @@
            "tax_code_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
             "example": 101
            },
            "funding_rule_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
             "example": 42
            },
            "tax_code_ids": {
             "type": "array",
             "nullable": true,
-            "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+            "deprecated": true,
+            "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
             "items": {
              "type": "integer"
             },
@@ -783,12 +843,12 @@
           "applies_to_all": {
            "type": "boolean",
            "default": false,
-           "description": "Indicates if the markup applies to all change management items within the holder.",
+           "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
            "example": true
           },
           "compound": {
            "type": "object",
-           "description": "Details of the compound calculations for the markup.",
+           "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
            "properties": {
             "selections": {
              "type": "array",
@@ -811,6 +871,11 @@
             }
            }
           },
+          "compounds_markups_above": {
+           "type": "boolean",
+           "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+           "example": false
+          },
           "holder_id": {
            "type": "integer",
            "description": "Unique identifier for the markup holder.",
@@ -825,16 +890,27 @@
            ],
            "example": "Contract"
           },
+          "line_item_type_ids": {
+           "type": "array",
+           "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            41,
+            42
+           ]
+          },
           "markup_conditions": {
            "type": "array",
            "nullable": true,
-           "description": "Conditions that determine how the markup will be applied to change management items within the holder.",
+           "description": "Rules controlling which line items the markup applies to by WBS segment when `applies_to_all` is false. Returned on GET responses when Change Events is enabled on the project.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique identifier for the markup condition.",
+              "description": "Unique identifier for the markup condition. Null when synthesized from legacy Cost Type assignments.",
               "example": 231
              },
              "match_type": {
@@ -854,12 +930,13 @@
              "markup_condition_items": {
               "type": "array",
               "nullable": true,
+              "description": "WBS segment items matched by this markup condition.",
               "items": {
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Unique identifier for the markup condition item.",
+                 "description": "Unique identifier for the markup condition item. Null when synthesized from legacy Cost Type assignments.",
                  "example": 764
                 },
                 "wbs_segment_item_id": {
@@ -892,12 +969,12 @@
           "percentage": {
            "type": "string",
            "format": "decimal",
-           "description": "Percentage value of the markup. The default precision is 50.",
+           "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
            "example": "5.25"
           },
           "position": {
            "type": "integer",
-           "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+           "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
            "example": 1
           },
           "prime_line_item_id": {
@@ -914,19 +991,20 @@
           "tax_code_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
            "example": 101
           },
           "funding_rule_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
            "example": 42
           },
           "tax_code_ids": {
            "type": "array",
            "nullable": true,
-           "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+           "deprecated": true,
+           "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
            "items": {
             "type": "integer"
            },
@@ -936,7 +1014,7 @@
           },
           "wbs_code": {
            "type": "object",
-           "description": "WBS Code to which the markup percentage will be applied on a project's budget.",
+           "description": "Destination WBS Code (shown as \"Maps To\" in the UI) for the markup totals in the project budget. \"None\" in the UI is still a WBS Code, with an empty `flat_code`. When the project budget has a line for this code, the totals go to that line. When it has none, Commitment Change Order totals stay on the source line item's budget row; for Prime Change Orders it depends on the budget view.",
            "properties": {
             "id": {
              "type": "integer",
@@ -956,23 +1034,28 @@
             },
             "segment_items": {
              "type": "array",
+             "description": "WBS segment items that compose this WBS Code.",
              "items": {
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
+                "description": "Unique identifier for the WBS segment item.",
                 "example": 77
                },
                "code": {
                 "type": "string",
+                "description": "Code value of the WBS segment item.",
                 "example": "01-001"
                },
                "name": {
                 "type": "string",
+                "description": "Display name of the WBS segment item.",
                 "example": "Purpose"
                },
                "path_codes": {
                 "type": "array",
+                "description": "Hierarchical segment codes from root to this segment item.",
                 "items": {
                  "type": "string"
                 },
@@ -983,6 +1066,7 @@
                },
                "path_ids": {
                 "type": "array",
+                "description": "Hierarchical segment item IDs from root to this segment item.",
                 "items": {
                  "type": "integer"
                 },
@@ -993,10 +1077,12 @@
                },
                "segment_type": {
                 "type": "string",
+                "description": "Type of the owning WBS segment: cost_code, line_item_type (Cost Type), sub_job, custom, or attribute.",
                 "example": "cost_code"
                },
                "segment_id": {
                 "type": "integer",
+                "description": "Unique identifier for the owning WBS segment.",
                 "example": 88
                }
               }
@@ -1207,25 +1293,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    markup: {\n      applies_to_all: true,\n      compound: {selections: [1, 2, 3], type: 'above'},\n      markup_conditions: [\n        {\n          match_type: 'includes',\n          wbs_segment_id: 10,\n          markup_condition_items: [{wbs_segment_item_id: 265}]\n        }\n      ],\n      markup_set: 'vertical',\n      name: 'Profit',\n      percentage: '5.25',\n      position: 1,\n      prime_line_item_id: 123,\n      tax_code_id: 101,\n      funding_rule_id: 42,\n      tax_code_ids: [101],\n      wbs_code_id: 999\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    markup: {\n      applies_to_all: true,\n      compound: {selections: [1, 2, 3], type: 'above'},\n      compounds_markups_above: false,\n      line_item_type_ids: [41, 42],\n      markup_conditions: [\n        {\n          match_type: 'includes',\n          wbs_segment_id: 10,\n          markup_condition_items: [{wbs_segment_item_id: 265}]\n        }\n      ],\n      markup_set: 'vertical',\n      name: 'Profit',\n      percentage: '5.25',\n      position: 1,\n      prime_line_item_id: 123,\n      tax_code_id: 101,\n      funding_rule_id: 42,\n      tax_code_ids: [101],\n      wbs_code_id: 999\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"markup_conditions\\\":[{\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"compounds_markups_above\\\":false,\\\"line_item_type_ids\\\":[41,42],\\\"markup_conditions\\\":[{\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"markup\":{\"applies_to_all\":true,\"compound\":{\"selections\":[1,2,3],\"type\":\"above\"},\"markup_conditions\":[{\"match_type\":\"includes\",\"wbs_segment_id\":10,\"markup_condition_items\":[{\"wbs_segment_item_id\":265}]}],\"markup_set\":\"vertical\",\"name\":\"Profit\",\"percentage\":\"5.25\",\"position\":1,\"prime_line_item_id\":123,\"tax_code_id\":101,\"funding_rule_id\":42,\"tax_code_ids\":[101],\"wbs_code_id\":999}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"markup\":{\"applies_to_all\":true,\"compound\":{\"selections\":[1,2,3],\"type\":\"above\"},\"compounds_markups_above\":false,\"line_item_type_ids\":[41,42],\"markup_conditions\":[{\"match_type\":\"includes\",\"wbs_segment_id\":10,\"markup_condition_items\":[{\"wbs_segment_item_id\":265}]}],\"markup_set\":\"vertical\",\"name\":\"Profit\",\"percentage\":\"5.25\",\"position\":1,\"prime_line_item_id\":123,\"tax_code_id\":101,\"funding_rule_id\":42,\"tax_code_ids\":[101],\"wbs_code_id\":999}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"markup_conditions\\\":[{\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"compounds_markups_above\\\":false,\\\"line_item_type_ids\\\":[41,42],\\\"markup_conditions\\\":[{\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1252,7 +1338,7 @@
      },
      {
       "summary": "Add tax_code_id field to Financial Markups create API",
-      "description": "Adds `tax_code_id` as a scalar tax-code field in Financial Markups create requests and responses. Clients may use it while `tax_code_ids` remains supported during the migration. When both are sent, `tax_code_ids` is authoritative and `tax_code_id` mirrors the first id. Clear tax codes with `tax_code_ids: []`; sending only `tax_code_id: null` is a no-op.",
+      "description": "Adds `tax_code_id` as a scalar tax-code field in Financial Markups create requests and responses. Clients may use it while `tax_code_ids` remains supported during the migration. When both are sent, `tax_code_ids` is authoritative and `tax_code_id` mirrors the first id. Clear tax with `tax_code_id: null` or `tax_code_ids: []`. Omitting both keys is a no-op.",
       "endpoint": "POST /financials/markups",
       "type": "new",
       "breaking": false,
@@ -1274,6 +1360,40 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2026-08-26",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#add-a-new-markup"
+     },
+     {
+      "summary": "Deprecate tax_code_ids on Financial Markups create API",
+      "description": "Deprecates legacy `tax_code_ids` in favor of `tax_code_id`. Migration path: replace `tax_code_ids` usage with `tax_code_id`. Planned sunset date for `tax_code_ids`: 2027-07-21.",
+      "endpoint": "POST /financials/markups",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-07-21",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#add-a-new-markup"
+     },
+     {
+      "summary": "Reject multiple tax_code_ids on Financial Markups create",
+      "description": "After cutover to scalar `tax_code_id`, a `tax_code_ids` array with more than one distinct id is rejected with a warning. The request fails and no markup is created. Prefer a single `tax_code_id`. Duplicate ids in the array are still treated as one code.",
+      "endpoint": "POST /financials/markups",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-20",
       "versions": [
        "1.0"
       ],
@@ -1317,7 +1437,7 @@
      {
       "name": "project_id",
       "in": "query",
-      "description": "ID of the Markup's Project",
+      "description": "Unique identifier for the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1326,7 +1446,7 @@
      {
       "name": "holder_type",
       "in": "query",
-      "description": "Type of the Markup's Holder",
+      "description": "Type of record that owns the markups. Use `Contract` for Prime Contract or Commitment change-order markup templates, and `PotentialChangeOrder` for change order markups across 1-, 2-, and 3-tier projects.",
       "required": true,
       "schema": {
        "type": "string",
@@ -1339,7 +1459,7 @@
      {
       "name": "holder_id",
       "in": "query",
-      "description": "ID of the Markup's Holder",
+      "description": "Unique identifier of the Contract (Prime Contract or Commitment) or lowest-tier Change Order (Potential Change Order) within the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1352,6 +1472,18 @@
       "required": true,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "When set to `with_erp_data` for an ERP-integrated company, includes `prime_line_item_id` in the response.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "with_erp_data"
+       ]
       }
      }
     ],
@@ -1372,12 +1504,12 @@
           "applies_to_all": {
            "type": "boolean",
            "default": false,
-           "description": "Indicates if the markup applies to all change management items within the holder.",
+           "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
            "example": true
           },
           "compound": {
            "type": "object",
-           "description": "Details of the compound calculations for the markup.",
+           "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
            "properties": {
             "selections": {
              "type": "array",
@@ -1400,6 +1532,11 @@
             }
            }
           },
+          "compounds_markups_above": {
+           "type": "boolean",
+           "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+           "example": false
+          },
           "holder_id": {
            "type": "integer",
            "description": "Unique identifier for the markup holder.",
@@ -1414,16 +1551,27 @@
            ],
            "example": "Contract"
           },
+          "line_item_type_ids": {
+           "type": "array",
+           "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            41,
+            42
+           ]
+          },
           "markup_conditions": {
            "type": "array",
            "nullable": true,
-           "description": "Conditions that determine how the markup will be applied to change management items within the holder.",
+           "description": "Rules controlling which line items the markup applies to by WBS segment when `applies_to_all` is false. Returned on GET responses when Change Events is enabled on the project.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique identifier for the markup condition.",
+              "description": "Unique identifier for the markup condition. Null when synthesized from legacy Cost Type assignments.",
               "example": 231
              },
              "match_type": {
@@ -1443,12 +1591,13 @@
              "markup_condition_items": {
               "type": "array",
               "nullable": true,
+              "description": "WBS segment items matched by this markup condition.",
               "items": {
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Unique identifier for the markup condition item.",
+                 "description": "Unique identifier for the markup condition item. Null when synthesized from legacy Cost Type assignments.",
                  "example": 764
                 },
                 "wbs_segment_item_id": {
@@ -1481,12 +1630,12 @@
           "percentage": {
            "type": "string",
            "format": "decimal",
-           "description": "Percentage value of the markup. The default precision is 50.",
+           "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
            "example": "5.25"
           },
           "position": {
            "type": "integer",
-           "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+           "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
            "example": 1
           },
           "prime_line_item_id": {
@@ -1503,19 +1652,20 @@
           "tax_code_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
            "example": 101
           },
           "funding_rule_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
            "example": 42
           },
           "tax_code_ids": {
            "type": "array",
            "nullable": true,
-           "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+           "deprecated": true,
+           "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
            "items": {
             "type": "integer"
            },
@@ -1525,7 +1675,7 @@
           },
           "wbs_code": {
            "type": "object",
-           "description": "WBS Code to which the markup percentage will be applied on a project's budget.",
+           "description": "Destination WBS Code (shown as \"Maps To\" in the UI) for the markup totals in the project budget. \"None\" in the UI is still a WBS Code, with an empty `flat_code`. When the project budget has a line for this code, the totals go to that line. When it has none, Commitment Change Order totals stay on the source line item's budget row; for Prime Change Orders it depends on the budget view.",
            "properties": {
             "id": {
              "type": "integer",
@@ -1545,23 +1695,28 @@
             },
             "segment_items": {
              "type": "array",
+             "description": "WBS segment items that compose this WBS Code.",
              "items": {
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
+                "description": "Unique identifier for the WBS segment item.",
                 "example": 77
                },
                "code": {
                 "type": "string",
+                "description": "Code value of the WBS segment item.",
                 "example": "01-001"
                },
                "name": {
                 "type": "string",
+                "description": "Display name of the WBS segment item.",
                 "example": "Purpose"
                },
                "path_codes": {
                 "type": "array",
+                "description": "Hierarchical segment codes from root to this segment item.",
                 "items": {
                  "type": "string"
                 },
@@ -1572,6 +1727,7 @@
                },
                "path_ids": {
                 "type": "array",
+                "description": "Hierarchical segment item IDs from root to this segment item.",
                 "items": {
                  "type": "integer"
                 },
@@ -1582,10 +1738,12 @@
                },
                "segment_type": {
                 "type": "string",
+                "description": "Type of the owning WBS segment: cost_code, line_item_type (Cost Type), sub_job, custom, or attribute.",
                 "example": "cost_code"
                },
                "segment_id": {
                 "type": "integer",
+                "description": "Unique identifier for the owning WBS segment.",
                 "example": 88
                }
               }
@@ -1763,22 +1921,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE',\n    view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1856,7 +2014,7 @@
      {
       "name": "project_id",
       "in": "query",
-      "description": "ID of the Markup's Project",
+      "description": "Unique identifier for the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1865,7 +2023,7 @@
      {
       "name": "holder_type",
       "in": "query",
-      "description": "Type of the Markup's Holder",
+      "description": "Type of record that owns the markups. Use `Contract` for Prime Contract or Commitment change-order markup templates, and `PotentialChangeOrder` for change order markups across 1-, 2-, and 3-tier projects.",
       "required": true,
       "schema": {
        "type": "string",
@@ -1878,7 +2036,7 @@
      {
       "name": "holder_id",
       "in": "query",
-      "description": "ID of the Markup's Holder",
+      "description": "Unique identifier of the Contract (Prime Contract or Commitment) or lowest-tier Change Order (Potential Change Order) within the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1911,12 +2069,12 @@
            "applies_to_all": {
             "type": "boolean",
             "default": false,
-            "description": "Indicates if the markup applies to all change management items within the holder.",
+            "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
             "example": true
            },
            "compound": {
             "type": "object",
-            "description": "Details of the compound calculations for the markup.",
+            "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
             "properties": {
              "selections": {
               "type": "array",
@@ -1938,6 +2096,22 @@
               "example": "above"
              }
             }
+           },
+           "compounds_markups_above": {
+            "type": "boolean",
+            "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+            "example": false
+           },
+           "line_item_type_ids": {
+            "type": "array",
+            "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+            "items": {
+             "type": "integer"
+            },
+            "example": [
+             41,
+             42
+            ]
            },
            "markup_conditions": {
             "type": "array",
@@ -2016,12 +2190,12 @@
            "percentage": {
             "type": "string",
             "format": "decimal",
-            "description": "Percentage value of the markup. The default precision is 50.",
+            "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
             "example": "5.25"
            },
            "position": {
             "type": "integer",
-            "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+            "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
             "example": 1
            },
            "prime_line_item_id": {
@@ -2033,19 +2207,20 @@
            "tax_code_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+            "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
             "example": 101
            },
            "funding_rule_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+            "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
             "example": 42
            },
            "tax_code_ids": {
             "type": "array",
             "nullable": true,
-            "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+            "deprecated": true,
+            "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
             "items": {
              "type": "integer"
             },
@@ -2083,12 +2258,12 @@
           "applies_to_all": {
            "type": "boolean",
            "default": false,
-           "description": "Indicates if the markup applies to all change management items within the holder.",
+           "description": "Whether the markup applies to all line items on the holder. Used only when Change Events is enabled on the project: ignored on create and update otherwise, and included in GET responses only then.",
            "example": true
           },
           "compound": {
            "type": "object",
-           "description": "Details of the compound calculations for the markup.",
+           "description": "Compound calculation settings for the markup. Saved on create and update; included in GET responses only when Change Events is enabled on the project.",
            "properties": {
             "selections": {
              "type": "array",
@@ -2111,6 +2286,11 @@
             }
            }
           },
+          "compounds_markups_above": {
+           "type": "boolean",
+           "description": "When true, the markup percentage is calculated on the holder's subtotal plus all markups positioned above it (by `position`); when false, it is calculated on the subtotal alone. This is the legacy boolean form of the `compound.type` \"above\" calculation.",
+           "example": false
+          },
           "holder_id": {
            "type": "integer",
            "description": "Unique identifier for the markup holder.",
@@ -2125,16 +2305,27 @@
            ],
            "example": "Contract"
           },
+          "line_item_type_ids": {
+           "type": "array",
+           "description": "Cost Type (line item type) IDs the markup applies to when Change Events is not enabled on the project. When Change Events is enabled, this is ignored on create and update and always empty on GET (use `applies_to_all` and `markup_conditions` instead).",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            41,
+            42
+           ]
+          },
           "markup_conditions": {
            "type": "array",
            "nullable": true,
-           "description": "Conditions that determine how the markup will be applied to change management items within the holder.",
+           "description": "Rules controlling which line items the markup applies to by WBS segment when `applies_to_all` is false. Returned on GET responses when Change Events is enabled on the project.",
            "items": {
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Unique identifier for the markup condition.",
+              "description": "Unique identifier for the markup condition. Null when synthesized from legacy Cost Type assignments.",
               "example": 231
              },
              "match_type": {
@@ -2154,12 +2345,13 @@
              "markup_condition_items": {
               "type": "array",
               "nullable": true,
+              "description": "WBS segment items matched by this markup condition.",
               "items": {
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "Unique identifier for the markup condition item.",
+                 "description": "Unique identifier for the markup condition item. Null when synthesized from legacy Cost Type assignments.",
                  "example": 764
                 },
                 "wbs_segment_item_id": {
@@ -2192,12 +2384,12 @@
           "percentage": {
            "type": "string",
            "format": "decimal",
-           "description": "Percentage value of the markup. The default precision is 50.",
+           "description": "Markup rate in percentage points (for example, '5.25' represents 5.25%).",
            "example": "5.25"
           },
           "position": {
            "type": "integer",
-           "description": "Position of the markup in the markup set of the holder.  The default is the next available position, starting at 1.",
+           "description": "Position of the markup in the markup set of the holder. Markups are applied and compounded in ascending position, so \"above\" in `compounds_markups_above` and `compound.type` means a lower position. The default is the next available position, starting at 1.",
            "example": 1
           },
           "prime_line_item_id": {
@@ -2214,19 +2406,20 @@
           "tax_code_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. During dual-write migration, writes mirror the first id from `tax_code_ids` when that legacy array is provided. Sending only `tax_code_id: null` is a no-op; clear tax with `tax_code_ids: []`. Existing rows may still return null here until backfill or re-save.",
+           "description": "Canonical tax code identifier associated with the markup. This may point to a tax-group code (`is_group: true`) or an individual code. Send `null` to clear the assignment. This is a behavior change vs the previous no-op. Omit the field to leave the existing assignment unchanged.",
            "example": 101
           },
           "funding_rule_id": {
            "type": "integer",
            "nullable": true,
-           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract and Potential Change Order markups.",
+           "description": "Unique identifier of the funding rule assigned to this markup. Null when no funding rule is assigned. Pass an active project-level funding rule for this project on create or update; pass null to clear. Accepted on Prime Contract, Commitment, and Potential Change Order markups.",
            "example": 42
           },
           "tax_code_ids": {
            "type": "array",
            "nullable": true,
-           "description": "List of unique identifiers for tax codes associated with the markup. Applicable only when advanced calculations are enabled. Still supported during dual-write migration; when both fields are sent, this array is authoritative. Use an empty array to clear tax codes. The scalar `tax_code_id` stores only the first id from this list.",
+           "deprecated": true,
+           "description": "Legacy compatibility field. Use `tax_code_id` as the canonical field. This is derived as `[tax_code_id].compact`. On write, more than one distinct id is rejected (HTTP 422); it is not truncated to the first id.",
            "items": {
             "type": "integer"
            },
@@ -2236,7 +2429,7 @@
           },
           "wbs_code": {
            "type": "object",
-           "description": "WBS Code to which the markup percentage will be applied on a project's budget.",
+           "description": "Destination WBS Code (shown as \"Maps To\" in the UI) for the markup totals in the project budget. \"None\" in the UI is still a WBS Code, with an empty `flat_code`. When the project budget has a line for this code, the totals go to that line. When it has none, Commitment Change Order totals stay on the source line item's budget row; for Prime Change Orders it depends on the budget view.",
            "properties": {
             "id": {
              "type": "integer",
@@ -2256,23 +2449,28 @@
             },
             "segment_items": {
              "type": "array",
+             "description": "WBS segment items that compose this WBS Code.",
              "items": {
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
+                "description": "Unique identifier for the WBS segment item.",
                 "example": 77
                },
                "code": {
                 "type": "string",
+                "description": "Code value of the WBS segment item.",
                 "example": "01-001"
                },
                "name": {
                 "type": "string",
+                "description": "Display name of the WBS segment item.",
                 "example": "Purpose"
                },
                "path_codes": {
                 "type": "array",
+                "description": "Hierarchical segment codes from root to this segment item.",
                 "items": {
                  "type": "string"
                 },
@@ -2283,6 +2481,7 @@
                },
                "path_ids": {
                 "type": "array",
+                "description": "Hierarchical segment item IDs from root to this segment item.",
                 "items": {
                  "type": "integer"
                 },
@@ -2293,10 +2492,12 @@
                },
                "segment_type": {
                 "type": "string",
+                "description": "Type of the owning WBS segment: cost_code, line_item_type (Cost Type), sub_job, custom, or attribute.",
                 "example": "cost_code"
                },
                "segment_id": {
                 "type": "integer",
+                "description": "Unique identifier for the owning WBS segment.",
                 "example": 88
                }
               }
@@ -2507,25 +2708,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    markup: {\n      applies_to_all: true,\n      compound: {selections: [1, 2, 3], type: 'above'},\n      markup_conditions: [\n        {\n          _destroy: true,\n          id: 231,\n          match_type: 'includes',\n          wbs_segment_id: 10,\n          markup_condition_items: [{_destroy: true, id: 764, wbs_segment_item_id: 265}]\n        }\n      ],\n      markup_set: 'vertical',\n      name: 'Profit',\n      percentage: '5.25',\n      position: 1,\n      prime_line_item_id: 123,\n      tax_code_id: 101,\n      funding_rule_id: 42,\n      tax_code_ids: [101],\n      wbs_code_id: 999\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    holder_type: 'SOME_STRING_VALUE',\n    holder_id: 'SOME_INTEGER_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    markup: {\n      applies_to_all: true,\n      compound: {selections: [1, 2, 3], type: 'above'},\n      compounds_markups_above: false,\n      line_item_type_ids: [41, 42],\n      markup_conditions: [\n        {\n          _destroy: true,\n          id: 231,\n          match_type: 'includes',\n          wbs_segment_id: 10,\n          markup_condition_items: [{_destroy: true, id: 764, wbs_segment_item_id: 265}]\n        }\n      ],\n      markup_set: 'vertical',\n      name: 'Profit',\n      percentage: '5.25',\n      position: 1,\n      prime_line_item_id: 123,\n      tax_code_id: 101,\n      funding_rule_id: 42,\n      tax_code_ids: [101],\n      wbs_code_id: 999\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"markup_conditions\\\":[{\\\"_destroy\\\":true,\\\"id\\\":231,\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"_destroy\\\":true,\\\"id\\\":764,\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"compounds_markups_above\\\":false,\\\"line_item_type_ids\\\":[41,42],\\\"markup_conditions\\\":[{\\\"_destroy\\\":true,\\\"id\\\":231,\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"_destroy\\\":true,\\\"id\\\":764,\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"markup\":{\"applies_to_all\":true,\"compound\":{\"selections\":[1,2,3],\"type\":\"above\"},\"markup_conditions\":[{\"_destroy\":true,\"id\":231,\"match_type\":\"includes\",\"wbs_segment_id\":10,\"markup_condition_items\":[{\"_destroy\":true,\"id\":764,\"wbs_segment_item_id\":265}]}],\"markup_set\":\"vertical\",\"name\":\"Profit\",\"percentage\":\"5.25\",\"position\":1,\"prime_line_item_id\":123,\"tax_code_id\":101,\"funding_rule_id\":42,\"tax_code_ids\":[101],\"wbs_code_id\":999}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"markup\":{\"applies_to_all\":true,\"compound\":{\"selections\":[1,2,3],\"type\":\"above\"},\"compounds_markups_above\":false,\"line_item_type_ids\":[41,42],\"markup_conditions\":[{\"_destroy\":true,\"id\":231,\"match_type\":\"includes\",\"wbs_segment_id\":10,\"markup_condition_items\":[{\"_destroy\":true,\"id\":764,\"wbs_segment_item_id\":265}]}],\"markup_set\":\"vertical\",\"name\":\"Profit\",\"percentage\":\"5.25\",\"position\":1,\"prime_line_item_id\":123,\"tax_code_id\":101,\"funding_rule_id\":42,\"tax_code_ids\":[101],\"wbs_code_id\":999}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"markup_conditions\\\":[{\\\"_destroy\\\":true,\\\"id\\\":231,\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"_destroy\\\":true,\\\"id\\\":764,\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/financials/markups/%7Bid%7D?project_id=SOME_INTEGER_VALUE&holder_type=SOME_STRING_VALUE&holder_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"markup\\\":{\\\"applies_to_all\\\":true,\\\"compound\\\":{\\\"selections\\\":[1,2,3],\\\"type\\\":\\\"above\\\"},\\\"compounds_markups_above\\\":false,\\\"line_item_type_ids\\\":[41,42],\\\"markup_conditions\\\":[{\\\"_destroy\\\":true,\\\"id\\\":231,\\\"match_type\\\":\\\"includes\\\",\\\"wbs_segment_id\\\":10,\\\"markup_condition_items\\\":[{\\\"_destroy\\\":true,\\\"id\\\":764,\\\"wbs_segment_item_id\\\":265}]}],\\\"markup_set\\\":\\\"vertical\\\",\\\"name\\\":\\\"Profit\\\",\\\"percentage\\\":\\\"5.25\\\",\\\"position\\\":1,\\\"prime_line_item_id\\\":123,\\\"tax_code_id\\\":101,\\\"funding_rule_id\\\":42,\\\"tax_code_ids\\\":[101],\\\"wbs_code_id\\\":999}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2552,7 +2753,7 @@
      },
      {
       "summary": "Add tax_code_id field to Financial Markups update API",
-      "description": "Adds `tax_code_id` as a scalar tax-code field in Financial Markups update requests and responses. Clients may use it while `tax_code_ids` remains supported during the migration. When both are sent, `tax_code_ids` is authoritative and `tax_code_id` mirrors the first id. Clear tax codes with `tax_code_ids: []`; sending only `tax_code_id: null` is a no-op.",
+      "description": "Adds `tax_code_id` as a scalar tax-code field in Financial Markups update requests and responses. Clients may use it while `tax_code_ids` remains supported during the migration. When both are sent, `tax_code_ids` is authoritative and `tax_code_id` mirrors the first id. Clear tax with `tax_code_id: null` or `tax_code_ids: []`. Omitting both keys is a no-op.",
       "endpoint": "PATCH /financials/markups/{id}",
       "type": "new",
       "breaking": false,
@@ -2583,6 +2784,57 @@
        "exposure": "public"
       },
       "link": "financial-markups?version=1.0#modify-an-existing-markup"
+     },
+     {
+      "summary": "Deprecate tax_code_ids on Financial Markups update API",
+      "description": "Deprecates legacy `tax_code_ids` in favor of `tax_code_id`. Migration path: replace `tax_code_ids` usage with `tax_code_id`. Planned sunset date for `tax_code_ids`: 2027-07-21.",
+      "endpoint": "PATCH /financials/markups/{id}",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-07-21",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#modify-an-existing-markup"
+     },
+     {
+      "summary": "Reject multiple tax_code_ids on Financial Markups",
+      "description": "After cutover to scalar `tax_code_id`, a `tax_code_ids` array with more than one distinct id is rejected with a warning. The request fails. Prefer a single `tax_code_id`. Duplicate ids in the array are still treated as one code.",
+      "endpoint": "PATCH /financials/markups/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#modify-an-existing-markup"
+     },
+     {
+      "summary": "Clear Financial Markups tax with tax_code_id null",
+      "description": "Sending `tax_code_id: null` on create or update now clears `markups.tax_code_id`. Previously this was a no-op. Omitting `tax_code_id` does not change an existing assignment. `tax_code_ids: []` still clears during the `tax_code_ids` deprecation window.",
+      "endpoint": "PATCH /financials/markups/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-08-13",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "financial-markups?version=1.0#modify-an-existing-markup"
      }
     ]
    },
@@ -2603,7 +2855,7 @@
      {
       "name": "project_id",
       "in": "query",
-      "description": "ID of the Markup's Project",
+      "description": "Unique identifier for the project.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -2612,7 +2864,7 @@
      {
       "name": "holder_type",
       "in": "query",
-      "description": "Type of the Markup's Holder",
+      "description": "Type of record that owns the markups. Use `Contract` for Prime Contract or Commitment change-order markup templates, and `PotentialChangeOrder` for change order markups across 1-, 2-, and 3-tier projects.",
       "required": true,
       "schema": {
        "type": "string",
@@ -2625,7 +2877,7 @@
      {
       "name": "holder_id",
       "in": "query",
-      "description": "ID of the Markup's Holder",
+      "description": "Unique identifier of the Contract (Prime Contract or Commitment) or lowest-tier Change Order (Potential Change Order) within the project.",
       "required": true,
       "schema": {
        "type": "integer"

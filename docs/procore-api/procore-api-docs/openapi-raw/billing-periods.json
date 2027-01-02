@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "List billing periods",
-    "description": "Return a list of all Billing Periods of a specified Project.\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "description": "Return a list of all Billing Periods of a specified Project.\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.\n\nPeriods are returned in descending `position` order. `per_page` defaults to 10,000, which is also the maximum; requires Read on the Commitments tool or permission to create a payment application.",
     "tags": [
      "Billing Periods"
     ],
@@ -135,7 +135,7 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "Billing Period ID",
+            "description": "Unique identifier for the Billing Period. Use as the {id} path parameter to show, update, or delete this billing period.",
             "example": 1
            },
            "created_at": {
@@ -174,7 +174,7 @@
            },
            "status": {
             "type": "string",
-            "description": "Billing Period status",
+            "description": "Lifecycle state of the billing period. Only one period per project can be open at a time.",
             "enum": [
              "open",
              "closed"
@@ -315,6 +315,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Documented list order, per_page limits and permissions",
+      "description": "Documented the descending position order, the per_page default and maximum, and the required permission. The response is unchanged.",
+      "endpoint": "GET /projects/{project_id}/billing_periods",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "billing-periods?version=1.0#list-billing-periods"
+     }
     ]
    },
    "post": {
@@ -324,7 +343,7 @@
      "exposure": "public"
     },
     "summary": "Create billing period",
-    "description": "Create a Billing Period",
+    "description": "Create a Billing Period\n\nCreating a period closes every open period on the project, even when the new period's `status` is `closed`. `start_date` must be on or before `end_date` and the start/end pair must not match another period on the project; overlapping periods and a `due_date` before `end_date` are not rejected.",
     "tags": [
      "Billing Period"
     ],
@@ -406,7 +425,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Billing Period ID",
+           "description": "Unique identifier for the Billing Period. Use as the {id} path parameter to show, update, or delete this billing period.",
            "example": 1
           },
           "created_at": {
@@ -445,7 +464,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Billing Period status",
+           "description": "Lifecycle state of the billing period. Only one period per project can be open at a time.",
            "enum": [
             "open",
             "closed"
@@ -559,6 +578,27 @@
        }
       }
      },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "exception": {
+           "type": "string"
+          }
+         }
+        },
+        "example": {
+         "message": "Item not found"
+        }
+       }
+      }
+     },
      "422": {
       "description": "Unprocessable Entity",
       "content": {
@@ -566,25 +606,24 @@
         "schema": {
          "type": "object",
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
+          "errors": {
            "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+           "type": "object",
+           "additionalProperties": true
+          }
+         }
+        },
+        "examples": {
+         "missing_due_date": {
+          "summary": "Missing due date",
+          "value": {
+           "errors": {
+            "due_date": [
+             [
+              "can't be blank"
+             ]
+            ]
+           }
           }
          }
         }
@@ -653,6 +692,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Documented that create closes open periods, plus validation rules",
+      "description": "Documented that creating a period closes every open period, the date rules, an example 422 body, and the 404 response. The behavior is unchanged.",
+      "endpoint": "POST /projects/{project_id}/billing_periods",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "billing-periods?version=1.0#create-billing-period"
+     }
     ]
    },
    "parameters": [
@@ -720,7 +778,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Billing Period ID",
+           "description": "Unique identifier for the Billing Period. Use as the {id} path parameter to show, update, or delete this billing period.",
            "example": 1
           },
           "created_at": {
@@ -759,7 +817,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Billing Period status",
+           "description": "Lifecycle state of the billing period. Only one period per project can be open at a time.",
            "enum": [
             "open",
             "closed"
@@ -926,7 +984,7 @@
      "exposure": "public"
     },
     "summary": "Update billing period",
-    "description": "Update a specified Billing Period",
+    "description": "Update a specified Billing Period\n\nUpdate does not close other periods, and setting `status` to `open` while another period is open returns 422.",
     "tags": [
      "Billing Period"
     ],
@@ -997,7 +1055,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Billing Period ID",
+           "description": "Unique identifier for the Billing Period. Use as the {id} path parameter to show, update, or delete this billing period.",
            "example": 1
           },
           "created_at": {
@@ -1036,7 +1094,7 @@
           },
           "status": {
            "type": "string",
-           "description": "Billing Period status",
+           "description": "Lifecycle state of the billing period. Only one period per project can be open at a time.",
            "enum": [
             "open",
             "closed"
@@ -1175,25 +1233,10 @@
         "schema": {
          "type": "object",
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
+          "errors": {
            "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+           "type": "object",
+           "additionalProperties": true
           }
          }
         }
@@ -1262,6 +1305,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Documented the 422 for a second open period",
+      "description": "Documented that setting status to open while another period is open returns 422, and that update does not close other periods. The behavior is unchanged.",
+      "endpoint": "PATCH /projects/{project_id}/billing_periods/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "billing-periods?version=1.0#update-billing-period"
+     }
     ]
    },
    "delete": {
@@ -1368,25 +1430,10 @@
         "schema": {
          "type": "object",
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
+          "errors": {
            "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+           "type": "object",
+           "additionalProperties": true
           }
          }
         }

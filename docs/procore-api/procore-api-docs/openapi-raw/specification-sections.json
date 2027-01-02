@@ -178,51 +178,127 @@
        "application/json": {
         "schema": {
          "type": "object",
-         "title": "Specification Sections",
-         "description": "Specification Sections collection Response",
+         "title": "SpecificationSectionRevision",
+         "description": "A version of a Specification Section returned by the Specification Sections v2.1 endpoints.",
          "properties": {
           "data": {
-           "description": "List of specifications sections for current project",
+           "description": "List of specification section revisions",
            "type": "array",
            "items": {
             "type": "object",
-            "description": "Specification Section",
+            "description": "Specification Section Revision",
             "properties": {
              "id": {
               "type": "string",
-              "description": "Specification Section ID",
-              "example": "123"
-             },
-             "current_revision_id": {
-              "type": "string",
-              "example": "396",
-              "description": "Id of the Section Revision"
-             },
-             "description": {
-              "type": "string",
-              "description": "Specification Section Description as free form text",
-              "example": "Section 01 represents the first floor of the building"
-             },
-             "number": {
-              "type": "string",
-              "description": "Number of Specification Section",
-              "example": "08 45 11"
-             },
-             "specification_area_id": {
-              "type": "string",
-              "example": "4",
-              "description": "Id of the Section Area"
-             },
-             "specification_section_division_id": {
-              "type": "string",
-              "description": "Id of the Section Division",
-              "example": "54"
+              "example": "347",
+              "description": "Unique identifier of the specification section revision."
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp when the specification section was created.",
-              "example": "2017-08-24T22:12:22Z"
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was created."
+             },
+             "description": {
+              "type": "string",
+              "example": "CONTRACT MODIFICATION PROCEDURES",
+              "description": "Description of this revision's specification section."
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether the specification section revision has public markup."
+             },
+             "issued_date": {
+              "type": "string",
+              "format": "date",
+              "example": "2023-09-06",
+              "description": "Date when the specification section revision was issued by the architect. Null if not set."
+             },
+             "number": {
+              "type": "string",
+              "example": "012600",
+              "description": "Section number of this revision's specification section."
+             },
+             "prostore_file_id": {
+              "type": "string",
+              "example": "1042",
+              "description": "ID of the Prostore file attached to this revision. Null if no file is attached."
+             },
+             "received_date": {
+              "type": "string",
+              "format": "date",
+              "example": "2018-11-15",
+              "description": "Date when the specification section revision was received by the project. Null if not set."
+             },
+             "revision": {
+              "type": "string",
+              "format": "4",
+              "example": "4",
+              "description": "Revision number of the specification section revision."
+             },
+             "section_obsolete": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether this revision's specification section is marked obsolete."
+             },
+             "set": {
+              "type": "object",
+              "title": "SpecificationSet",
+              "description": "Specification set this revision belongs to. Null if not assigned to a set.",
+              "properties": {
+               "id": {
+                "type": "string",
+                "example": "8",
+                "description": "Unique identifier of the specification set."
+               },
+               "name": {
+                "type": "string",
+                "example": "Test Spec Set",
+                "description": "Name of the specification set."
+               },
+               "date": {
+                "type": "string",
+                "format": "date",
+                "example": "2025-02-02",
+                "description": "Date of the specification set."
+               },
+               "position": {
+                "type": "integer",
+                "example": 1,
+                "description": "Display position of the specification set."
+               },
+               "deletable": {
+                "type": "boolean",
+                "example": false,
+                "description": "Whether the specification set can be deleted."
+               }
+              }
+             },
+             "specification_area_id": {
+              "type": "string",
+              "example": "100120",
+              "description": "ID of the specification area the section belongs to. Null if not assigned to an area."
+             },
+             "specification_section_division_id": {
+              "type": "string",
+              "example": "4",
+              "description": "ID of the specification section division the section belongs to."
+             },
+             "specification_section_id": {
+              "type": "string",
+              "example": "100120",
+              "description": "ID of the specification section this revision belongs to."
+             },
+             "updated_at": {
+              "type": "string",
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was last updated."
+             },
+             "url": {
+              "type": "string",
+              "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/prostore/1042",
+              "description": "Download URL of the specification section revision PDF. Null if no file is attached."
              }
             }
            }
@@ -451,6 +527,425 @@
      }
     }
    ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Specification Sections for a Project",
+    "description": "This endpoint returns a paginated list of Specification Sections for a Project.",
+    "tags": [
+     "Specifications"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "specification_area_id",
+      "in": "query",
+      "required": false,
+      "description": "Unique identifier for the specification area.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filter_set_id",
+      "in": "query",
+      "required": false,
+      "description": "Filter by specification set ID. Use `none` for sections without a set.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filter_division_id",
+      "in": "query",
+      "required": false,
+      "description": "Filter by a single specification section division ID.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "search_string",
+      "in": "query",
+      "required": false,
+      "description": "Search string to filter sections by number, description, division, set, or revision.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filters[division_ids]",
+      "in": "query",
+      "required": false,
+      "description": "List of Unique identifier for the specification division(s).",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "example": 23
+       }
+      }
+     },
+     {
+      "name": "viewable_document_id_required",
+      "in": "query",
+      "required": false,
+      "description": "When `true`, only return sections whose current revision has a viewable document (i.e. `viewable_document_id` is populated). Defaults to `false`, which returns sections regardless.",
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "title": "SpecificationSectionRevision",
+         "description": "A version of a Specification Section returned by the Specification Sections v2.1 endpoints.",
+         "properties": {
+          "data": {
+           "description": "List of specification section revisions",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Specification Section Revision",
+            "properties": {
+             "id": {
+              "type": "string",
+              "example": "347",
+              "description": "Unique identifier of the specification section revision."
+             },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was created."
+             },
+             "description": {
+              "type": "string",
+              "example": "CONTRACT MODIFICATION PROCEDURES",
+              "description": "Description of this revision's specification section."
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether the specification section revision has public markup."
+             },
+             "issued_date": {
+              "type": "string",
+              "format": "date",
+              "example": "2023-09-06",
+              "description": "Date when the specification section revision was issued by the architect. Null if not set."
+             },
+             "number": {
+              "type": "string",
+              "example": "012600",
+              "description": "Section number of this revision's specification section."
+             },
+             "prostore_file_id": {
+              "type": "string",
+              "example": "1042",
+              "description": "ID of the Prostore file attached to this revision. Null if no file is attached."
+             },
+             "received_date": {
+              "type": "string",
+              "format": "date",
+              "example": "2018-11-15",
+              "description": "Date when the specification section revision was received by the project. Null if not set."
+             },
+             "revision": {
+              "type": "string",
+              "format": "4",
+              "example": "4",
+              "description": "Revision number of the specification section revision."
+             },
+             "section_obsolete": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether this revision's specification section is marked obsolete."
+             },
+             "set": {
+              "type": "object",
+              "title": "SpecificationSet",
+              "description": "Specification set this revision belongs to. Null if not assigned to a set.",
+              "properties": {
+               "id": {
+                "type": "string",
+                "example": "8",
+                "description": "Unique identifier of the specification set."
+               },
+               "name": {
+                "type": "string",
+                "example": "Test Spec Set",
+                "description": "Name of the specification set."
+               },
+               "date": {
+                "type": "string",
+                "format": "date",
+                "example": "2025-02-02",
+                "description": "Date of the specification set."
+               },
+               "position": {
+                "type": "integer",
+                "example": 1,
+                "description": "Display position of the specification set."
+               },
+               "deletable": {
+                "type": "boolean",
+                "example": false,
+                "description": "Whether the specification set can be deleted."
+               }
+              }
+             },
+             "specification_area_id": {
+              "type": "string",
+              "example": "100120",
+              "description": "ID of the specification area the section belongs to. Null if not assigned to an area."
+             },
+             "specification_section_division_id": {
+              "type": "string",
+              "example": "4",
+              "description": "ID of the specification section division the section belongs to."
+             },
+             "specification_section_id": {
+              "type": "string",
+              "example": "100120",
+              "description": "ID of the specification section this revision belongs to."
+             },
+             "updated_at": {
+              "type": "string",
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was last updated."
+             },
+             "url": {
+              "type": "string",
+              "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/prostore/1042",
+              "description": "Download URL of the specification section revision PDF. Null if no file is attached."
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    specification_area_id: 'SOME_STRING_VALUE',\n    filter_set_id: 'SOME_STRING_VALUE',\n    filter_division_id: 'SOME_STRING_VALUE',\n    search_string: 'SOME_STRING_VALUE',\n    'filters[division_ids]': 'SOME_ARRAY_VALUE',\n    viewable_document_id_required: 'SOME_BOOLEAN_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added specification_sections list endpoint v2.1",
+      "description": "List of Specification Sections for project",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-07-14",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#list-specification-sections-for-a-project"
+     },
+     {
+      "summary": "Added filters for specification_sections list endpoint v2.1",
+      "description": "Added specification set and divisions filters for Specification Sections for specification area in a project",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-08-22",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#list-specification-sections-for-a-project"
+     }
+    ]
+   },
    "post": {
     "x-doc": {
      "visibility": "public",
@@ -525,84 +1020,111 @@
         "schema": {
          "type": "object",
          "title": "SpecificationSectionRevision",
-         "description": "A version of a Specification Section. Each time a Specification Section is revised, the newly uploaded version is a new revision of that section.",
+         "description": "A version of a Specification Section returned by the Specification Sections v2.1 endpoints.",
          "properties": {
           "data": {
            "description": "List of specification section revisions",
            "type": "array",
            "items": {
             "type": "object",
-            "description": "Specification Revision",
+            "description": "Specification Section Revision",
             "properties": {
              "id": {
               "type": "string",
               "example": "347",
               "description": "Unique identifier of the specification section revision."
              },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was created."
+             },
              "description": {
               "type": "string",
               "example": "CONTRACT MODIFICATION PROCEDURES",
-              "description": "The description of this revision's SpecificationSection"
+              "description": "Description of this revision's specification section."
              },
-             "division": {
-              "type": "object",
-              "title": "SpecificationSectionDivision",
-              "description": "Represents a construction division, which is used to group specification sections. Each SpecificationSectionDivision can contain many SpecificationSections.",
-              "properties": {
-               "id": {
-                "type": "string",
-                "example": "4"
-               },
-               "description": {
-                "type": "string",
-                "example": "General Requirements"
-               },
-               "number": {
-                "type": "string",
-                "example": "01"
-               }
-              }
+             "has_public_markup": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether the specification section revision has public markup."
              },
              "issued_date": {
               "type": "string",
               "format": "date",
               "example": "2023-09-06",
-              "description": "The date when the SpecificationRevision was issued by the architect"
+              "description": "Date when the specification section revision was issued by the architect. Null if not set."
              },
              "number": {
               "type": "string",
               "example": "012600",
-              "description": "The number of this revision's SpecificationSection"
+              "description": "Section number of this revision's specification section."
+             },
+             "prostore_file_id": {
+              "type": "string",
+              "example": "1042",
+              "description": "ID of the Prostore file attached to this revision. Null if no file is attached."
              },
              "received_date": {
               "type": "string",
               "format": "date",
               "example": "2018-11-15",
-              "description": "The date when the SpecificationRevision was received by the project"
+              "description": "Date when the specification section revision was received by the project. Null if not set."
              },
              "revision": {
               "type": "string",
               "format": "4",
-              "description": "The revision number of the SpecificationSectionRevision"
+              "example": "4",
+              "description": "Revision number of the specification section revision."
+             },
+             "section_obsolete": {
+              "type": "boolean",
+              "example": false,
+              "description": "Whether this revision's specification section is marked obsolete."
              },
              "set": {
               "type": "object",
               "title": "SpecificationSet",
+              "description": "Specification set this revision belongs to. Null if not assigned to a set.",
               "properties": {
                "id": {
                 "type": "string",
-                "example": "8"
+                "example": "8",
+                "description": "Unique identifier of the specification set."
                },
                "name": {
                 "type": "string",
-                "example": "Test Spec Set"
+                "example": "Test Spec Set",
+                "description": "Name of the specification set."
+               },
+               "date": {
+                "type": "string",
+                "format": "date",
+                "example": "2025-02-02",
+                "description": "Date of the specification set."
+               },
+               "position": {
+                "type": "integer",
+                "example": 1,
+                "description": "Display position of the specification set."
+               },
+               "deletable": {
+                "type": "boolean",
+                "example": false,
+                "description": "Whether the specification set can be deleted."
                }
               }
              },
              "specification_area_id": {
               "type": "string",
               "example": "100120",
-              "description": "ID of the specification area the section belongs to."
+              "description": "ID of the specification area the section belongs to. Null if not assigned to an area."
+             },
+             "specification_section_division_id": {
+              "type": "string",
+              "example": "4",
+              "description": "ID of the specification section division the section belongs to."
              },
              "specification_section_id": {
               "type": "string",
@@ -611,18 +1133,13 @@
              },
              "updated_at": {
               "type": "string",
-              "description": "Updated at",
-              "example": "2017-08-24T22:12:22Z"
+              "example": "2017-08-24T22:12:22Z",
+              "description": "Timestamp when the specification section revision was last updated."
              },
              "url": {
               "type": "string",
-              "description": "Address of SpecificationRevision PDF. This can be blank if the Specification Section was created manually without an upload, and no revisions have been uploaded yet."
-             },
-             "created_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp when the specification section revision was created.",
-              "example": "2017-08-24T22:12:22Z"
+              "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/prostore/1042",
+              "description": "Download URL of the specification section revision PDF. Null if no file is attached."
              }
             }
            }
@@ -842,404 +1359,7 @@
      }
     ]
    },
-   "x-compliance-level": "full",
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "List Specification Sections for a Project",
-    "description": "This endpoint returns a paginated list of Specification Sections for a Project.",
-    "tags": [
-     "Specifications"
-    ],
-    "parameters": [
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page",
-      "required": false,
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "per_page",
-      "in": "query",
-      "description": "Elements per page",
-      "required": false,
-      "schema": {
-       "type": "integer",
-       "default": 10,
-       "minimum": 1,
-       "maximum": 100
-      }
-     },
-     {
-      "name": "specification_area_id",
-      "in": "query",
-      "required": false,
-      "description": "Unique identifier for the specification area.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filter_set_id",
-      "in": "query",
-      "required": false,
-      "description": "Filter by specification set ID. Use `none` for sections without a set.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filter_division_id",
-      "in": "query",
-      "required": false,
-      "description": "Filter by a single specification section division ID.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "search_string",
-      "in": "query",
-      "required": false,
-      "description": "Search string to filter sections by number, description, division, set, or revision.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filters[division_ids]",
-      "in": "query",
-      "required": false,
-      "description": "List of Unique identifier for the specification division(s).",
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "string",
-        "example": 23
-       }
-      }
-     },
-     {
-      "name": "viewable_document_id_required",
-      "in": "query",
-      "required": false,
-      "description": "When `true`, only return sections whose current revision has a viewable document (i.e. `viewable_document_id` is populated). Defaults to `false`, which returns sections regardless.",
-      "schema": {
-       "type": "boolean"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "Per-Page": {
-        "description": "Number of items retrieved per page",
-        "schema": {
-         "type": "string"
-        }
-       },
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "string"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "title": "SpecificationSectionRevision",
-         "description": "A version of a Specification Section. Each time a Specification Section is revised, the newly uploaded version is a new revision of that section.",
-         "properties": {
-          "data": {
-           "description": "List of specification section revisions",
-           "type": "array",
-           "items": {
-            "type": "object",
-            "description": "Specification Revision",
-            "properties": {
-             "id": {
-              "type": "string",
-              "example": "347",
-              "description": "Unique identifier of the specification section revision."
-             },
-             "description": {
-              "type": "string",
-              "example": "CONTRACT MODIFICATION PROCEDURES",
-              "description": "The description of this revision's SpecificationSection"
-             },
-             "division": {
-              "type": "object",
-              "title": "SpecificationSectionDivision",
-              "description": "Represents a construction division, which is used to group specification sections. Each SpecificationSectionDivision can contain many SpecificationSections.",
-              "properties": {
-               "id": {
-                "type": "string",
-                "example": "4"
-               },
-               "description": {
-                "type": "string",
-                "example": "General Requirements"
-               },
-               "number": {
-                "type": "string",
-                "example": "01"
-               }
-              }
-             },
-             "issued_date": {
-              "type": "string",
-              "format": "date",
-              "example": "2023-09-06",
-              "description": "The date when the SpecificationRevision was issued by the architect"
-             },
-             "number": {
-              "type": "string",
-              "example": "012600",
-              "description": "The number of this revision's SpecificationSection"
-             },
-             "received_date": {
-              "type": "string",
-              "format": "date",
-              "example": "2018-11-15",
-              "description": "The date when the SpecificationRevision was received by the project"
-             },
-             "revision": {
-              "type": "string",
-              "format": "4",
-              "description": "The revision number of the SpecificationSectionRevision"
-             },
-             "set": {
-              "type": "object",
-              "title": "SpecificationSet",
-              "properties": {
-               "id": {
-                "type": "string",
-                "example": "8"
-               },
-               "name": {
-                "type": "string",
-                "example": "Test Spec Set"
-               }
-              }
-             },
-             "specification_area_id": {
-              "type": "string",
-              "example": "100120",
-              "description": "ID of the specification area the section belongs to."
-             },
-             "specification_section_id": {
-              "type": "string",
-              "example": "100120",
-              "description": "ID of the specification section this revision belongs to."
-             },
-             "updated_at": {
-              "type": "string",
-              "description": "Updated at",
-              "example": "2017-08-24T22:12:22Z"
-             },
-             "url": {
-              "type": "string",
-              "description": "Address of SpecificationRevision PDF. This can be blank if the Specification Section was created manually without an upload, and no revisions have been uploaded yet."
-             },
-             "created_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Timestamp when the specification section revision was created.",
-              "example": "2017-08-24T22:12:22Z"
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "User does not have right permissions",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    specification_area_id: 'SOME_STRING_VALUE',\n    filter_set_id: 'SOME_STRING_VALUE',\n    filter_division_id: 'SOME_STRING_VALUE',\n    search_string: 'SOME_STRING_VALUE',\n    'filters[division_ids]': 'SOME_ARRAY_VALUE',\n    viewable_document_id_required: 'SOME_BOOLEAN_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_sections?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&specification_area_id=SOME_STRING_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&search_string=SOME_STRING_VALUE&filters%5Bdivision_ids%5D=SOME_ARRAY_VALUE&viewable_document_id_required=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added specification_sections list endpoint v2.1",
-      "description": "List of Specification Sections for project",
-      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-07-14",
-      "versions": [
-       "2.1"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=2.1#list-specification-sections-for-a-project"
-     },
-     {
-      "summary": "Added filters for specification_sections list endpoint v2.1",
-      "description": "Added specification set and divisions filters for Specification Sections for specification area in a project",
-      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-08-22",
-      "versions": [
-       "2.1"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=2.1#list-specification-sections-for-a-project"
-     }
-    ]
-   }
+   "x-compliance-level": "full"
   },
   "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_sections/client_configs": {
    "parameters": [
@@ -1899,6 +2019,57 @@
        "exposure": "public"
       },
       "link": "specification-sections?version=2.1#get-permissions-and-feature-flags-for-specification-sections"
+     },
+     {
+      "summary": "Restored Submittal Builder locale gate on canCreateSubmittal",
+      "description": "`permissions.canCreateSubmittal` is now false when the project locale is not supported\nby Submittal Builder, unless the `submittal-builder-access-enabled` feature flag is on.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections/flags_and_permissions",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-18",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#get-permissions-and-feature-flags-for-specification-sections"
+     },
+     {
+      "summary": "`feature_flags.specificationsAreaMfeEnabled` is now always true",
+      "description": "`feature_flags.specificationsAreaMfeEnabled` is now always `true`. It was previously\nderived from a feature flag that has been fully rolled out. The property remains in the\nresponse, and its type is unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections/flags_and_permissions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#get-permissions-and-feature-flags-for-specification-sections"
+     },
+     {
+      "summary": "`customFieldsSpecificationSectionRevisionEnabled` is now always true",
+      "description": "`feature_flags.customFieldsSpecificationSectionRevisionEnabled` is now always `true`. It was\npreviously derived from a feature flag that has been archived. The property remains in the\nresponse, and its type is unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections/flags_and_permissions",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#get-permissions-and-feature-flags-for-specification-sections"
      }
     ]
    },
@@ -2537,6 +2708,306 @@
    },
    "x-compliance-level": "full"
   },
+  "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/unreviewed_uploads": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "specification_area_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the specification area.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Get unreviewed uploads for specification sections for a Project",
+    "description": "This endpoint returns unreviewed uploads for specification sections for a Project.",
+    "tags": [
+     "Specifications"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "title": "Specification Sections Unreviewed Uploads",
+         "description": "Specification Sections Unreviewed Uploads collection Response",
+         "properties": {
+          "data": {
+           "description": "Unreviewed uploads for specification sections for current project",
+           "type": "object",
+           "properties": {
+            "uploads": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "description": "Unreviewed upload for specification section, submittal draft request, or specification area transfer",
+              "properties": {
+               "created_at": {
+                "type": "string",
+                "description": "Unreviewed upload created at",
+                "example": "2025-07-17T07:13:47Z"
+               },
+               "state": {
+                "type": "string",
+                "description": "Unreviewed upload state",
+                "example": "review"
+               },
+               "id": {
+                "type": "string",
+                "description": "Unreviewed upload ID",
+                "example": "69"
+               },
+               "status": {
+                "type": "string",
+                "description": "Unreviewed upload status",
+                "example": "ready_for_review"
+               },
+               "type": {
+                "type": "string",
+                "description": "Unreviewed upload type",
+                "example": "specification_area_transfer"
+               },
+               "review_url": {
+                "type": "string",
+                "description": "Unreviewed upload review url",
+                "example": "/8/project/specification_areas/7/specification_area_transfers/69/review"
+               },
+               "created_by": {
+                "type": "string",
+                "description": "Unreviewed upload created by",
+                "example": "Contact"
+               },
+               "file": {
+                "type": "object",
+                "description": "Unreviewed upload file",
+                "properties": {
+                 "name": {
+                  "type": "string",
+                  "description": "Unreviewed upload file name",
+                  "example": "Transfer from Area 01"
+                 },
+                 "size": {
+                  "type": "string",
+                  "description": "Unreviewed upload file size",
+                  "example": "4"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added unreviewed uploads to specification_sections list endpoint with specification by area",
+      "description": "Added unreviewed uploads to specification_sections list endpoint\nTo get unreviewed uploads, add the following endpoint:",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/unreviewed_uploads",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-07-17",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#get-unreviewed-uploads-for-specification-sections-for-a-project"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
   "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_sections/deletion_log": {
    "parameters": [
     {
@@ -2970,6 +3441,432 @@
     ]
    },
    "x-compliance-level": "partial"
+  },
+  "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/deletion_log": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "specification_area_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the specification area.",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Get list of deleted specification sections for a Project",
+    "description": "This endpoint returns deleted specification sections for a Project.",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "filter_set_id",
+      "in": "query",
+      "required": false,
+      "description": "Filter by specification set ID. Use 'none' for sections without a set.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filter_division_id",
+      "in": "query",
+      "required": false,
+      "description": "Filter by a single specification section division ID.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "filter_division_ids",
+      "in": "query",
+      "required": false,
+      "description": "Filter by multiple specification section division IDs.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "search_string",
+      "in": "query",
+      "required": false,
+      "description": "Search string to filter sections by number, description, division description, set name, or revision.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "exclude_ids",
+      "in": "query",
+      "required": false,
+      "description": "Array of specification section revision IDs to exclude from results.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "tags": [
+     "Specifications"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "title": "Specification Sections Deletion Log",
+         "description": "Specification Sections deletion log collection Response",
+         "properties": {
+          "data": {
+           "description": "deleted specification sections for a project",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Deleted Specification Section",
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "Specification Section Revision ID",
+              "example": "123"
+             },
+             "revision": {
+              "type": "string",
+              "example": "396",
+              "description": "Revision number of the deleted Section Revision"
+             },
+             "description": {
+              "type": "string",
+              "description": "Specification Section Description as free form text",
+              "example": "Section 01 represents the first floor of the building"
+             },
+             "number": {
+              "type": "string",
+              "description": "Number of Specification Section",
+              "example": "08 45 11"
+             },
+             "specification_area_id": {
+              "type": "string",
+              "example": "4",
+              "description": "Id of the Section Area"
+             },
+             "specification_section_id": {
+              "type": "string",
+              "description": "Id of the Specification Section",
+              "example": "54"
+             },
+             "deleted_at": {
+              "type": "string",
+              "description": "Date of deletion of the Specification Section Revision",
+              "example": "2025-04-21T05:13:46Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "description": "Date of last update on the Specification Section Revision",
+              "example": "2025-04-21T05:13:46Z"
+             },
+             "issued_date": {
+              "type": "string",
+              "description": "Date of issue of the Specification Section Revision",
+              "example": "2025-02-02"
+             },
+             "received_date": {
+              "type": "string",
+              "description": "Date of receiving of the Specification Section Revision",
+              "example": "2025-02-02"
+             },
+             "deleted_by": {
+              "type": "object",
+              "description": "User who deleted the Specification Section Revision",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "User ID",
+                "example": "3"
+               },
+               "login": {
+                "type": "string",
+                "description": "User login",
+                "example": "marcia@example.com"
+               },
+               "name": {
+                "type": "string",
+                "description": "User name",
+                "example": "Marcia Carrera"
+               }
+              }
+             },
+             "set": {
+              "type": "object",
+              "description": "Set to which the deleted Specification Section Revision belongs",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Set ID",
+                "example": "1"
+               },
+               "date": {
+                "type": "string",
+                "description": "Date of the set",
+                "example": "2025-02-02"
+               },
+               "deletable": {
+                "type": "boolean",
+                "description": "Whether the set is deletable",
+                "example": false
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the set",
+                "example": "set 1"
+               },
+               "position": {
+                "type": "integer",
+                "description": "Position of the set in the list",
+                "example": 1
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    filter_set_id: 'SOME_STRING_VALUE',\n    filter_division_id: 'SOME_STRING_VALUE',\n    filter_division_ids: 'SOME_ARRAY_VALUE',\n    search_string: 'SOME_STRING_VALUE',\n    exclude_ids: 'SOME_ARRAY_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added specification_sections trash endpoint with specification by area",
+      "description": "Added specification_sections trash endpoint",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/deletion_log",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-07-25",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#get-list-of-deleted-specification-sections-for-a-project"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
   },
   "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_sections/destroy_collection": {
    "parameters": [
@@ -3584,6 +4481,40 @@
        "exposure": "public"
       },
       "link": "specification-sections?version=2.1#create-submittals-from-specs"
+     },
+     {
+      "summary": "Restored Submittal Builder locale gate on create submittals from specs",
+      "description": "Returns 403 when the project locale is not supported by Submittal Builder, unless the\n`submittal-builder-access-enabled` feature flag is on.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/specification_sections/create_submittals_from_specs",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-18",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#create-submittals-from-specs"
+     },
+     {
+      "summary": "Submittal Builder progress is published on every status change",
+      "description": "The Items to Review progress updates for submittals created from specs now follow every\nstatus change (enqueued, processing, review, failed), not only the initial enqueue. The\nrequest and response of this endpoint are unchanged.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/specification_sections/create_submittals_from_specs",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.1#create-submittals-from-specs"
      }
     ]
    },
@@ -3916,1224 +4847,6 @@
    },
    "x-compliance-level": "full"
   },
-  "/rest/v1.0/specification_sections": {
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "List Specification Sections",
-    "description": "List the Specification Sections in a Project",
-    "tags": [
-     "Specifications"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "query",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "filters[id]",
-      "in": "query",
-      "description": "Return item(s) with the specified IDs.",
-      "required": false,
-      "style": "form",
-      "explode": false,
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "integer"
-       }
-      }
-     },
-     {
-      "name": "sort",
-      "in": "query",
-      "description": "Sorts the specification sections by number Ex. 'sort=number' Use 'sort=-number' to sort in descending order",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "number"
-       ]
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success",
-      "headers": {
-       "Per-Page": {
-        "description": "Number of items retrieved per page",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "integer"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "type": "object",
-          "properties": {
-           "id": {
-            "type": "integer",
-            "description": "ID",
-            "example": 161072
-           },
-           "number": {
-            "type": "string",
-            "description": "Number",
-            "example": "08560"
-           },
-           "description": {
-            "type": "string",
-            "description": "Description",
-            "example": "Vinyl Windows"
-           },
-           "label": {
-            "type": "string",
-            "description": "Label",
-            "example": "08560 Vinyl Windows"
-           },
-           "current_revision_id": {
-            "type": "integer",
-            "description": "Current Revision ID",
-            "nullable": true,
-            "example": 145092
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Company or project is not valid, user is not an active contact",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "User has insufficient access",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "errors": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/specification_sections',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Add division id to list endpoint",
-      "description": "Add Specification Division ID to Specification Sections list response.\nTo get division id, add the following parameter:\n`&view=with_division`",
-      "endpoint": "GET /specification_sections",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-01-09",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=1.0#list-specification-sections"
-     },
-     {
-      "summary": "Added the ability to sort by `number`",
-      "description": "Added the ability to sort the response by `number`\nTo sort ASC you need to add to the parameters: `&sort=number`\nTo sort DESC you need to add to the parameters: `&sort=-number`",
-      "endpoint": "GET /specification_sections",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-05-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=1.0#list-specification-sections"
-     }
-    ]
-   },
-   "post": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Create Specification Section for a Project",
-    "tags": [
-     "Specifications"
-    ],
-    "parameters": [
-     {
-      "name": "project_id",
-      "in": "query",
-      "required": true,
-      "description": "Unique identifier for the project.",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "specification_section"
-        ],
-        "properties": {
-         "specification_section": {
-          "type": "object",
-          "required": [
-           "number",
-           "specification_section_division_id"
-          ],
-          "properties": {
-           "number": {
-            "type": "string",
-            "example": "15"
-           },
-           "description": {
-            "type": "string",
-            "example": "Mechanical"
-           },
-           "specification_section_division_id": {
-            "type": "integer",
-            "description": "The ID of the parent Specification Section Division",
-            "example": 3001
-           }
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "description": "Created",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "integer",
-           "description": "ID",
-           "example": 161072
-          },
-          "number": {
-           "type": "string",
-           "description": "Number",
-           "example": "08560"
-          },
-          "description": {
-           "type": "string",
-           "description": "Description",
-           "example": "Vinyl Windows"
-          },
-          "label": {
-           "type": "string",
-           "description": "Label",
-           "example": "08560 Vinyl Windows"
-          },
-          "current_revision_id": {
-           "type": "integer",
-           "description": "Current Revision ID",
-           "nullable": true,
-           "example": 145092
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Unprocessable Entity",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "mimeType": "application/json",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/specification_sections',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    specification_section: {\n      number: '15',\n      description: 'Mechanical',\n      specification_section_division_id: 3001\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "mimeType": "application/json",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"specification_section\\\":{\\\"number\\\":\\\"15\\\",\\\"description\\\":\\\"Mechanical\\\",\\\"specification_section_division_id\\\":3001}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "mimeType": "application/json",
-      "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"specification_section\":{\"number\":\"15\",\"description\":\"Mechanical\",\"specification_section_division_id\":3001}}'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "mimeType": "application/json",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"specification_section\\\":{\\\"number\\\":\\\"15\\\",\\\"description\\\":\\\"Mechanical\\\",\\\"specification_section_division_id\\\":3001}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ]
-   },
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    }
-   ],
-   "x-compliance-level": "partial"
-  },
-  "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/unreviewed_uploads": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "company_id",
-     "in": "path",
-     "description": "Unique identifier for the company.",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "project_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the project.",
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "specification_area_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the specification area.",
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Get unreviewed uploads for specification sections for a Project",
-    "description": "This endpoint returns unreviewed uploads for specification sections for a Project.",
-    "tags": [
-     "Specifications"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "string"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "title": "Specification Sections Unreviewed Uploads",
-         "description": "Specification Sections Unreviewed Uploads collection Response",
-         "properties": {
-          "data": {
-           "description": "Unreviewed uploads for specification sections for current project",
-           "type": "object",
-           "properties": {
-            "uploads": {
-             "type": "array",
-             "items": {
-              "type": "object",
-              "description": "Unreviewed upload for specification section, submittal draft request, or specification area transfer",
-              "properties": {
-               "created_at": {
-                "type": "string",
-                "description": "Unreviewed upload created at",
-                "example": "2025-07-17T07:13:47Z"
-               },
-               "state": {
-                "type": "string",
-                "description": "Unreviewed upload state",
-                "example": "review"
-               },
-               "id": {
-                "type": "string",
-                "description": "Unreviewed upload ID",
-                "example": "69"
-               },
-               "status": {
-                "type": "string",
-                "description": "Unreviewed upload status",
-                "example": "ready_for_review"
-               },
-               "type": {
-                "type": "string",
-                "description": "Unreviewed upload type",
-                "example": "specification_area_transfer"
-               },
-               "review_url": {
-                "type": "string",
-                "description": "Unreviewed upload review url",
-                "example": "/8/project/specification_areas/7/specification_area_transfers/69/review"
-               },
-               "created_by": {
-                "type": "string",
-                "description": "Unreviewed upload created by",
-                "example": "Contact"
-               },
-               "file": {
-                "type": "object",
-                "description": "Unreviewed upload file",
-                "properties": {
-                 "name": {
-                  "type": "string",
-                  "description": "Unreviewed upload file name",
-                  "example": "Transfer from Area 01"
-                 },
-                 "size": {
-                  "type": "string",
-                  "description": "Unreviewed upload file size",
-                  "example": "4"
-                 }
-                }
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "User does not have right permissions",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/unreviewed_uploads\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added unreviewed uploads to specification_sections list endpoint with specification by area",
-      "description": "Added unreviewed uploads to specification_sections list endpoint\nTo get unreviewed uploads, add the following endpoint:",
-      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/unreviewed_uploads",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-07-17",
-      "versions": [
-       "2.1"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=2.1#get-unreviewed-uploads-for-specification-sections-for-a-project"
-     }
-    ],
-    "x-superseded": true
-   },
-   "x-compliance-level": "full"
-  },
-  "/rest/v2.1/companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/deletion_log": {
-   "parameters": [
-    {
-     "name": "Procore-Company-Id",
-     "in": "header",
-     "description": "Unique company identifier associated with the Procore User Account.",
-     "required": true,
-     "schema": {
-      "type": "integer"
-     }
-    },
-    {
-     "name": "company_id",
-     "in": "path",
-     "description": "Unique identifier for the company.",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "project_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the project.",
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "specification_area_id",
-     "in": "path",
-     "required": true,
-     "description": "Unique identifier for the specification area.",
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Get list of deleted specification sections for a Project",
-    "description": "This endpoint returns deleted specification sections for a Project.",
-    "parameters": [
-     {
-      "name": "page",
-      "in": "query",
-      "description": "Page",
-      "required": false,
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "per_page",
-      "in": "query",
-      "description": "Elements per page",
-      "required": false,
-      "schema": {
-       "type": "integer",
-       "default": 10,
-       "minimum": 1,
-       "maximum": 100
-      }
-     },
-     {
-      "name": "filter_set_id",
-      "in": "query",
-      "required": false,
-      "description": "Filter by specification set ID. Use 'none' for sections without a set.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filter_division_id",
-      "in": "query",
-      "required": false,
-      "description": "Filter by a single specification section division ID.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "filter_division_ids",
-      "in": "query",
-      "required": false,
-      "description": "Filter by multiple specification section division IDs.",
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     },
-     {
-      "name": "search_string",
-      "in": "query",
-      "required": false,
-      "description": "Search string to filter sections by number, description, division description, set name, or revision.",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "exclude_ids",
-      "in": "query",
-      "required": false,
-      "description": "Array of specification section revision IDs to exclude from results.",
-      "schema": {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     }
-    ],
-    "tags": [
-     "Specifications"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "Per-Page": {
-        "description": "Number of items retrieved per page",
-        "schema": {
-         "type": "string"
-        }
-       },
-       "Total": {
-        "description": "Total number of items to be retrieved",
-        "schema": {
-         "type": "string"
-        }
-       },
-       "Link": {
-        "description": "Link headers for the first, prev, next, and last link",
-        "schema": {
-         "type": "string"
-        }
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "title": "Specification Sections Deletion Log",
-         "description": "Specification Sections deletion log collection Response",
-         "properties": {
-          "data": {
-           "description": "deleted specification sections for a project",
-           "type": "array",
-           "items": {
-            "type": "object",
-            "description": "Deleted Specification Section",
-            "properties": {
-             "id": {
-              "type": "string",
-              "description": "Specification Section Revision ID",
-              "example": "123"
-             },
-             "revision": {
-              "type": "string",
-              "example": "396",
-              "description": "Revision number of the deleted Section Revision"
-             },
-             "description": {
-              "type": "string",
-              "description": "Specification Section Description as free form text",
-              "example": "Section 01 represents the first floor of the building"
-             },
-             "number": {
-              "type": "string",
-              "description": "Number of Specification Section",
-              "example": "08 45 11"
-             },
-             "specification_area_id": {
-              "type": "string",
-              "example": "4",
-              "description": "Id of the Section Area"
-             },
-             "specification_section_id": {
-              "type": "string",
-              "description": "Id of the Specification Section",
-              "example": "54"
-             },
-             "deleted_at": {
-              "type": "string",
-              "description": "Date of deletion of the Specification Section Revision",
-              "example": "2025-04-21T05:13:46Z"
-             },
-             "updated_at": {
-              "type": "string",
-              "description": "Date of last update on the Specification Section Revision",
-              "example": "2025-04-21T05:13:46Z"
-             },
-             "issued_date": {
-              "type": "string",
-              "description": "Date of issue of the Specification Section Revision",
-              "example": "2025-02-02"
-             },
-             "received_date": {
-              "type": "string",
-              "description": "Date of receiving of the Specification Section Revision",
-              "example": "2025-02-02"
-             },
-             "deleted_by": {
-              "type": "object",
-              "description": "User who deleted the Specification Section Revision",
-              "properties": {
-               "id": {
-                "type": "string",
-                "description": "User ID",
-                "example": "3"
-               },
-               "login": {
-                "type": "string",
-                "description": "User login",
-                "example": "marcia@example.com"
-               },
-               "name": {
-                "type": "string",
-                "description": "User name",
-                "example": "Marcia Carrera"
-               }
-              }
-             },
-             "set": {
-              "type": "object",
-              "description": "Set to which the deleted Specification Section Revision belongs",
-              "properties": {
-               "id": {
-                "type": "string",
-                "description": "Set ID",
-                "example": "1"
-               },
-               "date": {
-                "type": "string",
-                "description": "Date of the set",
-                "example": "2025-02-02"
-               },
-               "deletable": {
-                "type": "boolean",
-                "description": "Whether the set is deletable",
-                "example": false
-               },
-               "name": {
-                "type": "string",
-                "description": "Name of the set",
-                "example": "set 1"
-               },
-               "position": {
-                "type": "integer",
-                "description": "Position of the set in the list",
-                "example": 1
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "User does not have right permissions",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    filter_set_id: 'SOME_STRING_VALUE',\n    filter_division_id: 'SOME_STRING_VALUE',\n    filter_division_ids: 'SOME_ARRAY_VALUE',\n    search_string: 'SOME_STRING_VALUE',\n    exclude_ids: 'SOME_ARRAY_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE'"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.1/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/specification_areas/%7Bspecification_area_id%7D/specification_sections/deletion_log?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filter_set_id=SOME_STRING_VALUE&filter_division_id=SOME_STRING_VALUE&filter_division_ids=SOME_ARRAY_VALUE&search_string=SOME_STRING_VALUE&exclude_ids=SOME_ARRAY_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added specification_sections trash endpoint with specification by area",
-      "description": "Added specification_sections trash endpoint",
-      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_areas/{specification_area_id}/specification_sections/deletion_log",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-07-25",
-      "versions": [
-       "2.1"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "specification-sections?version=2.1#get-list-of-deleted-specification-sections-for-a-project"
-     }
-    ],
-    "x-superseded": true
-   },
-   "x-compliance-level": "full"
-  },
   "/rest/v2.0/companies/{company_id}/projects/{project_id}/specification_sections": {
    "parameters": [
     {
@@ -5171,7 +4884,7 @@
      "exposure": "public"
     },
     "summary": "List Specification Sections for a Project",
-    "description": "This endpoint returns a paginated list of Specification Sections for a Project.",
+    "description": "This endpoint returns a paginated list of Specification Sections for a Project, including obsolete specification sections. When a current revision is present, `current_revision.section_obsolete` is true for an obsolete section.",
     "tags": [
      "Specifications"
     ],
@@ -5461,9 +5174,519 @@
     "x-procore-kong-tags": [
      "rate-limit:enabled"
     ],
-    "x-superseded": true
+    "x-changelog": [
+     {
+      "summary": "Document that List Specification Sections includes obsolete sections",
+      "description": "The documentation now matches the existing behavior. REST v2.0 List Specification\nSections includes obsolete specification sections. REST v1.0 excludes them. When a\ncurrent revision is present, `current_revision.section_obsolete` is true for an\nobsolete section. Behavior is unchanged. Context: FDDSVWR-3234.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/specification_sections",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=2.0#list-specification-sections-for-a-project"
+     }
+    ]
    },
    "x-compliance-level": "full"
+  },
+  "/rest/v1.0/specification_sections": {
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Specification Sections",
+    "description": "List the Specification Sections in a Project",
+    "tags": [
+     "Specifications"
+    ],
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "filters[id]",
+      "in": "query",
+      "description": "Return item(s) with the specified IDs.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "Sorts the specification sections by number Ex. 'sort=number' Use 'sort=-number' to sort in descending order",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "number"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Unique identifier for the specification section.",
+            "example": 161072
+           },
+           "number": {
+            "type": "string",
+            "description": "Identifying number of the specification section.",
+            "example": "08560"
+           },
+           "description": {
+            "type": "string",
+            "description": "Descriptive title of the specification section.",
+            "example": "Vinyl Windows"
+           },
+           "label": {
+            "type": "string",
+            "description": "Combined label of the section, formatted as \"number description\".",
+            "example": "08560 Vinyl Windows"
+           },
+           "current_revision_id": {
+            "type": "integer",
+            "description": "ID of the section's current revision. Null if no revision exists.",
+            "nullable": true,
+            "example": 145092
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Company or project is not valid, user is not an active contact",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "User has insufficient access",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "errors": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/specification_sections',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add division id to list endpoint",
+      "description": "Add Specification Division ID to Specification Sections list response.\nTo get division id, add the following parameter:\n`&view=with_division`",
+      "endpoint": "GET /specification_sections",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2023-01-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=1.0#list-specification-sections"
+     },
+     {
+      "summary": "Added the ability to sort by `number`",
+      "description": "Added the ability to sort the response by `number`\nTo sort ASC you need to add to the parameters: `&sort=number`\nTo sort DESC you need to add to the parameters: `&sort=-number`",
+      "endpoint": "GET /specification_sections",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2023-05-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "specification-sections?version=1.0#list-specification-sections"
+     }
+    ]
+   },
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Create Specification Section for a Project",
+    "tags": [
+     "Specifications"
+    ],
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "specification_section"
+        ],
+        "properties": {
+         "specification_section": {
+          "type": "object",
+          "required": [
+           "number",
+           "specification_section_division_id"
+          ],
+          "properties": {
+           "number": {
+            "type": "string",
+            "description": "Identifying number of the specification section.",
+            "example": "15"
+           },
+           "description": {
+            "type": "string",
+            "description": "Descriptive title of the specification section.",
+            "example": "Mechanical"
+           },
+           "specification_section_division_id": {
+            "type": "integer",
+            "description": "The ID of the parent Specification Section Division",
+            "example": 3001
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "description": "Unique identifier for the specification section.",
+           "example": 161072
+          },
+          "number": {
+           "type": "string",
+           "description": "Identifying number of the specification section.",
+           "example": "08560"
+          },
+          "description": {
+           "type": "string",
+           "description": "Descriptive title of the specification section.",
+           "example": "Vinyl Windows"
+          },
+          "label": {
+           "type": "string",
+           "description": "Combined label of the section, formatted as \"number description\".",
+           "example": "08560 Vinyl Windows"
+          },
+          "current_revision_id": {
+           "type": "integer",
+           "description": "ID of the section's current revision. Null if no revision exists.",
+           "nullable": true,
+           "example": 145092
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/specification_sections',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    specification_section: {\n      number: '15',\n      description: 'Mechanical',\n      specification_section_division_id: 3001\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"specification_section\\\":{\\\"number\\\":\\\"15\\\",\\\"description\\\":\\\"Mechanical\\\",\\\"specification_section_division_id\\\":3001}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"specification_section\":{\"number\":\"15\",\"description\":\"Mechanical\",\"specification_section_division_id\":3001}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/specification_sections?project_id=SOME_INTEGER_VALUE\"),\n    Content = new StringContent(\"{\\\"specification_section\\\":{\\\"number\\\":\\\"15\\\",\\\"description\\\":\\\"Mechanical\\\",\\\"specification_section_division_id\\\":3001}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
   }
  }
 }

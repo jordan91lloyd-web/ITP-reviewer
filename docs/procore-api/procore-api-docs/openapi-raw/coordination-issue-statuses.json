@@ -3,7 +3,7 @@
  "info": {
   "title": "Coordination Issue Statuses",
   "x-product-category": "Project Management",
-  "x-tool-category": "Drawings",
+  "x-tool-category": "Coordination Issues",
   "x-resource-name": "Coordination Issue Statuses",
   "version": "2.0",
   "x-product-lines": [
@@ -115,7 +115,7 @@
           },
           "actions": {
            "type": "array",
-           "description": "Additional actions available for the coordination issue (e.g., unlink RFI when blocked).",
+           "description": "Non-status actions available for the coordination issue, such as unlinking an RFI, moving to an observation, or elevating to an RFI.",
            "items": {
             "type": "object",
             "required": [
@@ -126,7 +126,7 @@
             "properties": {
              "key": {
               "type": "string",
-              "description": "The action key identifier.",
+              "description": "The action key identifier. One of: unlink_rfi, move_to_observation, elevate_to_new_rfi, elevate_to_existing_rfi.",
               "example": "unlink_rfi"
              },
              "label": {
@@ -334,6 +334,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Moved Move to Observation from status transitions to actions",
+      "description": "`moved_to_observation` is no longer returned in `data` as a status transition. Moving a Coordination Issue to an Observation creates an Observation item, so it is now returned in `actions` with the key `move_to_observation`, and is not offered for issues that were already moved to Observation. Clients that read `moved_to_observation` from `data` must read `move_to_observation` from `actions` instead. The `actions` array also returns `elevate_to_new_rfi` and `elevate_to_existing_rfi` when the user can elevate the issue to an RFI.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/coordination_issues/{coordination_issue_id}/statuses",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-11-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issue-statuses?version=2.0#list-available-status-transitions"
+     },
      {
       "summary": "Added endpoint to get available status transitions",
       "description": "Added a new endpoint to retrieve available status transitions for a Coordination Issue based on the current user's permissions and the issue's current state. The response includes, for each status transition, the status key, display label, action label describing the transition, and whether it is the primary action for the user. It also includes a top-level actions array for additional actions (e.g., Unlink RFI when the issue is blocked).",

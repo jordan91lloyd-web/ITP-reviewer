@@ -1,6 +1,6 @@
 # Procore API Reference (offline copy for Claude Code)
 
-Snapshot of https://developers.procore.com taken 2026-09-16.
+Snapshot of https://developers.procore.com. `openapi-raw/` was refreshed on 2027-01-02 (686 resources, 3,459 operations) and is the copy to trust. `guides/` and the condensed `endpoints/` files are still from 2026-09-16: where they disagree with `openapi-raw/`, the raw spec wins.
 Guides come from Procore's open-source docs repo (github.com/procore/documentation, last commit 7 Sep 2026).
 Endpoint reference comes from the same OpenAPI JSON that powers developers.procore.com/reference/rest.
 
@@ -57,4 +57,4 @@ openapi-raw/                   624 raw OpenAPI 3.0 JSON specs, one per resource 
 ## Refreshing this snapshot
 
 Guides: `git clone https://github.com/procore/documentation` and rerun the converter.
-Endpoints: `GET https://developers.procore.com/api/v1/resource_groups` lists every resource with a `links` entry; each `?version=latest&aggregate_from_versions[]=...` link returns that resource's OpenAPI JSON. No auth needed.
+Endpoints: `node scripts/procore-api-check.mjs --refresh` (from the project root) rewrites `openapi-raw/` from `GET https://developers.procore.com/api/v1/resource_groups`, fetching each `?version=rest_vX` link on its own. Do not use the `?version=latest&aggregate_from_versions[]=...` link: it keeps only the newest version of each call. No auth needed.

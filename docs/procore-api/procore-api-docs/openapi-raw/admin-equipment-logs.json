@@ -144,15 +144,63 @@
          "items": {
           "type": "object",
           "properties": {
+           "rejection_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+            "example": "You forgot to attach the completed forms."
+           },
+           "rejected_by": {
+            "type": "object",
+            "nullable": true,
+            "description": "User who rejected the log. Null when the log is not rejected.",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID of the user who rejected the log.",
+              "example": 42
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the user who rejected the log.",
+              "example": "Jim Taylor"
+             },
+             "company": {
+              "type": "object",
+              "nullable": true,
+              "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID of the vendor.",
+                "example": 123
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the vendor.",
+                "example": "Company Name"
+               }
+              }
+             }
+            }
+           },
+           "rejected_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+            "example": "2026-10-19T16:30:00Z"
+           },
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for the equipment log.",
             "example": 333675
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Created at",
+            "description": "Timestamp when the equipment log was created.",
             "example": "2012-10-23T21:39:40Z"
            },
            "date": {
@@ -209,8 +257,31 @@
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Updated at",
+            "description": "Timestamp when the equipment log was last updated.",
             "example": "2012-10-24T21:39:40Z"
+           },
+           "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the equipment log was deleted; null if it has not been deleted.",
+            "example": "2012-10-24T21:39:40Z",
+            "nullable": true
+           },
+           "status": {
+            "type": "string",
+            "description": "Approval state of the equipment log.",
+            "example": "approved"
+           },
+           "created_by_collaborator": {
+            "type": "boolean",
+            "description": "Whether the equipment log was created by a collaborator.",
+            "example": false
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
            },
            "created_by": {
             "type": "object",
@@ -335,6 +406,11 @@
              "can_delete": {
               "type": "boolean",
               "description": "Can Delete",
+              "example": false
+             },
+             "can_delete_related_items": {
+              "type": "boolean",
+              "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
               "example": false
              }
             }
@@ -488,6 +564,40 @@
               "type": "string",
               "description": "Display name of the vendor or contractor company.",
               "example": "SID Architecture"
+             }
+            }
+           },
+           "daily_log_segment": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 123456
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the segment",
+              "example": "Morning Shift"
+             },
+             "description": {
+              "type": "string",
+              "nullable": true,
+              "description": "Description of the segment",
+              "example": "Work performed during the morning shift"
+             },
+             "deleted_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true,
+              "description": "Timestamp when the segment was soft deleted",
+              "example": "2025-01-15T10:30:00Z"
+             },
+             "deleted": {
+              "type": "boolean",
+              "description": "Indicates if the segment is deleted",
+              "example": false
              }
             }
            }
@@ -658,6 +768,23 @@
        "exposure": "public"
       },
       "link": "admin-equipment-logs?version=1.0#list-equipment-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/equipment_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "admin-equipment-logs?version=1.0#list-equipment-logs"
      }
     ]
    },
@@ -771,6 +898,12 @@
             "type": "integer",
             "description": "ID of the Vendor associated to the equipment log",
             "example": 1120327
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
            }
           }
          }
@@ -906,6 +1039,12 @@
             "type": "integer",
             "description": "ID of the Vendor associated to the equipment log",
             "example": 1120327
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
            }
           }
          },
@@ -950,15 +1089,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the equipment log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the equipment log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -1015,8 +1202,31 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the equipment log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the equipment log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the equipment log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the equipment log was created by a collaborator.",
+           "example": false
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
           },
           "created_by": {
            "type": "object",
@@ -1141,6 +1351,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -1294,6 +1509,40 @@
              "type": "string",
              "description": "Display name of the vendor or contractor company.",
              "example": "SID Architecture"
+            }
+           }
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
             }
            }
           }
@@ -1589,6 +1838,23 @@
        "exposure": "public"
       },
       "link": "admin-equipment-logs?version=1.0#create-equipment-log"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "POST /projects/{project_id}/equipment_logs",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "admin-equipment-logs?version=1.0#create-equipment-log"
      }
     ]
    },
@@ -1643,15 +1909,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the equipment log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the equipment log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -1708,8 +2022,31 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the equipment log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the equipment log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the equipment log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the equipment log was created by a collaborator.",
+           "example": false
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
           },
           "created_by": {
            "type": "object",
@@ -1834,6 +2171,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -1987,6 +2329,40 @@
              "type": "string",
              "description": "Display name of the vendor or contractor company.",
              "example": "SID Architecture"
+            }
+           }
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
             }
            }
           }
@@ -2139,6 +2515,23 @@
        "exposure": "public"
       },
       "link": "admin-equipment-logs?version=1.0#show-equipment-logs"
+     },
+     {
+      "summary": "Added rejection fields",
+      "description": "Added `rejection_reason`, `rejected_by`, and `rejected_at` to the response. All three are null unless the log is rejected.",
+      "endpoint": "GET /projects/{project_id}/equipment_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "admin-equipment-logs?version=1.0#show-equipment-logs"
      }
     ]
    },
@@ -2177,6 +2570,13 @@
          "equipment_log": {
           "type": "object",
           "properties": {
+           "rejection_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Reason for rejecting the log. Only allowed when `status` is set to `rejected`; otherwise the request returns 422. The reason cannot be changed while the log is rejected. Omit it to keep the current rejection unchanged.",
+            "example": "You forgot to attach the completed forms."
+           },
            "date": {
             "type": "string",
             "format": "date",
@@ -2252,6 +2652,12 @@
             "type": "integer",
             "description": "ID of the Vendor associated to the equipment log",
             "example": 1120327
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
            }
           }
          }
@@ -2387,6 +2793,12 @@
             "type": "integer",
             "description": "ID of the Vendor associated to the equipment log",
             "example": 1120327
+           },
+           "daily_log_segment_id": {
+            "type": "integer",
+            "description": "Daily Log Segment ID",
+            "example": 123456,
+            "nullable": true
            }
           }
          },
@@ -2431,15 +2843,63 @@
         "schema": {
          "type": "object",
          "properties": {
+          "rejection_reason": {
+           "type": "string",
+           "nullable": true,
+           "maxLength": 200,
+           "description": "Reason given when the log was rejected. Null when no reason was given or the log is not rejected.",
+           "example": "You forgot to attach the completed forms."
+          },
+          "rejected_by": {
+           "type": "object",
+           "nullable": true,
+           "description": "User who rejected the log. Null when the log is not rejected.",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the user who rejected the log.",
+             "example": 42
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the user who rejected the log.",
+             "example": "Jim Taylor"
+            },
+            "company": {
+             "type": "object",
+             "nullable": true,
+             "description": "The rejecting user's company (vendor) in the project company's directory. Null when the user has no vendor.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "ID of the vendor.",
+               "example": 123
+              },
+              "name": {
+               "type": "string",
+               "description": "Name of the vendor.",
+               "example": "Company Name"
+              }
+             }
+            }
+           }
+          },
+          "rejected_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true,
+           "description": "Timestamp when the log was rejected. Null when the log is not rejected.",
+           "example": "2026-10-19T16:30:00Z"
+          },
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the equipment log.",
            "example": 333675
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Created at",
+           "description": "Timestamp when the equipment log was created.",
            "example": "2012-10-23T21:39:40Z"
           },
           "date": {
@@ -2496,8 +2956,31 @@
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Updated at",
+           "description": "Timestamp when the equipment log was last updated.",
            "example": "2012-10-24T21:39:40Z"
+          },
+          "deleted_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Timestamp when the equipment log was deleted; null if it has not been deleted.",
+           "example": "2012-10-24T21:39:40Z",
+           "nullable": true
+          },
+          "status": {
+           "type": "string",
+           "description": "Approval state of the equipment log.",
+           "example": "approved"
+          },
+          "created_by_collaborator": {
+           "type": "boolean",
+           "description": "Whether the equipment log was created by a collaborator.",
+           "example": false
+          },
+          "daily_log_segment_id": {
+           "type": "integer",
+           "description": "Daily Log Segment ID",
+           "example": 123456,
+           "nullable": true
           },
           "created_by": {
            "type": "object",
@@ -2622,6 +3105,11 @@
             "can_delete": {
              "type": "boolean",
              "description": "Can Delete",
+             "example": false
+            },
+            "can_delete_related_items": {
+             "type": "boolean",
+             "description": "Whether the current user can remove related items from the log. Always false when the log is locked.",
              "example": false
             }
            }
@@ -2777,6 +3265,40 @@
              "example": "SID Architecture"
             }
            }
+          },
+          "daily_log_segment": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID",
+             "example": 123456
+            },
+            "name": {
+             "type": "string",
+             "description": "Name of the segment",
+             "example": "Morning Shift"
+            },
+            "description": {
+             "type": "string",
+             "nullable": true,
+             "description": "Description of the segment",
+             "example": "Work performed during the morning shift"
+            },
+            "deleted_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true,
+             "description": "Timestamp when the segment was soft deleted",
+             "example": "2025-01-15T10:30:00Z"
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates if the segment is deleted",
+             "example": false
+            }
+           }
           }
          }
         }
@@ -2817,6 +3339,38 @@
      },
      "403": {
       "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict. A rejection reason was sent for a log that is already rejected, and either the log already has a reason or a non-null reason was sent.",
       "content": {
        "application/json": {
         "schema": {
@@ -3078,6 +3632,23 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-02-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "admin-equipment-logs?version=1.0#update-equipment-log"
+     },
+     {
+      "summary": "Added rejection_reason param",
+      "description": "Added the optional `rejection_reason` param (max 200 characters) for rejecting a log. Rejecting a log records who rejected it and when. Approving it or moving it back to pending clears them. Sending a reason without `status: rejected` returns 422, and changing the reason of an already rejected log returns 409.",
+      "endpoint": "PATCH /projects/{project_id}/equipment_logs/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-28",
       "versions": [
        "1.0"
       ],

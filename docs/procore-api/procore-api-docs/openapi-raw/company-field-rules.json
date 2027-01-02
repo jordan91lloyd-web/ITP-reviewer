@@ -23,7 +23,7 @@
      "field-rule-controller"
     ],
     "summary": "Bulk Update Field Rules",
-    "description": "Updates multiple field rules in a single request. Each item carries its own rule_id and is validated independently; the response reports successes and failures per item.",
+    "description": "Updates multiple field rules in a single request. Send up to 100 items. Each item carries its own rule_id and is validated independently; the response reports successes and failures per item.",
     "operationId": "bulkUpdateFieldRules",
     "parameters": [
      {
@@ -57,7 +57,8 @@
          "properties": {
           "rule_id": {
            "type": "string",
-           "description": "ID of the field rule to update"
+           "description": "ID of the field rule to update",
+           "minLength": 1
           },
           "rule_type": {
            "type": "string",
@@ -68,7 +69,8 @@
             "VALIDATION",
             "CROSS_FIELD",
             "MANDATORY",
-            "WARNING"
+            "WARNING",
+            "FORMULA"
            ]
           },
           "fieldset_id": {
@@ -101,7 +103,8 @@
          "required": [
           "rule_id"
          ]
-        }
+        },
+        "maxItems": 100
        }
       }
      },
@@ -124,7 +127,7 @@
              "description": "Rules that were successfully created or updated",
              "items": {
               "type": "object",
-              "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+              "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
               "properties": {
                "id": {
                 "type": "string",
@@ -157,7 +160,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "trigger_field": {
@@ -173,7 +177,7 @@
                 "description": "Optional description of the rule"
                },
                "definition": {
-                "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
                 "oneOf": [
                  {
                   "type": "object",
@@ -207,7 +211,7 @@
                       },
                       "field": {
                        "type": "string",
-                       "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                       },
                       "fallback": {
                        "type": "string",
@@ -216,6 +220,10 @@
                       "skip_if_empty": {
                        "type": "boolean",
                        "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                       },
                       "digits": {
                        "type": "integer",
@@ -325,6 +333,46 @@
                     "minLength": 0
                    }
                   }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
                  }
                 ]
                },
@@ -338,7 +386,7 @@
                  },
                  "root": {
                   "type": "object",
-                  "description": "Root node of the recursive conditions tree"
+                  "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
                  }
                 },
                 "required": [
@@ -348,11 +396,23 @@
                },
                "rule_group_id": {
                 "type": "string",
-                "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+                "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
                },
                "expression": {
                 "type": "string",
                 "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+               },
+               "operand_fields": {
+                "type": "array",
+                "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+                "items": {
+                 "type": "string",
+                 "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+                }
+               },
+               "read_only": {
+                "type": "boolean",
+                "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
                },
                "is_active": {
                 "type": "boolean",
@@ -367,16 +427,20 @@
                   "properties": {
                    "id": {
                     "type": "string",
+                    "description": "Identifier of the list-of-values entry",
                     "example": "12345"
                    },
                    "label": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Display label of the entry"
                    },
                    "code": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                    },
                    "active": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the entry is active"
                    }
                   }
                  }
@@ -384,7 +448,7 @@
                },
                "validation_errors": {
                 "type": "array",
-                "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+                "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
                 "items": {
                  "type": "object",
                  "description": "Validation issue detected on a field rule at read time.",
@@ -405,6 +469,7 @@
                     "ASSET_TYPE_NOT_FOUND",
                     "TRADE_NOT_FOUND",
                     "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                    "FORMULA_CYCLE",
                     "FIELDSET_VALIDATION_UNAVAILABLE",
                     "REFERENCE_VALIDATION_UNAVAILABLE"
                    ]
@@ -430,7 +495,207 @@
                },
                "overridden": {
                 "type": "boolean",
-                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+               },
+               "inherited_definition": {
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+                "oneOf": [
+                 {
+                  "type": "object",
+                  "description": "Rule definition containing expression segments",
+                  "properties": {
+                   "expression_fields": {
+                    "type": "array",
+                    "description": "Ordered list of expression segments",
+                    "items": {
+                     "type": "object",
+                     "description": "Expression segment for naming rule",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "enum": [
+                        "LITERAL",
+                        "REF",
+                        "DELIMITER",
+                        "SEQ"
+                       ]
+                      },
+                      "order": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "Display order of the segment",
+                       "minimum": 1
+                      },
+                      "value": {
+                       "type": "string",
+                       "description": "For LITERAL: static text value"
+                      },
+                      "field": {
+                       "type": "string",
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                      },
+                      "fallback": {
+                       "type": "string",
+                       "description": "For REF: fallback when field value is null or empty"
+                      },
+                      "skip_if_empty": {
+                       "type": "boolean",
+                       "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                      },
+                      "digits": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                      },
+                      "start_value": {
+                       "type": "integer",
+                       "format": "int64",
+                       "description": "For SEQ: optional starting sequence number"
+                      },
+                      "char": {
+                       "type": "string",
+                       "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                      }
+                     },
+                     "required": [
+                      "order",
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "expression_fields"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+                  "properties": {
+                   "actions": {
+                    "type": "array",
+                    "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                    "items": {
+                     "type": "object",
+                     "description": "A single action inside a field rule definition",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                       "enum": [
+                        "SET_DEFAULT",
+                        "SET_READ_ONLY"
+                       ]
+                      },
+                      "value": {
+                       "type": "object",
+                       "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                      },
+                      "data_type": {
+                       "type": "string",
+                       "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                       "enum": [
+                        "boolean",
+                        "cost_code",
+                        "datetime",
+                        "datetime/time",
+                        "datetime/mm_yyyy",
+                        "datetime/yyyy",
+                        "decimal",
+                        "decimal/currency",
+                        "location",
+                        "login_information",
+                        "login_information/project_directory",
+                        "login_informations",
+                        "lov_entries",
+                        "lov_entry",
+                        "lov_entry/radio_button",
+                        "lov_entry/with_code",
+                        "prequal_file_uploads",
+                        "prostore_files",
+                        "rich_text",
+                        "rich_text/read_only",
+                        "string",
+                        "string/phone_number",
+                        "vendor"
+                       ]
+                      },
+                      "message": {
+                       "type": "string",
+                       "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                      }
+                     },
+                     "required": [
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "actions"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+                  "properties": {
+                   "message": {
+                    "type": "string",
+                    "description": "Optional custom validation message shown when the rule fires",
+                    "maxLength": 512,
+                    "minLength": 0
+                   }
+                  }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
+                 }
+                ]
                },
                "created_at": {
                 "type": "string",
@@ -518,7 +783,7 @@
       }
      },
      "207": {
-      "description": "Partial success \u2014 some rules failed validation",
+      "description": "Partial success — some rules failed validation",
       "content": {
        "application/json": {
         "schema": {
@@ -533,7 +798,7 @@
              "description": "Rules that were successfully created or updated",
              "items": {
               "type": "object",
-              "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+              "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
               "properties": {
                "id": {
                 "type": "string",
@@ -566,7 +831,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "trigger_field": {
@@ -582,7 +848,7 @@
                 "description": "Optional description of the rule"
                },
                "definition": {
-                "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
                 "oneOf": [
                  {
                   "type": "object",
@@ -616,7 +882,7 @@
                       },
                       "field": {
                        "type": "string",
-                       "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                       },
                       "fallback": {
                        "type": "string",
@@ -625,6 +891,10 @@
                       "skip_if_empty": {
                        "type": "boolean",
                        "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                       },
                       "digits": {
                        "type": "integer",
@@ -734,6 +1004,46 @@
                     "minLength": 0
                    }
                   }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
                  }
                 ]
                },
@@ -747,7 +1057,7 @@
                  },
                  "root": {
                   "type": "object",
-                  "description": "Root node of the recursive conditions tree"
+                  "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
                  }
                 },
                 "required": [
@@ -757,11 +1067,23 @@
                },
                "rule_group_id": {
                 "type": "string",
-                "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+                "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
                },
                "expression": {
                 "type": "string",
                 "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+               },
+               "operand_fields": {
+                "type": "array",
+                "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+                "items": {
+                 "type": "string",
+                 "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+                }
+               },
+               "read_only": {
+                "type": "boolean",
+                "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
                },
                "is_active": {
                 "type": "boolean",
@@ -776,16 +1098,20 @@
                   "properties": {
                    "id": {
                     "type": "string",
+                    "description": "Identifier of the list-of-values entry",
                     "example": "12345"
                    },
                    "label": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Display label of the entry"
                    },
                    "code": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                    },
                    "active": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the entry is active"
                    }
                   }
                  }
@@ -793,7 +1119,7 @@
                },
                "validation_errors": {
                 "type": "array",
-                "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+                "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
                 "items": {
                  "type": "object",
                  "description": "Validation issue detected on a field rule at read time.",
@@ -814,6 +1140,7 @@
                     "ASSET_TYPE_NOT_FOUND",
                     "TRADE_NOT_FOUND",
                     "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                    "FORMULA_CYCLE",
                     "FIELDSET_VALIDATION_UNAVAILABLE",
                     "REFERENCE_VALIDATION_UNAVAILABLE"
                    ]
@@ -839,7 +1166,207 @@
                },
                "overridden": {
                 "type": "boolean",
-                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+               },
+               "inherited_definition": {
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+                "oneOf": [
+                 {
+                  "type": "object",
+                  "description": "Rule definition containing expression segments",
+                  "properties": {
+                   "expression_fields": {
+                    "type": "array",
+                    "description": "Ordered list of expression segments",
+                    "items": {
+                     "type": "object",
+                     "description": "Expression segment for naming rule",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "enum": [
+                        "LITERAL",
+                        "REF",
+                        "DELIMITER",
+                        "SEQ"
+                       ]
+                      },
+                      "order": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "Display order of the segment",
+                       "minimum": 1
+                      },
+                      "value": {
+                       "type": "string",
+                       "description": "For LITERAL: static text value"
+                      },
+                      "field": {
+                       "type": "string",
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                      },
+                      "fallback": {
+                       "type": "string",
+                       "description": "For REF: fallback when field value is null or empty"
+                      },
+                      "skip_if_empty": {
+                       "type": "boolean",
+                       "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                      },
+                      "digits": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                      },
+                      "start_value": {
+                       "type": "integer",
+                       "format": "int64",
+                       "description": "For SEQ: optional starting sequence number"
+                      },
+                      "char": {
+                       "type": "string",
+                       "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                      }
+                     },
+                     "required": [
+                      "order",
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "expression_fields"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+                  "properties": {
+                   "actions": {
+                    "type": "array",
+                    "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                    "items": {
+                     "type": "object",
+                     "description": "A single action inside a field rule definition",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                       "enum": [
+                        "SET_DEFAULT",
+                        "SET_READ_ONLY"
+                       ]
+                      },
+                      "value": {
+                       "type": "object",
+                       "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                      },
+                      "data_type": {
+                       "type": "string",
+                       "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                       "enum": [
+                        "boolean",
+                        "cost_code",
+                        "datetime",
+                        "datetime/time",
+                        "datetime/mm_yyyy",
+                        "datetime/yyyy",
+                        "decimal",
+                        "decimal/currency",
+                        "location",
+                        "login_information",
+                        "login_information/project_directory",
+                        "login_informations",
+                        "lov_entries",
+                        "lov_entry",
+                        "lov_entry/radio_button",
+                        "lov_entry/with_code",
+                        "prequal_file_uploads",
+                        "prostore_files",
+                        "rich_text",
+                        "rich_text/read_only",
+                        "string",
+                        "string/phone_number",
+                        "vendor"
+                       ]
+                      },
+                      "message": {
+                       "type": "string",
+                       "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                      }
+                     },
+                     "required": [
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "actions"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+                  "properties": {
+                   "message": {
+                    "type": "string",
+                    "description": "Optional custom validation message shown when the rule fires",
+                    "maxLength": 512,
+                    "minLength": 0
+                   }
+                  }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
+                 }
+                ]
                },
                "created_at": {
                 "type": "string",
@@ -983,7 +1510,7 @@
      "field-rule-controller"
     ],
     "summary": "Bulk Create Field Rules",
-    "description": "Creates multiple field rules in a single request. Each item is validated independently; the response reports successes and failures per item.",
+    "description": "Creates multiple field rules in a single request. Each item follows the single-create contract: send rule_type FIELD_DEFAULTS for field defaults, because an omitted rule_type is treated as NAMING. Send up to 100 items. Each item is validated independently; the response reports successes and failures per item.",
     "operationId": "bulkCreateFieldRules",
     "parameters": [
      {
@@ -1013,18 +1540,20 @@
         "type": "array",
         "items": {
          "type": "object",
-         "description": "Request to create a field rule (NAMING or FIELD_DEFAULTS)",
+         "description": "Request to create a field rule. rule_type selects the kind (NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA) and definition follows it.",
          "properties": {
           "rule_type": {
            "type": "string",
-           "description": "Rule type. Defaults to NAMING for backward compatibility.",
+           "default": "NAMING",
+           "description": "Rule type. Send FIELD_DEFAULTS to create a field-defaults rule. When omitted the request is treated as NAMING (kept for backward compatibility), and definition must then be a naming definition. Accepted values are NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, and FORMULA.",
            "enum": [
             "NAMING",
             "FIELD_DEFAULTS",
             "VALIDATION",
             "CROSS_FIELD",
             "MANDATORY",
-            "WARNING"
+            "WARNING",
+            "FORMULA"
            ]
           },
           "asset_type_id": {
@@ -1077,7 +1606,7 @@
             },
             "root": {
              "type": "object",
-             "description": "Root node of the recursive conditions tree"
+             "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
             }
            },
            "required": [
@@ -1086,7 +1615,7 @@
            ]
           },
           "definition": {
-           "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+           "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
            "oneOf": [
             {
              "type": "object",
@@ -1120,7 +1649,7 @@
                  },
                  "field": {
                   "type": "string",
-                  "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                  "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                  },
                  "fallback": {
                   "type": "string",
@@ -1129,6 +1658,10 @@
                  "skip_if_empty": {
                   "type": "boolean",
                   "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                 },
+                 "dedupe_parent_segments": {
+                  "type": "boolean",
+                  "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                  },
                  "digits": {
                   "type": "integer",
@@ -1238,6 +1771,46 @@
                "minLength": 0
               }
              }
+            },
+            {
+             "type": "object",
+             "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+             "properties": {
+              "schema_version": {
+               "type": "integer",
+               "format": "int32",
+               "description": "Definition schema version",
+               "readOnly": true
+              },
+              "mode": {
+               "type": "string",
+               "description": "Formula mode",
+               "enum": [
+                "SIMPLE"
+               ],
+               "readOnly": true
+              },
+              "result_type": {
+               "type": "string",
+               "description": "Result type inferred from the AST",
+               "enum": [
+                "NUMBER",
+                "DATE"
+               ],
+               "readOnly": true
+              },
+              "expression": {
+               "type": "string",
+               "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+               "maxLength": 512,
+               "minLength": 0
+              },
+              "root": {
+               "type": "object",
+               "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+               "readOnly": true
+              }
+             }
             }
            ]
           }
@@ -1246,7 +1819,8 @@
           "definition",
           "trigger_field"
          ]
-        }
+        },
+        "maxItems": 100
        }
       }
      },
@@ -1269,7 +1843,7 @@
              "description": "Rules that were successfully created or updated",
              "items": {
               "type": "object",
-              "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+              "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
               "properties": {
                "id": {
                 "type": "string",
@@ -1302,7 +1876,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "trigger_field": {
@@ -1318,7 +1893,7 @@
                 "description": "Optional description of the rule"
                },
                "definition": {
-                "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
                 "oneOf": [
                  {
                   "type": "object",
@@ -1352,7 +1927,7 @@
                       },
                       "field": {
                        "type": "string",
-                       "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                       },
                       "fallback": {
                        "type": "string",
@@ -1361,6 +1936,10 @@
                       "skip_if_empty": {
                        "type": "boolean",
                        "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                       },
                       "digits": {
                        "type": "integer",
@@ -1470,6 +2049,46 @@
                     "minLength": 0
                    }
                   }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
                  }
                 ]
                },
@@ -1483,7 +2102,7 @@
                  },
                  "root": {
                   "type": "object",
-                  "description": "Root node of the recursive conditions tree"
+                  "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
                  }
                 },
                 "required": [
@@ -1493,11 +2112,23 @@
                },
                "rule_group_id": {
                 "type": "string",
-                "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+                "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
                },
                "expression": {
                 "type": "string",
                 "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+               },
+               "operand_fields": {
+                "type": "array",
+                "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+                "items": {
+                 "type": "string",
+                 "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+                }
+               },
+               "read_only": {
+                "type": "boolean",
+                "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
                },
                "is_active": {
                 "type": "boolean",
@@ -1512,16 +2143,20 @@
                   "properties": {
                    "id": {
                     "type": "string",
+                    "description": "Identifier of the list-of-values entry",
                     "example": "12345"
                    },
                    "label": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Display label of the entry"
                    },
                    "code": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                    },
                    "active": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the entry is active"
                    }
                   }
                  }
@@ -1529,7 +2164,7 @@
                },
                "validation_errors": {
                 "type": "array",
-                "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+                "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
                 "items": {
                  "type": "object",
                  "description": "Validation issue detected on a field rule at read time.",
@@ -1550,6 +2185,7 @@
                     "ASSET_TYPE_NOT_FOUND",
                     "TRADE_NOT_FOUND",
                     "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                    "FORMULA_CYCLE",
                     "FIELDSET_VALIDATION_UNAVAILABLE",
                     "REFERENCE_VALIDATION_UNAVAILABLE"
                    ]
@@ -1575,7 +2211,207 @@
                },
                "overridden": {
                 "type": "boolean",
-                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+               },
+               "inherited_definition": {
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+                "oneOf": [
+                 {
+                  "type": "object",
+                  "description": "Rule definition containing expression segments",
+                  "properties": {
+                   "expression_fields": {
+                    "type": "array",
+                    "description": "Ordered list of expression segments",
+                    "items": {
+                     "type": "object",
+                     "description": "Expression segment for naming rule",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "enum": [
+                        "LITERAL",
+                        "REF",
+                        "DELIMITER",
+                        "SEQ"
+                       ]
+                      },
+                      "order": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "Display order of the segment",
+                       "minimum": 1
+                      },
+                      "value": {
+                       "type": "string",
+                       "description": "For LITERAL: static text value"
+                      },
+                      "field": {
+                       "type": "string",
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                      },
+                      "fallback": {
+                       "type": "string",
+                       "description": "For REF: fallback when field value is null or empty"
+                      },
+                      "skip_if_empty": {
+                       "type": "boolean",
+                       "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                      },
+                      "digits": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                      },
+                      "start_value": {
+                       "type": "integer",
+                       "format": "int64",
+                       "description": "For SEQ: optional starting sequence number"
+                      },
+                      "char": {
+                       "type": "string",
+                       "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                      }
+                     },
+                     "required": [
+                      "order",
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "expression_fields"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+                  "properties": {
+                   "actions": {
+                    "type": "array",
+                    "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                    "items": {
+                     "type": "object",
+                     "description": "A single action inside a field rule definition",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                       "enum": [
+                        "SET_DEFAULT",
+                        "SET_READ_ONLY"
+                       ]
+                      },
+                      "value": {
+                       "type": "object",
+                       "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                      },
+                      "data_type": {
+                       "type": "string",
+                       "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                       "enum": [
+                        "boolean",
+                        "cost_code",
+                        "datetime",
+                        "datetime/time",
+                        "datetime/mm_yyyy",
+                        "datetime/yyyy",
+                        "decimal",
+                        "decimal/currency",
+                        "location",
+                        "login_information",
+                        "login_information/project_directory",
+                        "login_informations",
+                        "lov_entries",
+                        "lov_entry",
+                        "lov_entry/radio_button",
+                        "lov_entry/with_code",
+                        "prequal_file_uploads",
+                        "prostore_files",
+                        "rich_text",
+                        "rich_text/read_only",
+                        "string",
+                        "string/phone_number",
+                        "vendor"
+                       ]
+                      },
+                      "message": {
+                       "type": "string",
+                       "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                      }
+                     },
+                     "required": [
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "actions"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+                  "properties": {
+                   "message": {
+                    "type": "string",
+                    "description": "Optional custom validation message shown when the rule fires",
+                    "maxLength": 512,
+                    "minLength": 0
+                   }
+                  }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
+                 }
+                ]
                },
                "created_at": {
                 "type": "string",
@@ -1663,7 +2499,7 @@
       }
      },
      "207": {
-      "description": "Partial success \u2014 some rules failed validation",
+      "description": "Partial success — some rules failed validation",
       "content": {
        "application/json": {
         "schema": {
@@ -1678,7 +2514,7 @@
              "description": "Rules that were successfully created or updated",
              "items": {
               "type": "object",
-              "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+              "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
               "properties": {
                "id": {
                 "type": "string",
@@ -1711,7 +2547,8 @@
                  "VALIDATION",
                  "CROSS_FIELD",
                  "MANDATORY",
-                 "WARNING"
+                 "WARNING",
+                 "FORMULA"
                 ]
                },
                "trigger_field": {
@@ -1727,7 +2564,7 @@
                 "description": "Optional description of the rule"
                },
                "definition": {
-                "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
                 "oneOf": [
                  {
                   "type": "object",
@@ -1761,7 +2598,7 @@
                       },
                       "field": {
                        "type": "string",
-                       "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                       },
                       "fallback": {
                        "type": "string",
@@ -1770,6 +2607,10 @@
                       "skip_if_empty": {
                        "type": "boolean",
                        "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                       },
                       "digits": {
                        "type": "integer",
@@ -1879,6 +2720,46 @@
                     "minLength": 0
                    }
                   }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
                  }
                 ]
                },
@@ -1892,7 +2773,7 @@
                  },
                  "root": {
                   "type": "object",
-                  "description": "Root node of the recursive conditions tree"
+                  "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
                  }
                 },
                 "required": [
@@ -1902,11 +2783,23 @@
                },
                "rule_group_id": {
                 "type": "string",
-                "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+                "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
                },
                "expression": {
                 "type": "string",
                 "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+               },
+               "operand_fields": {
+                "type": "array",
+                "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+                "items": {
+                 "type": "string",
+                 "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+                }
+               },
+               "read_only": {
+                "type": "boolean",
+                "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
                },
                "is_active": {
                 "type": "boolean",
@@ -1921,16 +2814,20 @@
                   "properties": {
                    "id": {
                     "type": "string",
+                    "description": "Identifier of the list-of-values entry",
                     "example": "12345"
                    },
                    "label": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Display label of the entry"
                    },
                    "code": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                    },
                    "active": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the entry is active"
                    }
                   }
                  }
@@ -1938,7 +2835,7 @@
                },
                "validation_errors": {
                 "type": "array",
-                "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+                "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
                 "items": {
                  "type": "object",
                  "description": "Validation issue detected on a field rule at read time.",
@@ -1959,6 +2856,7 @@
                     "ASSET_TYPE_NOT_FOUND",
                     "TRADE_NOT_FOUND",
                     "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                    "FORMULA_CYCLE",
                     "FIELDSET_VALIDATION_UNAVAILABLE",
                     "REFERENCE_VALIDATION_UNAVAILABLE"
                    ]
@@ -1984,7 +2882,207 @@
                },
                "overridden": {
                 "type": "boolean",
-                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+                "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+               },
+               "inherited_definition": {
+                "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+                "oneOf": [
+                 {
+                  "type": "object",
+                  "description": "Rule definition containing expression segments",
+                  "properties": {
+                   "expression_fields": {
+                    "type": "array",
+                    "description": "Ordered list of expression segments",
+                    "items": {
+                     "type": "object",
+                     "description": "Expression segment for naming rule",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "enum": [
+                        "LITERAL",
+                        "REF",
+                        "DELIMITER",
+                        "SEQ"
+                       ]
+                      },
+                      "order": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "Display order of the segment",
+                       "minimum": 1
+                      },
+                      "value": {
+                       "type": "string",
+                       "description": "For LITERAL: static text value"
+                      },
+                      "field": {
+                       "type": "string",
+                       "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                      },
+                      "fallback": {
+                       "type": "string",
+                       "description": "For REF: fallback when field value is null or empty"
+                      },
+                      "skip_if_empty": {
+                       "type": "boolean",
+                       "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                      },
+                      "dedupe_parent_segments": {
+                       "type": "boolean",
+                       "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                      },
+                      "digits": {
+                       "type": "integer",
+                       "format": "int32",
+                       "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                      },
+                      "start_value": {
+                       "type": "integer",
+                       "format": "int64",
+                       "description": "For SEQ: optional starting sequence number"
+                      },
+                      "char": {
+                       "type": "string",
+                       "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                      }
+                     },
+                     "required": [
+                      "order",
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "expression_fields"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+                  "properties": {
+                   "actions": {
+                    "type": "array",
+                    "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                    "items": {
+                     "type": "object",
+                     "description": "A single action inside a field rule definition",
+                     "properties": {
+                      "type": {
+                       "type": "string",
+                       "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                       "enum": [
+                        "SET_DEFAULT",
+                        "SET_READ_ONLY"
+                       ]
+                      },
+                      "value": {
+                       "type": "object",
+                       "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                      },
+                      "data_type": {
+                       "type": "string",
+                       "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                       "enum": [
+                        "boolean",
+                        "cost_code",
+                        "datetime",
+                        "datetime/time",
+                        "datetime/mm_yyyy",
+                        "datetime/yyyy",
+                        "decimal",
+                        "decimal/currency",
+                        "location",
+                        "login_information",
+                        "login_information/project_directory",
+                        "login_informations",
+                        "lov_entries",
+                        "lov_entry",
+                        "lov_entry/radio_button",
+                        "lov_entry/with_code",
+                        "prequal_file_uploads",
+                        "prostore_files",
+                        "rich_text",
+                        "rich_text/read_only",
+                        "string",
+                        "string/phone_number",
+                        "vendor"
+                       ]
+                      },
+                      "message": {
+                       "type": "string",
+                       "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                      }
+                     },
+                     "required": [
+                      "type"
+                     ]
+                    },
+                    "maxItems": 2147483647,
+                    "minItems": 1
+                   }
+                  },
+                  "required": [
+                   "actions"
+                  ]
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+                  "properties": {
+                   "message": {
+                    "type": "string",
+                    "description": "Optional custom validation message shown when the rule fires",
+                    "maxLength": 512,
+                    "minLength": 0
+                   }
+                  }
+                 },
+                 {
+                  "type": "object",
+                  "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+                  "properties": {
+                   "schema_version": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Definition schema version",
+                    "readOnly": true
+                   },
+                   "mode": {
+                    "type": "string",
+                    "description": "Formula mode",
+                    "enum": [
+                     "SIMPLE"
+                    ],
+                    "readOnly": true
+                   },
+                   "result_type": {
+                    "type": "string",
+                    "description": "Result type inferred from the AST",
+                    "enum": [
+                     "NUMBER",
+                     "DATE"
+                    ],
+                    "readOnly": true
+                   },
+                   "expression": {
+                    "type": "string",
+                    "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                    "maxLength": 512,
+                    "minLength": 0
+                   },
+                   "root": {
+                    "type": "object",
+                    "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                    "readOnly": true
+                   }
+                  }
+                 }
+                ]
                },
                "created_at": {
                 "type": "string",
@@ -2097,25 +3195,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules',\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE',\n    'content-type': 'application/json'\n  },\n  body: [\n    {\n      rule_type: 'NAMING',\n      asset_type_id: 'string',\n      fieldset_id: 'string',\n      trigger_field: 'string',\n      rule_name: 'string',\n      description: 'string',\n      is_active: true,\n      rule_group_id: 'string',\n      conditions: {schema_version: 0, root: {}},\n      definition: {\n        expression_fields: [\n          {\n            type: 'LITERAL',\n            order: 1,\n            value: 'string',\n            field: 'string',\n            fallback: 'string',\n            skip_if_empty: true,\n            digits: 0,\n            start_value: 0,\n            char: 'string'\n          }\n        ]\n      }\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules',\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE',\n    'content-type': 'application/json'\n  },\n  body: [\n    {\n      rule_type: 'NAMING',\n      asset_type_id: 'string',\n      fieldset_id: 'string',\n      trigger_field: 'string',\n      rule_name: 'string',\n      description: 'string',\n      is_active: true,\n      rule_group_id: 'string',\n      conditions: {schema_version: 0, root: {}},\n      definition: {\n        expression_fields: [\n          {\n            type: 'LITERAL',\n            order: 1,\n            value: 'string',\n            field: 'string',\n            fallback: 'string',\n            skip_if_empty: true,\n            dedupe_parent_segments: true,\n            digits: 0,\n            start_value: 0,\n            char: 'string'\n          }\n        ]\n      }\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\npayload = \"[{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}]\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/assets/settings/field_rules\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\npayload = \"[{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"dedupe_parent_segments\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}]\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/assets/settings/field_rules\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '[{\"rule_type\":\"NAMING\",\"asset_type_id\":\"string\",\"fieldset_id\":\"string\",\"trigger_field\":\"string\",\"rule_name\":\"string\",\"description\":\"string\",\"is_active\":true,\"rule_group_id\":\"string\",\"conditions\":{\"schema_version\":0,\"root\":{}},\"definition\":{\"expression_fields\":[{\"type\":\"LITERAL\",\"order\":1,\"value\":\"string\",\"field\":\"string\",\"fallback\":\"string\",\"skip_if_empty\":true,\"digits\":0,\"start_value\":0,\"char\":\"string\"}]}}]'"
+      "content": "curl --request POST \\\n  --url http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '[{\"rule_type\":\"NAMING\",\"asset_type_id\":\"string\",\"fieldset_id\":\"string\",\"trigger_field\":\"string\",\"rule_name\":\"string\",\"description\":\"string\",\"is_active\":true,\"rule_group_id\":\"string\",\"conditions\":{\"schema_version\":0,\"root\":{}},\"definition\":{\"expression_fields\":[{\"type\":\"LITERAL\",\"order\":1,\"value\":\"string\",\"field\":\"string\",\"fallback\":\"string\",\"skip_if_empty\":true,\"dedupe_parent_segments\":true,\"digits\":0,\"start_value\":0,\"char\":\"string\"}]}}]'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"[{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"[{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"dedupe_parent_segments\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2142,7 +3240,7 @@
      "field-rule-controller"
     ],
     "summary": "Update Field Rule",
-    "description": "Updates an existing field rule's definition / metadata. Scope fields (assetTypeId, fieldsetId, triggerField, ruleType) cannot be changed -- delete and recreate instead.",
+    "description": "Updates an existing field rule's definition / metadata. rule_type, asset_type_id, and trigger_field cannot be changed -- delete and recreate instead. fieldset_id can be sent only for a FIELD_DEFAULTS rule, to recover a rule whose asset type's fieldset was changed; it must match the asset type's current fieldset.",
     "operationId": "updateFieldRule",
     "parameters": [
      {
@@ -2189,7 +3287,8 @@
            "VALIDATION",
            "CROSS_FIELD",
            "MANDATORY",
-           "WARNING"
+           "WARNING",
+           "FORMULA"
           ]
          },
          "fieldset_id": {
@@ -2212,7 +3311,7 @@
          },
          "definition": {
           "type": "object",
-          "description": "Rule definition. Shape must match the rule's stored type \u2014 for NAMING, supply expression_fields; for FIELD_DEFAULTS, supply actions. Sent as a raw JSON object; the server converts it to the correct subtype and runs explicit validation. Omit entirely to update only metadata (e.g. is_active toggles)."
+          "description": "Rule definition. Shape must match the rule's stored type — for NAMING, supply expression_fields; for FIELD_DEFAULTS, supply actions. Sent as a raw JSON object; the server converts it to the correct subtype and runs explicit validation. Omit entirely to update only metadata (e.g. is_active toggles)."
          },
          "is_active": {
           "type": "boolean",
@@ -2228,7 +3327,7 @@
            },
            "root": {
             "type": "object",
-            "description": "Root node of the recursive conditions tree"
+            "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
            }
           },
           "required": [
@@ -2252,7 +3351,7 @@
          "properties": {
           "data": {
            "type": "object",
-           "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+           "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
            "properties": {
             "id": {
              "type": "string",
@@ -2285,7 +3384,8 @@
               "VALIDATION",
               "CROSS_FIELD",
               "MANDATORY",
-              "WARNING"
+              "WARNING",
+              "FORMULA"
              ]
             },
             "trigger_field": {
@@ -2301,7 +3401,7 @@
              "description": "Optional description of the rule"
             },
             "definition": {
-             "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+             "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
              "oneOf": [
               {
                "type": "object",
@@ -2335,7 +3435,7 @@
                    },
                    "field": {
                     "type": "string",
-                    "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                    "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                    },
                    "fallback": {
                     "type": "string",
@@ -2344,6 +3444,10 @@
                    "skip_if_empty": {
                     "type": "boolean",
                     "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                   },
+                   "dedupe_parent_segments": {
+                    "type": "boolean",
+                    "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                    },
                    "digits": {
                     "type": "integer",
@@ -2453,6 +3557,46 @@
                  "minLength": 0
                 }
                }
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+               "properties": {
+                "schema_version": {
+                 "type": "integer",
+                 "format": "int32",
+                 "description": "Definition schema version",
+                 "readOnly": true
+                },
+                "mode": {
+                 "type": "string",
+                 "description": "Formula mode",
+                 "enum": [
+                  "SIMPLE"
+                 ],
+                 "readOnly": true
+                },
+                "result_type": {
+                 "type": "string",
+                 "description": "Result type inferred from the AST",
+                 "enum": [
+                  "NUMBER",
+                  "DATE"
+                 ],
+                 "readOnly": true
+                },
+                "expression": {
+                 "type": "string",
+                 "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                 "maxLength": 512,
+                 "minLength": 0
+                },
+                "root": {
+                 "type": "object",
+                 "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                 "readOnly": true
+                }
+               }
               }
              ]
             },
@@ -2466,7 +3610,7 @@
               },
               "root": {
                "type": "object",
-               "description": "Root node of the recursive conditions tree"
+               "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
               }
              },
              "required": [
@@ -2476,11 +3620,23 @@
             },
             "rule_group_id": {
              "type": "string",
-             "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+             "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
             },
             "expression": {
              "type": "string",
              "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+            },
+            "operand_fields": {
+             "type": "array",
+             "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+             "items": {
+              "type": "string",
+              "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+             }
+            },
+            "read_only": {
+             "type": "boolean",
+             "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
             },
             "is_active": {
              "type": "boolean",
@@ -2495,16 +3651,20 @@
                "properties": {
                 "id": {
                  "type": "string",
+                 "description": "Identifier of the list-of-values entry",
                  "example": "12345"
                 },
                 "label": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Display label of the entry"
                 },
                 "code": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                 },
                 "active": {
-                 "type": "boolean"
+                 "type": "boolean",
+                 "description": "Whether the entry is active"
                 }
                }
               }
@@ -2512,7 +3672,7 @@
             },
             "validation_errors": {
              "type": "array",
-             "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+             "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
              "items": {
               "type": "object",
               "description": "Validation issue detected on a field rule at read time.",
@@ -2533,6 +3693,7 @@
                  "ASSET_TYPE_NOT_FOUND",
                  "TRADE_NOT_FOUND",
                  "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                 "FORMULA_CYCLE",
                  "FIELDSET_VALIDATION_UNAVAILABLE",
                  "REFERENCE_VALIDATION_UNAVAILABLE"
                 ]
@@ -2558,7 +3719,207 @@
             },
             "overridden": {
              "type": "boolean",
-             "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+             "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+            },
+            "inherited_definition": {
+             "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+             "oneOf": [
+              {
+               "type": "object",
+               "description": "Rule definition containing expression segments",
+               "properties": {
+                "expression_fields": {
+                 "type": "array",
+                 "description": "Ordered list of expression segments",
+                 "items": {
+                  "type": "object",
+                  "description": "Expression segment for naming rule",
+                  "properties": {
+                   "type": {
+                    "type": "string",
+                    "enum": [
+                     "LITERAL",
+                     "REF",
+                     "DELIMITER",
+                     "SEQ"
+                    ]
+                   },
+                   "order": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Display order of the segment",
+                    "minimum": 1
+                   },
+                   "value": {
+                    "type": "string",
+                    "description": "For LITERAL: static text value"
+                   },
+                   "field": {
+                    "type": "string",
+                    "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                   },
+                   "fallback": {
+                    "type": "string",
+                    "description": "For REF: fallback when field value is null or empty"
+                   },
+                   "skip_if_empty": {
+                    "type": "boolean",
+                    "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                   },
+                   "dedupe_parent_segments": {
+                    "type": "boolean",
+                    "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                   },
+                   "digits": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                   },
+                   "start_value": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "For SEQ: optional starting sequence number"
+                   },
+                   "char": {
+                    "type": "string",
+                    "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                   }
+                  },
+                  "required": [
+                   "order",
+                   "type"
+                  ]
+                 },
+                 "maxItems": 2147483647,
+                 "minItems": 1
+                }
+               },
+               "required": [
+                "expression_fields"
+               ]
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+               "properties": {
+                "actions": {
+                 "type": "array",
+                 "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                 "items": {
+                  "type": "object",
+                  "description": "A single action inside a field rule definition",
+                  "properties": {
+                   "type": {
+                    "type": "string",
+                    "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                    "enum": [
+                     "SET_DEFAULT",
+                     "SET_READ_ONLY"
+                    ]
+                   },
+                   "value": {
+                    "type": "object",
+                    "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                   },
+                   "data_type": {
+                    "type": "string",
+                    "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                    "enum": [
+                     "boolean",
+                     "cost_code",
+                     "datetime",
+                     "datetime/time",
+                     "datetime/mm_yyyy",
+                     "datetime/yyyy",
+                     "decimal",
+                     "decimal/currency",
+                     "location",
+                     "login_information",
+                     "login_information/project_directory",
+                     "login_informations",
+                     "lov_entries",
+                     "lov_entry",
+                     "lov_entry/radio_button",
+                     "lov_entry/with_code",
+                     "prequal_file_uploads",
+                     "prostore_files",
+                     "rich_text",
+                     "rich_text/read_only",
+                     "string",
+                     "string/phone_number",
+                     "vendor"
+                    ]
+                   },
+                   "message": {
+                    "type": "string",
+                    "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                   }
+                  },
+                  "required": [
+                   "type"
+                  ]
+                 },
+                 "maxItems": 2147483647,
+                 "minItems": 1
+                }
+               },
+               "required": [
+                "actions"
+               ]
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+               "properties": {
+                "message": {
+                 "type": "string",
+                 "description": "Optional custom validation message shown when the rule fires",
+                 "maxLength": 512,
+                 "minLength": 0
+                }
+               }
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+               "properties": {
+                "schema_version": {
+                 "type": "integer",
+                 "format": "int32",
+                 "description": "Definition schema version",
+                 "readOnly": true
+                },
+                "mode": {
+                 "type": "string",
+                 "description": "Formula mode",
+                 "enum": [
+                  "SIMPLE"
+                 ],
+                 "readOnly": true
+                },
+                "result_type": {
+                 "type": "string",
+                 "description": "Result type inferred from the AST",
+                 "enum": [
+                  "NUMBER",
+                  "DATE"
+                 ],
+                 "readOnly": true
+                },
+                "expression": {
+                 "type": "string",
+                 "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                 "maxLength": 512,
+                 "minLength": 0
+                },
+                "root": {
+                 "type": "object",
+                 "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                 "readOnly": true
+                }
+               }
+              }
+             ]
             },
             "created_at": {
              "type": "string",
@@ -2766,13 +4127,271 @@
    ],
    "x-compliance-level": "partial"
   },
+  "/rest/v2.0/companies/{company_id}/assets/settings/field_rules/validate": {
+   "post": {
+    "tags": [
+     "field-rule-controller"
+    ],
+    "summary": "Validate Field Rule",
+    "description": "Dry-run validation for a FORMULA rule. The body has the same fields as grouped FORMULA create (rule_type, asset_type_ids, trigger_fields, is_active, expression), with one difference: here asset_type_ids may be omitted, empty, or a single null entry to mean all asset types, whereas grouped create requires a non-empty list and uses a single null entry for all asset types. Always returns HTTP 200 with an inline valid/errors envelope. Create/update still return 422/409 for the same codes.",
+    "operationId": "validateFieldRule",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "example": "1234"
+     },
+     {
+      "name": "Accept-Language",
+      "in": "header",
+      "description": "Locale for localized response messages (for example: en, fr-FR, pseudo)",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "Dry-run validation request for a FORMULA field rule. Same fields as grouped FORMULA create, except that asset_type_ids may be omitted or empty here to mean all asset types.",
+        "properties": {
+         "rule_type": {
+          "type": "string",
+          "description": "Rule type to validate; must be FORMULA",
+          "enum": [
+           "NAMING",
+           "FIELD_DEFAULTS",
+           "VALIDATION",
+           "CROSS_FIELD",
+           "MANDATORY",
+           "WARNING",
+           "FORMULA"
+          ]
+         },
+         "rule_group_id": {
+          "type": "string",
+          "description": "Optional group id. An edit dry-run excludes every row in this group from the duplicate-scope check. Accepted so the body matches grouped create.",
+          "maxLength": 26,
+          "minLength": 0
+         },
+         "asset_type_ids": {
+          "type": "array",
+          "description": "Asset type ids the formula applies to. Omit, send an empty list, or send a single null entry to mean all asset types. Grouped create is stricter: it requires a non-empty list, so use a single null entry there. Do not mix a null entry with explicit ids.",
+          "items": {
+           "type": "string",
+           "description": "Asset type ids the formula applies to. Omit, send an empty list, or send a single null entry to mean all asset types. Grouped create is stricter: it requires a non-empty list, so use a single null entry there. Do not mix a null entry with explicit ids."
+          },
+          "maxItems": 100,
+          "minItems": 0
+         },
+         "trigger_fields": {
+          "type": "array",
+          "description": "Target fields the formula writes. Same as grouped create. Send at least one.",
+          "items": {
+           "type": "string",
+           "description": "Target fields the formula writes. Same as grouped create. Send at least one."
+          },
+          "maxItems": 100,
+          "minItems": 0
+         },
+         "conditions": {
+          "description": "Conditions AST for a conditional-validation rule",
+          "properties": {
+           "schema_version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Version of the conditions schema"
+           },
+           "root": {
+            "type": "object",
+            "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
+           }
+          },
+          "required": [
+           "root",
+           "schema_version"
+          ]
+         },
+         "is_active": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the created rules would be active"
+         },
+         "message": {
+          "type": "string",
+          "description": "Optional message. Ignored for FORMULA; accepted so the body matches grouped create.",
+          "maxLength": 512,
+          "minLength": 0
+         },
+         "expression": {
+          "type": "string",
+          "description": "Infix expression for FORMULA. Same top-level field as grouped create. Do not send root. Maximum 512 characters.",
+          "maxLength": 512,
+          "minLength": 0
+         },
+         "rule_id": {
+          "type": "string",
+          "description": "Existing rule id when validating an update; omit for create",
+          "maxLength": 26,
+          "minLength": 0
+         }
+        },
+        "required": [
+         "rule_type",
+         "trigger_fields"
+        ]
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "Dry-run validation result for a field rule (always HTTP 200)",
+           "properties": {
+            "valid": {
+             "type": "boolean",
+             "description": "True when the rule would save successfully"
+            },
+            "result_type": {
+             "type": "string",
+             "description": "Inferred result type when the expression parsed",
+             "enum": [
+              "NUMBER",
+              "DATE"
+             ]
+            },
+            "expression": {
+             "type": "string",
+             "description": "Canonical infix expression when parse succeeded"
+            },
+            "operand_fields": {
+             "type": "array",
+             "description": "Field names referenced by the expression",
+             "items": {
+              "type": "string"
+             }
+            },
+            "errors": {
+             "type": "array",
+             "description": "Validation issues. Empty when valid.",
+             "items": {
+              "type": "object",
+              "description": "A single validate-on-save issue for a field rule",
+              "properties": {
+               "code": {
+                "type": "string",
+                "description": "Machine-readable code (e.g. formula.malformed)"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable message"
+               },
+               "column": {
+                "type": "integer",
+                "format": "int32",
+                "description": "1-based column of a parse error"
+               },
+               "token": {
+                "type": "string",
+                "description": "Offending token for a parse error"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "The server could not understand the request due to invalid syntax or parameters that fail to meet validation requirements."
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "422": {
+      "description": "The request was well-formed but was unable to be followed due to semantic errors."
+     }
+    },
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/validate',\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE',\n    'content-type': 'application/json'\n  },\n  body: {\n    rule_type: 'NAMING',\n    rule_group_id: 'string',\n    asset_type_ids: ['string'],\n    trigger_fields: ['string'],\n    conditions: {schema_version: 0, root: {}},\n    is_active: true,\n    message: 'string',\n    expression: 'string',\n    rule_id: 'string'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\npayload = \"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"rule_group_id\\\":\\\"string\\\",\\\"asset_type_ids\\\":[\\\"string\\\"],\\\"trigger_fields\\\":[\\\"string\\\"],\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"is_active\\\":true,\\\"message\\\":\\\"string\\\",\\\"expression\\\":\\\"string\\\",\\\"rule_id\\\":\\\"string\\\"}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/assets/settings/field_rules/validate\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/validate \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rule_type\":\"NAMING\",\"rule_group_id\":\"string\",\"asset_type_ids\":[\"string\"],\"trigger_fields\":[\"string\"],\"conditions\":{\"schema_version\":0,\"root\":{}},\"is_active\":true,\"message\":\"string\",\"expression\":\"string\",\"rule_id\":\"string\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/validate\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"rule_group_id\\\":\\\"string\\\",\\\"asset_type_ids\\\":[\\\"string\\\"],\\\"trigger_fields\\\":[\\\"string\\\"],\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"is_active\\\":true,\\\"message\\\":\\\"string\\\",\\\"expression\\\":\\\"string\\\",\\\"rule_id\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
   "/rest/v2.0/companies/{company_id}/assets/settings/field_rules/create": {
    "post": {
     "tags": [
      "field-rule-controller"
     ],
     "summary": "Create Field Rule",
-    "description": "Creates a field rule. For FIELD_DEFAULTS, the rule is scoped to an asset type, fieldset, and trigger field. The scope tuple must be unique among active rules.",
+    "description": "Creates a field rule. Send rule_type to choose the kind: FIELD_DEFAULTS, NAMING, MANDATORY, WARNING, or FORMULA. When rule_type is omitted the request is treated as NAMING. For FIELD_DEFAULTS, the rule is scoped to an asset type, fieldset, and trigger field, and the scope tuple must be unique among active rules.",
     "operationId": "createFieldRule",
     "parameters": [
      {
@@ -2800,18 +4419,20 @@
       "application/json": {
        "schema": {
         "type": "object",
-        "description": "Request to create a field rule (NAMING or FIELD_DEFAULTS)",
+        "description": "Request to create a field rule. rule_type selects the kind (NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA) and definition follows it.",
         "properties": {
          "rule_type": {
           "type": "string",
-          "description": "Rule type. Defaults to NAMING for backward compatibility.",
+          "default": "NAMING",
+          "description": "Rule type. Send FIELD_DEFAULTS to create a field-defaults rule. When omitted the request is treated as NAMING (kept for backward compatibility), and definition must then be a naming definition. Accepted values are NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, and FORMULA.",
           "enum": [
            "NAMING",
            "FIELD_DEFAULTS",
            "VALIDATION",
            "CROSS_FIELD",
            "MANDATORY",
-           "WARNING"
+           "WARNING",
+           "FORMULA"
           ]
          },
          "asset_type_id": {
@@ -2864,7 +4485,7 @@
            },
            "root": {
             "type": "object",
-            "description": "Root node of the recursive conditions tree"
+            "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
            }
           },
           "required": [
@@ -2873,7 +4494,7 @@
           ]
          },
          "definition": {
-          "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+          "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
           "oneOf": [
            {
             "type": "object",
@@ -2907,7 +4528,7 @@
                 },
                 "field": {
                  "type": "string",
-                 "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                 "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                 },
                 "fallback": {
                  "type": "string",
@@ -2916,6 +4537,10 @@
                 "skip_if_empty": {
                  "type": "boolean",
                  "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                },
+                "dedupe_parent_segments": {
+                 "type": "boolean",
+                 "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                 },
                 "digits": {
                  "type": "integer",
@@ -3025,6 +4650,46 @@
               "minLength": 0
              }
             }
+           },
+           {
+            "type": "object",
+            "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+            "properties": {
+             "schema_version": {
+              "type": "integer",
+              "format": "int32",
+              "description": "Definition schema version",
+              "readOnly": true
+             },
+             "mode": {
+              "type": "string",
+              "description": "Formula mode",
+              "enum": [
+               "SIMPLE"
+              ],
+              "readOnly": true
+             },
+             "result_type": {
+              "type": "string",
+              "description": "Result type inferred from the AST",
+              "enum": [
+               "NUMBER",
+               "DATE"
+              ],
+              "readOnly": true
+             },
+             "expression": {
+              "type": "string",
+              "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+              "maxLength": 512,
+              "minLength": 0
+             },
+             "root": {
+              "type": "object",
+              "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+              "readOnly": true
+             }
+            }
            }
           ]
          }
@@ -3048,7 +4713,7 @@
          "properties": {
           "data": {
            "type": "object",
-           "description": "Field rule response (NAMING or FIELD_DEFAULTS)",
+           "description": "Field rule response. rule_type is NAMING, FIELD_DEFAULTS, MANDATORY, WARNING, or FORMULA, and definition and conditions follow it.",
            "properties": {
             "id": {
              "type": "string",
@@ -3081,7 +4746,8 @@
               "VALIDATION",
               "CROSS_FIELD",
               "MANDATORY",
-              "WARNING"
+              "WARNING",
+              "FORMULA"
              ]
             },
             "trigger_field": {
@@ -3097,7 +4763,7 @@
              "description": "Optional description of the rule"
             },
             "definition": {
-             "description": "Structured rule definition. Shape depends on ruleType: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING.",
+             "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
              "oneOf": [
               {
                "type": "object",
@@ -3131,7 +4797,7 @@
                    },
                    "field": {
                     "type": "string",
-                    "description": "For REF: field identifier from Constants.NAMING_FIELDS (e.g. project, asset_type_id)"
+                    "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
                    },
                    "fallback": {
                     "type": "string",
@@ -3140,6 +4806,10 @@
                    "skip_if_empty": {
                     "type": "boolean",
                     "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                   },
+                   "dedupe_parent_segments": {
+                    "type": "boolean",
+                    "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
                    },
                    "digits": {
                     "type": "integer",
@@ -3249,6 +4919,46 @@
                  "minLength": 0
                 }
                }
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+               "properties": {
+                "schema_version": {
+                 "type": "integer",
+                 "format": "int32",
+                 "description": "Definition schema version",
+                 "readOnly": true
+                },
+                "mode": {
+                 "type": "string",
+                 "description": "Formula mode",
+                 "enum": [
+                  "SIMPLE"
+                 ],
+                 "readOnly": true
+                },
+                "result_type": {
+                 "type": "string",
+                 "description": "Result type inferred from the AST",
+                 "enum": [
+                  "NUMBER",
+                  "DATE"
+                 ],
+                 "readOnly": true
+                },
+                "expression": {
+                 "type": "string",
+                 "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                 "maxLength": 512,
+                 "minLength": 0
+                },
+                "root": {
+                 "type": "object",
+                 "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                 "readOnly": true
+                }
+               }
               }
              ]
             },
@@ -3262,7 +4972,7 @@
               },
               "root": {
                "type": "object",
-               "description": "Root node of the recursive conditions tree"
+               "description": "Root node of the recursive conditions tree. A node is a JSON object with a type discriminator. GROUP node: {\"type\": \"GROUP\", \"operator\": \"AND\" or \"OR\", \"children\": [node, ...]} with at least one child; groups can nest. CLAUSE node: {\"type\": \"CLAUSE\", \"field\": field name, \"operator\": \"EQ\", \"IN\", \"NOT_EQ\" or \"NOT_IN\", \"operands\": [value, ...]} with at least one operand."
               }
              },
              "required": [
@@ -3272,11 +4982,23 @@
             },
             "rule_group_id": {
              "type": "string",
-             "description": "Group id linking granular rules authored from one admin UI row. Null when ungrouped."
+             "description": "Group id linking granular rules authored from one admin UI row. Omitted when ungrouped."
             },
             "expression": {
              "type": "string",
              "description": "Derived expression string (e.g. 'default=Carrier, readOnly=true')"
+            },
+            "operand_fields": {
+             "type": "array",
+             "description": "Field names referenced by a FORMULA expression. Omitted for other rule types.",
+             "items": {
+              "type": "string",
+              "description": "Field names referenced by a FORMULA expression. Omitted for other rule types."
+             }
+            },
+            "read_only": {
+             "type": "boolean",
+             "description": "True when a FORMULA rule makes the trigger field read-only. Omitted for other rule types."
             },
             "is_active": {
              "type": "boolean",
@@ -3291,16 +5013,20 @@
                "properties": {
                 "id": {
                  "type": "string",
+                 "description": "Identifier of the list-of-values entry",
                  "example": "12345"
                 },
                 "label": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Display label of the entry"
                 },
                 "code": {
-                 "type": "string"
+                 "type": "string",
+                 "description": "Code of the entry used in naming expressions. Omitted when the entry has no code."
                 },
                 "active": {
-                 "type": "boolean"
+                 "type": "boolean",
+                 "description": "Whether the entry is active"
                 }
                }
               }
@@ -3308,7 +5034,7 @@
             },
             "validation_errors": {
              "type": "array",
-             "description": "Validation issues detected on this rule. Null when the rule is valid; a non-empty list otherwise.",
+             "description": "Validation issues detected on this rule. Omitted when the rule is valid; a non-empty list otherwise.",
              "items": {
               "type": "object",
               "description": "Validation issue detected on a field rule at read time.",
@@ -3329,6 +5055,7 @@
                  "ASSET_TYPE_NOT_FOUND",
                  "TRADE_NOT_FOUND",
                  "ASSET_TYPE_HIDDEN_AT_PROJECT",
+                 "FORMULA_CYCLE",
                  "FIELDSET_VALIDATION_UNAVAILABLE",
                  "REFERENCE_VALIDATION_UNAVAILABLE"
                 ]
@@ -3354,7 +5081,207 @@
             },
             "overridden": {
              "type": "boolean",
-             "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when a project rule overrides the company configuration for this field (value and/or editability differs, or no company rule exists); false when the row is inherited from the company with no project override. Null in company-scoped responses."
+             "description": "Project-scope overlay indicator. Populated only in the project-scoped list view: true when the row is a project rule that replaces a company rule for the same field (same fieldset_id and trigger_field), whether or not the values differ; false for rows inherited from the company and for project rules on fields that have no company rule. Omitted in company-scoped responses."
+            },
+            "inherited_definition": {
+             "description": "Structured rule definition. Shape depends on rule_type: FieldRuleDefinitionDTO for NAMING, FieldDefaultsDefinitionDTO for FIELD_DEFAULTS, ConditionalValidationDefinitionDTO for MANDATORY/WARNING, FormulaDefinitionDTO for FORMULA.",
+             "oneOf": [
+              {
+               "type": "object",
+               "description": "Rule definition containing expression segments",
+               "properties": {
+                "expression_fields": {
+                 "type": "array",
+                 "description": "Ordered list of expression segments",
+                 "items": {
+                  "type": "object",
+                  "description": "Expression segment for naming rule",
+                  "properties": {
+                   "type": {
+                    "type": "string",
+                    "enum": [
+                     "LITERAL",
+                     "REF",
+                     "DELIMITER",
+                     "SEQ"
+                    ]
+                   },
+                   "order": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Display order of the segment",
+                    "minimum": 1
+                   },
+                   "value": {
+                    "type": "string",
+                    "description": "For LITERAL: static text value"
+                   },
+                   "field": {
+                    "type": "string",
+                    "description": "For REF: field identifier, as returned by the naming standard fields operation (e.g. project, asset_type_id, custom_field_1234)"
+                   },
+                   "fallback": {
+                    "type": "string",
+                    "description": "For REF: fallback when field value is null or empty"
+                   },
+                   "skip_if_empty": {
+                    "type": "boolean",
+                    "description": "For REF: when true, omit this segment (and collapse delimiters) if the resolved value is empty instead of using fallback. Mutually exclusive with fallback. Default false."
+                   },
+                   "dedupe_parent_segments": {
+                    "type": "boolean",
+                    "description": "For REF parent_asset_id only: when true, enable ancestor segment de-duplication by dropping other REF segments whose values are already represented in the parent asset ID. Default false."
+                   },
+                   "digits": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "For SEQ: number of digits for padding (e.g. 3 -> 001)"
+                   },
+                   "start_value": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "For SEQ: optional starting sequence number"
+                   },
+                   "char": {
+                    "type": "string",
+                    "description": "For DELIMITER: single character (e.g. \"-\", \"_\")"
+                   }
+                  },
+                  "required": [
+                   "order",
+                   "type"
+                  ]
+                 },
+                 "maxItems": 2147483647,
+                 "minItems": 1
+                }
+               },
+               "required": [
+                "expression_fields"
+               ]
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FIELD_DEFAULTS rules (actions-based)",
+               "properties": {
+                "actions": {
+                 "type": "array",
+                 "description": "Non-empty list of actions to apply. Must include exactly one SET_DEFAULT; SET_READ_ONLY is optional and appears at most once.",
+                 "items": {
+                  "type": "object",
+                  "description": "A single action inside a field rule definition",
+                  "properties": {
+                   "type": {
+                    "type": "string",
+                    "description": "Action type (SET_DEFAULT, SET_READ_ONLY)",
+                    "enum": [
+                     "SET_DEFAULT",
+                     "SET_READ_ONLY"
+                    ]
+                   },
+                   "value": {
+                    "type": "object",
+                    "description": "Action value. For SET_DEFAULT: matches the Asset custom_fields storage format (String/Number/Boolean for primitives, {id, name} for reference types). For SET_READ_ONLY: Boolean true/false."
+                   },
+                   "data_type": {
+                    "type": "string",
+                    "description": "FieldType key (required for SET_DEFAULT; null for SET_READ_ONLY)",
+                    "enum": [
+                     "boolean",
+                     "cost_code",
+                     "datetime",
+                     "datetime/time",
+                     "datetime/mm_yyyy",
+                     "datetime/yyyy",
+                     "decimal",
+                     "decimal/currency",
+                     "location",
+                     "login_information",
+                     "login_information/project_directory",
+                     "login_informations",
+                     "lov_entries",
+                     "lov_entry",
+                     "lov_entry/radio_button",
+                     "lov_entry/with_code",
+                     "prequal_file_uploads",
+                     "prostore_files",
+                     "rich_text",
+                     "rich_text/read_only",
+                     "string",
+                     "string/phone_number",
+                     "vendor"
+                    ]
+                   },
+                   "message": {
+                    "type": "string",
+                    "description": "Optional message (reserved for future action types like SET_REQUIRED)"
+                   }
+                  },
+                  "required": [
+                   "type"
+                  ]
+                 },
+                 "maxItems": 2147483647,
+                 "minItems": 1
+                }
+               },
+               "required": [
+                "actions"
+               ]
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for MANDATORY/WARNING rules (optional custom message)",
+               "properties": {
+                "message": {
+                 "type": "string",
+                 "description": "Optional custom validation message shown when the rule fires",
+                 "maxLength": 512,
+                 "minLength": 0
+                }
+               }
+              },
+              {
+               "type": "object",
+               "description": "Rule definition for FORMULA rules (infix expression + parsed AST)",
+               "properties": {
+                "schema_version": {
+                 "type": "integer",
+                 "format": "int32",
+                 "description": "Definition schema version",
+                 "readOnly": true
+                },
+                "mode": {
+                 "type": "string",
+                 "description": "Formula mode",
+                 "enum": [
+                  "SIMPLE"
+                 ],
+                 "readOnly": true
+                },
+                "result_type": {
+                 "type": "string",
+                 "description": "Result type inferred from the AST",
+                 "enum": [
+                  "NUMBER",
+                  "DATE"
+                 ],
+                 "readOnly": true
+                },
+                "expression": {
+                 "type": "string",
+                 "description": "Infix expression. Required on write. Responses return the canonical form (ASCII operators, minimal parentheses). Maximum 512 characters.",
+                 "maxLength": 512,
+                 "minLength": 0
+                },
+                "root": {
+                 "type": "object",
+                 "description": "Parsed AST. Read-only on the public write path; ignored if sent with expression. Discriminated by type: FIELD, CONSTANT, or BINARY. BINARY nodes nest left/right.",
+                 "readOnly": true
+                }
+               }
+              }
+             ]
             },
             "created_at": {
              "type": "string",
@@ -3437,25 +5364,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create',\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE',\n    'content-type': 'application/json'\n  },\n  body: {\n    rule_type: 'NAMING',\n    asset_type_id: 'string',\n    fieldset_id: 'string',\n    trigger_field: 'string',\n    rule_name: 'string',\n    description: 'string',\n    is_active: true,\n    rule_group_id: 'string',\n    conditions: {schema_version: 0, root: {}},\n    definition: {\n      expression_fields: [\n        {\n          type: 'LITERAL',\n          order: 1,\n          value: 'string',\n          field: 'string',\n          fallback: 'string',\n          skip_if_empty: true,\n          digits: 0,\n          start_value: 0,\n          char: 'string'\n        }\n      ]\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create',\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE',\n    'content-type': 'application/json'\n  },\n  body: {\n    rule_type: 'NAMING',\n    asset_type_id: 'string',\n    fieldset_id: 'string',\n    trigger_field: 'string',\n    rule_name: 'string',\n    description: 'string',\n    is_active: true,\n    rule_group_id: 'string',\n    conditions: {schema_version: 0, root: {}},\n    definition: {\n      expression_fields: [\n        {\n          type: 'LITERAL',\n          order: 1,\n          value: 'string',\n          field: 'string',\n          fallback: 'string',\n          skip_if_empty: true,\n          dedupe_parent_segments: true,\n          digits: 0,\n          start_value: 0,\n          char: 'string'\n        }\n      ]\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\npayload = \"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/assets/settings/field_rules/create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\npayload = \"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"dedupe_parent_segments\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/assets/settings/field_rules/create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rule_type\":\"NAMING\",\"asset_type_id\":\"string\",\"fieldset_id\":\"string\",\"trigger_field\":\"string\",\"rule_name\":\"string\",\"description\":\"string\",\"is_active\":true,\"rule_group_id\":\"string\",\"conditions\":{\"schema_version\":0,\"root\":{}},\"definition\":{\"expression_fields\":[{\"type\":\"LITERAL\",\"order\":1,\"value\":\"string\",\"field\":\"string\",\"fallback\":\"string\",\"skip_if_empty\":true,\"digits\":0,\"start_value\":0,\"char\":\"string\"}]}}'"
+      "content": "curl --request POST \\\n  --url http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"rule_type\":\"NAMING\",\"asset_type_id\":\"string\",\"fieldset_id\":\"string\",\"trigger_field\":\"string\",\"rule_name\":\"string\",\"description\":\"string\",\"is_active\":true,\"rule_group_id\":\"string\",\"conditions\":{\"schema_version\":0,\"root\":{}},\"definition\":{\"expression_fields\":[{\"type\":\"LITERAL\",\"order\":1,\"value\":\"string\",\"field\":\"string\",\"fallback\":\"string\",\"skip_if_empty\":true,\"dedupe_parent_segments\":true,\"digits\":0,\"start_value\":0,\"char\":\"string\"}]}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/settings/field_rules/create\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"rule_type\\\":\\\"NAMING\\\",\\\"asset_type_id\\\":\\\"string\\\",\\\"fieldset_id\\\":\\\"string\\\",\\\"trigger_field\\\":\\\"string\\\",\\\"rule_name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"is_active\\\":true,\\\"rule_group_id\\\":\\\"string\\\",\\\"conditions\\\":{\\\"schema_version\\\":0,\\\"root\\\":{}},\\\"definition\\\":{\\\"expression_fields\\\":[{\\\"type\\\":\\\"LITERAL\\\",\\\"order\\\":1,\\\"value\\\":\\\"string\\\",\\\"field\\\":\\\"string\\\",\\\"fallback\\\":\\\"string\\\",\\\"skip_if_empty\\\":true,\\\"dedupe_parent_segments\\\":true,\\\"digits\\\":0,\\\"start_value\\\":0,\\\"char\\\":\\\"string\\\"}]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

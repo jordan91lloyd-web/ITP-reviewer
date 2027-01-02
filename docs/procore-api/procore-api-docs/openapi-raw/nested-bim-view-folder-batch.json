@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Create a batch of BIM View Folder by path",
-    "description": "Creates a batch of nested BIM folders as per path provided. If the folder corresponding to a\npath exists, the folder at the lowest level is returned.",
+    "description": "Creates a batch of nested BIM View Folders from the paths provided. For each path, any missing folders are created and the folder at the lowest level is returned; items that fail validation are returned in `errors`.",
     "tags": [
      "BIM View Folders"
     ],
@@ -46,7 +46,7 @@
          },
          "view": {
           "type": "string",
-          "description": "Specify response schema view",
+          "description": "Response view for the returned folders. Defaults to `normal`; `compact` returns only IDs.",
           "enum": [
            "compact",
            "normal",
@@ -55,7 +55,7 @@
          },
          "bim_view_folders": {
           "type": "array",
-          "description": "An array of nested BIM View Folder payload",
+          "description": "Nested BIM View Folder paths to find or create.",
           "items": {
            "type": "object",
            "required": [
@@ -65,15 +65,16 @@
            "properties": {
             "path": {
              "type": "array",
+             "description": "Ordered folder names from the top-level folder down to the target folder.",
              "items": {
               "type": "string",
-              "description": "View Folder name",
+              "description": "Name of a view folder in the path.",
               "example": "Mechanical"
              }
             },
             "bim_file_id": {
              "type": "integer",
-             "description": "Id of BimFile to associate",
+             "description": "ID of the BIM File the view folders belong to.",
              "example": 196
             }
            }
@@ -101,45 +102,45 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the BIM View Folder.",
               "example": 109
              },
              "name": {
               "type": "string",
-              "description": "Name of view folder",
+              "description": "Name of the view folder.",
               "example": "Mechanical"
              },
              "parent_id": {
               "type": "integer",
               "nullable": true,
-              "description": "Id of parent BimViewFolder",
+              "description": "ID of the parent BIM View Folder. Null for top-level folders.",
               "example": 168
              },
              "bim_file_id": {
               "type": "integer",
-              "description": "Id of associated BimFile",
+              "description": "ID of the BIM File the view folder belongs to.",
               "example": 196
              },
              "project_id": {
               "type": "integer",
-              "description": "Project Id",
+              "description": "ID of the project the view folder belongs to.",
               "example": 101
              },
              "created_by_id": {
               "type": "integer",
-              "description": "Id if creator",
+              "description": "ID of the user who created the view folder.",
               "example": 137
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Created date",
+              "description": "Timestamp when the view folder was created.",
               "example": "2018-04-19T09:36:42Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Updated date",
+              "description": "Timestamp when the view folder was last updated.",
               "example": "2018-04-20T09:36:42Z"
              }
             }
@@ -159,15 +160,16 @@
               "properties": {
                "path": {
                 "type": "array",
+                "description": "Folder path from the submitted item that failed.",
                 "items": {
                  "type": "string",
-                 "description": "View Folder name",
+                 "description": "Name of a view folder in the path.",
                  "example": "Mechanical"
                 }
                },
                "bim_file_id": {
                 "type": "integer",
-                "description": "Id of BimFile to associate",
+                "description": "BIM File ID from the submitted item that failed.",
                 "example": 196
                }
               }
@@ -177,6 +179,7 @@
               "properties": {
                "errors": {
                 "type": "object",
+                "description": "Validation error messages for the failed item, keyed by attribute name.",
                 "properties": {
                  "field_name": {
                   "type": "array",
@@ -291,6 +294,9 @@
         }
        }
       }
+     },
+     "413": {
+      "description": "Payload Too Large. Too many BIM View Folder payloads were submitted."
      },
      "default": {
       "description": "Unexpected error",
