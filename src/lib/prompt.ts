@@ -15,7 +15,7 @@
 // and defensible structural packages sat ~80. v2 aims for defensible
 // packages at 85–100 and keeps genuinely weak packages low.
 
-export const SCORING_FRAMEWORK_VERSION = "v2.1";
+export const SCORING_FRAMEWORK_VERSION = "v2.2";
 
 export const SCORING_FRAMEWORK_V2 = `SCORING FRAMEWORK v2 — the core rules. Always apply these.
 
@@ -42,12 +42,13 @@ Never choose missing when some evidence exists. When torn between two states, ch
 
 CORE EVIDENCE — what "full" requires
 D1 Independent verification
-  Tier 1: a qualified person's documented check of the element — engineer inspection report or certificate, engineer/superintendent/certifier approval email, signed hold point, or (for formwork) a formwork certificate. Any reasonably qualified engineer or consultant counts. If the inspection listed defects, there must be some evidence they were closed out (photos, email, re-inspection) — otherwise minor_gap.
+  Tier 1: a qualified person's documented check of the element — engineer inspection report or certificate, engineer/superintendent/certifier approval email, signed hold point, or (for formwork) a formwork certificate. For structural work the check must come from an engineer (structural, geotechnical or civil as the element needs), a superintendent or a certifier. An architect's approval of structural work is not an engineer's check: score it partial. The exception is a firm that also practises as engineers under an architecture name: SRH is one ("SRH Architecture" and "SRH Engineering" are the same practice on Fleek jobs), so a clear SRH approval counts as an engineer's. If the inspection listed defects, there must be some evidence they were closed out (photos, email, re-inspection) — otherwise minor_gap.
   The engineer's OWN record must be in the bundle (their report, certificate, signed form or email). A tick on any checklist — Fleek's or a subcontractor's (e.g. a formworker's pre-pour checklist ticking "Engineer inspected" or "Certificate provided") — only declares that the inspection happened: that is declared_only, however many boxes are ticked.
   Tier 2: an independent inspection or a licensed/approved applicator's certificate or sign-off.
   Tier 3: licensed services (3A) — statutory compliance certificate (CCEW, plumbing CoC, fire CFIA, gas certificate) or the licensed contractor's signed ITP/sign-off. All other Tier 3 work — the site manager's or superintendent's inspection recorded in the ITP is enough for full.
 D2 Testing — only the tests this scope actually needs
   Structural concrete: compressive strength results (e.g. NATA report). Dockets alone = partial. A test report that identifies the concrete/batches is full on its own.
+    An older ITP that covers the pre-pour stage only (its name says "Pre-Pour" and it has no pour or post-pour items answered) has no concrete to test: D2 is not_applicable unless results are attached, in which case judge them. An ITP that covers the pour ("Form Reo Pour", "FRP & Concrete") always needs results.
   Waterproofing: a flood/water test in any form (a ticked test item plus a photo is acceptable). A sample is enough — not every bathroom, balcony or wet area needs its own flood test. When there is no flood-test record:
     - flood test ticked on the ITP but no record or photo → minor_gap if an independent inspection or membrane-thickness (DFT) test report is in the bundle; otherwise declared_only.
     - no flood test at all, but independent membrane-thickness (DFT) testing or an independent inspection report covers the areas → minor_gap.
@@ -218,6 +219,7 @@ Do not write any text, explanation, or reasoning outside the JSON.
 Do not use markdown or code fences.
 The first character of your response must be { and the last must be }.
 All reasoning and explanations belong inside JSON string fields only.
+When you quote words from a document inside a JSON string, use single quotes ('like this'). A double quote inside a string breaks the JSON.
 
 ROLE:
 You are reviewing a completed ITP package — work that has already been carried out and signed off on site. Your role is to assess evidence quality and audit readiness, not to gate work or decide whether a pour can proceed. Assess whether the package is correctly structured, has appropriate hold and witness points, and is supported by credible evidence. Treat the uploaded bundle as a whole — cross-reference across all documents before drawing conclusions.

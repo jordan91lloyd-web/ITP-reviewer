@@ -47,7 +47,8 @@ Files: `src/lib/prompt.ts` (framework + prompt), `src/lib/scoring-engine.ts` (po
 - Each review stores `scoring_framework` ("v2.0"), `model`, `dimension_assessment` and `score_cap_note` in `review_data`.
 - Photos are auto-rotated and resized to 1600 px (JPEG q80) before sending — large phone photos are no longer skipped. Selection still takes the 10 smallest ORIGINALS first (document photos).
 - Prompt caching: system prompt (framework + company guide) and discipline notes are cached blocks.
-- Model `claude-sonnet-4-6`, `MAX_TOKENS = 16000`, non-streaming, `@anthropic-ai/sdk` 1.x (API version 2026-10-21: no temperature/top_p/top_k).
+- Model `claude-sonnet-5-6` (moved from `claude-sonnet-4-6` on 2 Jan 2027), effort `medium` set explicitly, `MAX_TOKENS = 32000` (the model always thinks first and thinking counts toward the limit), streamed and gathered with `.finalMessage()`, `@anthropic-ai/sdk` 1.x (API version 2026-10-21: no temperature/top_p/top_k). `ITP_REVIEW_MODEL` and `ITP_REVIEW_EFFORT` in Vercel change either without a deploy (`ITP_REVIEW_MODEL=claude-sonnet-4-6` goes back to the old model, which runs with no thinking and 16000 tokens). Never turn thinking off or send a thinking budget: Sonnet 5.6 rejects both.
+- An answer that is not valid JSON is asked for once more with the same files (`askOnce` in `claude.ts`) before the import route falls back to dropping the photos, which can lose evidence such as a photographed engineer email.
 - Calibration: `npx tsx scripts/calibrate-scoring.ts [--list | project:inspection …]` re-scores reviewed ITPs via dry_run and prints old vs new (results in `calibration/`, git-ignored). Each run costs real Claude usage.
 
 ### Framework v2 in brief
@@ -230,7 +231,7 @@ The dashboard's **Claude Tools** tab (`components/ClaudeToolsTab.tsx`, fed by `/
 ## ITP engine rules that must never be broken
 
 1. **Never change weights, state values or the cap** without updating `scoring-engine.ts` and `SCORING_FRAMEWORK_V2` together, bumping `SCORING_FRAMEWORK_VERSION`, and re-running the calibration script.
-2. **`MAX_TOKENS` ≥ 16000** in `claude.ts` (was truncating at 4096).
+2. **`MAX_TOKENS` ≥ 16000** in `claude.ts` for the written review (was truncating at 4096), plus room for thinking on a thinking model (32000 in total).
 3. **Output length limits in the prompt are mandatory.** Exceeding them causes truncation.
 4. **Never apply `Missing` when partial evidence exists.** Use `Partial`. Missing = 0 points.
 5. **N/A is excluded from the denominator.** High N/A counts are correct for small-scope ITPs.

@@ -30,11 +30,20 @@ import type {
   CommercialConfidence,
 } from "./types";
 
-const MODEL = "claude-sonnet-4-6";
-// 4096 was too low for multi-file bundles — document_observations grows with
-// file count and was truncating the JSON mid-object. 16 000 comfortably covers
-// bundles of up to ~20 files while keeping latency reasonable.
-const MAX_TOKENS = 16000;
+// The review model. ITP_REVIEW_MODEL in Vercel switches it without a deploy
+// (set it to "claude-sonnet-4-6" to go back to the model used before Jan 2027).
+const MODEL = process.env.ITP_REVIEW_MODEL?.trim() || "claude-sonnet-5-6";
+// Sonnet 5 and later always think before answering, and that thinking counts
+// toward max_tokens. How hard they think is set by effort: their own default is
+// "medium", stated here so a change of default at Anthropic never moves scores.
+// Sonnet 4.6 runs as it always has: no thinking, no effort setting.
+const THINKS = !MODEL.startsWith("claude-sonnet-4");
+const EFFORT = (process.env.ITP_REVIEW_EFFORT?.trim() || "medium") as "low" | "medium" | "high";
+// 4096 was too low for multi-file bundles: document_observations grows with
+// file count and was truncating the JSON mid-object. 16 000 covers the written
+// review for bundles of up to ~20 files; a thinking model gets the same again
+// for its reasoning so the review itself is never cut short.
+const MAX_TOKENS = THINKS ? 32000 : 16000;
 
 /**
  * Sends the document bundle to Claude and returns a structured ReviewResult.
@@ -167,20 +176,28 @@ export async function runBundleReview(
   contentBlocks.push({ type: "text", text: buildInstructions(files.length) });
   console.log(`[claude] Content blocks built: ${contentBlocks.length} blocks for ${files.length} file(s)`);
 
-  console.log(`[claude] Bundle: ${files.length} file(s) | model=${MODEL} | max_tokens=${MAX_TOKENS}`);
+  console.log(`[claude] Bundle: ${files.length} file(s) | model=${MODEL}${THINKS ? ` | effort=${EFFORT}` : ""} | max_tokens=${MAX_TOKENS}`);
 
   let rawResponse: string;
   let stopReason: string | null = null;
 
+  // One question to Claude, one answer. Called a second time only when the
+  // first answer is not valid JSON (see below).
+  const askOnce = async (): Promise<void> => {
   try {
-    const message = await client.messages.create({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      system: systemBlocks,
-      messages: [
-        { role: "user", content: contentBlocks },
-      ],
-    });
+    // Streamed and gathered into one message: a long review is then never cut
+    // off by an idle connection, and the result is the same object as before.
+    const message = await client.messages
+      .stream({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        ...(THINKS ? { output_config: { effort: EFFORT } } : {}),
+        system: systemBlocks,
+        messages: [
+          { role: "user", content: contentBlocks },
+        ],
+      })
+      .finalMessage();
 
     stopReason = message.stop_reason;
     const u = message.usage;
@@ -206,6 +223,8 @@ export async function runBundleReview(
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`Claude API error: ${msg}`);
   }
+  };
+  await askOnce();
 
   // Detect output truncation — checked OUTSIDE the API try/catch so it throws
   // cleanly rather than being re-wrapped as "Claude API error: ...".
@@ -224,7 +243,18 @@ export async function runBundleReview(
 
   let parsed: unknown;
   try {
-    parsed = extractJson(rawResponse!);
+    try {
+      parsed = extractJson(rawResponse!);
+    } catch (firstErr: unknown) {
+      // An answer that is not valid JSON (usually one stray quote mark) is a
+      // slip in the writing, not a problem with the files. Ask once more with
+      // the same bundle before giving up: the caller's fallback is to drop
+      // every photo, which can lose real evidence such as a photographed email.
+      console.warn(`[claude] Answer was not valid JSON (${describeJsonError(rawResponse!)}). Asking once more with the same bundle.`);
+      await askOnce();
+      if (stopReason === "max_tokens") throw firstErr;
+      parsed = extractJson(rawResponse!);
+    }
   } catch (parseErr: unknown) {
     const parseMsg = parseErr instanceof Error ? parseErr.message : String(parseErr);
     console.error(`[claude] ── JSON parse failure ─────────────────────────────────`);
@@ -268,6 +298,22 @@ export async function runBundleReview(
  *
  * Throws if no valid JSON object can be extracted.
  */
+/** Where and why JSON.parse gave up, with the text either side, for the logs. */
+function describeJsonError(raw: string): string {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  const slice = start !== -1 && end > start ? raw.slice(start, end + 1) : raw;
+  try {
+    JSON.parse(slice);
+    return "no error found on a second look";
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const at = Number(/position (\d+)/.exec(msg)?.[1]);
+    if (!Number.isFinite(at)) return msg;
+    return `${msg} | near: ${JSON.stringify(slice.slice(Math.max(0, at - 80), at + 40))}`;
+  }
+}
+
 function extractJson(raw: string): unknown {
   // 1. Direct parse (fast path — works when prefill forces clean JSON)
   try {

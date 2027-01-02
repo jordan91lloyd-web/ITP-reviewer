@@ -42,7 +42,7 @@ interface ReviewRow {
   score: number;
   score_band: string;
   procore_updated_at: string | null;
-  /** review_data.scoring_framework ("v2.0", "v2.1"); null for v1 reviews. */
+  /** review_data.scoring_framework ("v2.0", "v2.1", "v2.2"); null for v1 reviews. */
   framework: string | null;
 }
 
