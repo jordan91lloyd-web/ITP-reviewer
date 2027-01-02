@@ -102,13 +102,16 @@ Respond with ONLY a JSON array, nothing else:
     console.log("[generate-action-items] step 2: calling Claude");
 
     const claudePromise = anthropic.messages.create({
-      model:      "claude-sonnet-4-6",
-      max_tokens: 800,
+      // Sonnet 5.6 always thinks first and that counts toward max_tokens, so
+      // there is room for it; low effort keeps this short job quick.
+      model:      "claude-sonnet-5-6",
+      max_tokens: 4000,
+      output_config: { effort: "low" },
       system:     "You are a construction QA assistant. Generate specific actionable items for a site manager. Respond only with a JSON array.",
       messages: [{ role: "user", content: userPrompt }],
     });
     const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Claude timeout after 15s")), 15000)
+      setTimeout(() => reject(new Error("Claude timeout after 40s")), 40000)
     );
     const message = await Promise.race([claudePromise, timeoutPromise]);
 
