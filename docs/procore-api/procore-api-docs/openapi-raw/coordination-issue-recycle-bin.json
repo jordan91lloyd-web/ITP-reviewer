@@ -535,42 +535,155 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Location ID",
+                "description": "Unique identifier for the location.",
                 "example": 15504
                },
                "name": {
                 "type": "string",
-                "description": "Location name",
+                "description": "Full hierarchical path of the location.",
                 "example": "North Building>First Floor>Electrical Closet"
                },
                "node_name": {
                 "type": "string",
-                "description": "Location node name",
+                "description": "Name of this location node within its parent.",
                 "example": "Electrical Closet"
                },
                "parent_id": {
                 "type": "integer",
-                "description": "Location parent id",
+                "description": "ID of the parent location. Null for root locations.",
                 "example": 788866,
                 "nullable": true
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of Location creation",
+                "description": "Timestamp when the location was created.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of last update to Location",
+                "description": "Timestamp when the location was last updated.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "code": {
                 "type": "string",
-                "description": "The unique code for this Location",
+                "description": "Unique code for the location within the project. Null if unset.",
                 "example": "L1",
                 "nullable": true
+               },
+               "location_drawing_metadata": {
+                "type": "object",
+                "title": "LocationDrawingMetadata",
+                "nullable": true,
+                "description": "Drawing placement metadata for the location.",
+                "properties": {
+                 "drawing_revision_id": {
+                  "type": "integer",
+                  "description": "ID of the associated drawing revision.",
+                  "example": 42
+                 },
+                 "extracted_location_hierarchy_id": {
+                  "type": "integer",
+                  "description": "ID of the extracted location hierarchy that produced this metadata.",
+                  "example": 7,
+                  "nullable": true
+                 },
+                 "x": {
+                  "type": "number",
+                  "description": "Horizontal position on the drawing, from 0 to 1.",
+                  "example": 0.88,
+                  "nullable": true
+                 },
+                 "y": {
+                  "type": "number",
+                  "description": "Vertical position on the drawing, from 0 to 1.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "w": {
+                  "type": "number",
+                  "description": "Width on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "h": {
+                  "type": "number",
+                  "description": "Height on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "ml_generated_node_id": {
+                  "type": "integer",
+                  "description": "ID of the generated node associated with this metadata, if any.",
+                  "example": 101,
+                  "nullable": true
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was created.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was last updated.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "overridden": {
+                  "type": "boolean",
+                  "description": "Whether the metadata was manually overridden.",
+                  "example": false
+                 },
+                 "boundary_coordinates": {
+                  "type": "array",
+                  "description": "Polygon boundary coordinates on the drawing.",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "x": {
+                     "type": "number",
+                     "example": 0.1
+                    },
+                    "y": {
+                     "type": "number",
+                     "example": 0.1
+                    }
+                   }
+                  }
+                 },
+                 "zoom_x": {
+                  "type": "number",
+                  "description": "Horizontal zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "zoom_y": {
+                  "type": "number",
+                  "description": "Vertical zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "dpi": {
+                  "type": "integer",
+                  "description": "DPI of the drawing image used for placement.",
+                  "example": 72,
+                  "nullable": true
+                 },
+                 "drawing_png_file_id": {
+                  "type": "string",
+                  "description": "File ID of the drawing PNG used for placement.",
+                  "example": "file-abc123",
+                  "nullable": true
+                 },
+                 "drawing_png_url": {
+                  "type": "string",
+                  "description": "URL of the drawing PNG used for placement.",
+                  "example": "https://example.com/drawing.png",
+                  "nullable": true
+                 }
+                }
                }
               }
              },
@@ -673,6 +786,32 @@
                }
               }
              },
+             "template": {
+              "type": "object",
+              "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Template ID",
+                "example": 42
+               },
+               "abbreviation": {
+                "type": "string",
+                "description": "Short template abbreviation (up to 4 characters).",
+                "example": "ARCH"
+               },
+               "category_id": {
+                "type": "integer",
+                "description": "ID of the template's category.",
+                "example": 7
+               },
+               "display_name": {
+                "type": "string",
+                "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+                "example": "Architectural > ARCH"
+               }
+              }
+             },
              "created_at": {
               "type": "string",
               "format": "date-time",
@@ -701,7 +840,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the BIM Viewpoint.",
                    "example": 206
                   },
                   "bim_file_id": {
@@ -712,19 +851,19 @@
                   "view_folder_id": {
                    "type": "integer",
                    "nullable": true,
-                   "description": "ID of associated BIM View Folder",
+                   "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                    "example": 316
                   },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Created date",
+                   "description": "Timestamp when the viewpoint was created.",
                    "example": "2018-04-19T09:36:42Z"
                   },
                   "updated_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Updated date",
+                   "description": "Timestamp when the viewpoint was last updated.",
                    "example": "2018-04-20T09:36:42Z"
                   },
                   "snapshot": {
@@ -757,7 +896,7 @@
                   },
                   "render_mode": {
                    "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
+                   "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                    "enum": [
                     "shaded",
                     "xray"
@@ -1574,42 +1713,155 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Location ID",
+                "description": "Unique identifier for the location.",
                 "example": 15504
                },
                "name": {
                 "type": "string",
-                "description": "Location name",
+                "description": "Full hierarchical path of the location.",
                 "example": "North Building>First Floor>Electrical Closet"
                },
                "node_name": {
                 "type": "string",
-                "description": "Location node name",
+                "description": "Name of this location node within its parent.",
                 "example": "Electrical Closet"
                },
                "parent_id": {
                 "type": "integer",
-                "description": "Location parent id",
+                "description": "ID of the parent location. Null for root locations.",
                 "example": 788866,
                 "nullable": true
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of Location creation",
+                "description": "Timestamp when the location was created.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of last update to Location",
+                "description": "Timestamp when the location was last updated.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "code": {
                 "type": "string",
-                "description": "The unique code for this Location",
+                "description": "Unique code for the location within the project. Null if unset.",
                 "example": "L1",
                 "nullable": true
+               },
+               "location_drawing_metadata": {
+                "type": "object",
+                "title": "LocationDrawingMetadata",
+                "nullable": true,
+                "description": "Drawing placement metadata for the location.",
+                "properties": {
+                 "drawing_revision_id": {
+                  "type": "integer",
+                  "description": "ID of the associated drawing revision.",
+                  "example": 42
+                 },
+                 "extracted_location_hierarchy_id": {
+                  "type": "integer",
+                  "description": "ID of the extracted location hierarchy that produced this metadata.",
+                  "example": 7,
+                  "nullable": true
+                 },
+                 "x": {
+                  "type": "number",
+                  "description": "Horizontal position on the drawing, from 0 to 1.",
+                  "example": 0.88,
+                  "nullable": true
+                 },
+                 "y": {
+                  "type": "number",
+                  "description": "Vertical position on the drawing, from 0 to 1.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "w": {
+                  "type": "number",
+                  "description": "Width on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "h": {
+                  "type": "number",
+                  "description": "Height on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "ml_generated_node_id": {
+                  "type": "integer",
+                  "description": "ID of the generated node associated with this metadata, if any.",
+                  "example": 101,
+                  "nullable": true
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was created.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was last updated.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "overridden": {
+                  "type": "boolean",
+                  "description": "Whether the metadata was manually overridden.",
+                  "example": false
+                 },
+                 "boundary_coordinates": {
+                  "type": "array",
+                  "description": "Polygon boundary coordinates on the drawing.",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "x": {
+                     "type": "number",
+                     "example": 0.1
+                    },
+                    "y": {
+                     "type": "number",
+                     "example": 0.1
+                    }
+                   }
+                  }
+                 },
+                 "zoom_x": {
+                  "type": "number",
+                  "description": "Horizontal zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "zoom_y": {
+                  "type": "number",
+                  "description": "Vertical zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "dpi": {
+                  "type": "integer",
+                  "description": "DPI of the drawing image used for placement.",
+                  "example": 72,
+                  "nullable": true
+                 },
+                 "drawing_png_file_id": {
+                  "type": "string",
+                  "description": "File ID of the drawing PNG used for placement.",
+                  "example": "file-abc123",
+                  "nullable": true
+                 },
+                 "drawing_png_url": {
+                  "type": "string",
+                  "description": "URL of the drawing PNG used for placement.",
+                  "example": "https://example.com/drawing.png",
+                  "nullable": true
+                 }
+                }
                }
               }
              },
@@ -1712,6 +1964,32 @@
                }
               }
              },
+             "template": {
+              "type": "object",
+              "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Template ID",
+                "example": 42
+               },
+               "abbreviation": {
+                "type": "string",
+                "description": "Short template abbreviation (up to 4 characters).",
+                "example": "ARCH"
+               },
+               "category_id": {
+                "type": "integer",
+                "description": "ID of the template's category.",
+                "example": 7
+               },
+               "display_name": {
+                "type": "string",
+                "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+                "example": "Architectural > ARCH"
+               }
+              }
+             },
              "created_at": {
               "type": "string",
               "format": "date-time",
@@ -1740,7 +2018,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the BIM Viewpoint.",
                    "example": 206
                   },
                   "bim_file_id": {
@@ -1751,19 +2029,19 @@
                   "view_folder_id": {
                    "type": "integer",
                    "nullable": true,
-                   "description": "ID of associated BIM View Folder",
+                   "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                    "example": 316
                   },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Created date",
+                   "description": "Timestamp when the viewpoint was created.",
                    "example": "2018-04-19T09:36:42Z"
                   },
                   "updated_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Updated date",
+                   "description": "Timestamp when the viewpoint was last updated.",
                    "example": "2018-04-20T09:36:42Z"
                   },
                   "snapshot": {
@@ -1796,7 +2074,7 @@
                   },
                   "render_mode": {
                    "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
+                   "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                    "enum": [
                     "shaded",
                     "xray"
@@ -2644,42 +2922,155 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Location ID",
+               "description": "Unique identifier for the location.",
                "example": 15504
               },
               "name": {
                "type": "string",
-               "description": "Location name",
+               "description": "Full hierarchical path of the location.",
                "example": "North Building>First Floor>Electrical Closet"
               },
               "node_name": {
                "type": "string",
-               "description": "Location node name",
+               "description": "Name of this location node within its parent.",
                "example": "Electrical Closet"
               },
               "parent_id": {
                "type": "integer",
-               "description": "Location parent id",
+               "description": "ID of the parent location. Null for root locations.",
                "example": 788866,
                "nullable": true
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of Location creation",
+               "description": "Timestamp when the location was created.",
                "example": "2016-08-01T23:33:54Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Location",
+               "description": "Timestamp when the location was last updated.",
                "example": "2016-08-01T23:33:54Z"
               },
               "code": {
                "type": "string",
-               "description": "The unique code for this Location",
+               "description": "Unique code for the location within the project. Null if unset.",
                "example": "L1",
                "nullable": true
+              },
+              "location_drawing_metadata": {
+               "type": "object",
+               "title": "LocationDrawingMetadata",
+               "nullable": true,
+               "description": "Drawing placement metadata for the location.",
+               "properties": {
+                "drawing_revision_id": {
+                 "type": "integer",
+                 "description": "ID of the associated drawing revision.",
+                 "example": 42
+                },
+                "extracted_location_hierarchy_id": {
+                 "type": "integer",
+                 "description": "ID of the extracted location hierarchy that produced this metadata.",
+                 "example": 7,
+                 "nullable": true
+                },
+                "x": {
+                 "type": "number",
+                 "description": "Horizontal position on the drawing, from 0 to 1.",
+                 "example": 0.88,
+                 "nullable": true
+                },
+                "y": {
+                 "type": "number",
+                 "description": "Vertical position on the drawing, from 0 to 1.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "w": {
+                 "type": "number",
+                 "description": "Width on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "h": {
+                 "type": "number",
+                 "description": "Height on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "ml_generated_node_id": {
+                 "type": "integer",
+                 "description": "ID of the generated node associated with this metadata, if any.",
+                 "example": 101,
+                 "nullable": true
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was created.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was last updated.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "overridden": {
+                 "type": "boolean",
+                 "description": "Whether the metadata was manually overridden.",
+                 "example": false
+                },
+                "boundary_coordinates": {
+                 "type": "array",
+                 "description": "Polygon boundary coordinates on the drawing.",
+                 "items": {
+                  "type": "object",
+                  "properties": {
+                   "x": {
+                    "type": "number",
+                    "example": 0.1
+                   },
+                   "y": {
+                    "type": "number",
+                    "example": 0.1
+                   }
+                  }
+                 }
+                },
+                "zoom_x": {
+                 "type": "number",
+                 "description": "Horizontal zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "zoom_y": {
+                 "type": "number",
+                 "description": "Vertical zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "dpi": {
+                 "type": "integer",
+                 "description": "DPI of the drawing image used for placement.",
+                 "example": 72,
+                 "nullable": true
+                },
+                "drawing_png_file_id": {
+                 "type": "string",
+                 "description": "File ID of the drawing PNG used for placement.",
+                 "example": "file-abc123",
+                 "nullable": true
+                },
+                "drawing_png_url": {
+                 "type": "string",
+                 "description": "URL of the drawing PNG used for placement.",
+                 "example": "https://example.com/drawing.png",
+                 "nullable": true
+                }
+               }
               }
              }
             },
@@ -2782,6 +3173,32 @@
               }
              }
             },
+            "template": {
+             "type": "object",
+             "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Template ID",
+               "example": 42
+              },
+              "abbreviation": {
+               "type": "string",
+               "description": "Short template abbreviation (up to 4 characters).",
+               "example": "ARCH"
+              },
+              "category_id": {
+               "type": "integer",
+               "description": "ID of the template's category.",
+               "example": 7
+              },
+              "display_name": {
+               "type": "string",
+               "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+               "example": "Architectural > ARCH"
+              }
+             }
+            },
             "created_at": {
              "type": "string",
              "format": "date-time",
@@ -2810,7 +3227,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -2821,19 +3238,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -2866,7 +3283,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"

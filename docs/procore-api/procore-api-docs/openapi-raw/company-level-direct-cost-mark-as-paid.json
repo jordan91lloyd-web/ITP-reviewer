@@ -1,0 +1,599 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Company Level Direct Cost Mark as Paid",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Company Level Direct Costs",
+  "x-resource-name": "Company Level Direct Cost Mark as Paid",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/direct_costs/mark_as_paid": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "mark_company_direct_costs_as_paid_v2_0",
+    "summary": "Mark Direct Costs as Paid",
+    "description": "Creates one manual payment record for the remaining unpaid amount of each Direct Cost, dated today. The remaining amount is the billed amount minus the payment records already on the Direct Cost.\n\nEach Direct Cost is paid independently. When every Direct Cost is paid the response is 200. When any Direct Cost has nothing left to pay or cannot be paid, for example because it has no project, the response is 422 with one `details` entry per such Direct Cost; every Direct Cost not listed in `details` was paid.\n\nPayment status is not changed by this request. It is recalculated from the payment records shortly after the request completes.\n\nThe number of Direct Costs that can be marked as paid in a single request is limited to 100. A request with more than 100 is rejected with a 422 whose `details` name no Direct Cost, and nothing is written. Requires the manage payments permission.",
+    "tags": [
+     "Direct Costs"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Mark as Paid Request Body",
+        "type": "object",
+        "required": [
+         "data"
+        ],
+        "properties": {
+         "data": {
+          "type": "array",
+          "description": "The Direct Costs to mark as paid",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+           "type": "object",
+           "required": [
+            "id"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "The Direct Cost ID",
+             "example": "100"
+            }
+           }
+          }
+         }
+        }
+       },
+       "example": {
+        "data": [
+         {
+          "id": "100"
+         },
+         {
+          "id": "101"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK. Every Direct Cost received a payment record.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Mark as Paid Response Body",
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "description": "Direct Costs that received a payment record",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "The Direct Cost ID",
+              "example": "100"
+             },
+             "payment_record_id": {
+              "type": "string",
+              "description": "The ID of the created payment record",
+              "example": "5001"
+             },
+             "payment_amount": {
+              "type": "string",
+              "description": "The amount of the created payment record",
+              "example": "250.0"
+             },
+             "date_paid": {
+              "type": "string",
+              "format": "date",
+              "nullable": true,
+              "description": "The paid date of the created payment record",
+              "example": "2026-11-04"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. Some Direct Costs were not paid and are listed in `details` by `source_id`; every Direct Cost not listed was paid. When the request has more than 100 Direct Costs, the single `details` entry has `source` `data`, no `source_id`, and `reason_code` REQUEST_ENTITY_TOO_LARGE, and nothing was paid.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "example": "UNPROCESSABLE_ENTITY"
+            },
+            "message": {
+             "type": "string",
+             "example": "Some direct costs could not be marked as paid."
+            },
+            "details": {
+             "type": "array",
+             "description": "One entry per Direct Cost that was not paid",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "source": {
+                "type": "string",
+                "example": "id"
+               },
+               "source_id": {
+                "type": "string",
+                "description": "The Direct Cost ID",
+                "example": "101"
+               },
+               "reason_code": {
+                "type": "string",
+                "description": "Why the Direct Cost was not paid: NOTHING_REMAINING_TO_PAY, PROJECT_REQUIRED_FOR_PAYMENT_RECORD, NOT_FOUND, or a payment record validation code; REQUEST_ENTITY_TOO_LARGE when the request has more than 100 Direct Costs",
+                "example": "NOTHING_REMAINING_TO_PAY"
+               },
+               "message": {
+                "type": "string",
+                "description": "A description of why the Direct Cost was not paid"
+               },
+               "banner_message": {
+                "type": "string",
+                "nullable": true,
+                "description": "A short reason for display next to the Direct Cost",
+                "example": "No remaining amount to pay."
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable. Existing payment records could not be read, so nothing was written.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/mark_as_paid',\n  headers: {'content-type': 'application/json'},\n  body: {data: [{id: '100'}]},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"data\\\":[{\\\"id\\\":\\\"100\\\"}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/mark_as_paid\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/mark_as_paid \\\n  --header 'content-type: application/json' \\\n  --data '{\"data\":[{\"id\":\"100\"}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/mark_as_paid\"),\n    Content = new StringContent(\"{\\\"data\\\":[{\\\"id\\\":\\\"100\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduce Mark Direct Costs as Paid Endpoint",
+      "description": "Creates one manual payment record for the remaining unpaid amount of each selected Direct Cost, dated today. Direct Costs with nothing left to pay or that cannot be paid are listed in the details of a 422 response; the others are paid. More than 100 Direct Costs is rejected with a 422 that names none of them. Payment status is recalculated from the payment records after the request completes.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/mark_as_paid",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-04",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-mark-as-paid?version=2.0#mark-direct-costs-as-paid"
+     },
+     {
+      "summary": "Mark Direct Costs as Paid is now generally available",
+      "description": "The Mark Direct Costs as Paid endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/mark_as_paid",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-mark-as-paid?version=2.0#mark-direct-costs-as-paid"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ },
+ "components": {
+  "schemas": {
+   "NotPaidError": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "example": "UNPROCESSABLE_ENTITY"
+       },
+       "message": {
+        "type": "string",
+        "example": "Some direct costs could not be marked as paid."
+       },
+       "details": {
+        "type": "array",
+        "description": "One entry per Direct Cost that was not paid",
+        "items": {
+         "type": "object",
+         "required": [
+          "reason_code",
+          "message"
+         ],
+         "properties": {
+          "source": {
+           "type": "string",
+           "example": "id"
+          },
+          "source_id": {
+           "type": "string",
+           "description": "The Direct Cost ID",
+           "example": "101"
+          },
+          "reason_code": {
+           "type": "string",
+           "description": "Why the Direct Cost was not paid: NOTHING_REMAINING_TO_PAY, PROJECT_REQUIRED_FOR_PAYMENT_RECORD, NOT_FOUND, or a payment record validation code; REQUEST_ENTITY_TOO_LARGE when the request has more than 100 Direct Costs",
+           "example": "NOTHING_REMAINING_TO_PAY"
+          },
+          "message": {
+           "type": "string",
+           "description": "A description of why the Direct Cost was not paid"
+          },
+          "banner_message": {
+           "type": "string",
+           "nullable": true,
+           "description": "A short reason for display next to the Direct Cost",
+           "example": "No remaining amount to pay."
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

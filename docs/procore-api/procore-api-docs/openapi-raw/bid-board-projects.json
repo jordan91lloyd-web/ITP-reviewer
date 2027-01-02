@@ -61,6 +61,56 @@
            "description": "Represents a project with its details and configurations.",
            "additionalProperties": false,
            "properties": {
+            "use_hip_and_valley": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project is deleted.",
+             "example": false
+            },
+            "use_unit_labor_cost": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project uses unit labor cost."
+            },
+            "wbs_validation_enabled": {
+             "type": "boolean",
+             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
+             "nullable": true
+            },
+            "disable_ea_parts_rounding": {
+             "type": "boolean",
+             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
+            },
+            "estimator_user_id": {
+             "type": "string",
+             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
+             "nullable": true
+            },
+            "office_id": {
+             "type": "string",
+             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
+             "nullable": true
+            },
+            "customer_company": {
+             "nullable": true,
+             "type": "object",
+             "description": "Represents the customer company (vendor) associated with the project.",
+             "additionalProperties": false,
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "The Procore vendor identifier for the customer company. Use the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}) to look up vendor ids and retrieve full vendor details. Null when the customer company is not a Procore directory vendor (Estimating-only).",
+               "nullable": true
+              },
+              "name": {
+               "type": "string",
+               "description": "The name of the customer company.",
+               "nullable": true
+              }
+             }
+            },
             "id": {
              "type": "string",
              "description": "The unique identifier of the Bid Board project.",
@@ -107,7 +157,14 @@
               "InProgress",
               "Complete",
               "Invitation",
-              "ToDo"
+              "ToDo",
+              "CustomStage1",
+              "CustomStage2",
+              "CustomStage3",
+              "CustomStage4",
+              "CustomStage5",
+              "CustomStage6",
+              "CustomStage7"
              ],
              "enum": [
               "ESTIMATING",
@@ -118,7 +175,14 @@
               "IN_PROGRESS",
               "COMPLETE",
               "INVITATION",
-              "TO_DO"
+              "TO_DO",
+              "CUSTOM_STAGE1",
+              "CUSTOM_STAGE2",
+              "CUSTOM_STAGE3",
+              "CUSTOM_STAGE4",
+              "CUSTOM_STAGE5",
+              "CUSTOM_STAGE6",
+              "CUSTOM_STAGE7"
              ]
             },
             "archived": {
@@ -233,53 +297,64 @@
              "description": "The Procore Portfolio project identifier linked to this Bid Board project. Null if the Bid Board project is not added to Portfolio.\nUse this to join Bid Board Project data with the Procore Portfolio Project API data.",
              "nullable": true
             },
-            "use_hip_and_valley": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
-            },
-            "deleted": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project is deleted.",
-             "example": false
-            },
-            "use_unit_labor_cost": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project uses unit labor cost."
-            },
-            "wbs_validation_enabled": {
-             "type": "boolean",
-             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
-             "nullable": true
-            },
-            "disable_ea_parts_rounding": {
-             "type": "boolean",
-             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
-            },
-            "estimator_user_id": {
-             "type": "string",
-             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
-             "nullable": true
-            },
-            "office_id": {
-             "type": "string",
-             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
-             "nullable": true
-            },
-            "customer_company": {
+            "primary_contact": {
+             "description": "The primary contact of the customer company associated with the project. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
              "nullable": true,
              "type": "object",
-             "description": "Represents the customer company (vendor) associated with the project.",
              "additionalProperties": false,
              "properties": {
               "id": {
                "type": "string",
-               "description": "The unique identifier for the customer company. Use the \"Company Vendors\" endpoint to retrieve full vendor details. Can be null if customer company is not integrated with Procore.",
+               "description": "The Procore user identifier for the contact. Use the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}) to look up user ids for a given vendor. \"0\" identifies the vendor's default primary contact. Null when the customer company is not a Procore directory vendor (Estimating-only).",
                "nullable": true
               },
               "name": {
                "type": "string",
-               "description": "The name of the customer company.",
+               "description": "The name of the contact.",
                "nullable": true
+              },
+              "email": {
+               "type": "string",
+               "description": "The email address of the contact.",
+               "nullable": true
+              },
+              "phone": {
+               "type": "string",
+               "description": "The phone number of the contact.",
+               "nullable": true
+              },
+              "address": {
+               "description": "The address of the contact.",
+               "nullable": true,
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "street": {
+                 "type": "string",
+                 "description": "The street address.",
+                 "nullable": true
+                },
+                "city": {
+                 "type": "string",
+                 "description": "The city of the address.",
+                 "nullable": true
+                },
+                "state": {
+                 "type": "string",
+                 "description": "The state of the address.",
+                 "nullable": true
+                },
+                "zip": {
+                 "type": "string",
+                 "description": "The zip code of the address.",
+                 "nullable": true
+                },
+                "country": {
+                 "type": "string",
+                 "description": "The country of the address.",
+                 "nullable": true
+                }
+               }
               }
              }
             }
@@ -292,7 +367,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -326,6 +401,17 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-05-18",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "Introducing new field to the response models: primary_contact",
+      "description": "The response of single Bid Board project endpoints now includes primary_contact: the primary contact of the project's customer company. The primary_contact.id is the Procore user identifier (look it up via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}); \"0\" identifies the customer company's default contact. The id is null when the customer company is not a Procore directory vendor. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
+      "endpoint": "GET /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
       "versions": [
        "v2.0"
       ]
@@ -518,6 +604,21 @@
           "description": "The unique identifier for the Procore office associated with the project. Use the Procore Company Offices endpoint to retrieve office IDs.",
           "type": "string",
           "additionalProperties": false
+         },
+         "customer_company_id": {
+          "description": "The Procore vendor identifier of the customer company. Look up vendor ids via the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}). If the vendor is not yet linked as a customer, it will be imported from the Procore directory on write. Estimating-only customer companies are not supported. Set to null to remove the customer company (this also clears the primary contact).",
+          "type": "string",
+          "additionalProperties": false
+         },
+         "primary_contact_id": {
+          "description": "The Procore user identifier for the primary contact of the project's customer company. Look up user ids via the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}). Must reference a user of the customer company vendor (\"0\" references its default primary contact). Requires the customer company to be a Procore directory vendor (Estimating-only customer companies are not supported). Set to null to remove the primary contact.",
+          "type": "string",
+          "additionalProperties": false
+         },
+         "estimator_user_id": {
+          "description": "The unique identifier for the estimator assigned to the project. Use the \"Company Users\" endpoint to retrieve valid user ids. Set to null to remove the estimator.",
+          "type": "string",
+          "additionalProperties": false
          }
         }
        }
@@ -541,6 +642,56 @@
            "description": "Represents a project with its details and configurations.",
            "additionalProperties": false,
            "properties": {
+            "use_hip_and_valley": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project is deleted.",
+             "example": false
+            },
+            "use_unit_labor_cost": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project uses unit labor cost."
+            },
+            "wbs_validation_enabled": {
+             "type": "boolean",
+             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
+             "nullable": true
+            },
+            "disable_ea_parts_rounding": {
+             "type": "boolean",
+             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
+            },
+            "estimator_user_id": {
+             "type": "string",
+             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
+             "nullable": true
+            },
+            "office_id": {
+             "type": "string",
+             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
+             "nullable": true
+            },
+            "customer_company": {
+             "nullable": true,
+             "type": "object",
+             "description": "Represents the customer company (vendor) associated with the project.",
+             "additionalProperties": false,
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "The Procore vendor identifier for the customer company. Use the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}) to look up vendor ids and retrieve full vendor details. Null when the customer company is not a Procore directory vendor (Estimating-only).",
+               "nullable": true
+              },
+              "name": {
+               "type": "string",
+               "description": "The name of the customer company.",
+               "nullable": true
+              }
+             }
+            },
             "id": {
              "type": "string",
              "description": "The unique identifier of the Bid Board project.",
@@ -587,7 +738,14 @@
               "InProgress",
               "Complete",
               "Invitation",
-              "ToDo"
+              "ToDo",
+              "CustomStage1",
+              "CustomStage2",
+              "CustomStage3",
+              "CustomStage4",
+              "CustomStage5",
+              "CustomStage6",
+              "CustomStage7"
              ],
              "enum": [
               "ESTIMATING",
@@ -598,7 +756,14 @@
               "IN_PROGRESS",
               "COMPLETE",
               "INVITATION",
-              "TO_DO"
+              "TO_DO",
+              "CUSTOM_STAGE1",
+              "CUSTOM_STAGE2",
+              "CUSTOM_STAGE3",
+              "CUSTOM_STAGE4",
+              "CUSTOM_STAGE5",
+              "CUSTOM_STAGE6",
+              "CUSTOM_STAGE7"
              ]
             },
             "archived": {
@@ -713,53 +878,64 @@
              "description": "The Procore Portfolio project identifier linked to this Bid Board project. Null if the Bid Board project is not added to Portfolio.\nUse this to join Bid Board Project data with the Procore Portfolio Project API data.",
              "nullable": true
             },
-            "use_hip_and_valley": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
-            },
-            "deleted": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project is deleted.",
-             "example": false
-            },
-            "use_unit_labor_cost": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project uses unit labor cost."
-            },
-            "wbs_validation_enabled": {
-             "type": "boolean",
-             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
-             "nullable": true
-            },
-            "disable_ea_parts_rounding": {
-             "type": "boolean",
-             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
-            },
-            "estimator_user_id": {
-             "type": "string",
-             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
-             "nullable": true
-            },
-            "office_id": {
-             "type": "string",
-             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
-             "nullable": true
-            },
-            "customer_company": {
+            "primary_contact": {
+             "description": "The primary contact of the customer company associated with the project. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
              "nullable": true,
              "type": "object",
-             "description": "Represents the customer company (vendor) associated with the project.",
              "additionalProperties": false,
              "properties": {
               "id": {
                "type": "string",
-               "description": "The unique identifier for the customer company. Use the \"Company Vendors\" endpoint to retrieve full vendor details. Can be null if customer company is not integrated with Procore.",
+               "description": "The Procore user identifier for the contact. Use the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}) to look up user ids for a given vendor. \"0\" identifies the vendor's default primary contact. Null when the customer company is not a Procore directory vendor (Estimating-only).",
                "nullable": true
               },
               "name": {
                "type": "string",
-               "description": "The name of the customer company.",
+               "description": "The name of the contact.",
                "nullable": true
+              },
+              "email": {
+               "type": "string",
+               "description": "The email address of the contact.",
+               "nullable": true
+              },
+              "phone": {
+               "type": "string",
+               "description": "The phone number of the contact.",
+               "nullable": true
+              },
+              "address": {
+               "description": "The address of the contact.",
+               "nullable": true,
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "street": {
+                 "type": "string",
+                 "description": "The street address.",
+                 "nullable": true
+                },
+                "city": {
+                 "type": "string",
+                 "description": "The city of the address.",
+                 "nullable": true
+                },
+                "state": {
+                 "type": "string",
+                 "description": "The state of the address.",
+                 "nullable": true
+                },
+                "zip": {
+                 "type": "string",
+                 "description": "The zip code of the address.",
+                 "nullable": true
+                },
+                "country": {
+                 "type": "string",
+                 "description": "The country of the address.",
+                 "nullable": true
+                }
+               }
               }
              }
             }
@@ -772,7 +948,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -817,6 +993,50 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-05-18",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "Introducing new field to the response models: primary_contact",
+      "description": "The response of single Bid Board project endpoints now includes primary_contact: the primary contact of the project's customer company. The primary_contact.id is the Procore user identifier (look it up via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}); \"0\" identifies the customer company's default contact. The id is null when the customer company is not a Procore directory vendor. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
+      "endpoint": "PATCH /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "primary_contact_id is now supported in the Bid Board project update payload",
+      "description": "The request body of the PATCH Bid Board project endpoint now accepts primary_contact_id: a Procore user id referencing a user of the customer company vendor. Look up user ids via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}. Use \"0\" to reference the vendor's default primary contact. Requires the customer company to be a Procore directory vendor; Estimating-only customer companies are not supported. Set to null to remove the primary contact.",
+      "endpoint": "PATCH /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "customer_company_id is now supported in the Bid Board project update payload",
+      "description": "The request body of the PATCH Bid Board project endpoint now accepts customer_company_id: a Procore vendor id. Look up vendor ids via GET /rest/v1.0/vendors?company_id={companyId}. If the vendor is not yet linked as a customer, it is imported from the Procore directory on write. Estimating-only customer companies are not supported. Set to null to remove the customer company (this also clears the primary contact).",
+      "endpoint": "PATCH /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-18",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "estimator_user_id is now supported in Bid Board project create/update payloads",
+      "description": "The request body of POST and PATCH Bid Board project endpoints now accepts estimator_user_id. Use the Company Users endpoint to retrieve valid user ids. On POST, omitting the field keeps the current behavior and assigns the authenticating user. On PATCH, set the field to null to remove the estimator.",
+      "endpoint": "PATCH /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-02",
       "versions": [
        "v2.0"
       ]
@@ -884,7 +1104,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -1036,7 +1256,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -1210,7 +1430,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -1347,7 +1567,7 @@
            "nullable": true,
            "items": {
             "type": "object",
-            "description": "Represents a project with its details and configurations.",
+            "description": "Represents a project as returned in Bid Board project listings.",
             "additionalProperties": false,
             "properties": {
              "id": {
@@ -1396,7 +1616,14 @@
                "InProgress",
                "Complete",
                "Invitation",
-               "ToDo"
+               "ToDo",
+               "CustomStage1",
+               "CustomStage2",
+               "CustomStage3",
+               "CustomStage4",
+               "CustomStage5",
+               "CustomStage6",
+               "CustomStage7"
               ],
               "enum": [
                "ESTIMATING",
@@ -1407,7 +1634,14 @@
                "IN_PROGRESS",
                "COMPLETE",
                "INVITATION",
-               "TO_DO"
+               "TO_DO",
+               "CUSTOM_STAGE1",
+               "CUSTOM_STAGE2",
+               "CUSTOM_STAGE3",
+               "CUSTOM_STAGE4",
+               "CUSTOM_STAGE5",
+               "CUSTOM_STAGE6",
+               "CUSTOM_STAGE7"
               ]
              },
              "archived": {
@@ -1562,7 +1796,7 @@
               "properties": {
                "id": {
                 "type": "string",
-                "description": "The unique identifier for the customer company. Use the \"Company Vendors\" endpoint to retrieve full vendor details. Can be null if customer company is not integrated with Procore.",
+                "description": "The Procore vendor identifier for the customer company. Use the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}) to look up vendor ids and retrieve full vendor details. Null when the customer company is not a Procore directory vendor (Estimating-only).",
                 "nullable": true
                },
                "name": {
@@ -1582,7 +1816,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -1708,7 +1942,14 @@
            "InProgress",
            "Complete",
            "Invitation",
-           "ToDo"
+           "ToDo",
+           "CustomStage1",
+           "CustomStage2",
+           "CustomStage3",
+           "CustomStage4",
+           "CustomStage5",
+           "CustomStage6",
+           "CustomStage7"
           ],
           "enum": [
            "ESTIMATING",
@@ -1719,7 +1960,14 @@
            "IN_PROGRESS",
            "COMPLETE",
            "INVITATION",
-           "TO_DO"
+           "TO_DO",
+           "CUSTOM_STAGE1",
+           "CUSTOM_STAGE2",
+           "CUSTOM_STAGE3",
+           "CUSTOM_STAGE4",
+           "CUSTOM_STAGE5",
+           "CUSTOM_STAGE6",
+           "CUSTOM_STAGE7"
           ]
          },
          "use_metric_units": {
@@ -1801,6 +2049,21 @@
           "type": "string",
           "description": "The unique identifier for the Procore office associated with the project. Use the Procore Company Offices endpoint to retrieve office IDs.",
           "nullable": true
+         },
+         "customer_company_id": {
+          "type": "string",
+          "description": "The Procore vendor identifier of the customer company. Look up vendor ids via the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}). If the vendor is not yet linked as a customer, it will be imported from the Procore directory on write. Estimating-only customer companies are not supported.",
+          "nullable": true
+         },
+         "primary_contact_id": {
+          "type": "string",
+          "description": "The Procore user identifier for the primary contact of the project's customer company. Look up user ids via the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company_id}). Must reference a user of the customer company vendor (\"0\" references its default primary contact). Requires customer_company_id to be provided.",
+          "nullable": true
+         },
+         "estimator_user_id": {
+          "type": "string",
+          "description": "The unique identifier for the estimator assigned to the project. Use the \"Company Users\" endpoint to retrieve valid user ids. When omitted, the authenticating user is assigned.",
+          "nullable": true
          }
         }
        }
@@ -1824,6 +2087,56 @@
            "description": "Represents a project with its details and configurations.",
            "additionalProperties": false,
            "properties": {
+            "use_hip_and_valley": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project is deleted.",
+             "example": false
+            },
+            "use_unit_labor_cost": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project uses unit labor cost."
+            },
+            "wbs_validation_enabled": {
+             "type": "boolean",
+             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
+             "nullable": true
+            },
+            "disable_ea_parts_rounding": {
+             "type": "boolean",
+             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
+            },
+            "estimator_user_id": {
+             "type": "string",
+             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
+             "nullable": true
+            },
+            "office_id": {
+             "type": "string",
+             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
+             "nullable": true
+            },
+            "customer_company": {
+             "nullable": true,
+             "type": "object",
+             "description": "Represents the customer company (vendor) associated with the project.",
+             "additionalProperties": false,
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "The Procore vendor identifier for the customer company. Use the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}) to look up vendor ids and retrieve full vendor details. Null when the customer company is not a Procore directory vendor (Estimating-only).",
+               "nullable": true
+              },
+              "name": {
+               "type": "string",
+               "description": "The name of the customer company.",
+               "nullable": true
+              }
+             }
+            },
             "id": {
              "type": "string",
              "description": "The unique identifier of the Bid Board project.",
@@ -1870,7 +2183,14 @@
               "InProgress",
               "Complete",
               "Invitation",
-              "ToDo"
+              "ToDo",
+              "CustomStage1",
+              "CustomStage2",
+              "CustomStage3",
+              "CustomStage4",
+              "CustomStage5",
+              "CustomStage6",
+              "CustomStage7"
              ],
              "enum": [
               "ESTIMATING",
@@ -1881,7 +2201,14 @@
               "IN_PROGRESS",
               "COMPLETE",
               "INVITATION",
-              "TO_DO"
+              "TO_DO",
+              "CUSTOM_STAGE1",
+              "CUSTOM_STAGE2",
+              "CUSTOM_STAGE3",
+              "CUSTOM_STAGE4",
+              "CUSTOM_STAGE5",
+              "CUSTOM_STAGE6",
+              "CUSTOM_STAGE7"
              ]
             },
             "archived": {
@@ -1996,53 +2323,64 @@
              "description": "The Procore Portfolio project identifier linked to this Bid Board project. Null if the Bid Board project is not added to Portfolio.\nUse this to join Bid Board Project data with the Procore Portfolio Project API data.",
              "nullable": true
             },
-            "use_hip_and_valley": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
-            },
-            "deleted": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project is deleted.",
-             "example": false
-            },
-            "use_unit_labor_cost": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project uses unit labor cost."
-            },
-            "wbs_validation_enabled": {
-             "type": "boolean",
-             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
-             "nullable": true
-            },
-            "disable_ea_parts_rounding": {
-             "type": "boolean",
-             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
-            },
-            "estimator_user_id": {
-             "type": "string",
-             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
-             "nullable": true
-            },
-            "office_id": {
-             "type": "string",
-             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
-             "nullable": true
-            },
-            "customer_company": {
+            "primary_contact": {
+             "description": "The primary contact of the customer company associated with the project. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
              "nullable": true,
              "type": "object",
-             "description": "Represents the customer company (vendor) associated with the project.",
              "additionalProperties": false,
              "properties": {
               "id": {
                "type": "string",
-               "description": "The unique identifier for the customer company. Use the \"Company Vendors\" endpoint to retrieve full vendor details. Can be null if customer company is not integrated with Procore.",
+               "description": "The Procore user identifier for the contact. Use the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}) to look up user ids for a given vendor. \"0\" identifies the vendor's default primary contact. Null when the customer company is not a Procore directory vendor (Estimating-only).",
                "nullable": true
               },
               "name": {
                "type": "string",
-               "description": "The name of the customer company.",
+               "description": "The name of the contact.",
                "nullable": true
+              },
+              "email": {
+               "type": "string",
+               "description": "The email address of the contact.",
+               "nullable": true
+              },
+              "phone": {
+               "type": "string",
+               "description": "The phone number of the contact.",
+               "nullable": true
+              },
+              "address": {
+               "description": "The address of the contact.",
+               "nullable": true,
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "street": {
+                 "type": "string",
+                 "description": "The street address.",
+                 "nullable": true
+                },
+                "city": {
+                 "type": "string",
+                 "description": "The city of the address.",
+                 "nullable": true
+                },
+                "state": {
+                 "type": "string",
+                 "description": "The state of the address.",
+                 "nullable": true
+                },
+                "zip": {
+                 "type": "string",
+                 "description": "The zip code of the address.",
+                 "nullable": true
+                },
+                "country": {
+                 "type": "string",
+                 "description": "The country of the address.",
+                 "nullable": true
+                }
+               }
               }
              }
             }
@@ -2055,7 +2393,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -2103,6 +2441,39 @@
       "versions": [
        "v2.0"
       ]
+     },
+     {
+      "summary": "Introducing new field to the response models: primary_contact",
+      "description": "The response of single Bid Board project endpoints now includes primary_contact: the primary contact of the project's customer company. The primary_contact.id is the Procore user identifier (look it up via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}); \"0\" identifies the customer company's default contact. The id is null when the customer company is not a Procore directory vendor. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
+      "endpoint": "POST /companies/{company_id}/estimating/bid_board_projects",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "customer_company_id and primary_contact_id are now supported in the Bid Board project create payload",
+      "description": "The request body of the POST Bid Board project endpoint now accepts customer_company_id (Procore vendor id; look up via GET /rest/v1.0/vendors?company_id={companyId}) and primary_contact_id (Procore user id of a user of the vendor; look up via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company_id}, or \"0\" for the vendor's default primary contact). primary_contact_id requires customer_company_id to be provided in the same request. Estimating-only customer companies are not supported.",
+      "endpoint": "POST /companies/{company_id}/estimating/bid_board_projects",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "estimator_user_id is now supported in Bid Board project create/update payloads",
+      "description": "The request body of POST and PATCH Bid Board project endpoints now accepts estimator_user_id. Use the Company Users endpoint to retrieve valid user ids. On POST, omitting the field keeps the current behavior and assigns the authenticating user. On PATCH, set the field to null to remove the estimator.",
+      "endpoint": "POST /companies/{company_id}/estimating/bid_board_projects",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-02",
+      "versions": [
+       "v2.0"
+      ]
      }
     ],
     "x-code-samples": [
@@ -2110,25 +2481,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects',\n  headers: {'content-type': 'application/json'},\n  body: {\n    name: 'string',\n    description: 'string',\n    due_date: '2025-01-22T16:40:00Z',\n    status: 'ESTIMATING',\n    use_metric_units: true,\n    use_tax_from_cost: true,\n    individual_labor_rates: true,\n    project_number: 'string',\n    square_footage: 0,\n    address: {\n      street: 'string',\n      city: 'string',\n      state: 'string',\n      zip: 'string',\n      country: 'string'\n    },\n    is_template: false,\n    use_unit_labor_cost: true,\n    wbs_validation_enabled: true,\n    disable_ea_parts_rounding: true,\n    office_id: 'string'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects',\n  headers: {'content-type': 'application/json'},\n  body: {\n    name: 'string',\n    description: 'string',\n    due_date: '2025-01-22T16:40:00Z',\n    status: 'ESTIMATING',\n    use_metric_units: true,\n    use_tax_from_cost: true,\n    individual_labor_rates: true,\n    project_number: 'string',\n    square_footage: 0,\n    address: {\n      street: 'string',\n      city: 'string',\n      state: 'string',\n      zip: 'string',\n      country: 'string'\n    },\n    is_template: false,\n    use_unit_labor_cost: true,\n    wbs_validation_enabled: true,\n    disable_ea_parts_rounding: true,\n    office_id: 'string',\n    customer_company_id: 'string',\n    primary_contact_id: 'string',\n    estimator_user_id: 'string'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"due_date\\\":\\\"2025-01-22T16:40:00Z\\\",\\\"status\\\":\\\"ESTIMATING\\\",\\\"use_metric_units\\\":true,\\\"use_tax_from_cost\\\":true,\\\"individual_labor_rates\\\":true,\\\"project_number\\\":\\\"string\\\",\\\"square_footage\\\":0,\\\"address\\\":{\\\"street\\\":\\\"string\\\",\\\"city\\\":\\\"string\\\",\\\"state\\\":\\\"string\\\",\\\"zip\\\":\\\"string\\\",\\\"country\\\":\\\"string\\\"},\\\"is_template\\\":false,\\\"use_unit_labor_cost\\\":true,\\\"wbs_validation_enabled\\\":true,\\\"disable_ea_parts_rounding\\\":true,\\\"office_id\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"due_date\\\":\\\"2025-01-22T16:40:00Z\\\",\\\"status\\\":\\\"ESTIMATING\\\",\\\"use_metric_units\\\":true,\\\"use_tax_from_cost\\\":true,\\\"individual_labor_rates\\\":true,\\\"project_number\\\":\\\"string\\\",\\\"square_footage\\\":0,\\\"address\\\":{\\\"street\\\":\\\"string\\\",\\\"city\\\":\\\"string\\\",\\\"state\\\":\\\"string\\\",\\\"zip\\\":\\\"string\\\",\\\"country\\\":\\\"string\\\"},\\\"is_template\\\":false,\\\"use_unit_labor_cost\\\":true,\\\"wbs_validation_enabled\\\":true,\\\"disable_ea_parts_rounding\\\":true,\\\"office_id\\\":\\\"string\\\",\\\"customer_company_id\\\":\\\"string\\\",\\\"primary_contact_id\\\":\\\"string\\\",\\\"estimator_user_id\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects \\\n  --header 'content-type: application/json' \\\n  --data '{\"name\":\"string\",\"description\":\"string\",\"due_date\":\"2025-01-22T16:40:00Z\",\"status\":\"ESTIMATING\",\"use_metric_units\":true,\"use_tax_from_cost\":true,\"individual_labor_rates\":true,\"project_number\":\"string\",\"square_footage\":0,\"address\":{\"street\":\"string\",\"city\":\"string\",\"state\":\"string\",\"zip\":\"string\",\"country\":\"string\"},\"is_template\":false,\"use_unit_labor_cost\":true,\"wbs_validation_enabled\":true,\"disable_ea_parts_rounding\":true,\"office_id\":\"string\"}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects \\\n  --header 'content-type: application/json' \\\n  --data '{\"name\":\"string\",\"description\":\"string\",\"due_date\":\"2025-01-22T16:40:00Z\",\"status\":\"ESTIMATING\",\"use_metric_units\":true,\"use_tax_from_cost\":true,\"individual_labor_rates\":true,\"project_number\":\"string\",\"square_footage\":0,\"address\":{\"street\":\"string\",\"city\":\"string\",\"state\":\"string\",\"zip\":\"string\",\"country\":\"string\"},\"is_template\":false,\"use_unit_labor_cost\":true,\"wbs_validation_enabled\":true,\"disable_ea_parts_rounding\":true,\"office_id\":\"string\",\"customer_company_id\":\"string\",\"primary_contact_id\":\"string\",\"estimator_user_id\":\"string\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects\"),\n    Content = new StringContent(\"{\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"due_date\\\":\\\"2025-01-22T16:40:00Z\\\",\\\"status\\\":\\\"ESTIMATING\\\",\\\"use_metric_units\\\":true,\\\"use_tax_from_cost\\\":true,\\\"individual_labor_rates\\\":true,\\\"project_number\\\":\\\"string\\\",\\\"square_footage\\\":0,\\\"address\\\":{\\\"street\\\":\\\"string\\\",\\\"city\\\":\\\"string\\\",\\\"state\\\":\\\"string\\\",\\\"zip\\\":\\\"string\\\",\\\"country\\\":\\\"string\\\"},\\\"is_template\\\":false,\\\"use_unit_labor_cost\\\":true,\\\"wbs_validation_enabled\\\":true,\\\"disable_ea_parts_rounding\\\":true,\\\"office_id\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/estimating/bid_board_projects\"),\n    Content = new StringContent(\"{\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"due_date\\\":\\\"2025-01-22T16:40:00Z\\\",\\\"status\\\":\\\"ESTIMATING\\\",\\\"use_metric_units\\\":true,\\\"use_tax_from_cost\\\":true,\\\"individual_labor_rates\\\":true,\\\"project_number\\\":\\\"string\\\",\\\"square_footage\\\":0,\\\"address\\\":{\\\"street\\\":\\\"string\\\",\\\"city\\\":\\\"string\\\",\\\"state\\\":\\\"string\\\",\\\"zip\\\":\\\"string\\\",\\\"country\\\":\\\"string\\\"},\\\"is_template\\\":false,\\\"use_unit_labor_cost\\\":true,\\\"wbs_validation_enabled\\\":true,\\\"disable_ea_parts_rounding\\\":true,\\\"office_id\\\":\\\"string\\\",\\\"customer_company_id\\\":\\\"string\\\",\\\"primary_contact_id\\\":\\\"string\\\",\\\"estimator_user_id\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2222,6 +2593,56 @@
            "description": "Represents a project with its details and configurations.",
            "additionalProperties": false,
            "properties": {
+            "use_hip_and_valley": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
+            },
+            "deleted": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project is deleted.",
+             "example": false
+            },
+            "use_unit_labor_cost": {
+             "type": "boolean",
+             "description": "Indicates whether the Bid Board project uses unit labor cost."
+            },
+            "wbs_validation_enabled": {
+             "type": "boolean",
+             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
+             "nullable": true
+            },
+            "disable_ea_parts_rounding": {
+             "type": "boolean",
+             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
+            },
+            "estimator_user_id": {
+             "type": "string",
+             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
+             "nullable": true
+            },
+            "office_id": {
+             "type": "string",
+             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
+             "nullable": true
+            },
+            "customer_company": {
+             "nullable": true,
+             "type": "object",
+             "description": "Represents the customer company (vendor) associated with the project.",
+             "additionalProperties": false,
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "The Procore vendor identifier for the customer company. Use the Procore \"List company vendors\" endpoint (GET /rest/v1.0/vendors?company_id={companyId}) to look up vendor ids and retrieve full vendor details. Null when the customer company is not a Procore directory vendor (Estimating-only).",
+               "nullable": true
+              },
+              "name": {
+               "type": "string",
+               "description": "The name of the customer company.",
+               "nullable": true
+              }
+             }
+            },
             "id": {
              "type": "string",
              "description": "The unique identifier of the Bid Board project.",
@@ -2268,7 +2689,14 @@
               "InProgress",
               "Complete",
               "Invitation",
-              "ToDo"
+              "ToDo",
+              "CustomStage1",
+              "CustomStage2",
+              "CustomStage3",
+              "CustomStage4",
+              "CustomStage5",
+              "CustomStage6",
+              "CustomStage7"
              ],
              "enum": [
               "ESTIMATING",
@@ -2279,7 +2707,14 @@
               "IN_PROGRESS",
               "COMPLETE",
               "INVITATION",
-              "TO_DO"
+              "TO_DO",
+              "CUSTOM_STAGE1",
+              "CUSTOM_STAGE2",
+              "CUSTOM_STAGE3",
+              "CUSTOM_STAGE4",
+              "CUSTOM_STAGE5",
+              "CUSTOM_STAGE6",
+              "CUSTOM_STAGE7"
              ]
             },
             "archived": {
@@ -2394,53 +2829,64 @@
              "description": "The Procore Portfolio project identifier linked to this Bid Board project. Null if the Bid Board project is not added to Portfolio.\nUse this to join Bid Board Project data with the Procore Portfolio Project API data.",
              "nullable": true
             },
-            "use_hip_and_valley": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project includes hip and valley calculations."
-            },
-            "deleted": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project is deleted.",
-             "example": false
-            },
-            "use_unit_labor_cost": {
-             "type": "boolean",
-             "description": "Indicates whether the Bid Board project uses unit labor cost."
-            },
-            "wbs_validation_enabled": {
-             "type": "boolean",
-             "description": "Indicates whether WBS validation is enabled for the Bid Board project.",
-             "nullable": true
-            },
-            "disable_ea_parts_rounding": {
-             "type": "boolean",
-             "description": "Indicates whether EA parts rounding is disabled for the Bid Board project."
-            },
-            "estimator_user_id": {
-             "type": "string",
-             "description": "The unique identifier for the estimator associated with the project. Use the \"Company Users\" endpoint to retrieve full user details.",
-             "nullable": true
-            },
-            "office_id": {
-             "type": "string",
-             "description": "The unique identifier for the Procore office associated with the project. Use the \"Company Offices\" endpoint to retrieve office details.",
-             "nullable": true
-            },
-            "customer_company": {
+            "primary_contact": {
+             "description": "The primary contact of the customer company associated with the project. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
              "nullable": true,
              "type": "object",
-             "description": "Represents the customer company (vendor) associated with the project.",
              "additionalProperties": false,
              "properties": {
               "id": {
                "type": "string",
-               "description": "The unique identifier for the customer company. Use the \"Company Vendors\" endpoint to retrieve full vendor details. Can be null if customer company is not integrated with Procore.",
+               "description": "The Procore user identifier for the contact. Use the Procore \"List company users\" endpoint (GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}) to look up user ids for a given vendor. \"0\" identifies the vendor's default primary contact. Null when the customer company is not a Procore directory vendor (Estimating-only).",
                "nullable": true
               },
               "name": {
                "type": "string",
-               "description": "The name of the customer company.",
+               "description": "The name of the contact.",
                "nullable": true
+              },
+              "email": {
+               "type": "string",
+               "description": "The email address of the contact.",
+               "nullable": true
+              },
+              "phone": {
+               "type": "string",
+               "description": "The phone number of the contact.",
+               "nullable": true
+              },
+              "address": {
+               "description": "The address of the contact.",
+               "nullable": true,
+               "type": "object",
+               "additionalProperties": false,
+               "properties": {
+                "street": {
+                 "type": "string",
+                 "description": "The street address.",
+                 "nullable": true
+                },
+                "city": {
+                 "type": "string",
+                 "description": "The city of the address.",
+                 "nullable": true
+                },
+                "state": {
+                 "type": "string",
+                 "description": "The state of the address.",
+                 "nullable": true
+                },
+                "zip": {
+                 "type": "string",
+                 "description": "The zip code of the address.",
+                 "nullable": true
+                },
+                "country": {
+                 "type": "string",
+                 "description": "The country of the address.",
+                 "nullable": true
+                }
+               }
               }
              }
             }
@@ -2453,7 +2899,7 @@
      }
     },
     "x-doc": {
-     "stage": "beta",
+     "stage": "ga",
      "visibility": "public",
      "exposure": "public"
     },
@@ -2487,6 +2933,17 @@
       "type": "refinement",
       "breaking": false,
       "datestamp": "2026-05-18",
+      "versions": [
+       "v2.0"
+      ]
+     },
+     {
+      "summary": "Introducing new field to the response models: primary_contact",
+      "description": "The response of single Bid Board project endpoints now includes primary_contact: the primary contact of the project's customer company. The primary_contact.id is the Procore user identifier (look it up via GET /rest/v1.1/companies/{companyId}/users?filters[vendor_id]={customer_company.id}); \"0\" identifies the customer company's default contact. The id is null when the customer company is not a Procore directory vendor. For projects linked to a Procore bid, the bid requester is available via the Procore Bidding APIs.",
+      "endpoint": "POST /companies/{company_id}/estimating/bid_board_projects/{bid_board_project_id}/clone",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
       "versions": [
        "v2.0"
       ]

@@ -53,7 +53,7 @@
      "exposure": "public"
     },
     "summary": "Get Advanced Forecasting Rows of a Project",
-    "description": "Get Advanced forecasting rows. Each page will have a maximum of 100 items.",
+    "description": "Get Advanced forecasting rows. Each page will have a maximum of 100 items. Without budget_view_id, forecast_to_complete is the stored forecast amount, so rows that use the automatic forecast method return 0.",
     "tags": [
      "Advanced forecasting",
      "Budget",
@@ -496,7 +496,7 @@
      "exposure": "public"
     },
     "summary": "Update Advanced Forecasting Rows",
-    "description": "Update Advanced Forecasting Rows.\n\nWhen `async: true` and Budget Columns 2.0 is enabled, the response is `202 Accepted` with a single `receipt_id` that the client should use to poll `Check confirm budget version` API before re-fetching budget data. When `async: false` (default) or Budget Columns 2.0\nis disabled, the response is `200 OK` with the updated rows.",
+    "description": "Update Advanced Forecasting Rows, matched by `wbs_code_id` (at most 100 rows per request). Sending `forecast_to_complete` saves the row's forecast as a lump sum and deletes its manual forecast line items.\n\nWhen `async: true` and Budget Columns 2.0 is enabled, the response is `202 Accepted` with a single `receipt_id` that the client should use to poll `Check confirm budget version` API before re-fetching budget data. When `async: false` (default) or Budget Columns 2.0\nis disabled, the response is `200 OK` with the updated rows.",
     "tags": [
      "Advanced forecasting",
      "Budget",
@@ -516,11 +516,12 @@
          },
          "budget_view_id": {
           "type": "string",
-          "description": "Unique identifier for the Budget View (also known as Budget Template). Required when column-based forecasting is enabled and the update changes forecasting data (period amounts/percentages, the curve, or the start/end dates that reshape periods); used to scope the update to the correct spreadable column. Not required otherwise.",
+          "description": "ID of the Budget View (also known as Budget Template), used to scope the update to the correct spreadable column. When column-based forecasting is enabled, it is required on every request; requests without it return 422. Integer IDs are also accepted.",
           "example": "42"
          },
          "forecasting_rows": {
           "type": "array",
+          "description": "Rows to update, at most 100 per request. Required.",
           "items": {
            "type": "object",
            "required": [
@@ -529,12 +530,12 @@
            "properties": {
             "budget_line_item_id": {
              "type": "string",
-             "description": "ID of the line item.",
+             "description": "ID of the budget line item. Ignored on update; rows are matched by wbs_code_id.",
              "example": "56"
             },
             "wbs_code_id": {
              "type": "string",
-             "description": "ID of the WBS code",
+             "description": "ID of the budget code (WBS code) of the row to update. Integer IDs are also accepted.",
              "example": "76"
             },
             "start_date": {
@@ -561,17 +562,16 @@
             },
             "forecast_to_complete": {
              "type": "number",
-             "description": "The forecast to complete of the line item",
+             "description": "Forecast to complete for the row. Saves the forecast as a lump sum and deletes the row's manual forecast line items; omit to leave the forecast unchanged.",
              "example": 100
             },
             "periods": {
              "type": "array",
-             "description": "The periods of the line item",
+             "description": "Per-month forecast values for the row. Applied only when the row's curve is manual; ignored otherwise.",
              "items": {
               "type": "object",
               "required": [
-               "period_date",
-               "amount"
+               "period_date"
               ],
               "properties": {
                "period_date": {
@@ -581,7 +581,7 @@
                },
                "amount": {
                 "type": "number",
-                "description": "Currency amount allocated to this period. Provide either amount or percentage to distribute the forecast across periods; use amount for explicit per-period values.",
+                "description": "Currency amount allocated to this period. Send amount or percentage.",
                 "example": 100
                },
                "percentage": {
@@ -951,6 +951,23 @@
       "type": "refinement",
       "breaking": true,
       "datestamp": "2026-08-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "advanced-forecasting?version=2.0#update-advanced-forecasting-rows"
+     },
+     {
+      "summary": "Document forecast_to_complete lump-sum effect and budget_view_id rules",
+      "description": "Sending forecast_to_complete saves the row as a lump sum and deletes its manual lines.\nDocuments when budget_view_id is required, that rows match by wbs_code_id and that\ninteger IDs are accepted.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/advanced_forecastings/rows",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
       "versions": [
        "2.0"
       ],

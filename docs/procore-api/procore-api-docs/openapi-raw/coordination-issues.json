@@ -395,7 +395,7 @@
     ],
     "responses": {
      "200": {
-      "description": "OK \u2014 paginated issues or ids when `view=ids_only`",
+      "description": "OK — paginated issues or ids when `view=ids_only`",
       "headers": {
        "Per-Page": {
         "description": "Number of items retrieved per page",
@@ -560,7 +560,7 @@
                    "document",
                    "bim_file"
                   ],
-                  "description": "Source type \u2014 `document` or `bim_file`."
+                  "description": "Source type — `document` or `bim_file`."
                  }
                 }
                },
@@ -708,6 +708,12 @@
                    "description": "The specific document revision version id for this snapshot.",
                    "example": "3001"
                   },
+                  "viewer_doc_id": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Identifier for the document viewer type associated with this snapshot. Used to determine\nwhich viewer to use when displaying the document. May be null if not set.\n",
+                   "example": "documents"
+                  },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
@@ -761,12 +767,12 @@
                 "properties": {
                  "can_edit": {
                   "type": "boolean",
-                  "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy AND the workflow (if present) to not be terminated or completed.\n",
+                  "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy, and the issue to not be closed or moved to an Observation. The state of the\nassociated workflow (if present) is not considered.\n",
                   "example": true
                  },
                  "can_update_status": {
                   "type": "boolean",
-                  "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available and the workflow (if present) is active.\n",
+                  "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available. The state of the associated workflow\n(if present) is not considered.\n",
                   "example": true
                  }
                 }
@@ -933,8 +939,25 @@
     ],
     "x-changelog": [
      {
+      "summary": "Location filter supports including sub-locations",
+      "description": "GET `/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues` now honors\n`filters[include_sublocations]=true`. When set, each id in `filters[location_id][]` is expanded to\nthat location and all of its nested sub-locations, and `no_location` still matches issues without a\nlocation. Multiple location ids return issues in any of the selected locations. Unknown location ids\nmatch no issues. Requests without `filters[include_sublocations]` are unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/coordination_issues",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=2.0#list-coordination-issues-for-a-project-rest-v20"
+     },
+     {
       "summary": "Added soft-delete filtering and restore action to coordination issues",
-      "description": "The REST v2.0 coordination issues endpoint now supports soft-delete filtering and restore:\n\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues?filters[include_deleted]=only` \u2014 List only soft-deleted issues (recycle bin view)\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues?filters[include_deleted]=with` \u2014 List all issues including deleted\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{id}?include_deleted=true` \u2014 Show a soft-deleted issue\n* `POST /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{id}/restore` \u2014 Restore a soft-deleted issue\n\nThe `filters[include_deleted]` and `include_deleted` parameters require `view_deleted_coordination_issue` permission.\nThe restore action requires `update_deleted_coordination_issue` permission.",
+      "description": "The REST v2.0 coordination issues endpoint now supports soft-delete filtering and restore:\n\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues?filters[include_deleted]=only` — List only soft-deleted issues (recycle bin view)\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues?filters[include_deleted]=with` — List all issues including deleted\n* `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{id}?include_deleted=true` — Show a soft-deleted issue\n* `POST /rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{id}/restore` — Restore a soft-deleted issue\n\nThe `filters[include_deleted]` and `include_deleted` parameters require `view_deleted_coordination_issue` permission.\nThe restore action requires `update_deleted_coordination_issue` permission.",
       "endpoint": "GET /companies/{company_id}/projects/{project_id}/coordination_issues",
       "type": "feature",
       "breaking": false,
@@ -962,7 +985,7 @@
      "Coordination Issues"
     ],
     "summary": "Create a coordination issue (REST v2.0)",
-    "description": "Creates an issue via `CoordinationIssues::Public::CreateService`. Request body is **flat** JSON\n(not wrapped in `coordination_issue`). See create schema for which fields are persisted vs accepted-only.\n\n**`status: in_progress`:** May be unavailable in some projects; when unavailable it is stored as `open`.\n\n**`is_private`:** Optional boolean; when sent, persisted on create (see create request schema).\n\nObservers may enqueue notifications / activity side effects.\n",
+    "description": "Creates an issue via `CoordinationIssues::Public::CreateService`. Request body is **flat** JSON\n(not wrapped in `coordination_issue`). See create schema for which fields are persisted vs accepted-only.\n\n**`template_id`:** Optional. When provided, the template's `issue_details` are merged as defaults\nunderneath the explicitly supplied fields. If configurable field validations fail, a 422 response\nincludes `prefill_data` with the merged template defaults for the client to present to the user.\n\n**`status: in_progress`:** May be unavailable in some projects; when unavailable it is stored as `open`.\n\n**`is_private`:** Optional boolean; when sent, persisted on create (see create request schema).\n\n**`document_snapshot`:** Optional object to associate a document snapshot with the coordination issue.\n\nObservers may enqueue notifications / activity side effects.\n",
     "requestBody": {
      "required": true,
      "content": {
@@ -1024,18 +1047,25 @@
          },
          "priority": {
           "type": "string",
-          "description": "Permitted by controller; not applied by `CreateService` \u2014 use PATCH to set."
+          "description": "Permitted by controller; not applied by `CreateService` — use PATCH to set."
          },
          "coordination_issue_type_id": {
           "type": "string",
+          "example": "1",
           "description": "ID of the configurable coordination issue type to assign."
          },
          "coordination_issue_priority_id": {
           "type": "string",
+          "example": "1",
           "description": "ID of the configurable coordination issue priority to assign."
          },
          "trade_id": {
           "type": "string"
+         },
+         "template_id": {
+          "type": "string",
+          "example": "1",
+          "description": "Optional template ID. When provided, the template's `issue_details` are used as default values\nthat the explicitly supplied fields override. If the resulting issue fails configurable field\nvalidations, a 422 response is returned with `prefill_data` containing the merged template defaults.\n"
          },
          "is_private": {
           "type": "boolean",
@@ -1083,18 +1113,22 @@
            "snapshot_upload_uuid": {
             "type": "string",
             "format": "uuid",
+            "example": "abc-123-def",
             "description": "UUID of the previously uploaded snapshot file."
            },
            "document_container_id": {
             "type": "string",
+            "example": "1",
             "description": "The document container (folder) the source document belongs to."
            },
            "document_revision_id": {
             "type": "string",
+            "example": "1",
             "description": "The document revision id from which the snapshot was taken."
            },
            "document_revision_version_id": {
             "type": "string",
+            "example": "1",
             "description": "The specific document revision version id for this snapshot."
            }
           }
@@ -1106,6 +1140,7 @@
         "title": "Clash in Level 2 MEP",
         "status": "in_progress",
         "creation_source": "navisworks",
+        "template_id": "42",
         "bim_file_id": "598134325540867",
         "bim_model_id": "86",
         "trade_id": "999",
@@ -1122,6 +1157,12 @@
          "origin_id": "7b3c8752-e03e-417f-bb57-46bb5aca1139",
          "origin_type": "BcfTopic",
          "deep_link_url": "https://example.com/topic/1"
+        },
+        "document_snapshot": {
+         "snapshot_upload_uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+         "document_container_id": "100",
+         "document_revision_id": "200",
+         "document_revision_version_id": "300"
         }
        }
       }
@@ -1129,7 +1170,7 @@
     },
     "responses": {
      "201": {
-      "description": "Created \u2014 `data` is the new issue (`V2::CoordinationIssueBlueprint`, default view)",
+      "description": "Created — `data` is the new issue (`V2::CoordinationIssueBlueprint`, default view)",
       "content": {
        "application/json": {
         "schema": {
@@ -1270,7 +1311,7 @@
                 "document",
                 "bim_file"
                ],
-               "description": "Source type \u2014 `document` or `bim_file`."
+               "description": "Source type — `document` or `bim_file`."
               }
              }
             },
@@ -1418,6 +1459,12 @@
                 "description": "The specific document revision version id for this snapshot.",
                 "example": "3001"
                },
+               "viewer_doc_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Identifier for the document viewer type associated with this snapshot. Used to determine\nwhich viewer to use when displaying the document. May be null if not set.\n",
+                "example": "documents"
+               },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
@@ -1471,12 +1518,12 @@
              "properties": {
               "can_edit": {
                "type": "boolean",
-               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy AND the workflow (if present) to not be terminated or completed.\n",
+               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy, and the issue to not be closed or moved to an Observation. The state of the\nassociated workflow (if present) is not considered.\n",
                "example": true
               },
               "can_update_status": {
                "type": "boolean",
-               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available and the workflow (if present) is active.\n",
+               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available. The state of the associated workflow\n(if present) is not considered.\n",
                "example": true
               }
              }
@@ -1543,7 +1590,7 @@
       }
      },
      "403": {
-      "description": "Forbidden \u2014 insufficient permission to create",
+      "description": "Forbidden — insufficient permission to create",
       "content": {
        "application/json": {
         "schema": {
@@ -1654,25 +1701,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {\n    project_id: 'string',\n    company_id: 'string',\n    title: 'string',\n    description: 'string',\n    creation_source: 'navisworks',\n    status: 'string',\n    location_id: 'string',\n    assignee_id: 'string',\n    bim_file_id: 'string',\n    bim_model_id: 'string',\n    due_date: '2019-08-24',\n    issue_type: 'string',\n    priority: 'string',\n    coordination_issue_type_id: 'string',\n    coordination_issue_priority_id: 'string',\n    trade_id: 'string',\n    is_private: true,\n    attachment_upload_uuids: ['string'],\n    watcher_ids: [0],\n    origin: {\n      origin_id: 'string',\n      origin_type: 'BcfTopic',\n      deep_link_url: 'http://example.com',\n      title: 'string'\n    },\n    document_snapshot: {\n      snapshot_upload_uuid: '2a4cb4de-32e0-4b7c-9500-f669f4ea3f53',\n      document_container_id: 'string',\n      document_revision_id: 'string',\n      document_revision_version_id: 'string'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {\n    project_id: 'string',\n    company_id: 'string',\n    title: 'string',\n    description: 'string',\n    creation_source: 'navisworks',\n    status: 'string',\n    location_id: 'string',\n    assignee_id: 'string',\n    bim_file_id: 'string',\n    bim_model_id: 'string',\n    due_date: '2019-08-24',\n    issue_type: 'string',\n    priority: 'string',\n    coordination_issue_type_id: '1',\n    coordination_issue_priority_id: '1',\n    trade_id: 'string',\n    template_id: '1',\n    is_private: true,\n    attachment_upload_uuids: ['string'],\n    watcher_ids: [0],\n    origin: {\n      origin_id: 'string',\n      origin_type: 'BcfTopic',\n      deep_link_url: 'http://example.com',\n      title: 'string'\n    },\n    document_snapshot: {\n      snapshot_upload_uuid: 'abc-123-def',\n      document_container_id: '1',\n      document_revision_id: '1',\n      document_revision_version_id: '1'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"navisworks\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"string\\\",\\\"coordination_issue_priority_id\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"},\\\"document_snapshot\\\":{\\\"snapshot_upload_uuid\\\":\\\"2a4cb4de-32e0-4b7c-9500-f669f4ea3f53\\\",\\\"document_container_id\\\":\\\"string\\\",\\\"document_revision_id\\\":\\\"string\\\",\\\"document_revision_version_id\\\":\\\"string\\\"}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"navisworks\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"1\\\",\\\"coordination_issue_priority_id\\\":\\\"1\\\",\\\"trade_id\\\":\\\"string\\\",\\\"template_id\\\":\\\"1\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"},\\\"document_snapshot\\\":{\\\"snapshot_upload_uuid\\\":\\\"abc-123-def\\\",\\\"document_container_id\\\":\\\"1\\\",\\\"document_revision_id\\\":\\\"1\\\",\\\"document_revision_version_id\\\":\\\"1\\\"}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":\"string\",\"company_id\":\"string\",\"title\":\"string\",\"description\":\"string\",\"creation_source\":\"navisworks\",\"status\":\"string\",\"location_id\":\"string\",\"assignee_id\":\"string\",\"bim_file_id\":\"string\",\"bim_model_id\":\"string\",\"due_date\":\"2019-08-24\",\"issue_type\":\"string\",\"priority\":\"string\",\"coordination_issue_type_id\":\"string\",\"coordination_issue_priority_id\":\"string\",\"trade_id\":\"string\",\"is_private\":true,\"attachment_upload_uuids\":[\"string\"],\"watcher_ids\":[0],\"origin\":{\"origin_id\":\"string\",\"origin_type\":\"BcfTopic\",\"deep_link_url\":\"http://example.com\",\"title\":\"string\"},\"document_snapshot\":{\"snapshot_upload_uuid\":\"2a4cb4de-32e0-4b7c-9500-f669f4ea3f53\",\"document_container_id\":\"string\",\"document_revision_id\":\"string\",\"document_revision_version_id\":\"string\"}}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":\"string\",\"company_id\":\"string\",\"title\":\"string\",\"description\":\"string\",\"creation_source\":\"navisworks\",\"status\":\"string\",\"location_id\":\"string\",\"assignee_id\":\"string\",\"bim_file_id\":\"string\",\"bim_model_id\":\"string\",\"due_date\":\"2019-08-24\",\"issue_type\":\"string\",\"priority\":\"string\",\"coordination_issue_type_id\":\"1\",\"coordination_issue_priority_id\":\"1\",\"trade_id\":\"string\",\"template_id\":\"1\",\"is_private\":true,\"attachment_upload_uuids\":[\"string\"],\"watcher_ids\":[0],\"origin\":{\"origin_id\":\"string\",\"origin_type\":\"BcfTopic\",\"deep_link_url\":\"http://example.com\",\"title\":\"string\"},\"document_snapshot\":{\"snapshot_upload_uuid\":\"abc-123-def\",\"document_container_id\":\"1\",\"document_revision_id\":\"1\",\"document_revision_version_id\":\"1\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"navisworks\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"string\\\",\\\"coordination_issue_priority_id\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"},\\\"document_snapshot\\\":{\\\"snapshot_upload_uuid\\\":\\\"2a4cb4de-32e0-4b7c-9500-f669f4ea3f53\\\",\\\"document_container_id\\\":\\\"string\\\",\\\"document_revision_id\\\":\\\"string\\\",\\\"document_revision_version_id\\\":\\\"string\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"navisworks\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"1\\\",\\\"coordination_issue_priority_id\\\":\\\"1\\\",\\\"trade_id\\\":\\\"string\\\",\\\"template_id\\\":\\\"1\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"},\\\"document_snapshot\\\":{\\\"snapshot_upload_uuid\\\":\\\"abc-123-def\\\",\\\"document_container_id\\\":\\\"1\\\",\\\"document_revision_id\\\":\\\"1\\\",\\\"document_revision_version_id\\\":\\\"1\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1681,12 +1728,63 @@
     ],
     "x-changelog": [
      {
+      "summary": "Enforce configurable field validations on web-created coordination issues",
+      "description": "Requests authenticated via a browser session now run the project's configurable field validations when creating a coordination issue, even if `run_configurable_validations` is omitted or false. A create with a missing required field is not saved. Requests authenticated with OAuth still follow the `run_configurable_validations` parameter. This is gated behind a feature flag and does not change behavior for existing OAuth integrations.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=2.0#create-a-coordination-issue-rest-v20"
+     },
+     {
+      "summary": "Template due date offset uses working days instead of calendar days",
+      "description": "POST `/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues` with a template\ncontaining a numeric `due_date` offset now uses `WorkingDays::Calculator` to compute the due date,\nrespecting the project's working-days configuration. Previously the offset was added as calendar days.\nThis changes the computed `due_date` value for projects that have non-working days configured\n(e.g. weekends excluded).",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-07",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=2.0#create-a-coordination-issue-rest-v20"
+     },
+     {
       "summary": "v2.0 coordination issues create documents in_progress feature flag",
       "description": "POST `/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues` documents that `status: in_progress`\nrequires `enable-ci-in-progress`; otherwise `in_progress` is coerced to `open` before create. Response `status`\nfollows `CoordinationIssue#status`.",
       "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues",
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-04-09",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=2.0#create-a-coordination-issue-rest-v20"
+     },
+     {
+      "summary": "v2.0 coordination issues create rejects unavailable templates",
+      "description": "POST `/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues` now returns\n`422 Unprocessable Entity` with reason code `TEMPLATE_NOT_AVAILABLE` when the requested `template_id`\nis no longer usable on the project. This covers a company template the company has switched off, a\ntemplate the project has switched off, and a shadowed project template. Requests without a `template_id`,\nor with a template that is still active for the project, are unaffected.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-07",
       "versions": [
        "2.0"
       ],
@@ -1919,7 +2017,7 @@
                 "document",
                 "bim_file"
                ],
-               "description": "Source type \u2014 `document` or `bim_file`."
+               "description": "Source type — `document` or `bim_file`."
               }
              }
             },
@@ -2067,6 +2165,12 @@
                 "description": "The specific document revision version id for this snapshot.",
                 "example": "3001"
                },
+               "viewer_doc_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Identifier for the document viewer type associated with this snapshot. Used to determine\nwhich viewer to use when displaying the document. May be null if not set.\n",
+                "example": "documents"
+               },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
@@ -2120,12 +2224,12 @@
              "properties": {
               "can_edit": {
                "type": "boolean",
-               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy AND the workflow (if present) to not be terminated or completed.\n",
+               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy, and the issue to not be closed or moved to an Observation. The state of the\nassociated workflow (if present) is not considered.\n",
                "example": true
               },
               "can_update_status": {
                "type": "boolean",
-               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available and the workflow (if present) is active.\n",
+               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available. The state of the associated workflow\n(if present) is not considered.\n",
                "example": true
               }
              }
@@ -2336,7 +2440,7 @@
      "Coordination Issues"
     ],
     "summary": "Update a coordination issue (REST v2.0)",
-    "description": "JSON body may be either:\n\n1. **Nested (recommended):** a **`coordination_issue`** object with attributes to update, or  \n2. **Flat:** the same attribute keys at the **root** of the JSON (no `coordination_issue` wrapper).\n\nUpdates use `CoordinationIssues::Public::UpdateService`. `bim_file_id` is mapped to the internal file association.\n\n**`status: in_progress`:** May be unavailable in some projects; when unavailable it is stored as `open`.\n\n**`is_private`:** Optional boolean; when sent, persisted on update (see update schema).\n",
+    "description": "JSON body may be either:\n\n1. **Nested (recommended):** a **`coordination_issue`** object with attributes to update, or  \n2. **Flat:** the same attribute keys at the **root** of the JSON (no `coordination_issue` wrapper).\n\nUpdates use `CoordinationIssues::Public::UpdateService`. `bim_file_id` is mapped to the internal file association.\n\n**`status: in_progress`:** Requires `enable-ci-in-progress`; otherwise coerced to `open` before persist.\n\n**`is_private`:** Optional boolean; when sent, persisted on update (see update schema).\n",
     "requestBody": {
      "required": true,
      "content": {
@@ -2352,7 +2456,7 @@
           "properties": {
            "coordination_issue": {
             "type": "object",
-            "description": "Update payload attributes. When the request uses a nested body, this object appears under `coordination_issue`;\nwhen using a **flat** body, these properties are at the **root** of the JSON (same keys).\n\nUpdates are subject to validations. `bim_file_id` is normalized to the coordination issue file association\nserver-side.\n\n**In-progress status:** `status: in_progress` is honored only in projects where it is available; otherwise\nthe API stores it as `open`. The response `status` reflects the stored value.\n",
+            "description": "Update payload attributes. When the request uses a nested body, this object appears under `coordination_issue`;\nwhen using a **flat** body, these properties are at the **root** of the JSON (same keys).\n\nUpdates are applied with `CoordinationIssues::Public::UpdateService` (subject to validations). `bim_file_id` is\nnormalized to `coordination_issue_file_id` server-side.\n\n**In progress status:** Requesting `status: in_progress` is honored only when the project/company feature\n`enable-ci-in-progress` is active (`CoordinationIssue.in_progress_feature_enabled?`). If the feature is off,\nthe API coerces `in_progress` to `open` before persisting. Response `status` follows `CoordinationIssue#status`\n(stored `in_progress` may be represented as `open` in JSON when the feature is off).\n",
             "properties": {
              "project_id": {
               "type": "string"
@@ -2371,7 +2475,7 @@
              },
              "status": {
               "type": "string",
-              "description": "Issue status (e.g. `open`, `closed`, `in_progress`, `blocked`, \u2026). `in_progress` is honored only where\navailable; otherwise it is stored as `open`. Valid transitions follow server rules.\n"
+              "description": "Issue status (e.g. `open`, `closed`, `in_progress`, `blocked`, …). `in_progress` requires\n`enable-ci-in-progress`; otherwise it is stored as `open`. Valid transitions follow server rules.\n"
              },
              "location_id": {
               "type": "string"
@@ -2395,14 +2499,6 @@
              "priority": {
               "type": "string"
              },
-             "coordination_issue_type_id": {
-              "type": "string",
-              "description": "ID of the configurable coordination issue type to assign."
-             },
-             "coordination_issue_priority_id": {
-              "type": "string",
-              "description": "ID of the configurable coordination issue priority to assign."
-             },
              "trade_id": {
               "type": "string"
              },
@@ -2422,7 +2518,7 @@
               "items": {
                "type": "integer"
               },
-              "description": "Replaces the full watcher list. Pass user ids to set as watchers \u2014 existing watchers not in\nthe list are removed, new ids are added. Pass an empty array to remove all watchers.\n"
+              "description": "Replaces the full watcher list. Pass user ids to set as watchers — existing watchers not in\nthe list are removed, new ids are added. Pass an empty array to remove all watchers.\n"
              },
              "origin": {
               "type": "object",
@@ -2455,7 +2551,7 @@
           "allOf": [
            {
             "type": "object",
-            "description": "Update payload attributes. When the request uses a nested body, this object appears under `coordination_issue`;\nwhen using a **flat** body, these properties are at the **root** of the JSON (same keys).\n\nUpdates are subject to validations. `bim_file_id` is normalized to the coordination issue file association\nserver-side.\n\n**In-progress status:** `status: in_progress` is honored only in projects where it is available; otherwise\nthe API stores it as `open`. The response `status` reflects the stored value.\n",
+            "description": "Update payload attributes. When the request uses a nested body, this object appears under `coordination_issue`;\nwhen using a **flat** body, these properties are at the **root** of the JSON (same keys).\n\nUpdates are applied with `CoordinationIssues::Public::UpdateService` (subject to validations). `bim_file_id` is\nnormalized to `coordination_issue_file_id` server-side.\n\n**In progress status:** Requesting `status: in_progress` is honored only when the project/company feature\n`enable-ci-in-progress` is active (`CoordinationIssue.in_progress_feature_enabled?`). If the feature is off,\nthe API coerces `in_progress` to `open` before persisting. Response `status` follows `CoordinationIssue#status`\n(stored `in_progress` may be represented as `open` in JSON when the feature is off).\n",
             "properties": {
              "project_id": {
               "type": "string"
@@ -2474,7 +2570,7 @@
              },
              "status": {
               "type": "string",
-              "description": "Issue status (e.g. `open`, `closed`, `in_progress`, `blocked`, \u2026). `in_progress` is honored only where\navailable; otherwise it is stored as `open`. Valid transitions follow server rules.\n"
+              "description": "Issue status (e.g. `open`, `closed`, `in_progress`, `blocked`, …). `in_progress` requires\n`enable-ci-in-progress`; otherwise it is stored as `open`. Valid transitions follow server rules.\n"
              },
              "location_id": {
               "type": "string"
@@ -2498,14 +2594,6 @@
              "priority": {
               "type": "string"
              },
-             "coordination_issue_type_id": {
-              "type": "string",
-              "description": "ID of the configurable coordination issue type to assign."
-             },
-             "coordination_issue_priority_id": {
-              "type": "string",
-              "description": "ID of the configurable coordination issue priority to assign."
-             },
              "trade_id": {
               "type": "string"
              },
@@ -2525,7 +2613,7 @@
               "items": {
                "type": "integer"
               },
-              "description": "Replaces the full watcher list. Pass user ids to set as watchers \u2014 existing watchers not in\nthe list are removed, new ids are added. Pass an empty array to remove all watchers.\n"
+              "description": "Replaces the full watcher list. Pass user ids to set as watchers — existing watchers not in\nthe list are removed, new ids are added. Pass an empty array to remove all watchers.\n"
              },
              "origin": {
               "type": "object",
@@ -2612,7 +2700,7 @@
     },
     "responses": {
      "200": {
-      "description": "OK \u2014 updated issue under `data`",
+      "description": "OK — updated issue under `data`",
       "content": {
        "application/json": {
         "schema": {
@@ -2753,7 +2841,7 @@
                 "document",
                 "bim_file"
                ],
-               "description": "Source type \u2014 `document` or `bim_file`."
+               "description": "Source type — `document` or `bim_file`."
               }
              }
             },
@@ -2901,6 +2989,12 @@
                 "description": "The specific document revision version id for this snapshot.",
                 "example": "3001"
                },
+               "viewer_doc_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Identifier for the document viewer type associated with this snapshot. Used to determine\nwhich viewer to use when displaying the document. May be null if not set.\n",
+                "example": "documents"
+               },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
@@ -2954,12 +3048,12 @@
              "properties": {
               "can_edit": {
                "type": "boolean",
-               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy AND the workflow (if present) to not be terminated or completed.\n",
+               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy, and the issue to not be closed or moved to an Observation. The state of the\nassociated workflow (if present) is not considered.\n",
                "example": true
               },
               "can_update_status": {
                "type": "boolean",
-               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available and the workflow (if present) is active.\n",
+               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available. The state of the associated workflow\n(if present) is not considered.\n",
                "example": true
               }
              }
@@ -3190,25 +3284,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {\n    coordination_issue: {\n      project_id: 'string',\n      company_id: 'string',\n      title: 'string',\n      description: 'string',\n      creation_source: 'string',\n      status: 'string',\n      location_id: 'string',\n      assignee_id: 'string',\n      bim_file_id: 'string',\n      bim_model_id: 'string',\n      due_date: '2019-08-24',\n      issue_type: 'string',\n      priority: 'string',\n      coordination_issue_type_id: 'string',\n      coordination_issue_priority_id: 'string',\n      trade_id: 'string',\n      is_private: true,\n      attachment_upload_uuids: ['string'],\n      watcher_ids: [0],\n      origin: {\n        origin_id: 'string',\n        origin_type: 'BcfTopic',\n        deep_link_url: 'http://example.com',\n        title: 'string'\n      }\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {\n    coordination_issue: {\n      project_id: 'string',\n      company_id: 'string',\n      title: 'string',\n      description: 'string',\n      creation_source: 'string',\n      status: 'string',\n      location_id: 'string',\n      assignee_id: 'string',\n      bim_file_id: 'string',\n      bim_model_id: 'string',\n      due_date: '2019-08-24',\n      issue_type: 'string',\n      priority: 'string',\n      trade_id: 'string',\n      is_private: true,\n      attachment_upload_uuids: ['string'],\n      watcher_ids: [0],\n      origin: {\n        origin_id: 'string',\n        origin_type: 'BcfTopic',\n        deep_link_url: 'http://example.com',\n        title: 'string'\n      }\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"coordination_issue\\\":{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"string\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"string\\\",\\\"coordination_issue_priority_id\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"}}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"coordination_issue\\\":{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"string\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"}}}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"coordination_issue\":{\"project_id\":\"string\",\"company_id\":\"string\",\"title\":\"string\",\"description\":\"string\",\"creation_source\":\"string\",\"status\":\"string\",\"location_id\":\"string\",\"assignee_id\":\"string\",\"bim_file_id\":\"string\",\"bim_model_id\":\"string\",\"due_date\":\"2019-08-24\",\"issue_type\":\"string\",\"priority\":\"string\",\"coordination_issue_type_id\":\"string\",\"coordination_issue_priority_id\":\"string\",\"trade_id\":\"string\",\"is_private\":true,\"attachment_upload_uuids\":[\"string\"],\"watcher_ids\":[0],\"origin\":{\"origin_id\":\"string\",\"origin_type\":\"BcfTopic\",\"deep_link_url\":\"http://example.com\",\"title\":\"string\"}}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"coordination_issue\":{\"project_id\":\"string\",\"company_id\":\"string\",\"title\":\"string\",\"description\":\"string\",\"creation_source\":\"string\",\"status\":\"string\",\"location_id\":\"string\",\"assignee_id\":\"string\",\"bim_file_id\":\"string\",\"bim_model_id\":\"string\",\"due_date\":\"2019-08-24\",\"issue_type\":\"string\",\"priority\":\"string\",\"trade_id\":\"string\",\"is_private\":true,\"attachment_upload_uuids\":[\"string\"],\"watcher_ids\":[0],\"origin\":{\"origin_id\":\"string\",\"origin_type\":\"BcfTopic\",\"deep_link_url\":\"http://example.com\",\"title\":\"string\"}}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"coordination_issue\\\":{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"string\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"coordination_issue_type_id\\\":\\\"string\\\",\\\"coordination_issue_priority_id\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"}}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bid%7D\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"coordination_issue\\\":{\\\"project_id\\\":\\\"string\\\",\\\"company_id\\\":\\\"string\\\",\\\"title\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"creation_source\\\":\\\"string\\\",\\\"status\\\":\\\"string\\\",\\\"location_id\\\":\\\"string\\\",\\\"assignee_id\\\":\\\"string\\\",\\\"bim_file_id\\\":\\\"string\\\",\\\"bim_model_id\\\":\\\"string\\\",\\\"due_date\\\":\\\"2019-08-24\\\",\\\"issue_type\\\":\\\"string\\\",\\\"priority\\\":\\\"string\\\",\\\"trade_id\\\":\\\"string\\\",\\\"is_private\\\":true,\\\"attachment_upload_uuids\\\":[\\\"string\\\"],\\\"watcher_ids\\\":[0],\\\"origin\\\":{\\\"origin_id\\\":\\\"string\\\",\\\"origin_type\\\":\\\"BcfTopic\\\",\\\"deep_link_url\\\":\\\"http://example.com\\\",\\\"title\\\":\\\"string\\\"}}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3246,10 +3340,10 @@
      "Coordination Issues"
     ],
     "summary": "Delete a coordination issue (REST v2.0)",
-    "description": "Soft-delete flow via `CoordinationIssues::Public::DeleteService` with notification observer.\n\n**Success**: `head :ok` \u2192 **HTTP 200** with an **empty** body.\n",
+    "description": "Soft-delete flow via `CoordinationIssues::Public::DeleteService` with notification observer.\n\n**Success**: `head :ok` → **HTTP 200** with an **empty** body.\n",
     "responses": {
      "200": {
-      "description": "OK \u2014 empty body"
+      "description": "OK — empty body"
      },
      "401": {
       "description": "Unauthorized",
@@ -3547,7 +3641,7 @@
     "description": "Restores a soft-deleted coordination issue and all associated records (recursive restore).\nThe issue becomes active again and will appear in the standard index listing.\n\nRequires `update_deleted_coordination_issue` permission.\n",
     "responses": {
      "200": {
-      "description": "OK \u2014 restored coordination issue under `data`",
+      "description": "OK — restored coordination issue under `data`",
       "content": {
        "application/json": {
         "schema": {
@@ -3688,7 +3782,7 @@
                 "document",
                 "bim_file"
                ],
-               "description": "Source type \u2014 `document` or `bim_file`."
+               "description": "Source type — `document` or `bim_file`."
               }
              }
             },
@@ -3836,6 +3930,12 @@
                 "description": "The specific document revision version id for this snapshot.",
                 "example": "3001"
                },
+               "viewer_doc_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "Identifier for the document viewer type associated with this snapshot. Used to determine\nwhich viewer to use when displaying the document. May be null if not set.\n",
+                "example": "documents"
+               },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
@@ -3889,12 +3989,12 @@
              "properties": {
               "can_edit": {
                "type": "boolean",
-               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy AND the workflow (if present) to not be terminated or completed.\n",
+               "description": "Whether the current user can edit (update) this coordination issue. Requires `update_coordination_issue`\npermission from the policy, and the issue to not be closed or moved to an Observation. The state of the\nassociated workflow (if present) is not considered.\n",
                "example": true
               },
               "can_update_status": {
                "type": "boolean",
-               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available and the workflow (if present) is active.\n",
+               "description": "Whether the current user can change the issue's status. Present only when the policy supports status\ntransitions; true when at least one status action is available. The state of the associated workflow\n(if present) is not considered.\n",
                "example": true
               }
              }
@@ -3961,7 +4061,7 @@
       }
      },
      "403": {
-      "description": "Forbidden \u2014 user lacks update_deleted_coordination_issue permission",
+      "description": "Forbidden — user lacks update_deleted_coordination_issue permission",
       "content": {
        "application/json": {
         "schema": {
@@ -4014,7 +4114,7 @@
       }
      },
      "404": {
-      "description": "Not Found \u2014 no soft-deleted issue with the given ID",
+      "description": "Not Found — no soft-deleted issue with the given ID",
       "content": {
        "application/json": {
         "schema": {
@@ -4661,42 +4761,155 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Location ID",
+                "description": "Unique identifier for the location.",
                 "example": 15504
                },
                "name": {
                 "type": "string",
-                "description": "Location name",
+                "description": "Full hierarchical path of the location.",
                 "example": "North Building>First Floor>Electrical Closet"
                },
                "node_name": {
                 "type": "string",
-                "description": "Location node name",
+                "description": "Name of this location node within its parent.",
                 "example": "Electrical Closet"
                },
                "parent_id": {
                 "type": "integer",
-                "description": "Location parent id",
+                "description": "ID of the parent location. Null for root locations.",
                 "example": 788866,
                 "nullable": true
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of Location creation",
+                "description": "Timestamp when the location was created.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of last update to Location",
+                "description": "Timestamp when the location was last updated.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "code": {
                 "type": "string",
-                "description": "The unique code for this Location",
+                "description": "Unique code for the location within the project. Null if unset.",
                 "example": "L1",
                 "nullable": true
+               },
+               "location_drawing_metadata": {
+                "type": "object",
+                "title": "LocationDrawingMetadata",
+                "nullable": true,
+                "description": "Drawing placement metadata for the location.",
+                "properties": {
+                 "drawing_revision_id": {
+                  "type": "integer",
+                  "description": "ID of the associated drawing revision.",
+                  "example": 42
+                 },
+                 "extracted_location_hierarchy_id": {
+                  "type": "integer",
+                  "description": "ID of the extracted location hierarchy that produced this metadata.",
+                  "example": 7,
+                  "nullable": true
+                 },
+                 "x": {
+                  "type": "number",
+                  "description": "Horizontal position on the drawing, from 0 to 1.",
+                  "example": 0.88,
+                  "nullable": true
+                 },
+                 "y": {
+                  "type": "number",
+                  "description": "Vertical position on the drawing, from 0 to 1.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "w": {
+                  "type": "number",
+                  "description": "Width on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "h": {
+                  "type": "number",
+                  "description": "Height on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "ml_generated_node_id": {
+                  "type": "integer",
+                  "description": "ID of the generated node associated with this metadata, if any.",
+                  "example": 101,
+                  "nullable": true
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was created.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was last updated.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "overridden": {
+                  "type": "boolean",
+                  "description": "Whether the metadata was manually overridden.",
+                  "example": false
+                 },
+                 "boundary_coordinates": {
+                  "type": "array",
+                  "description": "Polygon boundary coordinates on the drawing.",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "x": {
+                     "type": "number",
+                     "example": 0.1
+                    },
+                    "y": {
+                     "type": "number",
+                     "example": 0.1
+                    }
+                   }
+                  }
+                 },
+                 "zoom_x": {
+                  "type": "number",
+                  "description": "Horizontal zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "zoom_y": {
+                  "type": "number",
+                  "description": "Vertical zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "dpi": {
+                  "type": "integer",
+                  "description": "DPI of the drawing image used for placement.",
+                  "example": 72,
+                  "nullable": true
+                 },
+                 "drawing_png_file_id": {
+                  "type": "string",
+                  "description": "File ID of the drawing PNG used for placement.",
+                  "example": "file-abc123",
+                  "nullable": true
+                 },
+                 "drawing_png_url": {
+                  "type": "string",
+                  "description": "URL of the drawing PNG used for placement.",
+                  "example": "https://example.com/drawing.png",
+                  "nullable": true
+                 }
+                }
                }
               }
              },
@@ -4799,6 +5012,32 @@
                }
               }
              },
+             "template": {
+              "type": "object",
+              "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Template ID",
+                "example": 42
+               },
+               "abbreviation": {
+                "type": "string",
+                "description": "Short template abbreviation (up to 4 characters).",
+                "example": "ARCH"
+               },
+               "category_id": {
+                "type": "integer",
+                "description": "ID of the template's category.",
+                "example": 7
+               },
+               "display_name": {
+                "type": "string",
+                "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+                "example": "Architectural > ARCH"
+               }
+              }
+             },
              "created_at": {
               "type": "string",
               "format": "date-time",
@@ -4827,7 +5066,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the BIM Viewpoint.",
                    "example": 206
                   },
                   "bim_file_id": {
@@ -4838,19 +5077,19 @@
                   "view_folder_id": {
                    "type": "integer",
                    "nullable": true,
-                   "description": "ID of associated BIM View Folder",
+                   "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                    "example": 316
                   },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Created date",
+                   "description": "Timestamp when the viewpoint was created.",
                    "example": "2018-04-19T09:36:42Z"
                   },
                   "updated_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Updated date",
+                   "description": "Timestamp when the viewpoint was last updated.",
                    "example": "2018-04-20T09:36:42Z"
                   },
                   "snapshot": {
@@ -4883,7 +5122,7 @@
                   },
                   "render_mode": {
                    "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
+                   "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                    "enum": [
                     "shaded",
                     "xray"
@@ -6076,42 +6315,155 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Location ID",
+               "description": "Unique identifier for the location.",
                "example": 15504
               },
               "name": {
                "type": "string",
-               "description": "Location name",
+               "description": "Full hierarchical path of the location.",
                "example": "North Building>First Floor>Electrical Closet"
               },
               "node_name": {
                "type": "string",
-               "description": "Location node name",
+               "description": "Name of this location node within its parent.",
                "example": "Electrical Closet"
               },
               "parent_id": {
                "type": "integer",
-               "description": "Location parent id",
+               "description": "ID of the parent location. Null for root locations.",
                "example": 788866,
                "nullable": true
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of Location creation",
+               "description": "Timestamp when the location was created.",
                "example": "2016-08-01T23:33:54Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Location",
+               "description": "Timestamp when the location was last updated.",
                "example": "2016-08-01T23:33:54Z"
               },
               "code": {
                "type": "string",
-               "description": "The unique code for this Location",
+               "description": "Unique code for the location within the project. Null if unset.",
                "example": "L1",
                "nullable": true
+              },
+              "location_drawing_metadata": {
+               "type": "object",
+               "title": "LocationDrawingMetadata",
+               "nullable": true,
+               "description": "Drawing placement metadata for the location.",
+               "properties": {
+                "drawing_revision_id": {
+                 "type": "integer",
+                 "description": "ID of the associated drawing revision.",
+                 "example": 42
+                },
+                "extracted_location_hierarchy_id": {
+                 "type": "integer",
+                 "description": "ID of the extracted location hierarchy that produced this metadata.",
+                 "example": 7,
+                 "nullable": true
+                },
+                "x": {
+                 "type": "number",
+                 "description": "Horizontal position on the drawing, from 0 to 1.",
+                 "example": 0.88,
+                 "nullable": true
+                },
+                "y": {
+                 "type": "number",
+                 "description": "Vertical position on the drawing, from 0 to 1.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "w": {
+                 "type": "number",
+                 "description": "Width on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "h": {
+                 "type": "number",
+                 "description": "Height on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "ml_generated_node_id": {
+                 "type": "integer",
+                 "description": "ID of the generated node associated with this metadata, if any.",
+                 "example": 101,
+                 "nullable": true
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was created.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was last updated.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "overridden": {
+                 "type": "boolean",
+                 "description": "Whether the metadata was manually overridden.",
+                 "example": false
+                },
+                "boundary_coordinates": {
+                 "type": "array",
+                 "description": "Polygon boundary coordinates on the drawing.",
+                 "items": {
+                  "type": "object",
+                  "properties": {
+                   "x": {
+                    "type": "number",
+                    "example": 0.1
+                   },
+                   "y": {
+                    "type": "number",
+                    "example": 0.1
+                   }
+                  }
+                 }
+                },
+                "zoom_x": {
+                 "type": "number",
+                 "description": "Horizontal zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "zoom_y": {
+                 "type": "number",
+                 "description": "Vertical zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "dpi": {
+                 "type": "integer",
+                 "description": "DPI of the drawing image used for placement.",
+                 "example": 72,
+                 "nullable": true
+                },
+                "drawing_png_file_id": {
+                 "type": "string",
+                 "description": "File ID of the drawing PNG used for placement.",
+                 "example": "file-abc123",
+                 "nullable": true
+                },
+                "drawing_png_url": {
+                 "type": "string",
+                 "description": "URL of the drawing PNG used for placement.",
+                 "example": "https://example.com/drawing.png",
+                 "nullable": true
+                }
+               }
               }
              }
             },
@@ -6214,6 +6566,32 @@
               }
              }
             },
+            "template": {
+             "type": "object",
+             "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Template ID",
+               "example": 42
+              },
+              "abbreviation": {
+               "type": "string",
+               "description": "Short template abbreviation (up to 4 characters).",
+               "example": "ARCH"
+              },
+              "category_id": {
+               "type": "integer",
+               "description": "ID of the template's category.",
+               "example": 7
+              },
+              "display_name": {
+               "type": "string",
+               "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+               "example": "Architectural > ARCH"
+              }
+             }
+            },
             "created_at": {
              "type": "string",
              "format": "date-time",
@@ -6242,7 +6620,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -6253,19 +6631,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -6298,7 +6676,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -6956,6 +7334,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Enforce configurable field validations on web-created coordination issues",
+      "description": "Requests authenticated via a browser session now run the project's configurable field validations when creating a coordination issue, even if `run_configurable_validations` is omitted or false. A create with a missing required field returns 400 and is not saved. Requests authenticated with OAuth still follow the `run_configurable_validations` parameter. This is gated behind a feature flag and does not change behavior for existing OAuth integrations.",
+      "endpoint": "POST /coordination_issues",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=1.0#create-coordination-issue"
+     },
+     {
       "summary": "Added document_container_metadata support",
       "description": "Added support for document_container_metadata when creating a Coordination Issue. This allows associating document container information with a Coordination Issue, including document_container_id, document_revision_id, workflows_instance_id, and pin_id.",
       "endpoint": "POST /coordination_issues",
@@ -7196,42 +7591,155 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "Location ID",
+                "description": "Unique identifier for the location.",
                 "example": 15504
                },
                "name": {
                 "type": "string",
-                "description": "Location name",
+                "description": "Full hierarchical path of the location.",
                 "example": "North Building>First Floor>Electrical Closet"
                },
                "node_name": {
                 "type": "string",
-                "description": "Location node name",
+                "description": "Name of this location node within its parent.",
                 "example": "Electrical Closet"
                },
                "parent_id": {
                 "type": "integer",
-                "description": "Location parent id",
+                "description": "ID of the parent location. Null for root locations.",
                 "example": 788866,
                 "nullable": true
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of Location creation",
+                "description": "Timestamp when the location was created.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Timestamp of last update to Location",
+                "description": "Timestamp when the location was last updated.",
                 "example": "2016-08-01T23:33:54Z"
                },
                "code": {
                 "type": "string",
-                "description": "The unique code for this Location",
+                "description": "Unique code for the location within the project. Null if unset.",
                 "example": "L1",
                 "nullable": true
+               },
+               "location_drawing_metadata": {
+                "type": "object",
+                "title": "LocationDrawingMetadata",
+                "nullable": true,
+                "description": "Drawing placement metadata for the location.",
+                "properties": {
+                 "drawing_revision_id": {
+                  "type": "integer",
+                  "description": "ID of the associated drawing revision.",
+                  "example": 42
+                 },
+                 "extracted_location_hierarchy_id": {
+                  "type": "integer",
+                  "description": "ID of the extracted location hierarchy that produced this metadata.",
+                  "example": 7,
+                  "nullable": true
+                 },
+                 "x": {
+                  "type": "number",
+                  "description": "Horizontal position on the drawing, from 0 to 1.",
+                  "example": 0.88,
+                  "nullable": true
+                 },
+                 "y": {
+                  "type": "number",
+                  "description": "Vertical position on the drawing, from 0 to 1.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "w": {
+                  "type": "number",
+                  "description": "Width on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "h": {
+                  "type": "number",
+                  "description": "Height on the drawing, from 0 to 1.",
+                  "example": 0.1,
+                  "nullable": true
+                 },
+                 "ml_generated_node_id": {
+                  "type": "integer",
+                  "description": "ID of the generated node associated with this metadata, if any.",
+                  "example": 101,
+                  "nullable": true
+                 },
+                 "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was created.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when the metadata was last updated.",
+                  "example": "2016-08-01T23:33:54Z"
+                 },
+                 "overridden": {
+                  "type": "boolean",
+                  "description": "Whether the metadata was manually overridden.",
+                  "example": false
+                 },
+                 "boundary_coordinates": {
+                  "type": "array",
+                  "description": "Polygon boundary coordinates on the drawing.",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "x": {
+                     "type": "number",
+                     "example": 0.1
+                    },
+                    "y": {
+                     "type": "number",
+                     "example": 0.1
+                    }
+                   }
+                  }
+                 },
+                 "zoom_x": {
+                  "type": "number",
+                  "description": "Horizontal zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "zoom_y": {
+                  "type": "number",
+                  "description": "Vertical zoom coordinate on the drawing.",
+                  "example": 0.5,
+                  "nullable": true
+                 },
+                 "dpi": {
+                  "type": "integer",
+                  "description": "DPI of the drawing image used for placement.",
+                  "example": 72,
+                  "nullable": true
+                 },
+                 "drawing_png_file_id": {
+                  "type": "string",
+                  "description": "File ID of the drawing PNG used for placement.",
+                  "example": "file-abc123",
+                  "nullable": true
+                 },
+                 "drawing_png_url": {
+                  "type": "string",
+                  "description": "URL of the drawing PNG used for placement.",
+                  "example": "https://example.com/drawing.png",
+                  "nullable": true
+                 }
+                }
                }
               }
              },
@@ -7334,6 +7842,32 @@
                }
               }
              },
+             "template": {
+              "type": "object",
+              "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Template ID",
+                "example": 42
+               },
+               "abbreviation": {
+                "type": "string",
+                "description": "Short template abbreviation (up to 4 characters).",
+                "example": "ARCH"
+               },
+               "category_id": {
+                "type": "integer",
+                "description": "ID of the template's category.",
+                "example": 7
+               },
+               "display_name": {
+                "type": "string",
+                "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+                "example": "Architectural > ARCH"
+               }
+              }
+             },
              "created_at": {
               "type": "string",
               "format": "date-time",
@@ -7362,7 +7896,7 @@
                  "properties": {
                   "id": {
                    "type": "integer",
-                   "description": "ID",
+                   "description": "Unique identifier for the BIM Viewpoint.",
                    "example": 206
                   },
                   "bim_file_id": {
@@ -7373,19 +7907,19 @@
                   "view_folder_id": {
                    "type": "integer",
                    "nullable": true,
-                   "description": "ID of associated BIM View Folder",
+                   "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                    "example": 316
                   },
                   "created_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Created date",
+                   "description": "Timestamp when the viewpoint was created.",
                    "example": "2018-04-19T09:36:42Z"
                   },
                   "updated_at": {
                    "type": "string",
                    "format": "date-time",
-                   "description": "Updated date",
+                   "description": "Timestamp when the viewpoint was last updated.",
                    "example": "2018-04-20T09:36:42Z"
                   },
                   "snapshot": {
@@ -7418,7 +7952,7 @@
                   },
                   "render_mode": {
                    "type": "string",
-                   "description": "Viewer render mode when viewpoint is applied",
+                   "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                    "enum": [
                     "shaded",
                     "xray"
@@ -8278,42 +8812,155 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Location ID",
+               "description": "Unique identifier for the location.",
                "example": 15504
               },
               "name": {
                "type": "string",
-               "description": "Location name",
+               "description": "Full hierarchical path of the location.",
                "example": "North Building>First Floor>Electrical Closet"
               },
               "node_name": {
                "type": "string",
-               "description": "Location node name",
+               "description": "Name of this location node within its parent.",
                "example": "Electrical Closet"
               },
               "parent_id": {
                "type": "integer",
-               "description": "Location parent id",
+               "description": "ID of the parent location. Null for root locations.",
                "example": 788866,
                "nullable": true
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of Location creation",
+               "description": "Timestamp when the location was created.",
                "example": "2016-08-01T23:33:54Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Location",
+               "description": "Timestamp when the location was last updated.",
                "example": "2016-08-01T23:33:54Z"
               },
               "code": {
                "type": "string",
-               "description": "The unique code for this Location",
+               "description": "Unique code for the location within the project. Null if unset.",
                "example": "L1",
                "nullable": true
+              },
+              "location_drawing_metadata": {
+               "type": "object",
+               "title": "LocationDrawingMetadata",
+               "nullable": true,
+               "description": "Drawing placement metadata for the location.",
+               "properties": {
+                "drawing_revision_id": {
+                 "type": "integer",
+                 "description": "ID of the associated drawing revision.",
+                 "example": 42
+                },
+                "extracted_location_hierarchy_id": {
+                 "type": "integer",
+                 "description": "ID of the extracted location hierarchy that produced this metadata.",
+                 "example": 7,
+                 "nullable": true
+                },
+                "x": {
+                 "type": "number",
+                 "description": "Horizontal position on the drawing, from 0 to 1.",
+                 "example": 0.88,
+                 "nullable": true
+                },
+                "y": {
+                 "type": "number",
+                 "description": "Vertical position on the drawing, from 0 to 1.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "w": {
+                 "type": "number",
+                 "description": "Width on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "h": {
+                 "type": "number",
+                 "description": "Height on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "ml_generated_node_id": {
+                 "type": "integer",
+                 "description": "ID of the generated node associated with this metadata, if any.",
+                 "example": 101,
+                 "nullable": true
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was created.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was last updated.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "overridden": {
+                 "type": "boolean",
+                 "description": "Whether the metadata was manually overridden.",
+                 "example": false
+                },
+                "boundary_coordinates": {
+                 "type": "array",
+                 "description": "Polygon boundary coordinates on the drawing.",
+                 "items": {
+                  "type": "object",
+                  "properties": {
+                   "x": {
+                    "type": "number",
+                    "example": 0.1
+                   },
+                   "y": {
+                    "type": "number",
+                    "example": 0.1
+                   }
+                  }
+                 }
+                },
+                "zoom_x": {
+                 "type": "number",
+                 "description": "Horizontal zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "zoom_y": {
+                 "type": "number",
+                 "description": "Vertical zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "dpi": {
+                 "type": "integer",
+                 "description": "DPI of the drawing image used for placement.",
+                 "example": 72,
+                 "nullable": true
+                },
+                "drawing_png_file_id": {
+                 "type": "string",
+                 "description": "File ID of the drawing PNG used for placement.",
+                 "example": "file-abc123",
+                 "nullable": true
+                },
+                "drawing_png_url": {
+                 "type": "string",
+                 "description": "URL of the drawing PNG used for placement.",
+                 "example": "https://example.com/drawing.png",
+                 "nullable": true
+                }
+               }
               }
              }
             },
@@ -8416,6 +9063,32 @@
               }
              }
             },
+            "template": {
+             "type": "object",
+             "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Template ID",
+               "example": 42
+              },
+              "abbreviation": {
+               "type": "string",
+               "description": "Short template abbreviation (up to 4 characters).",
+               "example": "ARCH"
+              },
+              "category_id": {
+               "type": "integer",
+               "description": "ID of the template's category.",
+               "example": 7
+              },
+              "display_name": {
+               "type": "string",
+               "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+               "example": "Architectural > ARCH"
+              }
+             }
+            },
             "created_at": {
              "type": "string",
              "format": "date-time",
@@ -8444,7 +9117,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -8455,19 +9128,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -8500,7 +9173,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -9486,42 +10159,155 @@
              "properties": {
               "id": {
                "type": "integer",
-               "description": "Location ID",
+               "description": "Unique identifier for the location.",
                "example": 15504
               },
               "name": {
                "type": "string",
-               "description": "Location name",
+               "description": "Full hierarchical path of the location.",
                "example": "North Building>First Floor>Electrical Closet"
               },
               "node_name": {
                "type": "string",
-               "description": "Location node name",
+               "description": "Name of this location node within its parent.",
                "example": "Electrical Closet"
               },
               "parent_id": {
                "type": "integer",
-               "description": "Location parent id",
+               "description": "ID of the parent location. Null for root locations.",
                "example": 788866,
                "nullable": true
               },
               "created_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of Location creation",
+               "description": "Timestamp when the location was created.",
                "example": "2016-08-01T23:33:54Z"
               },
               "updated_at": {
                "type": "string",
                "format": "date-time",
-               "description": "Timestamp of last update to Location",
+               "description": "Timestamp when the location was last updated.",
                "example": "2016-08-01T23:33:54Z"
               },
               "code": {
                "type": "string",
-               "description": "The unique code for this Location",
+               "description": "Unique code for the location within the project. Null if unset.",
                "example": "L1",
                "nullable": true
+              },
+              "location_drawing_metadata": {
+               "type": "object",
+               "title": "LocationDrawingMetadata",
+               "nullable": true,
+               "description": "Drawing placement metadata for the location.",
+               "properties": {
+                "drawing_revision_id": {
+                 "type": "integer",
+                 "description": "ID of the associated drawing revision.",
+                 "example": 42
+                },
+                "extracted_location_hierarchy_id": {
+                 "type": "integer",
+                 "description": "ID of the extracted location hierarchy that produced this metadata.",
+                 "example": 7,
+                 "nullable": true
+                },
+                "x": {
+                 "type": "number",
+                 "description": "Horizontal position on the drawing, from 0 to 1.",
+                 "example": 0.88,
+                 "nullable": true
+                },
+                "y": {
+                 "type": "number",
+                 "description": "Vertical position on the drawing, from 0 to 1.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "w": {
+                 "type": "number",
+                 "description": "Width on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "h": {
+                 "type": "number",
+                 "description": "Height on the drawing, from 0 to 1.",
+                 "example": 0.1,
+                 "nullable": true
+                },
+                "ml_generated_node_id": {
+                 "type": "integer",
+                 "description": "ID of the generated node associated with this metadata, if any.",
+                 "example": 101,
+                 "nullable": true
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was created.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "updated_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the metadata was last updated.",
+                 "example": "2016-08-01T23:33:54Z"
+                },
+                "overridden": {
+                 "type": "boolean",
+                 "description": "Whether the metadata was manually overridden.",
+                 "example": false
+                },
+                "boundary_coordinates": {
+                 "type": "array",
+                 "description": "Polygon boundary coordinates on the drawing.",
+                 "items": {
+                  "type": "object",
+                  "properties": {
+                   "x": {
+                    "type": "number",
+                    "example": 0.1
+                   },
+                   "y": {
+                    "type": "number",
+                    "example": 0.1
+                   }
+                  }
+                 }
+                },
+                "zoom_x": {
+                 "type": "number",
+                 "description": "Horizontal zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "zoom_y": {
+                 "type": "number",
+                 "description": "Vertical zoom coordinate on the drawing.",
+                 "example": 0.5,
+                 "nullable": true
+                },
+                "dpi": {
+                 "type": "integer",
+                 "description": "DPI of the drawing image used for placement.",
+                 "example": 72,
+                 "nullable": true
+                },
+                "drawing_png_file_id": {
+                 "type": "string",
+                 "description": "File ID of the drawing PNG used for placement.",
+                 "example": "file-abc123",
+                 "nullable": true
+                },
+                "drawing_png_url": {
+                 "type": "string",
+                 "description": "URL of the drawing PNG used for placement.",
+                 "example": "https://example.com/drawing.png",
+                 "nullable": true
+                }
+               }
               }
              }
             },
@@ -9624,6 +10410,32 @@
               }
              }
             },
+            "template": {
+             "type": "object",
+             "description": "Summary of the template the Coordination Issue was created from. Empty object when the issue was not created from a template.",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "Template ID",
+               "example": 42
+              },
+              "abbreviation": {
+               "type": "string",
+               "description": "Short template abbreviation (up to 4 characters).",
+               "example": "ARCH"
+              },
+              "category_id": {
+               "type": "integer",
+               "description": "ID of the template's category.",
+               "example": 7
+              },
+              "display_name": {
+               "type": "string",
+               "description": "Human-readable label combining the category name and abbreviation (for example, \"Architectural > ARCH\").",
+               "example": "Architectural > ARCH"
+              }
+             }
+            },
             "created_at": {
              "type": "string",
              "format": "date-time",
@@ -9652,7 +10464,7 @@
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "Unique identifier for the BIM Viewpoint.",
                   "example": 206
                  },
                  "bim_file_id": {
@@ -9663,19 +10475,19 @@
                  "view_folder_id": {
                   "type": "integer",
                   "nullable": true,
-                  "description": "ID of associated BIM View Folder",
+                  "description": "ID of the BIM View Folder containing the viewpoint. Null if the viewpoint is not in a folder.",
                   "example": 316
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created date",
+                  "description": "Timestamp when the viewpoint was created.",
                   "example": "2018-04-19T09:36:42Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated date",
+                  "description": "Timestamp when the viewpoint was last updated.",
                   "example": "2018-04-20T09:36:42Z"
                  },
                  "snapshot": {
@@ -9708,7 +10520,7 @@
                  },
                  "render_mode": {
                   "type": "string",
-                  "description": "Viewer render mode when viewpoint is applied",
+                  "description": "Viewer render mode when viewpoint is applied. Defaults to `shaded`.",
                   "enum": [
                    "shaded",
                    "xray"
@@ -10365,6 +11177,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Realtime events for coordination issue changes are published to Centrifugo instead of Pusher",
+      "description": "The realtime events sent when `POST /rest/v1.0/coordination_issues`, `PATCH /rest/v1.0/coordination_issues/{id}`\nand `DELETE /rest/v1.0/coordination_issues/{id}` change an issue are now published only to Centrifugo, on the\n`$private-coordination-issues-for-project-{project_id}` channel. Message names and payloads are unchanged.\nThey are no longer published to Pusher. Request and response bodies are unchanged.",
+      "endpoint": "PATCH /coordination_issues/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issues?version=1.0#update-coordination-issue"
+     },
      {
       "summary": "Support to reset origin",
       "description": "Including 'null' value for origin attribute in the payload will clear existing origin from a CI. If CI does not have origin set, the result is a no-op.",

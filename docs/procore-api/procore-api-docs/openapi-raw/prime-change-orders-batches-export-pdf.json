@@ -58,20 +58,31 @@
      }
     ],
     "requestBody": {
-     "content": {}
-    },
-    "responses": {
-     "202": {
-      "description": "Accepted, returns back location to PDF export job which can be queried for progress.",
-      "headers": {
-       "Location": {
-        "description": "URL to check the status of the PDF export",
-        "schema": {
-         "type": "string"
-        },
-        "example": "/rest/v2.0/companies/{company_id}/projects/{project_id}/prime_change_order_batches/{id}/pdf"
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "wbs_pdf_groups": {
+          "type": "array",
+          "description": "Optional list of WBS code group identifiers used to split the generated PDF into separate per-group sections. Omit to generate a single combined PDF. Invalid values return a 400 response.",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "123",
+           "456,2"
+          ]
+         }
+        }
        }
       }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content. PDF generation has been enqueued. Poll the corresponding GET endpoint for this batch's PDF to retrieve the generated document once it is ready."
      },
      "400": {
       "description": "Bad Request",
@@ -289,23 +300,27 @@
     "x-code-samples": [
      {
       "id": "node_request",
+      "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf',\n  headers: {'content-type': 'application/json'},\n  body: {wbs_pdf_groups: ['123', '456,2']},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
+      "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"wbs_pdf_groups\\\":[\\\"123\\\",\\\"456,2\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
+      "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf \\\n  --header 'content-type: application/json' \\\n  --data '{\"wbs_pdf_groups\":[\"123\",\"456,2\"]}'"
      },
      {
       "id": "csharp_httpclient",
+      "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/prime_change_order_batches/%7Bprime_change_order_batch_id%7D/pdf\"),\n    Content = new StringContent(\"{\\\"wbs_pdf_groups\\\":[\\\"123\\\",\\\"456,2\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -355,7 +370,7 @@
     ],
     "responses": {
      "202": {
-      "description": "Accepted"
+      "description": "Accepted. PDF generation is still in progress; poll this endpoint again until it returns 302."
      },
      "302": {
       "description": "See other",
@@ -366,59 +381,6 @@
          "type": "string"
         },
         "example": "https://example.com/path/to/generated_pdf.pdf"
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request, indicates that the generation was unsuccessful",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
-            },
-            "message": {
-             "type": "string",
-             "description": "Human readable message describing error."
-            },
-            "details": {
-             "type": "array",
-             "description": "Additional information about the error.",
-             "items": {
-              "type": "object",
-              "required": [
-               "reason_code",
-               "message"
-              ],
-              "properties": {
-               "reason_code": {
-                "type": "string",
-                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
-                "example": "BLANK"
-               },
-               "message": {
-                "type": "string",
-                "description": "Human readable message",
-                "example": "Name can't be blank"
-               },
-               "source": {
-                "type": "string",
-                "description": "Source of the error",
-                "example": "name"
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
        }
       }
      },

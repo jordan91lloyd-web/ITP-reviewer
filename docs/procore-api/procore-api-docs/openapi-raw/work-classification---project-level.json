@@ -53,6 +53,29 @@
       "schema": {
        "type": "integer"
       }
+     },
+     {
+      "name": "filters[is_active]",
+      "in": "query",
+      "description": "Limit results to active or inactive project classifications.",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "serializer_view",
+      "in": "query",
+      "description": "Response field set to return. Default view is normal.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "compact",
+        "extended",
+        "normal",
+        "project"
+       ]
+      }
      }
     ],
     "responses": {
@@ -82,70 +105,65 @@
        "application/json": {
         "schema": {
          "type": "array",
-         "description": "Array of classification",
+         "description": "Array of work classifications.",
          "items": {
           "type": "object",
           "description": "Work Classification",
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for this work classification.",
             "example": 57869
            },
            "name": {
             "type": "string",
-            "description": "The name of the classification",
+            "description": "Display name of the work classification.",
             "example": "Driver"
            },
            "abbreviation": {
             "type": "string",
-            "description": "The shortened form of classification",
+            "description": "Abbreviated label for this classification.",
             "example": "DR1"
            },
            "company_id": {
             "type": "integer",
-            "description": "The comapny ID the classification was created with",
+            "description": "ID of the company this classification belongs to.",
             "example": 1
            },
            "deletable": {
             "type": "boolean",
-            "description": "Indicates if the classification can be deleted",
+            "description": "Whether this classification can be deleted. False when timecard entries reference it.",
             "example": true,
             "readOnly": true
            },
            "company_visible": {
             "type": "boolean",
-            "description": "Is the classification visible as a company classification",
+            "description": "Whether this classification is visible at the company level.",
             "example": false
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the classification was updated",
+            "description": "Timestamp when this classification was last updated.",
             "example": "2019-12-10T22:10:33Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the classification was created",
+            "description": "Timestamp when this classification was created.",
             "example": "2019-12-10T22:10:33Z"
            },
            "created_by_id": {
             "type": "integer",
-            "description": "The user ID the classification was created with",
+            "description": "ID of the user who created this classification.",
             "example": 7
            },
            "project_ids": {
             "type": "array",
+            "description": "IDs of active projects associated with this classification.",
             "items": {
              "type": "integer",
-             "description": "Project ids the classification has belongs to",
-             "example": [
-              2,
-              4,
-              56,
-              78
-             ]
+             "example": 2
             }
            }
           }
@@ -191,22 +209,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications',\n  qs: {page: 'SOME_INTEGER_VALUE', per_page: 'SOME_INTEGER_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[is_active]': 'SOME_BOOLEAN_VALUE',\n    serializer_view: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bis_active%5D=SOME_BOOLEAN_VALUE&serializer_view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bis_active%5D=SOME_BOOLEAN_VALUE&serializer_view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bis_active%5D=SOME_BOOLEAN_VALUE&serializer_view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -250,21 +268,21 @@
          "work_classification": {
           "title": "WorkClassification",
           "type": "object",
-          "description": "Work Classification Object",
+          "description": "Work classification attributes.",
           "properties": {
            "name": {
             "type": "string",
-            "description": "Name of the classification",
+            "description": "Display name of the work classification.",
             "example": "Driver"
            },
            "abbreviation": {
             "type": "string",
-            "description": "The shortened form of classification",
+            "description": "Abbreviated label for this classification.",
             "example": "DR1"
            },
            "is_active": {
             "type": "boolean",
-            "description": "Is the classification active or not",
+            "description": "Whether the classification is active on this project.",
             "example": false
            }
           }
@@ -276,7 +294,7 @@
     },
     "responses": {
      "201": {
-      "description": "Classification Created Succesfully",
+      "description": "Classification created successfully.",
       "content": {
        "application/json": {
         "schema": {
@@ -285,63 +303,58 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for this work classification.",
            "example": 57869
           },
           "name": {
            "type": "string",
-           "description": "The name of the classification",
+           "description": "Display name of the work classification.",
            "example": "Driver"
           },
           "abbreviation": {
            "type": "string",
-           "description": "The shortened form of classification",
+           "description": "Abbreviated label for this classification.",
            "example": "DR1"
           },
           "company_id": {
            "type": "integer",
-           "description": "The comapny ID the classification was created with",
+           "description": "ID of the company this classification belongs to.",
            "example": 1
           },
           "deletable": {
            "type": "boolean",
-           "description": "Indicates if the classification can be deleted",
+           "description": "Whether this classification can be deleted. False when timecard entries reference it.",
            "example": true,
            "readOnly": true
           },
           "company_visible": {
            "type": "boolean",
-           "description": "Is the classification visible as a company classification",
+           "description": "Whether this classification is visible at the company level.",
            "example": false
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was updated",
+           "description": "Timestamp when this classification was last updated.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was created",
+           "description": "Timestamp when this classification was created.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_by_id": {
            "type": "integer",
-           "description": "The user ID the classification was created with",
+           "description": "ID of the user who created this classification.",
            "example": 7
           },
           "project_ids": {
            "type": "array",
+           "description": "IDs of active projects associated with this classification.",
            "items": {
             "type": "integer",
-            "description": "Project ids the classification has belongs to",
-            "example": [
-             2,
-             4,
-             56,
-             78
-            ]
+            "example": 2
            }
           }
          }
@@ -498,7 +511,7 @@
      "exposure": "public"
     },
     "summary": "Show classification",
-    "description": "Return classification detailed information.",
+    "description": "Return details for a specified project work classification.",
     "tags": [
      "Work Classification"
     ],
@@ -515,10 +528,25 @@
      {
       "name": "id",
       "in": "path",
-      "description": "ID",
+      "description": "ID of the work classification.",
       "required": true,
       "schema": {
        "type": "integer"
+      }
+     },
+     {
+      "name": "serializer_view",
+      "in": "query",
+      "description": "Response field set to return. Default view is normal.",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "compact",
+        "extended",
+        "normal",
+        "project"
+       ]
       }
      }
     ],
@@ -533,63 +561,58 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for this work classification.",
            "example": 57869
           },
           "name": {
            "type": "string",
-           "description": "The name of the classification",
+           "description": "Display name of the work classification.",
            "example": "Driver"
           },
           "abbreviation": {
            "type": "string",
-           "description": "The shortened form of classification",
+           "description": "Abbreviated label for this classification.",
            "example": "DR1"
           },
           "company_id": {
            "type": "integer",
-           "description": "The comapny ID the classification was created with",
+           "description": "ID of the company this classification belongs to.",
            "example": 1
           },
           "deletable": {
            "type": "boolean",
-           "description": "Indicates if the classification can be deleted",
+           "description": "Whether this classification can be deleted. False when timecard entries reference it.",
            "example": true,
            "readOnly": true
           },
           "company_visible": {
            "type": "boolean",
-           "description": "Is the classification visible as a company classification",
+           "description": "Whether this classification is visible at the company level.",
            "example": false
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was updated",
+           "description": "Timestamp when this classification was last updated.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was created",
+           "description": "Timestamp when this classification was created.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_by_id": {
            "type": "integer",
-           "description": "The user ID the classification was created with",
+           "description": "ID of the user who created this classification.",
            "example": 7
           },
           "project_ids": {
            "type": "array",
+           "description": "IDs of active projects associated with this classification.",
            "items": {
             "type": "integer",
-            "description": "Project ids the classification has belongs to",
-            "example": [
-             2,
-             4,
-             56,
-             78
-            ]
+            "example": 2
            }
           }
          }
@@ -698,22 +721,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D',\n  qs: {serializer_view: 'SOME_STRING_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D?serializer_view=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D?serializer_view=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_classifications/%7Bid%7D?serializer_view=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -728,7 +751,7 @@
      "exposure": "public"
     },
     "summary": "Update a classification",
-    "description": "Updating a classification associated with the specified project.",
+    "description": "Update a classification associated with the specified project.",
     "tags": [
      "Work Classification"
     ],
@@ -745,7 +768,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "Id of the classification",
+      "description": "ID of the work classification.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -766,21 +789,21 @@
          "work_classification": {
           "title": "WorkClassification",
           "type": "object",
-          "description": "Work Classification Object",
+          "description": "Work classification attributes.",
           "properties": {
            "name": {
             "type": "string",
-            "description": "Name of the classification",
+            "description": "Display name of the work classification.",
             "example": "Driver"
            },
            "abbreviation": {
             "type": "string",
-            "description": "The shortened form of classification",
+            "description": "Abbreviated label for this classification.",
             "example": "DR1"
            },
            "is_active": {
             "type": "boolean",
-            "description": "Is the classification active or not",
+            "description": "Whether the classification is active on this project.",
             "example": false
            }
           }
@@ -801,63 +824,58 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for this work classification.",
            "example": 57869
           },
           "name": {
            "type": "string",
-           "description": "The name of the classification",
+           "description": "Display name of the work classification.",
            "example": "Driver"
           },
           "abbreviation": {
            "type": "string",
-           "description": "The shortened form of classification",
+           "description": "Abbreviated label for this classification.",
            "example": "DR1"
           },
           "company_id": {
            "type": "integer",
-           "description": "The comapny ID the classification was created with",
+           "description": "ID of the company this classification belongs to.",
            "example": 1
           },
           "deletable": {
            "type": "boolean",
-           "description": "Indicates if the classification can be deleted",
+           "description": "Whether this classification can be deleted. False when timecard entries reference it.",
            "example": true,
            "readOnly": true
           },
           "company_visible": {
            "type": "boolean",
-           "description": "Is the classification visible as a company classification",
+           "description": "Whether this classification is visible at the company level.",
            "example": false
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was updated",
+           "description": "Timestamp when this classification was last updated.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was created",
+           "description": "Timestamp when this classification was created.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_by_id": {
            "type": "integer",
-           "description": "The user ID the classification was created with",
+           "description": "ID of the user who created this classification.",
            "example": 7
           },
           "project_ids": {
            "type": "array",
+           "description": "IDs of active projects associated with this classification.",
            "items": {
             "type": "integer",
-            "description": "Project ids the classification has belongs to",
-            "example": [
-             2,
-             4,
-             56,
-             78
-            ]
+            "example": 2
            }
           }
          }
@@ -1032,7 +1050,7 @@
      "exposure": "public"
     },
     "summary": "Delete a classification",
-    "description": "Deleting a classification associated with the specified project.",
+    "description": "Delete a classification associated with the specified project.",
     "tags": [
      "Work Classification"
     ],
@@ -1049,7 +1067,7 @@
      {
       "name": "id",
       "in": "path",
-      "description": "Id of the classification",
+      "description": "ID of the work classification.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -1067,63 +1085,58 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for this work classification.",
            "example": 57869
           },
           "name": {
            "type": "string",
-           "description": "The name of the classification",
+           "description": "Display name of the work classification.",
            "example": "Driver"
           },
           "abbreviation": {
            "type": "string",
-           "description": "The shortened form of classification",
+           "description": "Abbreviated label for this classification.",
            "example": "DR1"
           },
           "company_id": {
            "type": "integer",
-           "description": "The comapny ID the classification was created with",
+           "description": "ID of the company this classification belongs to.",
            "example": 1
           },
           "deletable": {
            "type": "boolean",
-           "description": "Indicates if the classification can be deleted",
+           "description": "Whether this classification can be deleted. False when timecard entries reference it.",
            "example": true,
            "readOnly": true
           },
           "company_visible": {
            "type": "boolean",
-           "description": "Is the classification visible as a company classification",
+           "description": "Whether this classification is visible at the company level.",
            "example": false
           },
           "updated_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was updated",
+           "description": "Timestamp when this classification was last updated.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_at": {
            "type": "string",
            "format": "date-time",
-           "description": "Date the classification was created",
+           "description": "Timestamp when this classification was created.",
            "example": "2019-12-10T22:10:33Z"
           },
           "created_by_id": {
            "type": "integer",
-           "description": "The user ID the classification was created with",
+           "description": "ID of the user who created this classification.",
            "example": 7
           },
           "project_ids": {
            "type": "array",
+           "description": "IDs of active projects associated with this classification.",
            "items": {
             "type": "integer",
-            "description": "Project ids the classification has belongs to",
-            "example": [
-             2,
-             4,
-             56,
-             78
-            ]
+            "example": 2
            }
           }
          }
@@ -1244,7 +1257,7 @@
      "exposure": "public"
     },
     "summary": "Create Company Classifications For Project",
-    "description": "All company work classifications are created for the project",
+    "description": "Create project memberships for all company work classifications on the specified project.",
     "tags": [
      "Work Classification"
     ],
@@ -1286,70 +1299,65 @@
        "application/json": {
         "schema": {
          "type": "array",
-         "description": "Array of classification",
+         "description": "Array of work classifications.",
          "items": {
           "type": "object",
           "description": "Work Classification",
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for this work classification.",
             "example": 57869
            },
            "name": {
             "type": "string",
-            "description": "The name of the classification",
+            "description": "Display name of the work classification.",
             "example": "Driver"
            },
            "abbreviation": {
             "type": "string",
-            "description": "The shortened form of classification",
+            "description": "Abbreviated label for this classification.",
             "example": "DR1"
            },
            "company_id": {
             "type": "integer",
-            "description": "The comapny ID the classification was created with",
+            "description": "ID of the company this classification belongs to.",
             "example": 1
            },
            "deletable": {
             "type": "boolean",
-            "description": "Indicates if the classification can be deleted",
+            "description": "Whether this classification can be deleted. False when timecard entries reference it.",
             "example": true,
             "readOnly": true
            },
            "company_visible": {
             "type": "boolean",
-            "description": "Is the classification visible as a company classification",
+            "description": "Whether this classification is visible at the company level.",
             "example": false
            },
            "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the classification was updated",
+            "description": "Timestamp when this classification was last updated.",
             "example": "2019-12-10T22:10:33Z"
            },
            "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Date the classification was created",
+            "description": "Timestamp when this classification was created.",
             "example": "2019-12-10T22:10:33Z"
            },
            "created_by_id": {
             "type": "integer",
-            "description": "The user ID the classification was created with",
+            "description": "ID of the user who created this classification.",
             "example": 7
            },
            "project_ids": {
             "type": "array",
+            "description": "IDs of active projects associated with this classification.",
             "items": {
              "type": "integer",
-             "description": "Project ids the classification has belongs to",
-             "example": [
-              2,
-              4,
-              56,
-              78
-             ]
+             "example": 2
             }
            }
           }
@@ -1503,7 +1511,7 @@
      "exposure": "public"
     },
     "summary": "Update all classification",
-    "description": "Activating/deactivating all classifications associated with the specified project.",
+    "description": "Activate or deactivate all classifications associated with the specified project.",
     "tags": [
      "Work Classification"
     ],
@@ -1531,11 +1539,11 @@
          "work_classification": {
           "title": "WorkClassification",
           "type": "object",
-          "description": "Work Classification Object",
+          "description": "Work classification attributes applied to all project memberships.",
           "properties": {
            "is_active": {
             "type": "boolean",
-            "description": "Is the classifications active or not",
+            "description": "Whether all project classifications should be active.",
             "example": false
            }
           }
@@ -1548,73 +1556,104 @@
     },
     "responses": {
      "200": {
-      "description": "Classification updated",
+      "description": "Classifications updated.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "description": "Array of work classifications (compact view).",
+         "items": {
+          "type": "object",
+          "description": "Work Classification",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Unique identifier for this work classification.",
+            "example": 57869
+           },
+           "name": {
+            "type": "string",
+            "description": "Display name of the work classification.",
+            "example": "Driver"
+           },
+           "abbreviation": {
+            "type": "string",
+            "description": "Abbreviated label for this classification.",
+            "example": "DR1"
+           },
+           "company_id": {
+            "type": "integer",
+            "description": "ID of the company this classification belongs to.",
+            "example": 1
+           },
+           "deletable": {
+            "type": "boolean",
+            "description": "Whether this classification can be deleted. False when timecard entries reference it.",
+            "example": true,
+            "readOnly": true
+           },
+           "company_visible": {
+            "type": "boolean",
+            "description": "Whether this classification is visible at the company level.",
+            "example": false
+           },
+           "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when this classification was last updated.",
+            "example": "2019-12-10T22:10:33Z"
+           },
+           "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when this classification was created.",
+            "example": "2019-12-10T22:10:33Z"
+           },
+           "created_by_id": {
+            "type": "integer",
+            "description": "ID of the user who created this classification.",
+            "example": 7
+           },
+           "project_ids": {
+            "type": "array",
+            "description": "IDs of active projects associated with this classification.",
+            "items": {
+             "type": "integer",
+             "example": 2
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid entry parameters.",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
-         "description": "Work Classification",
          "properties": {
-          "id": {
+          "code": {
            "type": "integer",
-           "description": "ID",
-           "example": 57869
+           "format": "int32"
           },
-          "name": {
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
            "type": "string",
-           "description": "The name of the classification",
-           "example": "Driver"
-          },
-          "abbreviation": {
-           "type": "string",
-           "description": "The shortened form of classification",
-           "example": "DR1"
-          },
-          "company_id": {
-           "type": "integer",
-           "description": "The comapny ID the classification was created with",
-           "example": 1
-          },
-          "deletable": {
-           "type": "boolean",
-           "description": "Indicates if the classification can be deleted",
-           "example": true,
-           "readOnly": true
-          },
-          "company_visible": {
-           "type": "boolean",
-           "description": "Is the classification visible as a company classification",
-           "example": false
-          },
-          "updated_at": {
-           "type": "string",
-           "format": "date-time",
-           "description": "Date the classification was updated",
-           "example": "2019-12-10T22:10:33Z"
-          },
-          "created_at": {
-           "type": "string",
-           "format": "date-time",
-           "description": "Date the classification was created",
-           "example": "2019-12-10T22:10:33Z"
-          },
-          "created_by_id": {
-           "type": "integer",
-           "description": "The user ID the classification was created with",
-           "example": 7
-          },
-          "project_ids": {
-           "type": "array",
-           "items": {
-            "type": "integer",
-            "description": "Project ids the classification has belongs to",
-            "example": [
-             2,
-             4,
-             56,
-             78
-            ]
-           }
+           "example": "Invalid Token",
+           "nullable": true
           }
          }
         }
@@ -1623,70 +1662,6 @@
      },
      "403": {
       "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not Found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Invalid entry parameters",
       "content": {
        "application/json": {
         "schema": {

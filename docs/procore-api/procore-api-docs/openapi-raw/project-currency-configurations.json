@@ -5,7 +5,7 @@
   "x-product-category": "Construction Financials",
   "x-tool-category": "Currency Configurations",
   "x-resource-name": "Project Currency Configurations",
-  "version": "1.0",
+  "version": "2.0",
   "x-product-lines": [
    "Construction Financials"
   ]
@@ -16,6 +16,694 @@
   }
  ],
  "paths": {
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/currency_configuration/confirmation": {
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Confirm Project Currency Configuration",
+    "description": "Confirms the project's currency, locking it against further change. The endpoint confirms the currency already saved on the project, or, when the project has no currency configuration yet, creates one from the company base currency and confirms it in the same transaction. The request must name that currency in `currency_iso_code`; if the project or company currency has changed since the caller read it, nothing is confirmed and the response is 409 with `error.code` `CONFLICT`. Confirming an already-confirmed project with its currency succeeds without recording a further change. Once confirmed, the project's `currency_iso_code` can no longer be cleared, changed, or deleted. Requires Admin on the project's Admin tool, or Admin on the company Admin tool. Company Admin applies to every project in the company that the user has access to.",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "String ID of the Procore company that owns the project. Obtainable from GET /rest/v1.0/companies (cast to string).",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "description": "String ID of the Procore project whose currency is being confirmed. Obtainable from GET /rest/v1.0/companies/{company_id}/projects (cast to string).",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "currency_iso_code"
+        ],
+        "properties": {
+         "currency_iso_code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "description": "Uppercase ISO 4217 code of the currency the caller expects to confirm, which is the currency it showed the user. Must be a supported currency, and must equal the project currency, or the company base currency when the project has none.",
+          "example": "USD"
+         }
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Project Currency Configurations"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Project Currency Configuration V2 Response",
+         "description": "V2 response wrapper for a project currency configuration. The persisted configuration is nested under `data`. Company and project IDs are returned as strings (V2 ID convention).",
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "The project currency configuration as persisted after the request.",
+           "required": [
+            "company_id",
+            "project_id",
+            "currency_iso_code",
+            "currency_display",
+            "company_currency_exchange_rate_override",
+            "multicurrency_enabled",
+            "currency_status",
+            "confirmed_at",
+            "confirmed_by"
+           ],
+           "properties": {
+            "company_id": {
+             "type": "string",
+             "description": "String identifier of the Procore company that owns the project. Matches the {company_id} path parameter.",
+             "example": "43"
+            },
+            "project_id": {
+             "type": "string",
+             "description": "String identifier of the Procore project this configuration belongs to. Matches the {project_id} path parameter.",
+             "example": "56"
+            },
+            "currency_iso_code": {
+             "type": "string",
+             "description": "ISO 4217 three-letter currency code for the project's currency (e.g., 'USD', 'EUR'). May differ from the company base currency when company-level multicurrency is enabled.",
+             "example": "USD"
+            },
+            "currency_status": {
+             "type": "string",
+             "description": "Whether the project currency has been confirmed. Newly created configurations start as `pending`; a successful confirmation moves the record to `confirmed`, after which the project currency can no longer be cleared, changed, or deleted.",
+             "enum": [
+              "pending",
+              "confirmed"
+             ],
+             "example": "confirmed",
+             "nullable": true
+            },
+            "confirmed_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "ISO 8601 timestamp of when the project currency was confirmed. Null while `currency_status` is `pending`.",
+             "example": "2026-09-15T10:00:00Z",
+             "nullable": true
+            },
+            "confirmed_by": {
+             "type": "string",
+             "description": "String identifier of the user who confirmed the project currency. Null while `currency_status` is `pending`.",
+             "example": "4242",
+             "nullable": true
+            },
+            "currency_display": {
+             "type": "string",
+             "description": "How currency amounts should be rendered for this project. 'symbol' renders with the locale currency glyph (e.g., $); 'code' renders with the ISO code (e.g., USD).",
+             "enum": [
+              "symbol",
+              "code"
+             ],
+             "example": "code"
+            },
+            "company_currency_exchange_rate_override": {
+             "type": "string",
+             "description": "Decimal override (sent as a string for precision) that supersedes the company-level exchange rate when converting between the project currency and the company base currency. Null to use the company exchange rate.",
+             "example": "1.2",
+             "nullable": true
+            },
+            "multicurrency_enabled": {
+             "type": "boolean",
+             "description": "Whether multicurrency settings apply to this project's financial objects. When true, financial objects can use a different currency from the company base. Requires the parent company to also have multicurrency enabled.",
+             "example": true
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request. `currency_iso_code` is missing, is not a three-character string, or is not a supported currency (codes are case-sensitive, so `usd` is rejected); or the project is not eligible for confirmation — company multicurrency is disabled and the project's saved currency differs from the company currency, or the company has no currency configuration to fall back to.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden. The caller does not have access to the project, or lacks the permission required to confirm its currency.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found. The company or project does not exist.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict. `currency_iso_code` is not the currency that would be confirmed (the project currency, or the company base currency when the project has none), typically because it changed after the caller read it. Nothing is confirmed. `error.code` is `CONFLICT`; re-read the configuration and ask the user to confirm again.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. The confirmation could not be completed.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration/confirmation',\n  headers: {'content-type': 'application/json'},\n  body: {currency_iso_code: 'USD'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"currency_iso_code\\\":\\\"USD\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration/confirmation\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration/confirmation \\\n  --header 'content-type: application/json' \\\n  --data '{\"currency_iso_code\":\"USD\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration/confirmation\"),\n    Content = new StringContent(\"{\\\"currency_iso_code\\\":\\\"USD\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added Confirm Project Currency Configuration endpoint",
+      "description": "Added endpoint to confirm a project's currency, locking it against further change. The request must include the currency the caller expects to confirm in currency_iso_code.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/currency_configuration/confirmation",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-currency-configurations?version=2.0#confirm-project-currency-configuration"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  },
   "/rest/v1.0/companies/{company_id}/projects/{project_id}/currency_configuration": {
    "parameters": [
     {
@@ -53,7 +741,7 @@
      "exposure": "public"
     },
     "summary": "Get Project Currency Configuration",
-    "description": "Returns the currency configuration for the specified project. When no configuration has been created yet, currency-related fields are returned as null while company eligibility and toggle defaults are still populated, so consumers can detect the unconfigured state without a 404.",
+    "description": "Returns the project's currency configuration (including `currency_status`, `confirmed_at`, and `confirmed_by`, with `currency_status` defaulting to `pending`); if none exists yet, returns 200 with null currency fields and populated defaults, and when `currency_iso_code` is null the company currency from GET /rest/v1.0/companies/{company_id}/currency_configuration applies. Readable by any user with project access. POST and PATCH on this path require Admin on the Project Admin tool.",
     "tags": [
      "Currency Configuration"
     ],
@@ -79,7 +767,7 @@
           },
           "currency_iso_code": {
            "type": "string",
-           "description": "ISO 4217 three-letter currency code for the project's currency (e.g., 'USD', 'EUR'). May differ from the company base currency when company-level multicurrency is enabled. Null when no project currency configuration has been created.",
+           "description": "ISO 4217 code of the project's currency; it may differ from the company base currency when company-level multicurrency is enabled. Null when the project has no currency of its own, in which case the company currency applies.",
            "example": "USD",
            "nullable": true
           },
@@ -95,13 +783,14 @@
           },
           "company_currency_exchange_rate_override": {
            "type": "string",
-           "description": "Decimal override (sent as a string for precision) that supersedes the company-level exchange rate when converting between the project currency and the company base currency. Null to use the company exchange rate.",
+           "description": "Fixed number of units of the project currency per one unit of the company base currency, used instead of the company exchange rate; while it is set, the project's exchange rates are fixed rather than derived from the company rates. Null when the company exchange rate for the project currency applies.",
            "example": "1.2",
            "nullable": true
           },
           "currency_iso_code_eligible_for_update": {
            "type": "boolean",
-           "description": "Whether the project's `currency_iso_code` can still be changed. Currently always returns true; will reflect exchange-rate / multicurrency-record presence once project exchange-rate APIs are GA.",
+           "deprecated": true,
+           "description": "Deprecated. Always `true`; does not reflect currency confirmation. Use `currency_status` to tell whether `currency_iso_code` can still be changed.",
            "example": true
           },
           "multicurrency_enabled": {
@@ -111,7 +800,7 @@
           },
           "eligible_for_financial_objs_multicurrency": {
            "type": "boolean",
-           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project will be rejected. Conditionally present \u2014 absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
+           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project will be rejected. Conditionally present — absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
            "example": true,
            "nullable": true
           },
@@ -119,6 +808,28 @@
            "type": "boolean",
            "description": "Inherited from the parent company. Indicates whether the project has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the project is limited to baseline multicurrency behavior and attempts to set `multicurrency_enabled=true` on the project are rejected.",
            "example": false
+          },
+          "currency_status": {
+           "type": "string",
+           "description": "Confirmation lifecycle state of the project currency. `pending` until the currency is confirmed, either through Confirm Project Currency Configuration (v2.0) or automatically (for example, when the project is created from a template whose currency is confirmed); `confirmed` afterwards, at which point `currency_iso_code` can no longer be changed. Returns `pending` when no project currency configuration has been created.",
+           "enum": [
+            "pending",
+            "confirmed"
+           ],
+           "example": "pending"
+          },
+          "confirmed_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "When the project currency was confirmed. Null while `currency_status` is `pending`.",
+           "example": "2026-09-01T12:00:00Z",
+           "nullable": true
+          },
+          "confirmed_by": {
+           "type": "integer",
+           "description": "Procore user ID of the user who confirmed the project currency. Null while `currency_status` is `pending`.",
+           "example": 1234,
+           "nullable": true
           }
          }
         }
@@ -463,6 +1174,40 @@
        "exposure": "public"
       },
       "link": "project-currency-configurations?version=1.0#get-project-currency-configuration"
+     },
+     {
+      "summary": "Added currency confirmation fields to Get Project Currency Configuration",
+      "description": "Added currency_status, confirmed_at, and confirmed_by to the response.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/currency_configuration",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-currency-configurations?version=1.0#get-project-currency-configuration"
+     },
+     {
+      "summary": "Deprecated currency_iso_code_eligible_for_update on Get",
+      "description": "currency_iso_code_eligible_for_update is deprecated. Get still returns it and it is always true, so it does not show whether currency_iso_code can be changed; use currency_status instead. This corrects the 2024-12-19 entry, which recorded the field as removed from the response.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/currency_configuration",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-currency-configurations?version=1.0#get-project-currency-configuration"
      }
     ]
    },
@@ -490,7 +1235,7 @@
         "properties": {
          "currency_iso_code": {
           "type": "string",
-          "description": "ISO 4217 three-letter code for the project's currency (e.g., 'EUR'). Required.\nMay differ from the company base currency when company-level multicurrency is enabled.\nCheck `currency_iso_code_eligible_for_update` in the GET response before attempting\nto update \u2014 if false, this field is locked and the request returns 400.\n",
+          "description": "ISO 4217 three-letter code for the project's currency (e.g., 'EUR'). Required.\nMay differ from the company base currency when company-level multicurrency is enabled.\n",
           "example": "USD"
          },
          "company_currency_exchange_rate_override": {
@@ -558,11 +1303,6 @@
            "example": "1.2",
            "nullable": true
           },
-          "currency_iso_code_eligible_for_update": {
-           "type": "boolean",
-           "description": "Whether the project's `currency_iso_code` can still be changed. Currently always returns true; will reflect exchange-rate / multicurrency-record presence once project exchange-rate APIs are GA.",
-           "example": true
-          },
           "multicurrency_enabled": {
            "type": "boolean",
            "description": "Whether multicurrency settings apply to this project's financial objects. When true, financial objects can use a different currency from the company base. Requires the parent company to also have multicurrency enabled.",
@@ -570,7 +1310,7 @@
           },
           "eligible_for_financial_objs_multicurrency": {
            "type": "boolean",
-           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project are rejected. Conditionally present \u2014 absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
+           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project are rejected. Conditionally present — absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
            "example": true,
            "nullable": true
           },
@@ -578,6 +1318,28 @@
            "type": "boolean",
            "description": "Inherited from the parent company. Indicates whether the project has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the project is limited to baseline multicurrency behavior and attempts to set `multicurrency_enabled=true` on the project are rejected.",
            "example": false
+          },
+          "currency_status": {
+           "type": "string",
+           "description": "Confirmation lifecycle state of the project currency. `pending` until the currency is confirmed, either through Confirm Project Currency Configuration (v2.0) or automatically (for example, when the project is created from a template whose currency is confirmed); `confirmed` afterwards, at which point `currency_iso_code` can no longer be changed. Display, exchange-rate override, and multicurrency settings remain editable after confirmation.",
+           "enum": [
+            "pending",
+            "confirmed"
+           ],
+           "example": "pending"
+          },
+          "confirmed_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "When the project currency was confirmed. Null while `currency_status` is `pending`.",
+           "example": "2026-09-01T12:00:00Z",
+           "nullable": true
+          },
+          "confirmed_by": {
+           "type": "integer",
+           "description": "Procore user ID of the user who confirmed the project currency. Null while `currency_status` is `pending`.",
+           "example": 1234,
+           "nullable": true
           }
          }
         }
@@ -907,6 +1669,23 @@
        "exposure": "public"
       },
       "link": "project-currency-configurations?version=1.0#create-project-currency-configuration"
+     },
+     {
+      "summary": "Added currency confirmation fields to Create Project Currency Configuration",
+      "description": "Added currency_status, confirmed_at, and confirmed_by to the response.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/currency_configuration",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-currency-configurations?version=1.0#create-project-currency-configuration"
      }
     ]
    },
@@ -917,7 +1696,7 @@
      "exposure": "public"
     },
     "summary": "Update Project Currency Configuration",
-    "description": "Updates the project's currency configuration. Send only the fields you want to change; omitted fields are left unchanged. `currency_iso_code` can only be updated while `currency_iso_code_eligible_for_update` is true.\n",
+    "description": "Updates the project's currency configuration. Send only the fields you want to change; omitted fields are left unchanged. Once the project currency is confirmed (`currency_status` is `confirmed`), `currency_iso_code` can no longer be changed: sending a different value returns 400. Sending the current value, and updating the other settings (display, exchange rate override, multicurrency), still succeeds.\n",
     "tags": [
      "Currency Configuration"
     ],
@@ -931,7 +1710,7 @@
         "properties": {
          "currency_iso_code": {
           "type": "string",
-          "description": "Optional. ISO 4217 three-letter code for the project's currency (e.g., 'EUR').\nOnly updatable while `currency_iso_code_eligible_for_update` is true in the GET\nresponse. Returns 400 if an update is attempted when the field is locked.\n",
+          "description": "Optional. ISO 4217 three-letter code for the project's currency (e.g., 'EUR').\nCannot be changed once the project currency is confirmed (`currency_status` is\n`confirmed` in the GET response); sending a different value returns 400.\n",
           "example": "USD"
          },
          "company_currency_exchange_rate_override": {
@@ -999,11 +1778,6 @@
            "example": "1.2",
            "nullable": true
           },
-          "currency_iso_code_eligible_for_update": {
-           "type": "boolean",
-           "description": "Whether the project's `currency_iso_code` can still be changed. Currently always returns true; will reflect exchange-rate / multicurrency-record presence once project exchange-rate APIs are GA.",
-           "example": true
-          },
           "multicurrency_enabled": {
            "type": "boolean",
            "description": "Whether multicurrency settings apply to this project's financial objects. When true, financial objects can use a different currency from the company base. Requires the parent company to also have multicurrency enabled.",
@@ -1011,7 +1785,7 @@
           },
           "eligible_for_financial_objs_multicurrency": {
            "type": "boolean",
-           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project are rejected. Conditionally present \u2014 absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
+           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project are rejected. Conditionally present — absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
            "example": true,
            "nullable": true
           },
@@ -1019,6 +1793,28 @@
            "type": "boolean",
            "description": "Inherited from the parent company. Indicates whether the project has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the project is limited to baseline multicurrency behavior and attempts to set `multicurrency_enabled=true` on the project are rejected.",
            "example": false
+          },
+          "currency_status": {
+           "type": "string",
+           "description": "Confirmation lifecycle state of the project currency. `pending` until the currency is confirmed, either through Confirm Project Currency Configuration (v2.0) or automatically (for example, when the project is created from a template whose currency is confirmed); `confirmed` afterwards, at which point `currency_iso_code` can no longer be changed. Display, exchange-rate override, and multicurrency settings remain editable after confirmation.",
+           "enum": [
+            "pending",
+            "confirmed"
+           ],
+           "example": "pending"
+          },
+          "confirmed_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "When the project currency was confirmed. Null while `currency_status` is `pending`.",
+           "example": "2026-09-01T12:00:00Z",
+           "nullable": true
+          },
+          "confirmed_by": {
+           "type": "integer",
+           "description": "Procore user ID of the user who confirmed the project currency. Null while `currency_status` is `pending`.",
+           "example": 1234,
+           "nullable": true
           }
          }
         }
@@ -1026,7 +1822,7 @@
       }
      },
      "400": {
-      "description": "Bad Request",
+      "description": "Bad Request. Also returned with `error.code` `BAD_REQUEST` when the request changes `currency_iso_code` on a project whose currency is confirmed (localized message; in English, `[\"Cannot update currency ISO code. The project currency is confirmed.\"]`).",
       "content": {
        "application/json": {
         "schema": {
@@ -1363,313 +2159,14 @@
        "exposure": "public"
       },
       "link": "project-currency-configurations?version=1.0#update-project-currency-configuration"
-     }
-    ]
-   },
-   "delete": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Delete Project Currency Configuration",
-    "description": "Deletes the project's currency configuration. Returns the deleted configuration in the 200 response body. After deletion, subsequent GETs return null currency fields until a new configuration is created. Returns 404 if no configuration exists.",
-    "tags": [
-     "Currency Configuration"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "title": "Project Currency Configuration",
-         "description": "Currency configuration for a Procore project. Returned after a successful create, update, or delete; all fields reflect the persisted record.",
-         "type": "object",
-         "properties": {
-          "company_id": {
-           "type": "integer",
-           "description": "Procore company ID that owns this project. Matches the {company_id} path parameter.",
-           "example": 43
-          },
-          "project_id": {
-           "type": "integer",
-           "description": "Procore project ID this configuration belongs to. Matches the {project_id} path parameter and is the foreign key to use for all project-scoped multicurrency requests.",
-           "example": 56
-          },
-          "currency_iso_code": {
-           "type": "string",
-           "description": "ISO 4217 three-letter currency code for the project's currency (e.g., 'USD', 'EUR'). May differ from the company base currency when company-level multicurrency is enabled.",
-           "example": "USD"
-          },
-          "currency_display": {
-           "type": "string",
-           "description": "How currency amounts should be rendered for this project. 'symbol' renders with the locale currency glyph (e.g., $); 'code' renders with the ISO code (e.g., USD).",
-           "enum": [
-            "symbol",
-            "code"
-           ],
-           "example": "code"
-          },
-          "company_currency_exchange_rate_override": {
-           "type": "string",
-           "description": "Decimal override (sent as a string for precision) that supersedes the company-level exchange rate when converting between the project currency and the company base currency. Null to use the company exchange rate.",
-           "example": "1.2",
-           "nullable": true
-          },
-          "currency_iso_code_eligible_for_update": {
-           "type": "boolean",
-           "description": "Whether the project's `currency_iso_code` can still be changed. Currently always returns true; will reflect exchange-rate / multicurrency-record presence once project exchange-rate APIs are GA.",
-           "example": true
-          },
-          "multicurrency_enabled": {
-           "type": "boolean",
-           "description": "Whether multicurrency settings apply to this project's financial objects. When true, financial objects can use a different currency from the company base. Requires the parent company to also have multicurrency enabled.",
-           "example": true
-          },
-          "eligible_for_financial_objs_multicurrency": {
-           "type": "boolean",
-           "description": "Whether the parent company satisfies the prerequisites (e.g., ERP integration compatibility) to apply project-level multicurrency to financial objects. When false, attempts to enable `multicurrency_enabled` on the project are rejected. Conditionally present \u2014 absent from the response for companies that do not have project-level financial-object multicurrency rolled out.",
-           "example": true,
-           "nullable": true
-          },
-          "multicurrency_phase_two_flag_enabled": {
-           "type": "boolean",
-           "description": "Inherited from the parent company. Indicates whether the project has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the project is limited to baseline multicurrency behavior and attempts to set `multicurrency_enabled=true` on the project are rejected.",
-           "example": false
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not Found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "500": {
-      "description": "Internal Server Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "503": {
-      "description": "Service Unavailable",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/currency_configuration\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added Delete Project Currency Configuration endpoint",
-      "description": "Added endpoint to delete project currency configuration. Included in the Multi-Currency feature release.",
-      "endpoint": "DELETE /companies/{company_id}/projects/{project_id}/currency_configuration",
+      "summary": "Locked currency_iso_code on Update once the project currency is confirmed",
+      "description": "Once a project currency is confirmed, a request that changes currency_iso_code returns 400. A project can become confirmed without a call to Confirm Project Currency Configuration, for example when it is created from a template whose currency is confirmed. Also added currency_status, confirmed_at, and confirmed_by to the response. currency_iso_code_eligible_for_update on Get Project Currency Configuration still returns true and does not reflect confirmation; use currency_status to tell whether currency_iso_code can still be changed.",
+      "endpoint": "PATCH /companies/{company_id}/projects/{project_id}/currency_configuration",
       "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-11-10",
+      "breaking": true,
+      "datestamp": "2026-11-02",
       "versions": [
        "1.0"
       ],
@@ -1678,41 +2175,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "project-currency-configurations?version=1.0#delete-project-currency-configuration"
-     },
-     {
-      "summary": "Add response codes to Project Currency Configuration endpoints",
-      "description": "Add 500 and 503 response codes to DELETE endpoint for comprehensive error handling documentation",
-      "endpoint": "DELETE /companies/{company_id}/projects/{project_id}/currency_configuration",
-      "type": "fix",
-      "breaking": false,
-      "datestamp": "2025-08-26",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "project-currency-configurations?version=1.0#delete-project-currency-configuration"
-     },
-     {
-      "summary": "Add Project Currency Configurations Delete v1.0 endpoints",
-      "description": "Delete a Project Currency Configuration by Company ID and Project ID",
-      "endpoint": "DELETE /companies/{company_id}/projects/{project_id}/currency_configuration",
-      "type": "new",
-      "breaking": false,
-      "datestamp": "2023-08-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "project-currency-configurations?version=1.0#delete-project-currency-configuration"
+      "link": "project-currency-configurations?version=1.0#update-project-currency-configuration"
      }
     ]
    },

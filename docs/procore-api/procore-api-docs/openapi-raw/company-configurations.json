@@ -27,7 +27,7 @@
      "exposure": "public"
     },
     "summary": "Show Company Configuration",
-    "description": "Returns company configuration.",
+    "description": "Returns company configuration for currency, timesheets, and related settings.",
     "parameters": [
      {
       "name": "company_id",
@@ -49,37 +49,47 @@
          "properties": {
           "strict_file_uploading": {
            "type": "boolean",
-           "description": "Strict File Uploading Allowed",
+           "description": "Whether strict file uploading is enabled for the company.",
            "example": true
           },
           "enable_image_real_time_as_builts": {
            "type": "boolean",
-           "description": "Image Real Time As Builts Enabled",
+           "description": "Whether real-time image as-builts are enabled.",
            "example": true
           },
           "currency_symbol": {
            "type": "string",
-           "description": "Currency Symbol",
+           "description": "Currency symbol for the company.",
            "example": "$"
           },
           "currency_display": {
            "type": "string",
-           "description": "Currency Display",
+           "description": "How currency amounts are displayed for the company.",
            "example": "symbol"
           },
           "currency_iso_code": {
            "type": "string",
-           "description": "Currency ISO Code",
+           "description": "ISO currency code for the company.",
            "example": "USD"
+          },
+          "force_automatic_overtime": {
+           "type": "boolean",
+           "description": "When true, overtime rules determine the time type and may split entries, ignoring any time type provided on the request.",
+           "example": false
+          },
+          "overtime_management_enabled": {
+           "type": "boolean",
+           "description": "Whether overtime management is enabled for the company.",
+           "example": false
           },
           "timecard_employees_see_all_projects": {
            "type": "boolean",
-           "description": "Timecard Employees Can See All Projects",
+           "description": "Whether timecard employees can see all company projects.",
            "example": true
           },
           "timesheet_enabled_cost_type": {
            "type": "array",
-           "description": "Timesheet IDs With Enabled Cost Type",
+           "description": "IDs of line item types enabled for timesheets.",
            "items": {
             "type": "integer"
            },
@@ -91,7 +101,7 @@
           },
           "timesheet_type": {
            "type": "array",
-           "description": "Timesheet IDs With Enabled Cost Type",
+           "description": "Alias of `timesheet_enabled_cost_type`; IDs of line item types enabled for timesheets.",
            "items": {
             "type": "integer"
            },
@@ -103,39 +113,57 @@
           },
           "enable_sd_storage": {
            "type": "boolean",
-           "description": "SD Storage Enabled",
+           "description": "Whether SD storage is enabled for the company.",
            "example": true
           },
           "timesheets_custom_signature_text": {
            "type": "string",
-           "description": "Timesheets Custom Signature Text",
+           "description": "Default custom signature text for timesheets.",
            "example": "Custom signature text"
           },
           "timesheets_week_start_day": {
            "type": "integer",
-           "description": "Timesheets Week Starting Day",
+           "description": "Day of the week that timesheet weeks start on.",
            "example": 1
           },
           "use_24_hour_mode": {
            "type": "boolean",
-           "description": "Use 24 Hour Clock",
+           "description": "Whether timesheets use 24-hour clock format.",
            "example": true
           },
           "timesheets_tab_enabled": {
            "type": "boolean",
-           "description": "Timesheets Tab Enabled",
+           "description": "Whether the timesheets tool is enabled for the company.",
            "example": true
           },
           "timecard_should_track_location": {
            "type": "array",
-           "description": "Projects whose configuration has track_timecard_location equals to true",
+           "description": "Project IDs whose configuration tracks timecard location.",
            "items": {
             "type": "integer"
            }
           },
+          "timecard_lunch_time_tracking": {
+           "type": "array",
+           "description": "Project IDs with a lunch time tracking mode configured.",
+           "items": {
+            "type": "integer"
+           }
+          },
+          "timesheet_equipment_cost_type_ids": {
+           "type": "array",
+           "description": "IDs of line item types enabled for equipment timesheets.",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            4,
+            5
+           ]
+          },
           "projects_timecard_in_out_enabled": {
            "type": "array",
-           "description": "Projects Timecard In Out Enabled",
+           "description": "Project IDs with timecard in/out tracking enabled.",
            "items": {
             "type": "integer"
            }
@@ -143,15 +171,16 @@
           "rounding_configuration": {
            "type": "object",
            "nullable": true,
-           "description": "Rounding Configuration",
+           "description": "Company timesheet rounding configuration.",
            "properties": {
             "rule": {
              "type": "string",
-             "description": "Rounding Rule",
+             "description": "Rounding rule applied to timecard times.",
              "example": "up"
             },
             "time_increment": {
              "type": "integer",
+             "description": "Rounding increment in minutes.",
              "example": 5
             }
            }
@@ -159,40 +188,49 @@
           "time_and_materials_company_config": {
            "type": "object",
            "nullable": true,
-           "description": "Time and Materials Company Config",
+           "description": "Company Time and Materials configuration.",
            "properties": {
+            "id": {
+             "type": "integer",
+             "description": "Unique identifier for the Time and Materials company configuration.",
+             "example": 123
+            },
             "materials_enabled": {
              "type": "boolean",
+             "description": "Whether materials are enabled for Time and Materials.",
              "example": true
             },
             "labor_enabled": {
              "type": "boolean",
+             "description": "Whether labor is enabled for Time and Materials.",
              "example": true
             },
             "equipment_enabled": {
              "type": "boolean",
+             "description": "Whether equipment is enabled for Time and Materials.",
              "example": true
             },
             "subcontractors_enabled": {
              "type": "boolean",
+             "description": "Whether subcontractors are enabled for Time and Materials.",
              "example": true
             }
            }
           },
           "projects_timecard_default_lunch_time": {
            "type": "array",
-           "description": "Project Configurations whose timecard_default_lunch_time is not nil",
+           "description": "Per-project default lunch duration when configured.",
            "items": {
             "type": "object",
             "properties": {
              "project_id": {
               "type": "integer",
-              "description": "ID of the project",
+              "description": "ID of the project.",
               "example": 1234
              },
              "timecard_default_lunch_time": {
               "type": "integer",
-              "description": "Timecard default lunch time in minutes",
+              "description": "Default lunch duration in minutes.",
               "minimum": 0,
               "maximum": 60,
               "example": 60
@@ -202,18 +240,18 @@
           },
           "projects_timecard_default_start_time": {
            "type": "array",
-           "description": "Project Configurations whose timecard_default_start_time is not nil",
+           "description": "Per-project default timecard start time when configured.",
            "items": {
             "type": "object",
             "properties": {
              "project_id": {
               "type": "integer",
-              "description": "ID of the project",
+              "description": "ID of the project.",
               "example": 1234
              },
              "timecard_default_start_time": {
               "type": "string",
-              "description": "Timecard default start time in format HH:MM",
+              "description": "Default start time in HH:MM format.",
               "default": "8:00"
              }
             }
@@ -221,18 +259,18 @@
           },
           "projects_timecard_default_stop_time": {
            "type": "array",
-           "description": "Project Configurations whose timecard_default_stop_time is not nil",
+           "description": "Per-project default timecard stop time when configured.",
            "items": {
             "type": "object",
             "properties": {
              "project_id": {
               "type": "integer",
-              "description": "ID of the project",
+              "description": "ID of the project.",
               "example": 1234
              },
              "timecard_default_stop_time": {
               "type": "string",
-              "description": "Timecard default stop time in format HH:MM",
+              "description": "Default stop time in HH:MM format.",
               "default": "17:00"
              }
             }
@@ -240,18 +278,22 @@
           },
           "projects_timecard_lunch_time_tracking": {
            "type": "array",
-           "description": "Project Configurations whose timecard_lunch_time_tracking is not nil",
+           "description": "Per-project lunch time tracking mode when configured.",
            "items": {
             "type": "object",
             "properties": {
              "project_id": {
               "type": "integer",
-              "description": "ID of the project",
+              "description": "ID of the project.",
               "example": 1234
              },
              "timecard_lunch_time_tracking": {
               "type": "string",
-              "description": "Timecard lunch time tracking",
+              "description": "Lunch time tracking mode for the project.",
+              "enum": [
+               "total_time",
+               "start_stop_time"
+              ],
               "example": "total_time"
              }
             }
@@ -259,39 +301,39 @@
           },
           "task_codes_enabled": {
            "type": "boolean",
-           "description": "Task codes enabled",
+           "description": "Whether task codes are enabled for the company.",
            "example": true
           },
           "timecard_employees_can_select_non_budgeted_items": {
            "type": "array",
-           "description": "Timecard Employees can select non budgeted items",
+           "description": "Project IDs where employees can select non-budgeted items on timecards.",
            "items": {
             "type": "integer"
            }
           },
           "timecards_private": {
            "type": "boolean",
-           "description": "Timecards private by default",
+           "description": "Whether timecards are private by default for the company.",
            "example": true
           },
           "timesheet_default_cost_type_id": {
            "type": "integer",
-           "description": "Company Timesheet Budget Configuration default line item type id for non-erp integrated projects",
+           "description": "Default timesheet line item type ID for non-ERP-integrated projects.",
            "example": 12
           },
           "timesheet_erp_default_cost_type_id": {
            "type": "integer",
-           "description": "Company Timesheet Budget Configuration default line item type id for erp integrated projects",
+           "description": "Default timesheet line item type ID for ERP-integrated projects.",
            "example": 13
           },
           "timesheet_equipment_default_cost_type_id": {
            "type": "integer",
-           "description": "Company Timesheet Budget Configuration default equipment line item type id for non-erp integrated projects",
+           "description": "Default equipment timesheet line item type ID for non-ERP-integrated projects.",
            "example": 14
           },
           "timesheet_equipment_erp_default_cost_type_id": {
            "type": "integer",
-           "description": "Company Timesheet Budget Configuration default equipment line item type id for erp integrated projects",
+           "description": "Default equipment timesheet line item type ID for ERP-integrated projects.",
            "example": 15
           }
          }

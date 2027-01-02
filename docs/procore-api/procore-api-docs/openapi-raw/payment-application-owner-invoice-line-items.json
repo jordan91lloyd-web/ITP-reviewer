@@ -107,6 +107,12 @@
             "type": "string",
             "description": "Work completed this period quantity (only for lines that use unit accounting and are not calculated manually)",
             "example": "10.0"
+           },
+           "funding_rule_id": {
+            "type": "integer",
+            "description": "ID of the funding rule to assign to this line item. Pass null to clear it. Only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+            "nullable": true,
+            "example": 12345
            }
           }
          }
@@ -127,7 +133,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier of this Payment Application (Owner Invoice) line item. Use as the {id} path parameter to update the line item via PATCH /rest/v1.0/prime_contracts/{prime_contract_id}/payment_application_line_items/{id}.",
            "example": 135135
           },
           "balance_to_finish": {
@@ -470,10 +476,20 @@
            "description": "Total retainage amount from previous application",
            "example": "0.0"
           },
+          "materials_moved": {
+           "type": "string",
+           "description": "Amount of stored materials reallocated (moved) for this line item this period, as a decimal string. Reflects materials shifted between line items rather than newly billed work.",
+           "example": "0.00"
+          },
+          "materials_retainage_retained_moved": {
+           "type": "string",
+           "description": "Materials-stored retainage amount reallocated (moved) for this line item this period, as a decimal string. Mirrors materials_moved for the retained portion.",
+           "example": "0.00"
+          },
           "type": {
            "type": "string",
-           "description": "Type of PaymentApplicationContractItem",
-           "example": "payment_application_markup_line_item"
+           "description": "Discriminator identifying the kind of line item. For standard line items returned by this endpoint the value is \"payment_application_line_item\".",
+           "example": "payment_application_line_item"
           }
          }
         }
@@ -678,25 +694,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    payment_application_line_item: {\n      work_completed_this_period: '1000.00',\n      materials_presently_stored: '500.00',\n      work_completed_retainage_retained_this_period: '100.00',\n      materials_stored_retainage_retained_this_period: '100.00',\n      work_completed_retainage_released_this_period: '0.00',\n      work_completed_this_period_quantity: '10.0'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    payment_application_line_item: {\n      work_completed_this_period: '1000.00',\n      materials_presently_stored: '500.00',\n      work_completed_retainage_retained_this_period: '100.00',\n      materials_stored_retainage_retained_this_period: '100.00',\n      work_completed_retainage_released_this_period: '0.00',\n      work_completed_this_period_quantity: '10.0',\n      funding_rule_id: 12345\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"payment_application_line_item\\\":{\\\"work_completed_this_period\\\":\\\"1000.00\\\",\\\"materials_presently_stored\\\":\\\"500.00\\\",\\\"work_completed_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"materials_stored_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"work_completed_retainage_released_this_period\\\":\\\"0.00\\\",\\\"work_completed_this_period_quantity\\\":\\\"10.0\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"payment_application_line_item\\\":{\\\"work_completed_this_period\\\":\\\"1000.00\\\",\\\"materials_presently_stored\\\":\\\"500.00\\\",\\\"work_completed_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"materials_stored_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"work_completed_retainage_released_this_period\\\":\\\"0.00\\\",\\\"work_completed_this_period_quantity\\\":\\\"10.0\\\",\\\"funding_rule_id\\\":12345}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"payment_application_line_item\":{\"work_completed_this_period\":\"1000.00\",\"materials_presently_stored\":\"500.00\",\"work_completed_retainage_retained_this_period\":\"100.00\",\"materials_stored_retainage_retained_this_period\":\"100.00\",\"work_completed_retainage_released_this_period\":\"0.00\",\"work_completed_this_period_quantity\":\"10.0\"}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"payment_application_line_item\":{\"work_completed_this_period\":\"1000.00\",\"materials_presently_stored\":\"500.00\",\"work_completed_retainage_retained_this_period\":\"100.00\",\"materials_stored_retainage_retained_this_period\":\"100.00\",\"work_completed_retainage_released_this_period\":\"0.00\",\"work_completed_this_period_quantity\":\"10.0\",\"funding_rule_id\":12345}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"payment_application_line_item\\\":{\\\"work_completed_this_period\\\":\\\"1000.00\\\",\\\"materials_presently_stored\\\":\\\"500.00\\\",\\\"work_completed_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"materials_stored_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"work_completed_retainage_released_this_period\\\":\\\"0.00\\\",\\\"work_completed_this_period_quantity\\\":\\\"10.0\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_application_line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"payment_application_line_item\\\":{\\\"work_completed_this_period\\\":\\\"1000.00\\\",\\\"materials_presently_stored\\\":\\\"500.00\\\",\\\"work_completed_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"materials_stored_retainage_retained_this_period\\\":\\\"100.00\\\",\\\"work_completed_retainage_released_this_period\\\":\\\"0.00\\\",\\\"work_completed_this_period_quantity\\\":\\\"10.0\\\",\\\"funding_rule_id\\\":12345}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -711,6 +727,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2024-08-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-application-owner-invoice-line-items?version=1.0#update-payment-application-owner-invoice-line-item-for-prime-contract"
+     },
+     {
+      "summary": "Added funding_rule_id line item request parameter",
+      "description": "The request body now documents a funding_rule_id line item parameter for assigning a funding rule to the line item, or null to clear it. The parameter is only accepted when Funding Sources is enabled for the project and the user can update funding rules on the schedule of values.",
+      "endpoint": "PATCH /prime_contracts/{prime_contract_id}/payment_application_line_items/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
       "versions": [
        "1.0"
       ],

@@ -22,8 +22,8 @@
     "tags": [
      "Telematics"
     ],
-    "summary": "Save AEMP 2.0 telematics data ",
-    "description": "Api allow to post AEMP 2.0 telematics data with equipment creation and identifier mapping creation",
+    "summary": "Save AEMP 2.0 telematics data and link new equipment to a telematics provider",
+    "description": "Posts ISO 15143-3 (AEMP 2.0) telematics data and, for machines that are not linked yet, creates the Procore equipment record and links it to your telematics provider account using OEMName and EquipmentID or SerialNumber. Use the v2.0 endpoint when the equipment is already linked.",
     "operationId": "receiveAempDataForEquipmentSync_1",
     "parameters": [
      {
@@ -38,6 +38,7 @@
      }
     ],
     "requestBody": {
+     "description": "ISO 15143-3 (AEMP 2.0) fleet payload in JSON or XML format",
      "content": {
       "application/json": {
        "schema": {
@@ -139,6 +140,7 @@
         "properties": {
          "snapshotTime": {
           "type": "string",
+          "description": "Timestamp represented by this fleet snapshot",
           "example": "2025-01-15T12:00:00Z",
           "xml": {
            "attribute": true
@@ -154,36 +156,461 @@
              "properties": {
               "UnitInstallDateTime": {
                "type": "string",
+               "description": "Equipment installation timestamp",
                "example": "2024-01-01T08:00:00Z"
               },
               "OEMName": {
                "type": "string",
+               "description": "OEM or telematics provider name, used with EquipmentID or SerialNumber to match this machine to its Procore equipment record",
                "example": "Manufacturer"
               },
               "Model": {
                "type": "string",
+               "description": "Equipment model",
                "example": "Model-X"
               },
               "EquipmentID": {
                "type": "string",
-               "example": "SN123456789012345"
+               "description": "Provider equipment identifier. SerialNumber is used when EquipmentID is absent.",
+               "example": "EQ12345"
               },
               "SerialNumber": {
                "type": "string",
+               "description": "Equipment serial number used as the provider identifier when EquipmentID is absent",
                "example": "SN123456789012345"
               },
               "PIN": {
                "type": "string",
+               "description": "Product identification number",
                "example": "PIN1234567890123"
               }
              },
              "required": [
-              "EquipmentID",
-              "Model",
-              "OEMName",
-              "PIN",
-              "SerialNumber",
-              "UnitInstallDateTime"
+              "OEMName"
+             ]
+            },
+            "AverageLoadFactorLast24": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 75.25
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "Location": {
+             "type": "object",
+             "properties": {
+              "Latitude": {
+               "type": "number",
+               "format": "double",
+               "example": -33.86543
+              },
+              "Longitude": {
+               "type": "number",
+               "format": "double",
+               "example": 151.203849
+              },
+              "Altitude": {
+               "type": "number",
+               "format": "double",
+               "example": 45.5
+              },
+              "AltitudeUnits": {
+               "type": "string",
+               "example": "metre"
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Altitude",
+              "AltitudeUnits",
+              "Latitude",
+              "Longitude",
+              "datetime"
+             ]
+            },
+            "CumulativeActiveRegenerationHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeIdleHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeIdleNonOperatingHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeLoadCount": {
+             "type": "object",
+             "properties": {
+              "Count": {
+               "type": "integer",
+               "format": "int32",
+               "example": 500
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Count",
+              "datetime"
+             ]
+            },
+            "CumulativeOperatingHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativePowerTakeOffHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativePayloadTotals": {
+             "type": "object",
+             "properties": {
+              "PayloadUnits": {
+               "type": "string",
+               "example": "kilogram"
+              },
+              "Payload": {
+               "type": "number",
+               "format": "double",
+               "example": 1500.5
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Payload",
+              "PayloadUnits",
+              "datetime"
+             ]
+            },
+            "DEFRemaining": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 85.75
+              },
+              "DEFTankCapacityUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "DEFTankCapacity": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "Distance": {
+             "type": "object",
+             "properties": {
+              "OdometerUnits": {
+               "type": "string",
+               "example": "kilometre"
+              },
+              "Odometer": {
+               "type": "number",
+               "format": "double",
+               "example": 500.4
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Odometer",
+              "OdometerUnits",
+              "datetime"
+             ]
+            },
+            "EngineStatus": {
+             "type": "object",
+             "properties": {
+              "EngineNumber": {
+               "type": "string",
+               "example": "EN12345"
+              },
+              "Running": {
+               "type": "boolean",
+               "example": true
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "EngineNumber",
+              "Running",
+              "datetime"
+             ]
+            },
+            "FuelUsed": {
+             "type": "object",
+             "properties": {
+              "FuelUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelConsumed": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "FuelConsumed",
+              "FuelUnits",
+              "datetime"
+             ]
+            },
+            "FuelUsedLast24": {
+             "type": "object",
+             "properties": {
+              "FuelUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelConsumed": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "FuelConsumed",
+              "FuelUnits",
+              "datetime"
+             ]
+            },
+            "FuelRemaining": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 50.4
+              },
+              "FuelTankCapacityUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelTankCapacity": {
+               "type": "number",
+               "format": "double",
+               "example": 100
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "MaximumSpeedLast24": {
+             "type": "object",
+             "properties": {
+              "SpeedUnits": {
+               "type": "string",
+               "example": "kilometres per hour"
+              },
+              "Speed": {
+               "type": "number",
+               "format": "double",
+               "example": 120.5
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Speed",
+              "SpeedUnits",
+              "datetime"
+             ]
+            }
+           },
+           "required": [
+            "EquipmentHeader"
+           ]
+          }
+         }
+        },
+        "required": [
+         "Equipment",
+         "snapshotTime"
+        ],
+        "xml": {
+         "name": "Fleet"
+        }
+       }
+      },
+      "application/xml": {
+       "schema": {
+        "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n                        <Fleet snapshotTime=\"2025-01-16T12:00:00Z\">\n                            <Equipment>\n                                <EquipmentHeader>\n                                    <UnitInstallDateTime>2024-01-01T08:00:00Z</UnitInstallDateTime>\n                                    <OEMName>Example Manufacturer</OEMName>\n                                    <Model>Model-X</Model>\n                                    <EquipmentID>EQ12345</EquipmentID>\n                                    <SerialNumber>SN123456789012345</SerialNumber>\n                                    <PIN>PIN1234567890123</PIN>\n                                </EquipmentHeader>\n                                <AverageLoadFactorLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <Percent>75.25</Percent>\n                                </AverageLoadFactorLast24>\n                                <Location datetime=\"2025-01-16T12:00:00Z\">\n                                    <Latitude>-33.867487</Latitude>\n                                    <Longitude>151.206990</Longitude>\n                                    <Altitude>45.5</Altitude>\n                                    <AltitudeUnits>metre</AltitudeUnits>\n                                </Location>\n                            </Equipment>\n                            \n                            <Equipment>\n                                <EquipmentHeader>\n                                    <UnitInstallDateTime>2024-01-01T08:00:00Z</UnitInstallDateTime>\n                                    <OEMName>Example Manufacturer</OEMName>\n                                    <Model>Model-X</Model>\n                                    <EquipmentID>EQ12345</EquipmentID>\n                                    <SerialNumber>SN123456789012345</SerialNumber>\n                                    <PIN>PIN1234567890123</PIN>\n                                </EquipmentHeader>\n                                <AverageLoadFactorLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <Percent>75.25</Percent>\n                                </AverageLoadFactorLast24>\n                                <Location datetime=\"2025-01-16T12:00:00Z\">\n                                    <Latitude>-33.867487</Latitude>\n                                    <Longitude>151.206990</Longitude>\n                                    <Altitude>45.5</Altitude>\n                                    <AltitudeUnits>metre</AltitudeUnits>\n                                </Location>\n                                <CumulativeActiveRegenerationHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>120.5</Hour>\n                                </CumulativeActiveRegenerationHours>\n                                <CumulativeIdleHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>200.0</Hour>\n                                </CumulativeIdleHours>\n                                <CumulativeIdleNonOperatingHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>50.0</Hour>\n                                </CumulativeIdleNonOperatingHours>\n                                <CumulativeLoadCount datetime=\"2025-01-16T12:00:00Z\">\n                                    <Count>500</Count>\n                                </CumulativeLoadCount>\n                                <CumulativeOperatingHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>1000.5</Hour>\n                                </CumulativeOperatingHours>\n                                <CumulativePowerTakeOffHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>300.0</Hour>\n                                </CumulativePowerTakeOffHours>\n                                <CumulativePayloadTotals datetime=\"2025-01-16T12:00:00Z\">\n                                    <PayloadUnits>kilogram</PayloadUnits>\n                                    <Payload>1500.5</Payload>\n                                </CumulativePayloadTotals>\n                                <DEFRemaining datetime=\"2025-01-16T12:00:00Z\">\n                                    <Percent>85.75</Percent>\n                                    <DEFTankCapacityUnits>litre</DEFTankCapacityUnits>\n                                    <DEFTankCapacity>50.0</DEFTankCapacity>\n                                </DEFRemaining>\n                                <Distance datetime=\"2025-01-16T12:00:00Z\">\n                                    <OdometerUnits>kilometre</OdometerUnits>\n                                    <Odometer>25000.5</Odometer>\n                                </Distance>\n                                <EngineStatus datetime=\"2025-01-16T12:00:00Z\">\n                                    <EngineNumber>EN12345</EngineNumber>\n                                    <Running>true</Running>\n                                </EngineStatus>\n                                <FuelUsed datetime=\"2025-01-16T12:00:00Z\">\n                                    <FuelUnits>litre</FuelUnits>\n                                    <FuelConsumed>500</FuelConsumed>\n                                </FuelUsed>\n                                <FuelUsedLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <FuelUnits>litre</FuelUnits>\n                                    <FuelConsumed>50</FuelConsumed>\n                                </FuelUsedLast24>\n                                <FuelRemaining datetime=\"2025-01-16T12:00:00Z\">\n                                    <Percent>30.25</Percent>\n                                    <FuelTankCapacityUnits>litre</FuelTankCapacityUnits>\n                                    <FuelTankCapacity>100</FuelTankCapacity>\n                                </FuelRemaining>\n                                <MaximumSpeedLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <SpeedUnits>kilometres per hour</SpeedUnits>\n                                    <Speed>120.5</Speed>\n                                </MaximumSpeedLast24>\n                            </Equipment>\n                        </Fleet>",
+        "type": "object",
+        "properties": {
+         "snapshotTime": {
+          "type": "string",
+          "description": "Timestamp represented by this fleet snapshot",
+          "example": "2025-01-15T12:00:00Z",
+          "xml": {
+           "attribute": true
+          }
+         },
+         "Equipment": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "EquipmentHeader": {
+             "type": "object",
+             "properties": {
+              "UnitInstallDateTime": {
+               "type": "string",
+               "description": "Equipment installation timestamp",
+               "example": "2024-01-01T08:00:00Z"
+              },
+              "OEMName": {
+               "type": "string",
+               "description": "OEM or telematics provider name, used with EquipmentID or SerialNumber to match this machine to its Procore equipment record",
+               "example": "Manufacturer"
+              },
+              "Model": {
+               "type": "string",
+               "description": "Equipment model",
+               "example": "Model-X"
+              },
+              "EquipmentID": {
+               "type": "string",
+               "description": "Provider equipment identifier. SerialNumber is used when EquipmentID is absent.",
+               "example": "EQ12345"
+              },
+              "SerialNumber": {
+               "type": "string",
+               "description": "Equipment serial number used as the provider identifier when EquipmentID is absent",
+               "example": "SN123456789012345"
+              },
+              "PIN": {
+               "type": "string",
+               "description": "Product identification number",
+               "example": "PIN1234567890123"
+              }
+             },
+             "required": [
+              "OEMName"
              ]
             },
             "AverageLoadFactorLast24": {
@@ -560,6 +987,28 @@
     "responses": {
      "200": {
       "description": "Request processed successfully."
+     },
+     "201": {
+      "description": "Equipment records, telematics provider links, and AEMP telematics data saved",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "message",
+          "status"
+         ]
+        }
+       }
+      }
      },
      "301": {
       "description": "Redirection occurred."
@@ -635,7 +1084,7 @@
      "Telematics"
     ],
     "summary": "Save telematics stats data",
-    "description": "Api allow to post telematic diagnostic data",
+    "description": "Posts telematics diagnostics for a piece of Procore equipment. Identify the equipment with resource_id, or with oem_id and oem_name when the equipment is already linked to a telematics provider. Use the canonical keys, names, and units as per example. Diagnostics with other keys are also accepted and stored, and are returned by the telematics read endpoints. Diagnostics with an empty value are ignored. Integrations that already produce ISO 15143-3 (AEMP 2.0) payloads should use the AEMP endpoints instead.",
     "operationId": "saveDiagnosticsData",
     "parameters": [
      {
@@ -650,17 +1099,176 @@
      }
     ],
     "requestBody": {
+     "description": "Telematics diagnostics for a single piece of equipment. The example lists every canonical diagnostic, plus one provider-specific diagnostic to show that other keys are accepted.",
      "content": {
       "application/json": {
        "schema": {
         "type": "object",
+        "example": {
+         "header": {
+          "resource_id": "01JFZBBYQK7H9Z0RNCTM58WDFY",
+          "resource_type": "EQUIPMENT",
+          "oem_name": "CAT",
+          "oem_id": "QK7H9Z0RNCTM58SN01",
+          "model": "306 CR",
+          "pin": "QK7H9Z0RNCTM58SN01"
+         },
+         "location": {
+          "latitude": -33.867487,
+          "longitude": 151.20699,
+          "altitude": 45.5,
+          "altitude_unit": "meter",
+          "datetime": "2025-01-16T12:00:00Z",
+          "properties": [
+           {
+            "key": "Address",
+            "value": "625 Cesar E. Chavez Avenue, Pontiac, MI, 48342"
+           }
+          ]
+         },
+         "diagnostics": [
+          {
+           "key": "CumulativeOperatingHours",
+           "name": "Cumulative Operating Hours",
+           "value": "1000.5",
+           "unit": "Hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativeIdleHours",
+           "name": "Cumulative Idle Hours",
+           "value": "200",
+           "unit": "Hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativeIdleNonOperatingHours",
+           "name": "Cumulative Idle Non Operating Hours",
+           "value": "50",
+           "unit": "Hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativeActiveRegenerationHours",
+           "name": "Cumulative Active Regeneration Hours",
+           "value": "120.5",
+           "unit": "Hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativePowerTakeOffHours",
+           "name": "Cumulative Power Take Off Hours",
+           "value": "300",
+           "unit": "Hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativeLoadCount",
+           "name": "Cumulative Load Count",
+           "value": "500",
+           "unit": "Count",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "CumulativePayloadTotals",
+           "name": "Cumulative Payload Totals",
+           "value": "1500.5",
+           "unit": "kilogram",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "Distance",
+           "name": "Distance",
+           "value": "25000.5",
+           "unit": "kilometre",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "MaximumSpeedLast24",
+           "name": "Maximum Speed Last 24",
+           "value": "45.2304",
+           "unit": "kilometres per hour",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "AverageLoadFactorLast24",
+           "name": "Average Load Factor Last 24",
+           "value": "75.25",
+           "unit": "Percent",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "EngineStatus",
+           "name": "Engine Status",
+           "value": "true",
+           "unit": "boolean",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "FuelUsed",
+           "name": "Fuel Used",
+           "value": "500",
+           "unit": "litre",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "FuelUsedLast24",
+           "name": "Fuel Used Last 24",
+           "value": "50",
+           "unit": "litre",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "FuelRemaining",
+           "name": "Fuel Remaining",
+           "value": "30.25",
+           "unit": "Percent",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "DEFRemaining",
+           "name": "DEF Remaining",
+           "value": "85.75",
+           "unit": "Percent",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": []
+          },
+          {
+           "key": "TirePressureFrontLeft",
+           "name": "Tire Pressure Front Left",
+           "value": "32",
+           "unit": "psi",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": [
+            {
+             "key": "Axle",
+             "value": "1"
+            }
+           ]
+          }
+         ]
+        },
         "properties": {
          "header": {
           "type": "object",
           "properties": {
            "resource_id": {
             "type": "string",
-            "description": "Unique identifier assigned to resources (equipment/labour/material) in Procore. This field is optional if oem_id is provided.",
+            "description": "Unique identifier assigned to the equipment in Procore. When omitted, oem_id and oem_name must match equipment that is already linked to a telematics provider.",
             "example": "01JFZBBYQK7H9Z0RNCTM58WDFY"
            },
            "resource_type": {
@@ -675,18 +1283,18 @@
            },
            "oem_name": {
             "type": "string",
-            "description": "Equipment Make",
+            "description": "Telematics provider or equipment OEM name. Required with oem_id when resource_id is omitted.",
             "example": "CAT"
            },
            "oem_id": {
             "type": "string",
-            "description": "Unique equipment identifier can be VIN, Serial#. This field is optional if target_id is provided.",
+            "description": "Provider equipment identifier, such as a VIN or serial number. When resource_id is omitted, requires oem_name and equipment that is already linked to a telematics provider.",
             "example": "QK7H9Z0RNCTM58SN01"
            },
            "model": {
             "type": "string",
             "description": "Equipment Model",
-            "example": 306
+            "example": "306 CR"
            },
            "pin": {
             "type": "string",
@@ -701,13 +1309,13 @@
            "latitude": {
             "type": "number",
             "format": "double",
-            "description": "Latitude",
+            "description": "Latitude in decimal degrees",
             "example": 45.781
            },
            "longitude": {
             "type": "number",
             "format": "double",
-            "description": "Longitude",
+            "description": "Longitude in decimal degrees",
             "example": -108.503
            },
            "altitude": {
@@ -718,8 +1326,8 @@
            },
            "altitude_unit": {
             "type": "string",
-            "description": "Altitude unit",
-            "example": "meters"
+            "description": "Unit of measure for altitude",
+            "example": "meter"
            },
            "datetime": {
             "type": "string",
@@ -729,7 +1337,7 @@
            },
            "properties": {
             "type": "array",
-            "description": "Properties are key value pair which is used to capture any additional information",
+            "description": "Additional location properties. Use the key Address for a formatted address.",
             "items": {
              "type": "object",
              "properties": {
@@ -739,7 +1347,7 @@
               },
               "value": {
                "type": "string",
-               "example": 625
+               "example": "625 Cesar E. Chavez Avenue, Pontiac, MI, 48342"
               }
              }
             }
@@ -748,28 +1356,29 @@
          },
          "diagnostics": {
           "type": "array",
+          "description": "List of diagnostics",
           "items": {
            "type": "object",
            "properties": {
             "key": {
              "type": "string",
-             "description": "diagnostic key",
-             "example": "distance"
+             "description": "Canonical, case-sensitive diagnostic key returned by the telematics field-definition endpoint. Other keys are also accepted and stored.",
+             "example": "Distance"
             },
             "name": {
              "type": "string",
-             "description": "diagnostic name",
+             "description": "Canonical diagnostic display name returned by the telematics field-definition endpoint.",
              "example": "Distance"
             },
             "value": {
              "type": "string",
-             "description": "location coordinates format (longitude, latitude)",
-             "example": 1500
+             "description": "Diagnostic value represented as a string",
+             "example": "1500"
             },
             "unit": {
              "type": "string",
-             "description": "Units are acceptable as per AEMP 2.0(ISO 15143-3 standard)",
-             "example": "km"
+             "description": "Unit of measure returned for this diagnostic by the telematics field-definition endpoint. Units are not validated, so send the unit listed for the key you are posting.",
+             "example": "kilometre"
             },
             "datetime": {
              "type": "string",
@@ -779,7 +1388,7 @@
             },
             "properties": {
              "type": "array",
-             "description": "Properties are key value pair which is used to capture any additional information",
+             "description": "Optional diagnostic-specific key-value properties",
              "items": {
               "type": "object",
               "properties": {
@@ -789,13 +1398,176 @@
                },
                "value": {
                 "type": "string",
-                "example": 625
+                "example": "625 Cesar E. Chavez Avenue, Pontiac, MI, 48342"
                }
               }
              }
             }
            }
           }
+         }
+        }
+       },
+       "examples": {
+        "All supported diagnostics": {
+         "description": "All supported diagnostics",
+         "value": {
+          "header": {
+           "resource_id": "01JFZBBYQK7H9Z0RNCTM58WDFY",
+           "resource_type": "EQUIPMENT",
+           "oem_name": "CAT",
+           "oem_id": "QK7H9Z0RNCTM58SN01",
+           "model": "306 CR",
+           "pin": "QK7H9Z0RNCTM58SN01"
+          },
+          "location": {
+           "latitude": -33.867487,
+           "longitude": 151.20699,
+           "altitude": 45.5,
+           "altitude_unit": "meter",
+           "datetime": "2025-01-16T12:00:00Z",
+           "properties": [
+            {
+             "key": "Address",
+             "value": "625 Cesar E. Chavez Avenue, Pontiac, MI, 48342"
+            }
+           ]
+          },
+          "diagnostics": [
+           {
+            "key": "CumulativeOperatingHours",
+            "name": "Cumulative Operating Hours",
+            "value": "1000.5",
+            "unit": "Hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativeIdleHours",
+            "name": "Cumulative Idle Hours",
+            "value": "200",
+            "unit": "Hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativeIdleNonOperatingHours",
+            "name": "Cumulative Idle Non Operating Hours",
+            "value": "50",
+            "unit": "Hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativeActiveRegenerationHours",
+            "name": "Cumulative Active Regeneration Hours",
+            "value": "120.5",
+            "unit": "Hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativePowerTakeOffHours",
+            "name": "Cumulative Power Take Off Hours",
+            "value": "300",
+            "unit": "Hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativeLoadCount",
+            "name": "Cumulative Load Count",
+            "value": "500",
+            "unit": "Count",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "CumulativePayloadTotals",
+            "name": "Cumulative Payload Totals",
+            "value": "1500.5",
+            "unit": "kilogram",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "Distance",
+            "name": "Distance",
+            "value": "25000.5",
+            "unit": "kilometre",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "MaximumSpeedLast24",
+            "name": "Maximum Speed Last 24",
+            "value": "45.2304",
+            "unit": "kilometres per hour",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "AverageLoadFactorLast24",
+            "name": "Average Load Factor Last 24",
+            "value": "75.25",
+            "unit": "Percent",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "EngineStatus",
+            "name": "Engine Status",
+            "value": "true",
+            "unit": "boolean",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "FuelUsed",
+            "name": "Fuel Used",
+            "value": "500",
+            "unit": "litre",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "FuelUsedLast24",
+            "name": "Fuel Used Last 24",
+            "value": "50",
+            "unit": "litre",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "FuelRemaining",
+            "name": "Fuel Remaining",
+            "value": "30.25",
+            "unit": "Percent",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "DEFRemaining",
+            "name": "DEF Remaining",
+            "value": "85.75",
+            "unit": "Percent",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": []
+           },
+           {
+            "key": "TirePressureFrontLeft",
+            "name": "Tire Pressure Front Left",
+            "value": "32",
+            "unit": "psi",
+            "datetime": "2025-01-16T12:00:00Z",
+            "properties": [
+             {
+              "key": "Axle",
+              "value": "1"
+             }
+            ]
+           }
+          ]
          }
         }
        }
@@ -806,6 +1578,9 @@
     "responses": {
      "200": {
       "description": "Request processed successfully."
+     },
+     "201": {
+      "description": "Telematics diagnostics saved"
      },
      "301": {
       "description": "Redirection occurred."
@@ -827,9 +1602,6 @@
      },
      "500": {
       "description": "Internal server error."
-     },
-     "default": {
-      "description": "default response"
      }
     },
     "x-rate-limit-enabled": false,
@@ -843,25 +1615,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/1234/telematics/stats',\n  headers: {'content-type': 'application/json'},\n  body: {\n    header: {\n      resource_id: '01JFZBBYQK7H9Z0RNCTM58WDFY',\n      resource_type: 'EQUIPMENT',\n      oem_name: 'CAT',\n      oem_id: 'QK7H9Z0RNCTM58SN01',\n      model: 306,\n      pin: 'QK7H9Z0RNCTM58SN01'\n    },\n    location: {\n      latitude: 45.781,\n      longitude: -108.503,\n      altitude: 189,\n      altitude_unit: 'meters',\n      datetime: '2021-08-10T10:00:00Z',\n      properties: [{key: 'Address', value: 625}]\n    },\n    diagnostics: [\n      {\n        key: 'distance',\n        name: 'Distance',\n        value: 1500,\n        unit: 'km',\n        datetime: '2021-08-10T10:00:00Z',\n        properties: [{key: 'Address', value: 625}]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/1234/telematics/stats',\n  headers: {'content-type': 'application/json'},\n  body: {\n    header: {\n      resource_id: '01JFZBBYQK7H9Z0RNCTM58WDFY',\n      resource_type: 'EQUIPMENT',\n      oem_name: 'CAT',\n      oem_id: 'QK7H9Z0RNCTM58SN01',\n      model: '306 CR',\n      pin: 'QK7H9Z0RNCTM58SN01'\n    },\n    location: {\n      latitude: -33.867487,\n      longitude: 151.20699,\n      altitude: 45.5,\n      altitude_unit: 'meter',\n      datetime: '2025-01-16T12:00:00Z',\n      properties: [{key: 'Address', value: '625 Cesar E. Chavez Avenue, Pontiac, MI, 48342'}]\n    },\n    diagnostics: [\n      {\n        key: 'CumulativeOperatingHours',\n        name: 'Cumulative Operating Hours',\n        value: '1000.5',\n        unit: 'Hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativeIdleHours',\n        name: 'Cumulative Idle Hours',\n        value: '200',\n        unit: 'Hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativeIdleNonOperatingHours',\n        name: 'Cumulative Idle Non Operating Hours',\n        value: '50',\n        unit: 'Hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativeActiveRegenerationHours',\n        name: 'Cumulative Active Regeneration Hours',\n        value: '120.5',\n        unit: 'Hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativePowerTakeOffHours',\n        name: 'Cumulative Power Take Off Hours',\n        value: '300',\n        unit: 'Hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativeLoadCount',\n        name: 'Cumulative Load Count',\n        value: '500',\n        unit: 'Count',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'CumulativePayloadTotals',\n        name: 'Cumulative Payload Totals',\n        value: '1500.5',\n        unit: 'kilogram',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'Distance',\n        name: 'Distance',\n        value: '25000.5',\n        unit: 'kilometre',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'MaximumSpeedLast24',\n        name: 'Maximum Speed Last 24',\n        value: '45.2304',\n        unit: 'kilometres per hour',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'AverageLoadFactorLast24',\n        name: 'Average Load Factor Last 24',\n        value: '75.25',\n        unit: 'Percent',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'EngineStatus',\n        name: 'Engine Status',\n        value: 'true',\n        unit: 'boolean',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'FuelUsed',\n        name: 'Fuel Used',\n        value: '500',\n        unit: 'litre',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'FuelUsedLast24',\n        name: 'Fuel Used Last 24',\n        value: '50',\n        unit: 'litre',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'FuelRemaining',\n        name: 'Fuel Remaining',\n        value: '30.25',\n        unit: 'Percent',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'DEFRemaining',\n        name: 'DEF Remaining',\n        value: '85.75',\n        unit: 'Percent',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: []\n      },\n      {\n        key: 'TirePressureFrontLeft',\n        name: 'Tire Pressure Front Left',\n        value: '32',\n        unit: 'psi',\n        datetime: '2025-01-16T12:00:00Z',\n        properties: [{key: 'Axle', value: '1'}]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"header\\\":{\\\"resource_id\\\":\\\"01JFZBBYQK7H9Z0RNCTM58WDFY\\\",\\\"resource_type\\\":\\\"EQUIPMENT\\\",\\\"oem_name\\\":\\\"CAT\\\",\\\"oem_id\\\":\\\"QK7H9Z0RNCTM58SN01\\\",\\\"model\\\":306,\\\"pin\\\":\\\"QK7H9Z0RNCTM58SN01\\\"},\\\"location\\\":{\\\"latitude\\\":45.781,\\\"longitude\\\":-108.503,\\\"altitude\\\":189,\\\"altitude_unit\\\":\\\"meters\\\",\\\"datetime\\\":\\\"2021-08-10T10:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":625}]},\\\"diagnostics\\\":[{\\\"key\\\":\\\"distance\\\",\\\"name\\\":\\\"Distance\\\",\\\"value\\\":1500,\\\"unit\\\":\\\"km\\\",\\\"datetime\\\":\\\"2021-08-10T10:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":625}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/telematics/stats\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"header\\\":{\\\"resource_id\\\":\\\"01JFZBBYQK7H9Z0RNCTM58WDFY\\\",\\\"resource_type\\\":\\\"EQUIPMENT\\\",\\\"oem_name\\\":\\\"CAT\\\",\\\"oem_id\\\":\\\"QK7H9Z0RNCTM58SN01\\\",\\\"model\\\":\\\"306 CR\\\",\\\"pin\\\":\\\"QK7H9Z0RNCTM58SN01\\\"},\\\"location\\\":{\\\"latitude\\\":-33.867487,\\\"longitude\\\":151.20699,\\\"altitude\\\":45.5,\\\"altitude_unit\\\":\\\"meter\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":\\\"625 Cesar E. Chavez Avenue, Pontiac, MI, 48342\\\"}]},\\\"diagnostics\\\":[{\\\"key\\\":\\\"CumulativeOperatingHours\\\",\\\"name\\\":\\\"Cumulative Operating Hours\\\",\\\"value\\\":\\\"1000.5\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeIdleHours\\\",\\\"name\\\":\\\"Cumulative Idle Hours\\\",\\\"value\\\":\\\"200\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeIdleNonOperatingHours\\\",\\\"name\\\":\\\"Cumulative Idle Non Operating Hours\\\",\\\"value\\\":\\\"50\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeActiveRegenerationHours\\\",\\\"name\\\":\\\"Cumulative Active Regeneration Hours\\\",\\\"value\\\":\\\"120.5\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativePowerTakeOffHours\\\",\\\"name\\\":\\\"Cumulative Power Take Off Hours\\\",\\\"value\\\":\\\"300\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeLoadCount\\\",\\\"name\\\":\\\"Cumulative Load Count\\\",\\\"value\\\":\\\"500\\\",\\\"unit\\\":\\\"Count\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativePayloadTotals\\\",\\\"name\\\":\\\"Cumulative Payload Totals\\\",\\\"value\\\":\\\"1500.5\\\",\\\"unit\\\":\\\"kilogram\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"Distance\\\",\\\"name\\\":\\\"Distance\\\",\\\"value\\\":\\\"25000.5\\\",\\\"unit\\\":\\\"kilometre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"MaximumSpeedLast24\\\",\\\"name\\\":\\\"Maximum Speed Last 24\\\",\\\"value\\\":\\\"45.2304\\\",\\\"unit\\\":\\\"kilometres per hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"AverageLoadFactorLast24\\\",\\\"name\\\":\\\"Average Load Factor Last 24\\\",\\\"value\\\":\\\"75.25\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"EngineStatus\\\",\\\"name\\\":\\\"Engine Status\\\",\\\"value\\\":\\\"true\\\",\\\"unit\\\":\\\"boolean\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelUsed\\\",\\\"name\\\":\\\"Fuel Used\\\",\\\"value\\\":\\\"500\\\",\\\"unit\\\":\\\"litre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelUsedLast24\\\",\\\"name\\\":\\\"Fuel Used Last 24\\\",\\\"value\\\":\\\"50\\\",\\\"unit\\\":\\\"litre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelRemaining\\\",\\\"name\\\":\\\"Fuel Remaining\\\",\\\"value\\\":\\\"30.25\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"DEFRemaining\\\",\\\"name\\\":\\\"DEF Remaining\\\",\\\"value\\\":\\\"85.75\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"TirePressureFrontLeft\\\",\\\"name\\\":\\\"Tire Pressure Front Left\\\",\\\"value\\\":\\\"32\\\",\\\"unit\\\":\\\"psi\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Axle\\\",\\\"value\\\":\\\"1\\\"}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/1234/telematics/stats\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/1234/telematics/stats \\\n  --header 'content-type: application/json' \\\n  --data '{\"header\":{\"resource_id\":\"01JFZBBYQK7H9Z0RNCTM58WDFY\",\"resource_type\":\"EQUIPMENT\",\"oem_name\":\"CAT\",\"oem_id\":\"QK7H9Z0RNCTM58SN01\",\"model\":306,\"pin\":\"QK7H9Z0RNCTM58SN01\"},\"location\":{\"latitude\":45.781,\"longitude\":-108.503,\"altitude\":189,\"altitude_unit\":\"meters\",\"datetime\":\"2021-08-10T10:00:00Z\",\"properties\":[{\"key\":\"Address\",\"value\":625}]},\"diagnostics\":[{\"key\":\"distance\",\"name\":\"Distance\",\"value\":1500,\"unit\":\"km\",\"datetime\":\"2021-08-10T10:00:00Z\",\"properties\":[{\"key\":\"Address\",\"value\":625}]}]}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/1234/telematics/stats \\\n  --header 'content-type: application/json' \\\n  --data '{\"header\":{\"resource_id\":\"01JFZBBYQK7H9Z0RNCTM58WDFY\",\"resource_type\":\"EQUIPMENT\",\"oem_name\":\"CAT\",\"oem_id\":\"QK7H9Z0RNCTM58SN01\",\"model\":\"306 CR\",\"pin\":\"QK7H9Z0RNCTM58SN01\"},\"location\":{\"latitude\":-33.867487,\"longitude\":151.20699,\"altitude\":45.5,\"altitude_unit\":\"meter\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[{\"key\":\"Address\",\"value\":\"625 Cesar E. Chavez Avenue, Pontiac, MI, 48342\"}]},\"diagnostics\":[{\"key\":\"CumulativeOperatingHours\",\"name\":\"Cumulative Operating Hours\",\"value\":\"1000.5\",\"unit\":\"Hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativeIdleHours\",\"name\":\"Cumulative Idle Hours\",\"value\":\"200\",\"unit\":\"Hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativeIdleNonOperatingHours\",\"name\":\"Cumulative Idle Non Operating Hours\",\"value\":\"50\",\"unit\":\"Hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativeActiveRegenerationHours\",\"name\":\"Cumulative Active Regeneration Hours\",\"value\":\"120.5\",\"unit\":\"Hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativePowerTakeOffHours\",\"name\":\"Cumulative Power Take Off Hours\",\"value\":\"300\",\"unit\":\"Hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativeLoadCount\",\"name\":\"Cumulative Load Count\",\"value\":\"500\",\"unit\":\"Count\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"CumulativePayloadTotals\",\"name\":\"Cumulative Payload Totals\",\"value\":\"1500.5\",\"unit\":\"kilogram\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"Distance\",\"name\":\"Distance\",\"value\":\"25000.5\",\"unit\":\"kilometre\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"MaximumSpeedLast24\",\"name\":\"Maximum Speed Last 24\",\"value\":\"45.2304\",\"unit\":\"kilometres per hour\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"AverageLoadFactorLast24\",\"name\":\"Average Load Factor Last 24\",\"value\":\"75.25\",\"unit\":\"Percent\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"EngineStatus\",\"name\":\"Engine Status\",\"value\":\"true\",\"unit\":\"boolean\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"FuelUsed\",\"name\":\"Fuel Used\",\"value\":\"500\",\"unit\":\"litre\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"FuelUsedLast24\",\"name\":\"Fuel Used Last 24\",\"value\":\"50\",\"unit\":\"litre\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"FuelRemaining\",\"name\":\"Fuel Remaining\",\"value\":\"30.25\",\"unit\":\"Percent\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"DEFRemaining\",\"name\":\"DEF Remaining\",\"value\":\"85.75\",\"unit\":\"Percent\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[]},{\"key\":\"TirePressureFrontLeft\",\"name\":\"Tire Pressure Front Left\",\"value\":\"32\",\"unit\":\"psi\",\"datetime\":\"2025-01-16T12:00:00Z\",\"properties\":[{\"key\":\"Axle\",\"value\":\"1\"}]}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/1234/telematics/stats\"),\n    Content = new StringContent(\"{\\\"header\\\":{\\\"resource_id\\\":\\\"01JFZBBYQK7H9Z0RNCTM58WDFY\\\",\\\"resource_type\\\":\\\"EQUIPMENT\\\",\\\"oem_name\\\":\\\"CAT\\\",\\\"oem_id\\\":\\\"QK7H9Z0RNCTM58SN01\\\",\\\"model\\\":306,\\\"pin\\\":\\\"QK7H9Z0RNCTM58SN01\\\"},\\\"location\\\":{\\\"latitude\\\":45.781,\\\"longitude\\\":-108.503,\\\"altitude\\\":189,\\\"altitude_unit\\\":\\\"meters\\\",\\\"datetime\\\":\\\"2021-08-10T10:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":625}]},\\\"diagnostics\\\":[{\\\"key\\\":\\\"distance\\\",\\\"name\\\":\\\"Distance\\\",\\\"value\\\":1500,\\\"unit\\\":\\\"km\\\",\\\"datetime\\\":\\\"2021-08-10T10:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":625}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/1234/telematics/stats\"),\n    Content = new StringContent(\"{\\\"header\\\":{\\\"resource_id\\\":\\\"01JFZBBYQK7H9Z0RNCTM58WDFY\\\",\\\"resource_type\\\":\\\"EQUIPMENT\\\",\\\"oem_name\\\":\\\"CAT\\\",\\\"oem_id\\\":\\\"QK7H9Z0RNCTM58SN01\\\",\\\"model\\\":\\\"306 CR\\\",\\\"pin\\\":\\\"QK7H9Z0RNCTM58SN01\\\"},\\\"location\\\":{\\\"latitude\\\":-33.867487,\\\"longitude\\\":151.20699,\\\"altitude\\\":45.5,\\\"altitude_unit\\\":\\\"meter\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Address\\\",\\\"value\\\":\\\"625 Cesar E. Chavez Avenue, Pontiac, MI, 48342\\\"}]},\\\"diagnostics\\\":[{\\\"key\\\":\\\"CumulativeOperatingHours\\\",\\\"name\\\":\\\"Cumulative Operating Hours\\\",\\\"value\\\":\\\"1000.5\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeIdleHours\\\",\\\"name\\\":\\\"Cumulative Idle Hours\\\",\\\"value\\\":\\\"200\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeIdleNonOperatingHours\\\",\\\"name\\\":\\\"Cumulative Idle Non Operating Hours\\\",\\\"value\\\":\\\"50\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeActiveRegenerationHours\\\",\\\"name\\\":\\\"Cumulative Active Regeneration Hours\\\",\\\"value\\\":\\\"120.5\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativePowerTakeOffHours\\\",\\\"name\\\":\\\"Cumulative Power Take Off Hours\\\",\\\"value\\\":\\\"300\\\",\\\"unit\\\":\\\"Hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativeLoadCount\\\",\\\"name\\\":\\\"Cumulative Load Count\\\",\\\"value\\\":\\\"500\\\",\\\"unit\\\":\\\"Count\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"CumulativePayloadTotals\\\",\\\"name\\\":\\\"Cumulative Payload Totals\\\",\\\"value\\\":\\\"1500.5\\\",\\\"unit\\\":\\\"kilogram\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"Distance\\\",\\\"name\\\":\\\"Distance\\\",\\\"value\\\":\\\"25000.5\\\",\\\"unit\\\":\\\"kilometre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"MaximumSpeedLast24\\\",\\\"name\\\":\\\"Maximum Speed Last 24\\\",\\\"value\\\":\\\"45.2304\\\",\\\"unit\\\":\\\"kilometres per hour\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"AverageLoadFactorLast24\\\",\\\"name\\\":\\\"Average Load Factor Last 24\\\",\\\"value\\\":\\\"75.25\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"EngineStatus\\\",\\\"name\\\":\\\"Engine Status\\\",\\\"value\\\":\\\"true\\\",\\\"unit\\\":\\\"boolean\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelUsed\\\",\\\"name\\\":\\\"Fuel Used\\\",\\\"value\\\":\\\"500\\\",\\\"unit\\\":\\\"litre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelUsedLast24\\\",\\\"name\\\":\\\"Fuel Used Last 24\\\",\\\"value\\\":\\\"50\\\",\\\"unit\\\":\\\"litre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"FuelRemaining\\\",\\\"name\\\":\\\"Fuel Remaining\\\",\\\"value\\\":\\\"30.25\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"DEFRemaining\\\",\\\"name\\\":\\\"DEF Remaining\\\",\\\"value\\\":\\\"85.75\\\",\\\"unit\\\":\\\"Percent\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[]},{\\\"key\\\":\\\"TirePressureFrontLeft\\\",\\\"name\\\":\\\"Tire Pressure Front Left\\\",\\\"value\\\":\\\"32\\\",\\\"unit\\\":\\\"psi\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"properties\\\":[{\\\"key\\\":\\\"Axle\\\",\\\"value\\\":\\\"1\\\"}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ]
    },
@@ -883,8 +1655,8 @@
     "tags": [
      "Telematics"
     ],
-    "summary": "Save AEMP 2.0 telematics data",
-    "description": "Api allow to post AEMP 2.0 telematics data",
+    "summary": "Save AEMP 2.0 telematics data for equipment already linked to a telematics provider",
+    "description": "Posts ISO 15143-3 (AEMP 2.0) telematics data for equipment that is already linked to your telematics provider account. Procore matches each machine to its Procore equipment record using OEMName together with EquipmentID, or SerialNumber when EquipmentID is absent. Use the v2.1 endpoint instead when the equipment has not been linked yet.",
     "operationId": "receiveAempData_1",
     "parameters": [
      {
@@ -899,6 +1671,7 @@
      }
     ],
     "requestBody": {
+     "description": "ISO 15143-3 (AEMP 2.0) fleet payload in JSON or XML format",
      "content": {
       "application/json": {
        "schema": {
@@ -1000,6 +1773,7 @@
         "properties": {
          "snapshotTime": {
           "type": "string",
+          "description": "Timestamp represented by this fleet snapshot",
           "example": "2025-01-15T12:00:00Z",
           "xml": {
            "attribute": true
@@ -1015,36 +1789,461 @@
              "properties": {
               "UnitInstallDateTime": {
                "type": "string",
+               "description": "Equipment installation timestamp",
                "example": "2024-01-01T08:00:00Z"
               },
               "OEMName": {
                "type": "string",
+               "description": "OEM or telematics provider name, used with EquipmentID or SerialNumber to match this machine to its Procore equipment record",
                "example": "Manufacturer"
               },
               "Model": {
                "type": "string",
+               "description": "Equipment model",
                "example": "Model-X"
               },
               "EquipmentID": {
                "type": "string",
-               "example": "SN123456789012345"
+               "description": "Provider equipment identifier. SerialNumber is used when EquipmentID is absent.",
+               "example": "EQ12345"
               },
               "SerialNumber": {
                "type": "string",
+               "description": "Equipment serial number used as the provider identifier when EquipmentID is absent",
                "example": "SN123456789012345"
               },
               "PIN": {
                "type": "string",
+               "description": "Product identification number",
                "example": "PIN1234567890123"
               }
              },
              "required": [
-              "EquipmentID",
-              "Model",
-              "OEMName",
-              "PIN",
-              "SerialNumber",
-              "UnitInstallDateTime"
+              "OEMName"
+             ]
+            },
+            "AverageLoadFactorLast24": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 75.25
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "Location": {
+             "type": "object",
+             "properties": {
+              "Latitude": {
+               "type": "number",
+               "format": "double",
+               "example": -33.86543
+              },
+              "Longitude": {
+               "type": "number",
+               "format": "double",
+               "example": 151.203849
+              },
+              "Altitude": {
+               "type": "number",
+               "format": "double",
+               "example": 45.5
+              },
+              "AltitudeUnits": {
+               "type": "string",
+               "example": "metre"
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Altitude",
+              "AltitudeUnits",
+              "Latitude",
+              "Longitude",
+              "datetime"
+             ]
+            },
+            "CumulativeActiveRegenerationHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeIdleHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeIdleNonOperatingHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativeLoadCount": {
+             "type": "object",
+             "properties": {
+              "Count": {
+               "type": "integer",
+               "format": "int32",
+               "example": 500
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Count",
+              "datetime"
+             ]
+            },
+            "CumulativeOperatingHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativePowerTakeOffHours": {
+             "type": "object",
+             "properties": {
+              "Hour": {
+               "type": "number",
+               "format": "double",
+               "example": 12
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Hour",
+              "datetime"
+             ]
+            },
+            "CumulativePayloadTotals": {
+             "type": "object",
+             "properties": {
+              "PayloadUnits": {
+               "type": "string",
+               "example": "kilogram"
+              },
+              "Payload": {
+               "type": "number",
+               "format": "double",
+               "example": 1500.5
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Payload",
+              "PayloadUnits",
+              "datetime"
+             ]
+            },
+            "DEFRemaining": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 85.75
+              },
+              "DEFTankCapacityUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "DEFTankCapacity": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "Distance": {
+             "type": "object",
+             "properties": {
+              "OdometerUnits": {
+               "type": "string",
+               "example": "kilometre"
+              },
+              "Odometer": {
+               "type": "number",
+               "format": "double",
+               "example": 500.4
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Odometer",
+              "OdometerUnits",
+              "datetime"
+             ]
+            },
+            "EngineStatus": {
+             "type": "object",
+             "properties": {
+              "EngineNumber": {
+               "type": "string",
+               "example": "EN12345"
+              },
+              "Running": {
+               "type": "boolean",
+               "example": true
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "EngineNumber",
+              "Running",
+              "datetime"
+             ]
+            },
+            "FuelUsed": {
+             "type": "object",
+             "properties": {
+              "FuelUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelConsumed": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "FuelConsumed",
+              "FuelUnits",
+              "datetime"
+             ]
+            },
+            "FuelUsedLast24": {
+             "type": "object",
+             "properties": {
+              "FuelUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelConsumed": {
+               "type": "number",
+               "format": "double",
+               "example": 50
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "FuelConsumed",
+              "FuelUnits",
+              "datetime"
+             ]
+            },
+            "FuelRemaining": {
+             "type": "object",
+             "properties": {
+              "Percent": {
+               "type": "number",
+               "format": "double",
+               "example": 50.4
+              },
+              "FuelTankCapacityUnits": {
+               "type": "string",
+               "example": "litre"
+              },
+              "FuelTankCapacity": {
+               "type": "number",
+               "format": "double",
+               "example": 100
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Percent",
+              "datetime"
+             ]
+            },
+            "MaximumSpeedLast24": {
+             "type": "object",
+             "properties": {
+              "SpeedUnits": {
+               "type": "string",
+               "example": "kilometres per hour"
+              },
+              "Speed": {
+               "type": "number",
+               "format": "double",
+               "example": 120.5
+              },
+              "datetime": {
+               "type": "string",
+               "example": "2025-01-15T12:00:00Z"
+              }
+             },
+             "required": [
+              "Speed",
+              "SpeedUnits",
+              "datetime"
+             ]
+            }
+           },
+           "required": [
+            "EquipmentHeader"
+           ]
+          }
+         }
+        },
+        "required": [
+         "Equipment",
+         "snapshotTime"
+        ],
+        "xml": {
+         "name": "Fleet"
+        }
+       }
+      },
+      "application/xml": {
+       "schema": {
+        "example": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n                        <Fleet snapshotTime=\"2025-01-16T12:00:00Z\">\n                            <Equipment>\n                                <EquipmentHeader>\n                                    <UnitInstallDateTime>2024-01-01T08:00:00Z</UnitInstallDateTime>\n                                    <OEMName>Example Manufacturer</OEMName>\n                                    <Model>Model-X</Model>\n                                    <EquipmentID>EQ12345</EquipmentID>\n                                    <SerialNumber>SN123456789012345</SerialNumber>\n                                    <PIN>PIN1234567890123</PIN>\n                                </EquipmentHeader>\n                                <AverageLoadFactorLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <Percent>75.25</Percent>\n                                </AverageLoadFactorLast24>\n                                <Location datetime=\"2025-01-16T12:00:00Z\">\n                                    <Latitude>-33.867487</Latitude>\n                                    <Longitude>151.206990</Longitude>\n                                    <Altitude>45.5</Altitude>\n                                    <AltitudeUnits>metre</AltitudeUnits>\n                                </Location>\n                            </Equipment>\n                            \n                            <Equipment>\n                                <EquipmentHeader>\n                                    <UnitInstallDateTime>2024-01-01T08:00:00Z</UnitInstallDateTime>\n                                    <OEMName>Example Manufacturer</OEMName>\n                                    <Model>Model-X</Model>\n                                    <EquipmentID>EQ12345</EquipmentID>\n                                    <SerialNumber>SN123456789012345</SerialNumber>\n                                    <PIN>PIN1234567890123</PIN>\n                                </EquipmentHeader>\n                                <AverageLoadFactorLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <Percent>75.25</Percent>\n                                </AverageLoadFactorLast24>\n                                <Location datetime=\"2025-01-16T12:00:00Z\">\n                                    <Latitude>-33.867487</Latitude>\n                                    <Longitude>151.206990</Longitude>\n                                    <Altitude>45.5</Altitude>\n                                    <AltitudeUnits>metre</AltitudeUnits>\n                                </Location>\n                                <CumulativeActiveRegenerationHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>120.5</Hour>\n                                </CumulativeActiveRegenerationHours>\n                                <CumulativeIdleHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>200.0</Hour>\n                                </CumulativeIdleHours>\n                                <CumulativeIdleNonOperatingHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>50.0</Hour>\n                                </CumulativeIdleNonOperatingHours>\n                                <CumulativeLoadCount datetime=\"2025-01-16T12:00:00Z\">\n                                    <Count>500</Count>\n                                </CumulativeLoadCount>\n                                <CumulativeOperatingHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>1000.5</Hour>\n                                </CumulativeOperatingHours>\n                                <CumulativePowerTakeOffHours datetime=\"2025-01-16T12:00:00Z\">\n                                    <Hour>300.0</Hour>\n                                </CumulativePowerTakeOffHours>\n                                <CumulativePayloadTotals datetime=\"2025-01-16T12:00:00Z\">\n                                    <PayloadUnits>kilogram</PayloadUnits>\n                                    <Payload>1500.5</Payload>\n                                </CumulativePayloadTotals>\n                                <DEFRemaining datetime=\"2025-01-16T12:00:00Z\">\n                                    <Percent>85.75</Percent>\n                                    <DEFTankCapacityUnits>litre</DEFTankCapacityUnits>\n                                    <DEFTankCapacity>50.0</DEFTankCapacity>\n                                </DEFRemaining>\n                                <Distance datetime=\"2025-01-16T12:00:00Z\">\n                                    <OdometerUnits>kilometre</OdometerUnits>\n                                    <Odometer>25000.5</Odometer>\n                                </Distance>\n                                <EngineStatus datetime=\"2025-01-16T12:00:00Z\">\n                                    <EngineNumber>EN12345</EngineNumber>\n                                    <Running>true</Running>\n                                </EngineStatus>\n                                <FuelUsed datetime=\"2025-01-16T12:00:00Z\">\n                                    <FuelUnits>litre</FuelUnits>\n                                    <FuelConsumed>500</FuelConsumed>\n                                </FuelUsed>\n                                <FuelUsedLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <FuelUnits>litre</FuelUnits>\n                                    <FuelConsumed>50</FuelConsumed>\n                                </FuelUsedLast24>\n                                <FuelRemaining datetime=\"2025-01-16T12:00:00Z\">\n                                    <Percent>30.25</Percent>\n                                    <FuelTankCapacityUnits>litre</FuelTankCapacityUnits>\n                                    <FuelTankCapacity>100</FuelTankCapacity>\n                                </FuelRemaining>\n                                <MaximumSpeedLast24 datetime=\"2025-01-15T12:00:00Z\">\n                                    <SpeedUnits>kilometres per hour</SpeedUnits>\n                                    <Speed>120.5</Speed>\n                                </MaximumSpeedLast24>\n                            </Equipment>\n                        </Fleet>",
+        "type": "object",
+        "properties": {
+         "snapshotTime": {
+          "type": "string",
+          "description": "Timestamp represented by this fleet snapshot",
+          "example": "2025-01-15T12:00:00Z",
+          "xml": {
+           "attribute": true
+          }
+         },
+         "Equipment": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "EquipmentHeader": {
+             "type": "object",
+             "properties": {
+              "UnitInstallDateTime": {
+               "type": "string",
+               "description": "Equipment installation timestamp",
+               "example": "2024-01-01T08:00:00Z"
+              },
+              "OEMName": {
+               "type": "string",
+               "description": "OEM or telematics provider name, used with EquipmentID or SerialNumber to match this machine to its Procore equipment record",
+               "example": "Manufacturer"
+              },
+              "Model": {
+               "type": "string",
+               "description": "Equipment model",
+               "example": "Model-X"
+              },
+              "EquipmentID": {
+               "type": "string",
+               "description": "Provider equipment identifier. SerialNumber is used when EquipmentID is absent.",
+               "example": "EQ12345"
+              },
+              "SerialNumber": {
+               "type": "string",
+               "description": "Equipment serial number used as the provider identifier when EquipmentID is absent",
+               "example": "SN123456789012345"
+              },
+              "PIN": {
+               "type": "string",
+               "description": "Product identification number",
+               "example": "PIN1234567890123"
+              }
+             },
+             "required": [
+              "OEMName"
              ]
             },
             "AverageLoadFactorLast24": {
@@ -1422,6 +2621,28 @@
      "200": {
       "description": "Request processed successfully."
      },
+     "201": {
+      "description": "AEMP telematics data saved",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "message",
+          "status"
+         ]
+        }
+       }
+      }
+     },
      "301": {
       "description": "Redirection occurred."
      },
@@ -1475,8 +2696,7 @@
       "title": "C#",
       "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/1234/telematics/aemp\"),\n    Content = new StringContent(\"{\\\"Fleet\\\":{\\\"snapshotTime\\\":\\\"2025-01-16T12:00:00Z\\\",\\\"Equipment\\\":[{\\\"EquipmentHeader\\\":{\\\"UnitInstallDateTime\\\":\\\"2024-01-01T08:00:00Z\\\",\\\"OEMName\\\":\\\"Manufacturer\\\",\\\"Model\\\":\\\"Model-X\\\",\\\"EquipmentID\\\":\\\"EQ12345\\\",\\\"SerialNumber\\\":\\\"SN123456789012345\\\",\\\"PIN\\\":\\\"PIN1234567890123\\\"},\\\"AverageLoadFactorLast24\\\":{\\\"Percent\\\":75.25,\\\"datetime\\\":\\\"2025-01-15T12:00:00Z\\\"},\\\"Location\\\":{\\\"Latitude\\\":-33.867487,\\\"Longitude\\\":151.20699,\\\"Altitude\\\":45.5,\\\"AltitudeUnits\\\":\\\"metre\\\",\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativeActiveRegenerationHours\\\":{\\\"Hour\\\":120.5,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativeIdleHours\\\":{\\\"Hour\\\":200,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativeIdleNonOperatingHours\\\":{\\\"Hour\\\":50,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativeLoadCount\\\":{\\\"Count\\\":500,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativeOperatingHours\\\":{\\\"Hour\\\":1000.5,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativePowerTakeOffHours\\\":{\\\"Hour\\\":300,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"CumulativePayloadTotals\\\":{\\\"PayloadUnits\\\":\\\"kilogram\\\",\\\"Payload\\\":1500.5,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"DEFRemaining\\\":{\\\"Percent\\\":85.75,\\\"DEFTankCapacityUnits\\\":\\\"litre\\\",\\\"DEFTankCapacity\\\":50,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"Distance\\\":{\\\"OdometerUnits\\\":\\\"kilometre\\\",\\\"Odometer\\\":25000.5,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"EngineStatus\\\":{\\\"EngineNumber\\\":\\\"EN12345\\\",\\\"Running\\\":true,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"FuelUsed\\\":{\\\"FuelUnits\\\":\\\"litre\\\",\\\"FuelConsumed\\\":500,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"FuelUsedLast24\\\":{\\\"FuelUnits\\\":\\\"litre\\\",\\\"FuelConsumed\\\":50,\\\"datetime\\\":\\\"2025-01-15T12:00:00Z\\\"},\\\"FuelRemaining\\\":{\\\"Percent\\\":30.25,\\\"FuelTankCapacityUnits\\\":\\\"litre\\\",\\\"FuelTankCapacity\\\":100,\\\"datetime\\\":\\\"2025-01-16T12:00:00Z\\\"},\\\"MaximumSpeedLast24\\\":{\\\"SpeedUnits\\\":\\\"kilometres per hour\\\",\\\"Speed\\\":120.5,\\\"datetime\\\":\\\"2025-01-15T12:00:00Z\\\"}}]}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
-    ],
-    "x-superseded": true
+    ]
    },
    "parameters": [
     {
@@ -1490,6 +2710,105 @@
     }
    ],
    "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/telematics/field_definition/{target_type}": {
+   "get": {
+    "tags": [
+     "Telematics"
+    ],
+    "summary": "Get supported equipment telematics fields",
+    "description": "Returns the canonical diagnostic keys, display names, value types, and units of measure supported for equipment telematics. Currently only the EQUIPMENT target type is supported.",
+    "operationId": "getDiagnosticsFields",
+    "parameters": [
+     {
+      "name": "target_type",
+      "in": "path",
+      "description": "The target type. Currently only EQUIPMENT returns a field definition.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "EQUIPMENT",
+        "LABOUR",
+        "MATERIAL"
+       ]
+      }
+     },
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "The ID of the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "example": "1234"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Request processed successfully."
+     },
+     "301": {
+      "description": "Redirection occurred."
+     },
+     "400": {
+      "description": "The server could not understand the request due to invalid syntax or parameters that fail to meet validation requirements."
+     },
+     "401": {
+      "description": "Although the HTTP standard specifies \"unauthorized\", semantically this response means \"unauthenticated\". That is, the client must authenticate itself to get the requested response."
+     },
+     "403": {
+      "description": "The client does not have access rights to the content; that is, it is authenticated, but the server is refusing to give the requested resource. Unlike 401, the client's identity is known to the server."
+     },
+     "404": {
+      "description": "The server can not find the requested resource. This can mean either the URL is not recognized, or the resource itself does not exist. Servers may also send this response instead of 403 to hide the existence of a resource from an unauthorized client."
+     },
+     "500": {
+      "description": "Internal server error."
+     }
+    },
+    "x-rate-limit-enabled": false,
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/1234/telematics/field_definition/%7Btarget_type%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/telematics/field_definition/%7Btarget_type%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v2.0/companies/1234/telematics/field_definition/%7Btarget_type%7D"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/1234/telematics/field_definition/%7Btarget_type%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
   }
  }
 }

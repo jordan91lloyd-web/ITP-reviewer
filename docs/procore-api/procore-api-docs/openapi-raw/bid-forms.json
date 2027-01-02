@@ -53,7 +53,7 @@
      "exposure": "public"
     },
     "summary": "Create a Bid Form",
-    "description": "Create a Bid Form for a Bid Package. A bid form is needed to submit a bid, since the bid will be made against the bid form.",
+    "description": "Create a Bid Form for a Bid Package. A bid form is needed to submit a bid, since the bid will be made against the bid form. Returns 403 when the bid package is closed.",
     "tags": [
      "Bid Forms"
     ],
@@ -648,6 +648,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -766,6 +771,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -889,6 +899,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -1007,6 +1022,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -1444,7 +1464,7 @@
      "exposure": "public"
     },
     "summary": "Update Bid Form",
-    "description": "Update single Bid Form.",
+    "description": "Update single Bid Form. Returns 403 when the bid package is closed.",
     "tags": [
      "Bid Forms"
     ],
@@ -1495,6 +1515,11 @@
           "items": {
            "type": "object",
            "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of an existing section of this bid form. A section sent without an `id` is created as a new section.",
+             "example": 1235
+            },
             "title": {
              "type": "string",
              "description": "Base Bid Form Item Title",
@@ -1533,14 +1558,8 @@
                },
                "position": {
                 "type": "integer",
-                "description": "Position",
+                "description": "Position of the bid form item among its section's bid form items. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                 "example": 1
-               },
-               "content_position": {
-                "type": "integer",
-                "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the merged values (submitted children plus any omitted persisted siblings) must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                "example": 2,
-                "nullable": true
                },
                "subject": {
                 "type": "string",
@@ -1627,14 +1646,8 @@
                },
                "position": {
                 "type": "integer",
-                "description": "Position",
+                "description": "Position of the sub section among its parent section's sub sections. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                 "example": 1
-               },
-               "content_position": {
-                "type": "integer",
-                "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the merged values (submitted children plus any omitted persisted siblings) must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                "example": 3,
-                "nullable": true
                },
                "bid_form_items": {
                 "type": "array",
@@ -1642,6 +1655,11 @@
                 "items": {
                  "type": "object",
                  "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "ID",
+                   "example": 1235
+                  },
                   "cost_code_id": {
                    "type": "integer",
                    "description": "Cost Code ID",
@@ -1654,14 +1672,8 @@
                   },
                   "position": {
                    "type": "integer",
-                   "description": "Position",
+                   "description": "Position of the bid form item among its section's bid form items. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                    "example": 1
-                  },
-                  "content_position": {
-                   "type": "integer",
-                   "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the values must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                   "example": 2,
-                   "nullable": true
                   },
                   "subject": {
                    "type": "string",
@@ -1742,6 +1754,11 @@
           "items": {
            "type": "object",
            "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of an existing section of this bid form. A section sent without an `id` is created as a new section.",
+             "example": 1235
+            },
             "title": {
              "type": "string",
              "description": "Alternate Bid Form Item Title",
@@ -1780,14 +1797,8 @@
                },
                "position": {
                 "type": "integer",
-                "description": "Position",
+                "description": "Position of the bid form item among its section's bid form items. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                 "example": 1
-               },
-               "content_position": {
-                "type": "integer",
-                "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the merged values (submitted children plus any omitted persisted siblings) must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                "example": 2,
-                "nullable": true
                },
                "subject": {
                 "type": "string",
@@ -1874,14 +1885,8 @@
                },
                "position": {
                 "type": "integer",
-                "description": "Position",
+                "description": "Position of the sub section among its parent section's sub sections. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                 "example": 1
-               },
-               "content_position": {
-                "type": "integer",
-                "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the merged values (submitted children plus any omitted persisted siblings) must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                "example": 3,
-                "nullable": true
                },
                "bid_form_items": {
                 "type": "array",
@@ -1889,6 +1894,11 @@
                 "items": {
                  "type": "object",
                  "properties": {
+                  "id": {
+                   "type": "integer",
+                   "description": "ID",
+                   "example": 1235
+                  },
                   "cost_code_id": {
                    "type": "integer",
                    "description": "Cost Code ID",
@@ -1901,14 +1911,8 @@
                   },
                   "position": {
                    "type": "integer",
-                   "description": "Position",
+                   "description": "Position of the bid form item among its section's bid form items. This endpoint sets `position` only and does not set `content_position`. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
                    "example": 1
-                  },
-                  "content_position": {
-                   "type": "integer",
-                   "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Optional; when provided for any child of a section it must be provided for all of them, and the values must form a unique, gapless 1, 2, 3, ... sequence per section.",
-                   "example": 2,
-                   "nullable": true
                   },
                   "subject": {
                    "type": "string",
@@ -2065,6 +2069,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -2183,6 +2192,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -2306,6 +2320,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -2424,6 +2443,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -2601,25 +2625,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    title: 'Concrete',\n    proposal_id: 1,\n    lock_unit_fields_base_bid: false,\n    lock_quantity_fields_base_bid: false,\n    lock_unit_fields_alternates: false,\n    lock_quantity_fields_alternates: false,\n    base_bid: [\n      {\n        title: 'Concrete',\n        position: 1,\n        header: true,\n        bid_form_items: [\n          {\n            id: 1235,\n            cost_code_id: 1,\n            description: 'Concrete',\n            position: 1,\n            content_position: 2,\n            subject: 'Is the insurance of tools included in the Bid?',\n            item_type: 'cost_code',\n            response_type: 'amount',\n            estimated_amount: 1000,\n            estimated_quantity: 10,\n            estimated_unit_of_measure: 'Cubic Yard',\n            estimated_unit_cost: 100,\n            layer_id: 141,\n            locked_quantity: 10.5,\n            locked_unit_of_measure: 'sq ft'\n          }\n        ],\n        sub_sections: [\n          {\n            id: 1235,\n            title: 'Floors 10-19',\n            position: 1,\n            content_position: 3,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ]\n          }\n        ]\n      }\n    ],\n    alternates: [\n      {\n        title: 'Flooring',\n        position: 1,\n        header: true,\n        bid_form_items: [\n          {\n            id: 1235,\n            cost_code_id: 1,\n            description: 'Concrete',\n            position: 1,\n            content_position: 2,\n            subject: 'Is the insurance of tools included in the Bid?',\n            item_type: 'cost_code',\n            response_type: 'amount',\n            estimated_amount: 1000,\n            estimated_quantity: 10,\n            estimated_unit_of_measure: 'Cubic Yard',\n            estimated_unit_cost: 100,\n            layer_id: 141,\n            locked_quantity: 10.5,\n            locked_unit_of_measure: 'sq ft'\n          }\n        ],\n        sub_sections: [\n          {\n            id: 1235,\n            title: 'Floors 10-19',\n            position: 1,\n            content_position: 3,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    title: 'Concrete',\n    proposal_id: 1,\n    lock_unit_fields_base_bid: false,\n    lock_quantity_fields_base_bid: false,\n    lock_unit_fields_alternates: false,\n    lock_quantity_fields_alternates: false,\n    base_bid: [\n      {\n        id: 1235,\n        title: 'Concrete',\n        position: 1,\n        header: true,\n        bid_form_items: [\n          {\n            id: 1235,\n            cost_code_id: 1,\n            description: 'Concrete',\n            position: 1,\n            subject: 'Is the insurance of tools included in the Bid?',\n            item_type: 'cost_code',\n            response_type: 'amount',\n            estimated_amount: 1000,\n            estimated_quantity: 10,\n            estimated_unit_of_measure: 'Cubic Yard',\n            estimated_unit_cost: 100,\n            layer_id: 141,\n            locked_quantity: 10.5,\n            locked_unit_of_measure: 'sq ft'\n          }\n        ],\n        sub_sections: [\n          {\n            id: 1235,\n            title: 'Floors 10-19',\n            position: 1,\n            bid_form_items: [\n              {\n                id: 1235,\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ]\n          }\n        ]\n      }\n    ],\n    alternates: [\n      {\n        id: 1235,\n        title: 'Flooring',\n        position: 1,\n        header: true,\n        bid_form_items: [\n          {\n            id: 1235,\n            cost_code_id: 1,\n            description: 'Concrete',\n            position: 1,\n            subject: 'Is the insurance of tools included in the Bid?',\n            item_type: 'cost_code',\n            response_type: 'amount',\n            estimated_amount: 1000,\n            estimated_quantity: 10,\n            estimated_unit_of_measure: 'Cubic Yard',\n            estimated_unit_cost: 100,\n            layer_id: 141,\n            locked_quantity: 10.5,\n            locked_unit_of_measure: 'sq ft'\n          }\n        ],\n        sub_sections: [\n          {\n            id: 1235,\n            title: 'Floors 10-19',\n            position: 1,\n            bid_form_items: [\n              {\n                id: 1235,\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"title\":\"Concrete\",\"proposal_id\":1,\"lock_unit_fields_base_bid\":false,\"lock_quantity_fields_base_bid\":false,\"lock_unit_fields_alternates\":false,\"lock_quantity_fields_alternates\":false,\"base_bid\":[{\"title\":\"Concrete\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"id\":1235,\"title\":\"Floors 10-19\",\"position\":1,\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}],\"alternates\":[{\"title\":\"Flooring\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"id\":1235,\"title\":\"Floors 10-19\",\"position\":1,\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}]}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"title\":\"Concrete\",\"proposal_id\":1,\"lock_unit_fields_base_bid\":false,\"lock_quantity_fields_base_bid\":false,\"lock_unit_fields_alternates\":false,\"lock_quantity_fields_alternates\":false,\"base_bid\":[{\"id\":1235,\"title\":\"Concrete\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"id\":1235,\"title\":\"Floors 10-19\",\"position\":1,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}],\"alternates\":[{\"id\":1235,\"title\":\"Flooring\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"id\":1235,\"title\":\"Floors 10-19\",\"position\":1,\"bid_form_items\":[{\"id\":1235,\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\"),\n    Content = new StringContent(\"{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\"),\n    Content = new StringContent(\"{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"id\\\":1235,\\\"title\\\":\\\"Floors 10-19\\\",\\\"position\\\":1,\\\"bid_form_items\\\":[{\\\"id\\\":1235,\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2746,6 +2770,40 @@
        "exposure": "public"
       },
       "link": "bid-forms?version=1.0#update-bid-form"
+     },
+     {
+      "summary": "Update Bid Form ignores content_position",
+      "description": "Update requests no longer apply `content_position` on bid form items and sub sections. The field is ignored rather than rejected, so a request that sends back a fetched bid form still succeeds.\nResponses still return `content_position`. To change it, use the V2 Update Bid Form endpoint: PATCH /rest/v2.0/companies/{company_id}/projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}.\nThis endpoint orders content by `position` only. When unified content ordering is enabled for the project, bid form items and sub sections are displayed by `content_position`, so changing `position` here does not reorder them, and items or sub sections added here have no `content_position` until a V2 Update Bid Form request sets it.",
+      "endpoint": "PATCH /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-16",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.1#update-bid-form"
+     },
+     {
+      "summary": "Documented closed-package rule; added section id",
+      "description": "Documented that creating or updating a bid form returns 403 when the bid package is\nclosed. Added the optional `id` of an existing section to `base_bid` and `alternates`\non update, which the endpoint already accepted. A section sent without an `id` is\ncreated as a new section.",
+      "endpoint": "PATCH /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.1#update-bid-form"
      }
     ]
    },
@@ -2790,6 +2848,47 @@
      "required": true,
      "schema": {
       "type": "integer"
+     }
+    },
+    {
+     "name": "medium",
+     "in": "query",
+     "description": "How the Bid Forms were created, used for analytics attribution. Defaults to \"csv_import\"",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "csv_import",
+       "by_trade"
+      ]
+     }
+    },
+    {
+     "name": "sub_medium",
+     "in": "query",
+     "description": "Refines the \"by_trade\" medium, used for analytics attribution. Ignored for any other medium",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "create_only",
+       "per_trade",
+       "bulk_add"
+      ]
+     }
+    },
+    {
+     "name": "conflict_resolution",
+     "in": "query",
+     "description": "How to handle a Bid Form whose title exactly matches (case-sensitive) a Bid Form that already exists in the Bid Package. \"add\" creates it with \" - (2)\" appended to the title until the title is unique, \"combine\" appends its Base Bid and Alternates content to the bottom of the existing Bid Form, and \"exclude\" skips it. Bid Forms without a matching title are always created. When omitted, a Bid Form with a matching title fails with a validation error",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "add",
+       "combine",
+       "exclude"
+      ]
      }
     }
    ],
@@ -3464,25 +3563,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create',\n  qs: {completion_mode: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    bid_forms: [\n      {\n        title: 'Concrete',\n        proposal_id: 1234,\n        lock_unit_fields_base_bid: false,\n        lock_quantity_fields_base_bid: false,\n        lock_unit_fields_alternates: false,\n        lock_quantity_fields_alternates: false,\n        base_bid: [\n          {\n            title: 'Concrete',\n            position: 1,\n            header: true,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ],\n            sub_sections: [\n              {\n                title: 'Floors 10-19',\n                content_position: 3,\n                bid_form_items: [\n                  {\n                    cost_code_id: 1,\n                    description: 'Concrete',\n                    position: 1,\n                    content_position: 2,\n                    subject: 'Is the insurance of tools included in the Bid?',\n                    item_type: 'cost_code',\n                    response_type: 'amount',\n                    estimated_amount: 1000,\n                    estimated_quantity: 10,\n                    estimated_unit_of_measure: 'Cubic Yard',\n                    estimated_unit_cost: 100,\n                    layer_id: 141,\n                    locked_quantity: 10.5,\n                    locked_unit_of_measure: 'sq ft'\n                  }\n                ]\n              }\n            ]\n          }\n        ],\n        alternates: [\n          {\n            title: 'Flooring',\n            position: 1,\n            header: true,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ],\n            sub_sections: [\n              {\n                title: 'Floors 10-19',\n                content_position: 3,\n                bid_form_items: [\n                  {\n                    cost_code_id: 1,\n                    description: 'Concrete',\n                    position: 1,\n                    content_position: 2,\n                    subject: 'Is the insurance of tools included in the Bid?',\n                    item_type: 'cost_code',\n                    response_type: 'amount',\n                    estimated_amount: 1000,\n                    estimated_quantity: 10,\n                    estimated_unit_of_measure: 'Cubic Yard',\n                    estimated_unit_cost: 100,\n                    layer_id: 141,\n                    locked_quantity: 10.5,\n                    locked_unit_of_measure: 'sq ft'\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create',\n  qs: {\n    completion_mode: 'SOME_STRING_VALUE',\n    medium: 'SOME_STRING_VALUE',\n    sub_medium: 'SOME_STRING_VALUE',\n    conflict_resolution: 'SOME_STRING_VALUE'\n  },\n  headers: {'content-type': 'application/json'},\n  body: {\n    bid_forms: [\n      {\n        title: 'Concrete',\n        proposal_id: 1234,\n        lock_unit_fields_base_bid: false,\n        lock_quantity_fields_base_bid: false,\n        lock_unit_fields_alternates: false,\n        lock_quantity_fields_alternates: false,\n        base_bid: [\n          {\n            title: 'Concrete',\n            position: 1,\n            header: true,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ],\n            sub_sections: [\n              {\n                title: 'Floors 10-19',\n                content_position: 3,\n                bid_form_items: [\n                  {\n                    cost_code_id: 1,\n                    description: 'Concrete',\n                    position: 1,\n                    content_position: 2,\n                    subject: 'Is the insurance of tools included in the Bid?',\n                    item_type: 'cost_code',\n                    response_type: 'amount',\n                    estimated_amount: 1000,\n                    estimated_quantity: 10,\n                    estimated_unit_of_measure: 'Cubic Yard',\n                    estimated_unit_cost: 100,\n                    layer_id: 141,\n                    locked_quantity: 10.5,\n                    locked_unit_of_measure: 'sq ft'\n                  }\n                ]\n              }\n            ]\n          }\n        ],\n        alternates: [\n          {\n            title: 'Flooring',\n            position: 1,\n            header: true,\n            bid_form_items: [\n              {\n                cost_code_id: 1,\n                description: 'Concrete',\n                position: 1,\n                content_position: 2,\n                subject: 'Is the insurance of tools included in the Bid?',\n                item_type: 'cost_code',\n                response_type: 'amount',\n                estimated_amount: 1000,\n                estimated_quantity: 10,\n                estimated_unit_of_measure: 'Cubic Yard',\n                estimated_unit_cost: 100,\n                layer_id: 141,\n                locked_quantity: 10.5,\n                locked_unit_of_measure: 'sq ft'\n              }\n            ],\n            sub_sections: [\n              {\n                title: 'Floors 10-19',\n                content_position: 3,\n                bid_form_items: [\n                  {\n                    cost_code_id: 1,\n                    description: 'Concrete',\n                    position: 1,\n                    content_position: 2,\n                    subject: 'Is the insurance of tools included in the Bid?',\n                    item_type: 'cost_code',\n                    response_type: 'amount',\n                    estimated_amount: 1000,\n                    estimated_quantity: 10,\n                    estimated_unit_of_measure: 'Cubic Yard',\n                    estimated_unit_cost: 100,\n                    layer_id: 141,\n                    locked_quantity: 10.5,\n                    locked_unit_of_measure: 'sq ft'\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"bid_forms\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1234,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"bid_forms\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1234,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE&medium=SOME_STRING_VALUE&sub_medium=SOME_STRING_VALUE&conflict_resolution=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"bid_forms\":[{\"title\":\"Concrete\",\"proposal_id\":1234,\"lock_unit_fields_base_bid\":false,\"lock_quantity_fields_base_bid\":false,\"lock_unit_fields_alternates\":false,\"lock_quantity_fields_alternates\":false,\"base_bid\":[{\"title\":\"Concrete\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"title\":\"Floors 10-19\",\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}],\"alternates\":[{\"title\":\"Flooring\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"title\":\"Floors 10-19\",\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}]}]}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE&medium=SOME_STRING_VALUE&sub_medium=SOME_STRING_VALUE&conflict_resolution=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"bid_forms\":[{\"title\":\"Concrete\",\"proposal_id\":1234,\"lock_unit_fields_base_bid\":false,\"lock_quantity_fields_base_bid\":false,\"lock_unit_fields_alternates\":false,\"lock_quantity_fields_alternates\":false,\"base_bid\":[{\"title\":\"Concrete\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"title\":\"Floors 10-19\",\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}],\"alternates\":[{\"title\":\"Flooring\",\"position\":1,\"header\":true,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}],\"sub_sections\":[{\"title\":\"Floors 10-19\",\"content_position\":3,\"bid_form_items\":[{\"cost_code_id\":1,\"description\":\"Concrete\",\"position\":1,\"content_position\":2,\"subject\":\"Is the insurance of tools included in the Bid?\",\"item_type\":\"cost_code\",\"response_type\":\"amount\",\"estimated_amount\":1000,\"estimated_quantity\":10,\"estimated_unit_of_measure\":\"Cubic Yard\",\"estimated_unit_cost\":100,\"layer_id\":141,\"locked_quantity\":10.5,\"locked_unit_of_measure\":\"sq ft\"}]}]}]}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"bid_forms\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1234,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.1/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/bulk_create?completion_mode=SOME_STRING_VALUE&medium=SOME_STRING_VALUE&sub_medium=SOME_STRING_VALUE&conflict_resolution=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"bid_forms\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"proposal_id\\\":1234,\\\"lock_unit_fields_base_bid\\\":false,\\\"lock_quantity_fields_base_bid\\\":false,\\\"lock_unit_fields_alternates\\\":false,\\\"lock_quantity_fields_alternates\\\":false,\\\"base_bid\\\":[{\\\"title\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}],\\\"alternates\\\":[{\\\"title\\\":\\\"Flooring\\\",\\\"position\\\":1,\\\"header\\\":true,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}],\\\"sub_sections\\\":[{\\\"title\\\":\\\"Floors 10-19\\\",\\\"content_position\\\":3,\\\"bid_form_items\\\":[{\\\"cost_code_id\\\":1,\\\"description\\\":\\\"Concrete\\\",\\\"position\\\":1,\\\"content_position\\\":2,\\\"subject\\\":\\\"Is the insurance of tools included in the Bid?\\\",\\\"item_type\\\":\\\"cost_code\\\",\\\"response_type\\\":\\\"amount\\\",\\\"estimated_amount\\\":1000,\\\"estimated_quantity\\\":10,\\\"estimated_unit_of_measure\\\":\\\"Cubic Yard\\\",\\\"estimated_unit_cost\\\":100,\\\"layer_id\\\":141,\\\"locked_quantity\\\":10.5,\\\"locked_unit_of_measure\\\":\\\"sq ft\\\"}]}]}]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3574,6 +3673,41 @@
        "exposure": "public"
       },
       "link": "bid-forms?version=1.1#bulk-create-bid-forms"
+     },
+     {
+      "summary": "Added medium and sub_medium params for analytics attribution",
+      "description": "Added optional medium (csv_import, by_trade) and sub_medium (create_only, per_trade, bulk_add) query params.\nOmitting them keeps the previous behavior of attributing created Bid Forms to csv_import.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/bulk_create",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-07",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.1#bulk-create-bid-forms"
+     },
+     {
+      "summary": "Added conflict_resolution param for Bid Forms with a duplicate title",
+      "description": "Added the optional conflict_resolution query param (add, combine, exclude). It applies to each Bid Form in the request whose title exactly matches a Bid Form that already exists in the Bid Package.\nadd creates the Bid Form with \" - (2)\" appended to its title until the title is unique. combine appends its Base Bid and Alternates content to the bottom of the existing Bid Form. exclude skips it.\nOmitting the param keeps the previous behavior: a Bid Form with a duplicate title fails with a validation error.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/bulk_create",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-08",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "private",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#bulk-create-bid-forms"
      }
     ]
    },
@@ -3840,7 +3974,7 @@
     {
      "name": "bid_package_id",
      "in": "path",
-     "description": "Bid Package ID",
+     "description": "ID of the bid package that owns the bid form",
      "required": true,
      "schema": {
       "type": "integer"
@@ -3849,7 +3983,7 @@
     {
      "name": "bid_form_id",
      "in": "path",
-     "description": "Bid Form ID",
+     "description": "ID of the bid form within the bid package",
      "required": true,
      "schema": {
       "type": "integer"
@@ -3874,7 +4008,7 @@
      "exposure": "public"
     },
     "summary": "Bid Level across a Bid Form",
-    "description": "Compare all bids submitted to a bid form",
+    "description": "Compare all bids submitted to a bid form. Returns base bid and alternates sections, with each bidder's line items and section totals.",
     "tags": [
      "Bid Forms"
     ],
@@ -4715,6 +4849,23 @@
        "exposure": "public"
       },
       "link": "bid-forms?version=1.1#bid-level-across-a-bid-form"
+     },
+     {
+      "summary": "Clarified bid package and bid form ID descriptions",
+      "description": "Clarified the `bid_package_id` and `bid_form_id` path parameters, and described\nthe bid leveling response as base bid and alternates sections with each\nbidder's line items and section totals.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bid_leveling",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-07",
+      "versions": [
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.1#bid-level-across-a-bid-form"
      }
     ]
    },
@@ -4743,7 +4894,7 @@
     {
      "name": "bid_package_id",
      "in": "path",
-     "description": "Bid Package ID",
+     "description": "ID of the bid package that owns the bid form",
      "required": true,
      "schema": {
       "type": "integer"
@@ -5229,10 +5380,26 @@
        "exposure": "public"
       },
       "link": "bid-forms?version=1.0#index-bid-forms"
+     },
+     {
+      "summary": "Count recipients of Construction Network bids",
+      "description": "count_of_recipients also counts invited recipients on bids from a Construction Network business that isn't\nin the Directory, even when they have no contact in the company. Anyone the business has deactivated or\ntaken off its bidding distribution, or the company has deactivated in its Directory, isn't counted.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-08",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#index-bid-forms"
      }
     ]
    },
-   "x-compliance-level": "partial",
    "post": {
     "x-doc": {
      "visibility": "public",
@@ -5495,6 +5662,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -5613,6 +5785,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -5736,6 +5913,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -5854,6 +6036,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -6174,7 +6361,8 @@
       "link": "bid-forms?version=1.0#create-a-bid-form"
      }
     ]
-   }
+   },
+   "x-compliance-level": "partial"
   },
   "/rest/v1.0/projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}": {
    "parameters": [
@@ -6199,7 +6387,7 @@
     {
      "name": "bid_package_id",
      "in": "path",
-     "description": "Bid Package ID",
+     "description": "ID of the bid package that owns the bid form",
      "required": true,
      "schema": {
       "type": "integer"
@@ -6208,919 +6396,13 @@
     {
      "name": "bid_form_id",
      "in": "path",
-     "description": "Bid Form ID",
+     "description": "ID of the bid form within the bid package",
      "required": true,
      "schema": {
       "type": "integer"
      }
     }
    ],
-   "get": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "View Bid Form",
-    "description": "View single Bid Form.",
-    "tags": [
-     "Bid Forms"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "description": "Bid Form",
-         "properties": {
-          "id": {
-           "type": "integer",
-           "description": "ID",
-           "example": 75414
-          },
-          "title": {
-           "type": "string",
-           "description": "Bid Form Title",
-           "example": "Concrete"
-          },
-          "position": {
-           "type": "integer",
-           "description": "Display order position within the bid package",
-           "example": 1
-          },
-          "proposal_id": {
-           "type": "integer",
-           "description": "Proposal ID",
-           "example": 4321
-          },
-          "lock_unit_fields_base_bid": {
-           "type": "boolean",
-           "description": "Lock unit fields for all base bid items in this form",
-           "example": false,
-           "default": false
-          },
-          "lock_quantity_fields_base_bid": {
-           "type": "boolean",
-           "description": "Lock quantity fields for all base bid items in this form",
-           "example": false,
-           "default": false
-          },
-          "lock_unit_fields_alternates": {
-           "type": "boolean",
-           "description": "Lock unit fields for all alternate items in this form",
-           "example": false,
-           "default": false
-          },
-          "lock_quantity_fields_alternates": {
-           "type": "boolean",
-           "description": "Lock quantity fields for all alternate items in this form",
-           "example": false,
-           "default": false
-          },
-          "base_bid": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "description": "Base Bid",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 1234
-             },
-             "title": {
-              "type": "string",
-              "description": "Bid Form Title",
-              "example": "Concrete"
-             },
-             "position": {
-              "type": "integer",
-              "description": "Position",
-              "example": 1
-             },
-             "header": {
-              "type": "boolean",
-              "description": "Whether the item is a header or not",
-              "example": true
-             },
-             "bid_form_items": {
-              "type": "array",
-              "items": {
-               "type": "object",
-               "description": "Bid Form Item",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 18
-                },
-                "cost_code": {
-                 "type": "object",
-                 "properties": {
-                  "id": {
-                   "type": "integer",
-                   "example": 2
-                  },
-                  "name": {
-                   "type": "string",
-                   "description": "The cost code name",
-                   "example": "Concrete"
-                  },
-                  "full_code": {
-                   "type": "string",
-                   "description": "The cost code long name",
-                   "example": "2 - Concrete"
-                  }
-                 }
-                },
-                "description": {
-                 "type": "string",
-                 "description": "Bid Form Item Description",
-                 "example": "Wood Doors",
-                 "nullable": true
-                },
-                "position": {
-                 "type": "integer",
-                 "description": "Position",
-                 "example": 1
-                },
-                "content_position": {
-                 "type": "integer",
-                 "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                 "example": 2,
-                 "nullable": true
-                },
-                "subject": {
-                 "type": "string",
-                 "description": "Subject for Plain Text Items",
-                 "example": "Is the insurance of tools included in the Bid?",
-                 "nullable": true
-                },
-                "item_type": {
-                 "type": "string",
-                 "description": "Bid Form Items can be of various types. This property does determine which one is used.",
-                 "enum": [
-                  "cost_code",
-                  "plain_text"
-                 ]
-                },
-                "response_type": {
-                 "type": "string",
-                 "description": "Bid Form Items can have various response types. This property determines which one is used.",
-                 "enum": [
-                  "amount",
-                  "unit",
-                  "include_exclude"
-                 ]
-                },
-                "layer_id": {
-                 "type": "integer",
-                 "description": "ID of the Layer in the Estimate",
-                 "example": 141
-                },
-                "locked_quantity": {
-                 "type": "number",
-                 "format": "double",
-                 "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
-                 "example": 10.5,
-                 "nullable": true
-                },
-                "locked_unit_of_measure": {
-                 "type": "string",
-                 "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
-                 "example": "sq ft",
-                 "nullable": true
-                }
-               }
-              }
-             },
-             "sub_sections": {
-              "type": "array",
-              "items": {
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 1234
-                },
-                "title": {
-                 "type": "string",
-                 "description": "Sub Section Title",
-                 "example": "Floors 10-19"
-                },
-                "position": {
-                 "type": "integer",
-                 "description": "Position",
-                 "example": 1
-                },
-                "content_position": {
-                 "type": "integer",
-                 "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                 "example": 3,
-                 "nullable": true
-                },
-                "bid_form_items": {
-                 "type": "array",
-                 "description": "Bid Form Items",
-                 "items": {
-                  "type": "object",
-                  "description": "Bid Form Item",
-                  "properties": {
-                   "id": {
-                    "type": "integer",
-                    "description": "ID",
-                    "example": 18
-                   },
-                   "cost_code": {
-                    "type": "object",
-                    "properties": {
-                     "id": {
-                      "type": "integer",
-                      "example": 2
-                     },
-                     "name": {
-                      "type": "string",
-                      "description": "The cost code name",
-                      "example": "Concrete"
-                     },
-                     "full_code": {
-                      "type": "string",
-                      "description": "The cost code long name",
-                      "example": "2 - Concrete"
-                     }
-                    }
-                   },
-                   "description": {
-                    "type": "string",
-                    "description": "Bid Form Item Description",
-                    "example": "Wood Doors",
-                    "nullable": true
-                   },
-                   "position": {
-                    "type": "integer",
-                    "description": "Position",
-                    "example": 1
-                   },
-                   "content_position": {
-                    "type": "integer",
-                    "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                    "example": 2,
-                    "nullable": true
-                   },
-                   "subject": {
-                    "type": "string",
-                    "description": "Subject for Plain Text Items",
-                    "example": "Is the insurance of tools included in the Bid?",
-                    "nullable": true
-                   },
-                   "item_type": {
-                    "type": "string",
-                    "description": "Bid Form Items can be of various types. This property does determine which one is used.",
-                    "enum": [
-                     "cost_code",
-                     "plain_text"
-                    ]
-                   },
-                   "response_type": {
-                    "type": "string",
-                    "description": "Bid Form Items can have various response types. This property determines which one is used.",
-                    "enum": [
-                     "amount",
-                     "unit",
-                     "include_exclude"
-                    ]
-                   },
-                   "layer_id": {
-                    "type": "integer",
-                    "description": "ID of the Layer in the Estimate",
-                    "example": 141
-                   },
-                   "locked_quantity": {
-                    "type": "number",
-                    "format": "double",
-                    "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
-                    "example": 10.5,
-                    "nullable": true
-                   },
-                   "locked_unit_of_measure": {
-                    "type": "string",
-                    "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
-                    "example": "sq ft",
-                    "nullable": true
-                   }
-                  }
-                 }
-                }
-               }
-              }
-             }
-            }
-           }
-          },
-          "alternates": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "description": "Alternate Bid",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 1235
-             },
-             "title": {
-              "type": "string",
-              "description": "Bid Form Title",
-              "example": "Concrete"
-             },
-             "position": {
-              "type": "integer",
-              "description": "Position",
-              "example": 1
-             },
-             "header": {
-              "type": "boolean",
-              "description": "Whether the item is a header or not",
-              "example": true
-             },
-             "bid_form_items": {
-              "type": "array",
-              "items": {
-               "type": "object",
-               "description": "Bid Form Item",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 18
-                },
-                "cost_code": {
-                 "type": "object",
-                 "properties": {
-                  "id": {
-                   "type": "integer",
-                   "example": 2
-                  },
-                  "name": {
-                   "type": "string",
-                   "description": "The cost code name",
-                   "example": "Concrete"
-                  },
-                  "full_code": {
-                   "type": "string",
-                   "description": "The cost code long name",
-                   "example": "2 - Concrete"
-                  }
-                 }
-                },
-                "description": {
-                 "type": "string",
-                 "description": "Bid Form Item Description",
-                 "example": "Wood Doors",
-                 "nullable": true
-                },
-                "position": {
-                 "type": "integer",
-                 "description": "Position",
-                 "example": 1
-                },
-                "content_position": {
-                 "type": "integer",
-                 "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                 "example": 2,
-                 "nullable": true
-                },
-                "subject": {
-                 "type": "string",
-                 "description": "Subject for Plain Text Items",
-                 "example": "Is the insurance of tools included in the Bid?",
-                 "nullable": true
-                },
-                "item_type": {
-                 "type": "string",
-                 "description": "Bid Form Items can be of various types. This property does determine which one is used.",
-                 "enum": [
-                  "cost_code",
-                  "plain_text"
-                 ]
-                },
-                "response_type": {
-                 "type": "string",
-                 "description": "Bid Form Items can have various response types. This property determines which one is used.",
-                 "enum": [
-                  "amount",
-                  "unit",
-                  "include_exclude"
-                 ]
-                },
-                "layer_id": {
-                 "type": "integer",
-                 "description": "ID of the Layer in the Estimate",
-                 "example": 141
-                },
-                "locked_quantity": {
-                 "type": "number",
-                 "format": "double",
-                 "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
-                 "example": 10.5,
-                 "nullable": true
-                },
-                "locked_unit_of_measure": {
-                 "type": "string",
-                 "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
-                 "example": "sq ft",
-                 "nullable": true
-                }
-               }
-              }
-             },
-             "sub_sections": {
-              "type": "array",
-              "items": {
-               "type": "object",
-               "properties": {
-                "id": {
-                 "type": "integer",
-                 "description": "ID",
-                 "example": 1234
-                },
-                "title": {
-                 "type": "string",
-                 "description": "Sub Section Title",
-                 "example": "Floors 10-19"
-                },
-                "position": {
-                 "type": "integer",
-                 "description": "Position",
-                 "example": 1
-                },
-                "content_position": {
-                 "type": "integer",
-                 "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                 "example": 3,
-                 "nullable": true
-                },
-                "bid_form_items": {
-                 "type": "array",
-                 "description": "Bid Form Items",
-                 "items": {
-                  "type": "object",
-                  "description": "Bid Form Item",
-                  "properties": {
-                   "id": {
-                    "type": "integer",
-                    "description": "ID",
-                    "example": 18
-                   },
-                   "cost_code": {
-                    "type": "object",
-                    "properties": {
-                     "id": {
-                      "type": "integer",
-                      "example": 2
-                     },
-                     "name": {
-                      "type": "string",
-                      "description": "The cost code name",
-                      "example": "Concrete"
-                     },
-                     "full_code": {
-                      "type": "string",
-                      "description": "The cost code long name",
-                      "example": "2 - Concrete"
-                     }
-                    }
-                   },
-                   "description": {
-                    "type": "string",
-                    "description": "Bid Form Item Description",
-                    "example": "Wood Doors",
-                    "nullable": true
-                   },
-                   "position": {
-                    "type": "integer",
-                    "description": "Position",
-                    "example": 1
-                   },
-                   "content_position": {
-                    "type": "integer",
-                    "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
-                    "example": 2,
-                    "nullable": true
-                   },
-                   "subject": {
-                    "type": "string",
-                    "description": "Subject for Plain Text Items",
-                    "example": "Is the insurance of tools included in the Bid?",
-                    "nullable": true
-                   },
-                   "item_type": {
-                    "type": "string",
-                    "description": "Bid Form Items can be of various types. This property does determine which one is used.",
-                    "enum": [
-                     "cost_code",
-                     "plain_text"
-                    ]
-                   },
-                   "response_type": {
-                    "type": "string",
-                    "description": "Bid Form Items can have various response types. This property determines which one is used.",
-                    "enum": [
-                     "amount",
-                     "unit",
-                     "include_exclude"
-                    ]
-                   },
-                   "layer_id": {
-                    "type": "integer",
-                    "description": "ID of the Layer in the Estimate",
-                    "example": 141
-                   },
-                   "locked_quantity": {
-                    "type": "number",
-                    "format": "double",
-                    "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
-                    "example": 10.5,
-                    "nullable": true
-                   },
-                   "locked_unit_of_measure": {
-                    "type": "string",
-                    "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
-                    "example": "sq ft",
-                    "nullable": true
-                   }
-                  }
-                 }
-                }
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "User does not have right permissions",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Cannot find bid form",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added item_type and subject to the bid_form_items in the response body",
-      "description": "Endpoint now allows clients to get item_type and subject properties of Bid Form Items",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-04-14",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     },
-     {
-      "summary": "Added proposal_id",
-      "description": "Added proposal_id to the response of the endpoint to represent the proposal/estimate in the Estimating tool.\nThis is to support the integration between the Bidding and Estimating tools.",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-09-18",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     },
-     {
-      "summary": "Added layer_id",
-      "description": "Added layer_id to the response of bid form items to represent the layer in the Estimating tool.\nThis is to support the integration between the Bidding and Estimating tools.",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-09-22",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     },
-     {
-      "summary": "Added lock fields to response",
-      "description": "Added 4 new lock fields to the response: lock_unit_fields_base_bid, lock_quantity_fields_base_bid,\nlock_unit_fields_alternates, and lock_quantity_fields_alternates. These fields indicate whether\nunit and quantity fields are locked for bidders.",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-12-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     },
-     {
-      "summary": "Added locked_quantity and locked_unit_of_measure fields for bid form items",
-      "description": "Added locked_quantity and locked_unit_of_measure fields to the response of bid form items.\nThese fields allow locking quantity and unit of measure values that cannot be changed by bidders.",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-12-24",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     },
-     {
-      "summary": "Added position field to bid form detail response",
-      "description": "Added a `position` field to the bid form detail response. This integer field\nrepresents the display order of the bid form within its bid package.",
-      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2026-04-15",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#view-bid-form"
-     }
-    ]
-   },
-   "delete": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Delete Bid Form",
-    "description": "Delete a single Bid Form and its associated Sections and Items.",
-    "tags": [
-     "Bid Forms"
-    ],
-    "responses": {
-     "204": {
-      "description": "No content"
-     },
-     "403": {
-      "description": "User does not have right permissions",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Cannot find bid form to delete",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Can not delete due to errors",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Delete",
-      "description": "An endpoint that deletes a bid form",
-      "endpoint": "DELETE /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
-      "type": "new",
-      "breaking": false,
-      "datestamp": "2021-10-28",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "bid-forms?version=1.0#delete-bid-form"
-     }
-    ]
-   },
-   "x-compliance-level": "full",
    "patch": {
     "x-doc": {
      "visibility": "public",
@@ -7383,6 +6665,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -7501,6 +6788,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -7624,6 +6916,11 @@
                    "type": "string",
                    "description": "The cost code long name",
                    "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
                   }
                  }
                 },
@@ -7742,6 +7039,11 @@
                       "type": "string",
                       "description": "The cost code long name",
                       "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
                      }
                     }
                    },
@@ -8032,7 +7334,962 @@
       "link": "bid-forms?version=1.0#update-bid-form"
      }
     ]
-   }
+   },
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "View Bid Form",
+    "description": "View single Bid Form.",
+    "tags": [
+     "Bid Forms"
+    ],
+    "parameters": [
+     {
+      "name": "include_deleted_cost_codes",
+      "in": "query",
+      "description": "When true, a bid form item whose cost code has been deleted from the project returns that cost code with is_deleted set to true. When false or omitted, such an item returns a null cost_code.",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "description": "Bid Form",
+         "properties": {
+          "id": {
+           "type": "integer",
+           "description": "ID",
+           "example": 75414
+          },
+          "title": {
+           "type": "string",
+           "description": "Bid Form Title",
+           "example": "Concrete"
+          },
+          "position": {
+           "type": "integer",
+           "description": "Display order position within the bid package",
+           "example": 1
+          },
+          "proposal_id": {
+           "type": "integer",
+           "description": "Proposal ID",
+           "example": 4321
+          },
+          "lock_unit_fields_base_bid": {
+           "type": "boolean",
+           "description": "Lock unit fields for all base bid items in this form",
+           "example": false,
+           "default": false
+          },
+          "lock_quantity_fields_base_bid": {
+           "type": "boolean",
+           "description": "Lock quantity fields for all base bid items in this form",
+           "example": false,
+           "default": false
+          },
+          "lock_unit_fields_alternates": {
+           "type": "boolean",
+           "description": "Lock unit fields for all alternate items in this form",
+           "example": false,
+           "default": false
+          },
+          "lock_quantity_fields_alternates": {
+           "type": "boolean",
+           "description": "Lock quantity fields for all alternate items in this form",
+           "example": false,
+           "default": false
+          },
+          "base_bid": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Base Bid",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 1234
+             },
+             "title": {
+              "type": "string",
+              "description": "Bid Form Title",
+              "example": "Concrete"
+             },
+             "position": {
+              "type": "integer",
+              "description": "Position",
+              "example": 1
+             },
+             "header": {
+              "type": "boolean",
+              "description": "Whether the item is a header or not",
+              "example": true
+             },
+             "bid_form_items": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "description": "Bid Form Item",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 18
+                },
+                "cost_code": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "example": 2
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "The cost code name",
+                   "example": "Concrete"
+                  },
+                  "full_code": {
+                   "type": "string",
+                   "description": "The cost code long name",
+                   "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
+                  }
+                 }
+                },
+                "description": {
+                 "type": "string",
+                 "description": "Bid Form Item Description",
+                 "example": "Wood Doors",
+                 "nullable": true
+                },
+                "position": {
+                 "type": "integer",
+                 "description": "Position",
+                 "example": 1
+                },
+                "content_position": {
+                 "type": "integer",
+                 "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                 "example": 2,
+                 "nullable": true
+                },
+                "subject": {
+                 "type": "string",
+                 "description": "Subject for Plain Text Items",
+                 "example": "Is the insurance of tools included in the Bid?",
+                 "nullable": true
+                },
+                "item_type": {
+                 "type": "string",
+                 "description": "Bid Form Items can be of various types. This property does determine which one is used.",
+                 "enum": [
+                  "cost_code",
+                  "plain_text"
+                 ]
+                },
+                "response_type": {
+                 "type": "string",
+                 "description": "Bid Form Items can have various response types. This property determines which one is used.",
+                 "enum": [
+                  "amount",
+                  "unit",
+                  "include_exclude"
+                 ]
+                },
+                "layer_id": {
+                 "type": "integer",
+                 "description": "ID of the Layer in the Estimate",
+                 "example": 141
+                },
+                "locked_quantity": {
+                 "type": "number",
+                 "format": "double",
+                 "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
+                 "example": 10.5,
+                 "nullable": true
+                },
+                "locked_unit_of_measure": {
+                 "type": "string",
+                 "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
+                 "example": "sq ft",
+                 "nullable": true
+                }
+               }
+              }
+             },
+             "sub_sections": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 1234
+                },
+                "title": {
+                 "type": "string",
+                 "description": "Sub Section Title",
+                 "example": "Floors 10-19"
+                },
+                "position": {
+                 "type": "integer",
+                 "description": "Position",
+                 "example": 1
+                },
+                "content_position": {
+                 "type": "integer",
+                 "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                 "example": 3,
+                 "nullable": true
+                },
+                "bid_form_items": {
+                 "type": "array",
+                 "description": "Bid Form Items",
+                 "items": {
+                  "type": "object",
+                  "description": "Bid Form Item",
+                  "properties": {
+                   "id": {
+                    "type": "integer",
+                    "description": "ID",
+                    "example": 18
+                   },
+                   "cost_code": {
+                    "type": "object",
+                    "properties": {
+                     "id": {
+                      "type": "integer",
+                      "example": 2
+                     },
+                     "name": {
+                      "type": "string",
+                      "description": "The cost code name",
+                      "example": "Concrete"
+                     },
+                     "full_code": {
+                      "type": "string",
+                      "description": "The cost code long name",
+                      "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
+                     }
+                    }
+                   },
+                   "description": {
+                    "type": "string",
+                    "description": "Bid Form Item Description",
+                    "example": "Wood Doors",
+                    "nullable": true
+                   },
+                   "position": {
+                    "type": "integer",
+                    "description": "Position",
+                    "example": 1
+                   },
+                   "content_position": {
+                    "type": "integer",
+                    "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                    "example": 2,
+                    "nullable": true
+                   },
+                   "subject": {
+                    "type": "string",
+                    "description": "Subject for Plain Text Items",
+                    "example": "Is the insurance of tools included in the Bid?",
+                    "nullable": true
+                   },
+                   "item_type": {
+                    "type": "string",
+                    "description": "Bid Form Items can be of various types. This property does determine which one is used.",
+                    "enum": [
+                     "cost_code",
+                     "plain_text"
+                    ]
+                   },
+                   "response_type": {
+                    "type": "string",
+                    "description": "Bid Form Items can have various response types. This property determines which one is used.",
+                    "enum": [
+                     "amount",
+                     "unit",
+                     "include_exclude"
+                    ]
+                   },
+                   "layer_id": {
+                    "type": "integer",
+                    "description": "ID of the Layer in the Estimate",
+                    "example": 141
+                   },
+                   "locked_quantity": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
+                    "example": 10.5,
+                    "nullable": true
+                   },
+                   "locked_unit_of_measure": {
+                    "type": "string",
+                    "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
+                    "example": "sq ft",
+                    "nullable": true
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "alternates": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Alternate Bid",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "ID",
+              "example": 1235
+             },
+             "title": {
+              "type": "string",
+              "description": "Bid Form Title",
+              "example": "Concrete"
+             },
+             "position": {
+              "type": "integer",
+              "description": "Position",
+              "example": 1
+             },
+             "header": {
+              "type": "boolean",
+              "description": "Whether the item is a header or not",
+              "example": true
+             },
+             "bid_form_items": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "description": "Bid Form Item",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 18
+                },
+                "cost_code": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "integer",
+                   "example": 2
+                  },
+                  "name": {
+                   "type": "string",
+                   "description": "The cost code name",
+                   "example": "Concrete"
+                  },
+                  "full_code": {
+                   "type": "string",
+                   "description": "The cost code long name",
+                   "example": "2 - Concrete"
+                  },
+                  "is_deleted": {
+                   "type": "boolean",
+                   "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                   "example": false
+                  }
+                 }
+                },
+                "description": {
+                 "type": "string",
+                 "description": "Bid Form Item Description",
+                 "example": "Wood Doors",
+                 "nullable": true
+                },
+                "position": {
+                 "type": "integer",
+                 "description": "Position",
+                 "example": 1
+                },
+                "content_position": {
+                 "type": "integer",
+                 "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                 "example": 2,
+                 "nullable": true
+                },
+                "subject": {
+                 "type": "string",
+                 "description": "Subject for Plain Text Items",
+                 "example": "Is the insurance of tools included in the Bid?",
+                 "nullable": true
+                },
+                "item_type": {
+                 "type": "string",
+                 "description": "Bid Form Items can be of various types. This property does determine which one is used.",
+                 "enum": [
+                  "cost_code",
+                  "plain_text"
+                 ]
+                },
+                "response_type": {
+                 "type": "string",
+                 "description": "Bid Form Items can have various response types. This property determines which one is used.",
+                 "enum": [
+                  "amount",
+                  "unit",
+                  "include_exclude"
+                 ]
+                },
+                "layer_id": {
+                 "type": "integer",
+                 "description": "ID of the Layer in the Estimate",
+                 "example": 141
+                },
+                "locked_quantity": {
+                 "type": "number",
+                 "format": "double",
+                 "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
+                 "example": 10.5,
+                 "nullable": true
+                },
+                "locked_unit_of_measure": {
+                 "type": "string",
+                 "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
+                 "example": "sq ft",
+                 "nullable": true
+                }
+               }
+              }
+             },
+             "sub_sections": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "ID",
+                 "example": 1234
+                },
+                "title": {
+                 "type": "string",
+                 "description": "Sub Section Title",
+                 "example": "Floors 10-19"
+                },
+                "position": {
+                 "type": "integer",
+                 "description": "Position",
+                 "example": 1
+                },
+                "content_position": {
+                 "type": "integer",
+                 "description": "Position of this sub section in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                 "example": 3,
+                 "nullable": true
+                },
+                "bid_form_items": {
+                 "type": "array",
+                 "description": "Bid Form Items",
+                 "items": {
+                  "type": "object",
+                  "description": "Bid Form Item",
+                  "properties": {
+                   "id": {
+                    "type": "integer",
+                    "description": "ID",
+                    "example": 18
+                   },
+                   "cost_code": {
+                    "type": "object",
+                    "properties": {
+                     "id": {
+                      "type": "integer",
+                      "example": 2
+                     },
+                     "name": {
+                      "type": "string",
+                      "description": "The cost code name",
+                      "example": "Concrete"
+                     },
+                     "full_code": {
+                      "type": "string",
+                      "description": "The cost code long name",
+                      "example": "2 - Concrete"
+                     },
+                     "is_deleted": {
+                      "type": "boolean",
+                      "description": "Whether the cost code has been deleted from the project. Always false unless View Bid Form is called with include_deleted_cost_codes=true.",
+                      "example": false
+                     }
+                    }
+                   },
+                   "description": {
+                    "type": "string",
+                    "description": "Bid Form Item Description",
+                    "example": "Wood Doors",
+                    "nullable": true
+                   },
+                   "position": {
+                    "type": "integer",
+                    "description": "Position",
+                    "example": 1
+                   },
+                   "content_position": {
+                    "type": "integer",
+                    "description": "Position of this item in the unified ordering of its parent section's content, where bid form items and sub sections share a single 1-based sequence. Null when the unified ordering has not been assigned.",
+                    "example": 2,
+                    "nullable": true
+                   },
+                   "subject": {
+                    "type": "string",
+                    "description": "Subject for Plain Text Items",
+                    "example": "Is the insurance of tools included in the Bid?",
+                    "nullable": true
+                   },
+                   "item_type": {
+                    "type": "string",
+                    "description": "Bid Form Items can be of various types. This property does determine which one is used.",
+                    "enum": [
+                     "cost_code",
+                     "plain_text"
+                    ]
+                   },
+                   "response_type": {
+                    "type": "string",
+                    "description": "Bid Form Items can have various response types. This property determines which one is used.",
+                    "enum": [
+                     "amount",
+                     "unit",
+                     "include_exclude"
+                    ]
+                   },
+                   "layer_id": {
+                    "type": "integer",
+                    "description": "ID of the Layer in the Estimate",
+                    "example": 141
+                   },
+                   "locked_quantity": {
+                    "type": "number",
+                    "format": "double",
+                    "description": "Locked quantity value that cannot be changed by bidders when submitting bids",
+                    "example": 10.5,
+                    "nullable": true
+                   },
+                   "locked_unit_of_measure": {
+                    "type": "string",
+                    "description": "Locked unit of measure that cannot be changed by bidders when submitting bids",
+                    "example": "sq ft",
+                    "nullable": true
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Cannot find bid form",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D',\n  qs: {include_deleted_cost_codes: 'SOME_BOOLEAN_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D?include_deleted_cost_codes=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D?include_deleted_cost_codes=SOME_BOOLEAN_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D?include_deleted_cost_codes=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added item_type and subject to the bid_form_items in the response body",
+      "description": "Endpoint now allows clients to get item_type and subject properties of Bid Form Items",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2023-04-14",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Added proposal_id",
+      "description": "Added proposal_id to the response of the endpoint to represent the proposal/estimate in the Estimating tool.\nThis is to support the integration between the Bidding and Estimating tools.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-09-18",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Added layer_id",
+      "description": "Added layer_id to the response of bid form items to represent the layer in the Estimating tool.\nThis is to support the integration between the Bidding and Estimating tools.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-09-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Added lock fields to response",
+      "description": "Added 4 new lock fields to the response: lock_unit_fields_base_bid, lock_quantity_fields_base_bid,\nlock_unit_fields_alternates, and lock_quantity_fields_alternates. These fields indicate whether\nunit and quantity fields are locked for bidders.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-12-10",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Added locked_quantity and locked_unit_of_measure fields for bid form items",
+      "description": "Added locked_quantity and locked_unit_of_measure fields to the response of bid form items.\nThese fields allow locking quantity and unit of measure values that cannot be changed by bidders.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-12-24",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Added position field to bid form detail response",
+      "description": "Added a `position` field to the bid form detail response. This integer field\nrepresents the display order of the bid form within its bid package.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-04-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     },
+     {
+      "summary": "Show Bid Form can return deleted cost codes",
+      "description": "The `cost_code` object on bid form items now includes `is_deleted`, which is always `false` unless the new `include_deleted_cost_codes` query parameter is set.\nPass `include_deleted_cost_codes=true` to also get a bid form item's cost code after the cost code is deleted from the project, with `is_deleted` set to true. Without the parameter, such an item still returns a null `cost_code`.",
+      "endpoint": "GET /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-11-17",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#view-bid-form"
+     }
+    ]
+   },
+   "delete": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Delete Bid Form",
+    "description": "Delete a single Bid Form and its associated Sections and Items.",
+    "tags": [
+     "Bid Forms"
+    ],
+    "responses": {
+     "204": {
+      "description": "No content"
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Cannot find bid form to delete",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Can not delete due to errors",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Delete",
+      "description": "An endpoint that deletes a bid form",
+      "endpoint": "DELETE /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2021-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#delete-bid-form"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
   },
   "/rest/v1.0/projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bid_leveling": {
    "parameters": [
@@ -8576,8 +8833,564 @@
       },
       "link": "bid-forms?version=1.0#bid-level-across-a-bid-form"
      }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bulk_invite": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "bid_package_id",
+     "in": "path",
+     "description": "Bid Package ID",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "bid_form_id",
+     "in": "path",
+     "description": "Bid Form ID",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "summary": "Bulk Invite Recipients for a Bid Form",
+    "description": "Bulk invite recipients for a Bid Form.",
+    "tags": [
+     "Bid Forms"
     ],
-    "x-superseded": true
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Body",
+        "type": "object",
+        "properties": {
+         "bidders_to_invite": {
+          "type": "array",
+          "description": "Bidders to Invite",
+          "items": {
+           "type": "object",
+           "properties": {
+            "bid_id": {
+             "type": "integer",
+             "description": "Bid ID",
+             "example": 12381
+            },
+            "recipient_ids": {
+             "type": "array",
+             "description": "Recipient IDs",
+             "items": {
+              "type": "integer"
+             },
+             "example": [
+              1123,
+              2328,
+              3834
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No content"
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Cannot find bid",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Can not update due to errors",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D/bulk_invite',\n  headers: {'content-type': 'application/json'},\n  body: {bidders_to_invite: [{bid_id: 12381, recipient_ids: [1123, 2328, 3834]}]},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"bidders_to_invite\\\":[{\\\"bid_id\\\":12381,\\\"recipient_ids\\\":[1123,2328,3834]}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D/bulk_invite\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D/bulk_invite \\\n  --header 'content-type: application/json' \\\n  --data '{\"bidders_to_invite\":[{\"bid_id\":12381,\"recipient_ids\":[1123,2328,3834]}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/%7Bbid_form_id%7D/bulk_invite\"),\n    Content = new StringContent(\"{\\\"bidders_to_invite\\\":[{\\\"bid_id\\\":12381,\\\"recipient_ids\\\":[1123,2328,3834]}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduced endpoint",
+      "description": "An endpoint that bulk invites recipients for a bid form.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bulk_invite",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2021-12-03",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#bulk-invite-recipients-for-a-bid-form"
+     },
+     {
+      "summary": "Added support for Bid Invite asynchronous processing",
+      "description": "Bid forms can now support asynchronous Bid Invite processing.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bulk_invite",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2024-05-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#bulk-invite-recipients-for-a-bid-form"
+     },
+     {
+      "summary": "Expose endpoint as public beta: Bulk Invite Recipients for a Bid Form",
+      "description": "Expose endpoint as public beta: Bulk Invite Recipients for a Bid Form",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/{bid_form_id}/bulk_invite",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-17",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#bulk-invite-recipients-for-a-bid-form"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v1.0/projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/copy_previous_bid_package": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "bid_package_id",
+     "in": "path",
+     "description": "Bid Package ID",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "beta",
+     "exposure": "public"
+    },
+    "summary": "Copy Previous Bid Package",
+    "description": "Added an endpoint that creates bid forms from an existing bid package.",
+    "tags": [
+     "Bid Forms"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Body",
+        "type": "object",
+        "properties": {
+         "content": {
+          "type": "string",
+          "description": "The type of content to copy from the previous bid package. One of `items`, `bidders`, or `all`. Provide either `content` or `content_types`, but not both. `items` copies base bid and alternate items, `bidders` copies bidders, and `all` copies both.",
+          "example": "items"
+         },
+         "content_types": {
+          "type": "array",
+          "description": "The types of content to copy, in any combination. Provide either `content` or `content_types`, but not both. `base` copies base bid items, `alternates` copies alternate items, and `bidders` copies bidders. An empty array copies bid form names only.",
+          "items": {
+           "type": "string",
+           "enum": [
+            "bidders",
+            "base",
+            "alternates"
+           ],
+           "example": "base"
+          },
+          "example": [
+           "bidders",
+           "base"
+          ]
+         },
+         "bid_form_ids": {
+          "type": "array",
+          "description": "Bid Form IDs from Previous Bid Package",
+          "items": {
+           "type": "integer",
+           "description": "Bid Form ID",
+           "example": [
+            123,
+            124,
+            125
+           ]
+          }
+         },
+         "combine": {
+          "type": "boolean",
+          "description": "Whether to combine the bid forms that have the same title or not",
+          "example": true
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No content"
+     },
+     "403": {
+      "description": "User does not have right permissions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Cannot find bid",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Can not update due to errors",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/copy_previous_bid_package',\n  headers: {'content-type': 'application/json'},\n  body: {\n    content: 'items',\n    content_types: ['bidders', 'base'],\n    bid_form_ids: [[123, 124, 125]],\n    combine: true\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"content\\\":\\\"items\\\",\\\"content_types\\\":[\\\"bidders\\\",\\\"base\\\"],\\\"bid_form_ids\\\":[[123,124,125]],\\\"combine\\\":true}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/copy_previous_bid_package\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/copy_previous_bid_package \\\n  --header 'content-type: application/json' \\\n  --data '{\"content\":\"items\",\"content_types\":[\"bidders\",\"base\"],\"bid_form_ids\":[[123,124,125]],\"combine\":true}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/bid_packages/%7Bbid_package_id%7D/bid_forms/copy_previous_bid_package\"),\n    Content = new StringContent(\"{\\\"content\\\":\\\"items\\\",\\\"content_types\\\":[\\\"bidders\\\",\\\"base\\\"],\\\"bid_form_ids\\\":[[123,124,125]],\\\"combine\\\":true}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Copy Previous Bid Package",
+      "description": "Added an endpoint that creates bid forms from an existing bid package.\nYou can copy the line items or bidders or both to the bid form.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/copy_previous_bid_package",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2024-03-05",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#copy-previous-bid-package"
+     },
+     {
+      "summary": "Added content_types param for granular content selection",
+      "description": "Added an optional content_types array param accepting any combination of bidders, base, and alternates.\nAn empty array copies bid form names only.\nProvide either content or content_types, but not both; the existing content param is now optional.",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/copy_previous_bid_package",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-16",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#copy-previous-bid-package"
+     },
+     {
+      "summary": "Expose endpoint as public beta: Copy Previous Bid Package",
+      "description": "Expose endpoint as public beta: Copy Previous Bid Package",
+      "endpoint": "POST /projects/{project_id}/bid_packages/{bid_package_id}/bid_forms/copy_previous_bid_package",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-17",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "bid-forms?version=1.0#copy-previous-bid-package"
+     }
+    ]
    },
    "x-compliance-level": "full"
   }

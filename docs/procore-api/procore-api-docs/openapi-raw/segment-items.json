@@ -39,7 +39,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -83,6 +83,15 @@
       "required": false,
       "schema": {
        "type": "boolean"
+      }
+     },
+     {
+      "name": "query",
+      "in": "query",
+      "description": "Searches segment items by code and name. A partial or slightly different term can still match. The closest matches are returned first, with exact code and name matches ahead of other matches. Equally close matches follow the segment's usual order.",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -366,26 +375,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -415,22 +480,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items',\n  qs: {\n    segment_item_list_id: 'SOME_INTEGER_VALUE',\n    only_active_items: 'SOME_BOOLEAN_VALUE',\n    include_action_policy: 'SOME_BOOLEAN_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items',\n  qs: {\n    segment_item_list_id: 'SOME_INTEGER_VALUE',\n    only_active_items: 'SOME_BOOLEAN_VALUE',\n    include_action_policy: 'SOME_BOOLEAN_VALUE',\n    query: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?segment_item_list_id=SOME_INTEGER_VALUE&only_active_items=SOME_BOOLEAN_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -471,6 +536,40 @@
        "exposure": "public"
       },
       "link": "segment-items?version=1.0#list-company-segment-items"
+     },
+     {
+      "summary": "Added query parameter to List Company Segment Items",
+      "description": "An optional query parameter searches segment items by code and name. A partial or slightly different term can still match. The closest matches are returned first, with exact code and name matches ahead of other matches. Equally close matches follow the segment's usual order.",
+      "endpoint": "GET /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "breaking": false,
+      "type": "feature",
+      "datestamp": "2026-10-21",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-company-segment-items"
+     },
+     {
+      "summary": "Company cost codes and custom segment items are returned in code order",
+      "description": "List Company Segment Items now returns company cost codes and company custom segment items in code order, including when query is omitted. For example, 2 comes before 10. Search still returns the closest matches first. When matches are equally close, they follow that same code order. Requests that page these two types with page and per_page can receive a different page of results. Other segment types keep their existing order.",
+      "endpoint": "GET /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-10-21",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-company-segment-items"
      }
     ]
    },
@@ -497,7 +596,7 @@
         "properties": {
          "code": {
           "type": "string",
-          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only \u2014 not the full path code including parent prefixes.",
+          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only — not the full path code including parent prefixes.",
           "example": "300"
          },
          "name": {
@@ -744,26 +843,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -808,26 +963,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -858,26 +1069,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -952,7 +1219,7 @@
      },
      {
       "summary": "Added default_uom_id field to Create Company Segment Item",
-      "description": "The request body now accepts an optional default_uom_id field to set the default Unit of Measure for a Cost type (line item type) segment item. Part of the Units of Measure Validation beta.",
+      "description": "The request body now accepts an optional default_uom_id field to set the default Unit of Measure for a Cost type (line item type) segment item.",
       "endpoint": "POST /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
       "breaking": false,
       "type": "feature",
@@ -994,7 +1261,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -1059,31 +1326,87 @@
       "description": "No Content"
      },
      "400": {
-      "description": "Bad Request \u2014 for example when `attributes` includes properties other than `status` on a company **Cost types** bulk status update.",
+      "description": "Bad Request — for example when `attributes` includes properties other than `status` on a company **Cost types** bulk status update.",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1128,26 +1451,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1178,26 +1557,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1236,6 +1671,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Return 400 when update_all has no attributes",
+      "description": "A request body without `attributes` now returns 400 Bad Request instead of 500. On a custom segment, an empty `ids` list now returns 204 No Content instead of 500 and updates nothing.",
+      "endpoint": "PATCH /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/update_all",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-all-company-segment-items"
+     },
      {
       "summary": "Support bulk activating/deactivating cost types via update_all",
       "description": "The update_all endpoint supports cost types (line item types) for bulk status changes\nwhen the cost type deactivation feature is enabled. The `attributes` object must\ncontain only `status`; additional properties return **400 Bad Request** with an error\nmessage. The same validation rules apply as single-item updates: the default cost type\n(Other) and the last remaining active cost type cannot be deactivated.",
@@ -1280,7 +1732,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -1356,6 +1808,21 @@
               "type": "string",
               "description": "Error message",
               "example": "Is in use"
+             },
+             "error_code": {
+              "type": "string",
+              "description": "Stable machine-readable code for a delete outcome. Absent when the failure has no specific code. erp_synced_deletion_pending means the delete was queued for ERP verification. cost_code_in_use means the cost code is used in a financial tool. cost_code_dependent_financial_data means the cost code is in use and cannot be deleted. cost_code_division_in_use means the cost code division contains cost codes that are in use. erp_reviewable means the cost code cannot be deleted while it is under review. erp_managed means the cost code is managed in your ERP system and cannot be deleted in Procore. erp_deletion_not_supported means the ERP integration does not allow deleting synced cost codes. erp_deletion_failed means the ERP delete failed for another reason.",
+              "enum": [
+               "erp_synced_deletion_pending",
+               "cost_code_in_use",
+               "cost_code_dependent_financial_data",
+               "cost_code_division_in_use",
+               "erp_reviewable",
+               "erp_managed",
+               "erp_deletion_not_supported",
+               "erp_deletion_failed"
+              ],
+              "nullable": true
              }
             }
            }
@@ -1403,26 +1870,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1441,6 +1964,94 @@
           },
           "exception": {
            "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "errors"
+         ],
+         "properties": {
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1495,6 +2106,40 @@
        "exposure": "public"
       },
       "link": "segment-items?version=1.0#bulk-delete-company-segment-items"
+     },
+     {
+      "summary": "Return 422 instead of 500 when deleting an unsupported segment type",
+      "description": "Deleting segment items of a segment type that does not support this operation (for example, bulk deleting\nCost Types or Sub Jobs, or deleting Sub Jobs at the company level) now returns 422\nUnprocessable Entity with a descriptive error instead of 500. No segment items are deleted.",
+      "endpoint": "DELETE /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/bulk_destroy",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#bulk-delete-company-segment-items"
+     },
+     {
+      "summary": "Add stable error codes for bulk standard cost code deletion failures",
+      "description": "A failure entry in the 207 response includes error_code `erp_managed` when the standard cost code is managed in your ERP system, and `erp_reviewable` when the standard cost code cannot be deleted while it is under review.",
+      "endpoint": "DELETE /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/bulk_destroy",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#bulk-delete-company-segment-items"
      }
     ]
    },
@@ -1523,7 +2168,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -1554,7 +2199,7 @@
      {
       "name": "standard_cost_code_list_id",
       "in": "query",
-      "description": "ID of the Standard Cost Code List to scope this request to. Required for cost_code segments \u2014 omitting it will result in an error for those segments. Retrieve valid list IDs from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments/{segment_id}/lists.",
+      "description": "ID of the Standard Cost Code List to scope this request to. Required for cost_code segments — omitting it will result in an error for those segments. Retrieve valid list IDs from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments/{segment_id}/lists.",
       "required": false,
       "schema": {
        "type": "integer"
@@ -1801,26 +2446,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -1916,7 +2617,7 @@
      "exposure": "public"
     },
     "summary": "Update Company Segment Item",
-    "description": "Update a specific Company Segment Item. For cost types (line item types), the status attribute can be used to activate or deactivate the cost type when the cost type deactivation feature is enabled. Deactivating the default cost type (Other) or the last remaining active cost type will return a 422 error.",
+    "description": "Update a specific Company Segment Item. For cost types (line item types), the status attribute can be used to activate or deactivate the cost type when the cost type deactivation feature is enabled. Deactivating the default cost type (Other) or the last remaining active cost type will return a 422 error. Segment types that cannot be updated at the company level, such as sub jobs, also return a 422 error.",
     "tags": [
      "Segment Item"
     ],
@@ -1924,7 +2625,7 @@
      {
       "name": "standard_cost_code_list_id",
       "in": "query",
-      "description": "ID of the Standard Cost Code List to scope this request to. Required for cost_code segments \u2014 omitting it will result in an error for those segments. Retrieve valid list IDs from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments/{segment_id}/lists.",
+      "description": "ID of the Standard Cost Code List to scope this request to. Required for cost_code segments — omitting it will result in an error for those segments. Retrieve valid list IDs from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments/{segment_id}/lists.",
       "required": false,
       "schema": {
        "type": "integer"
@@ -1939,7 +2640,7 @@
         "properties": {
          "code": {
           "type": "string",
-          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only \u2014 not the full path code including parent prefixes.",
+          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only — not the full path code including parent prefixes.",
           "example": "300"
          },
          "name": {
@@ -2214,26 +2915,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -2264,26 +3021,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -2392,11 +3205,28 @@
      },
      {
       "summary": "Added default_uom_id field to Update Company Segment Item",
-      "description": "The request body now accepts an optional default_uom_id field to set the default Unit of Measure for a Cost type (line item type) segment item. Part of the Units of Measure Validation beta.",
+      "description": "The request body now accepts an optional default_uom_id field to set the default Unit of Measure for a Cost type (line item type) segment item.",
       "endpoint": "PATCH /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
       "breaking": false,
       "type": "feature",
       "datestamp": "2026-07-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-company-segment-item"
+     },
+     {
+      "summary": "Return 422 when update is not supported for the segment type",
+      "description": "Updating a segment item that is not supported at the current company or project\nlevel (for example a sub job at company level, or a Cost type (line item type) at project\nlevel) now returns 422 Unprocessable Entity with a descriptive error instead of 500.",
+      "endpoint": "PATCH /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
       "versions": [
        "1.0"
       ],
@@ -2462,26 +3292,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -2507,30 +3393,32 @@
       }
      },
      "422": {
-      "description": "Unprocessable Entity",
+      "description": "Unprocessable Entity. The segment item cannot be deleted. The response may include an error_code that identifies the reason.",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
+          "errors": {
            "type": "string",
-           "example": "Invalid Token",
+           "description": "Human-readable error message"
+          },
+          "error_code": {
+           "type": "string",
+           "description": "Stable machine-readable code for a delete outcome. Absent when the failure has no specific code. erp_synced_deletion_pending means the delete was queued for ERP verification. cost_code_in_use means the cost code is used in a financial tool. cost_code_dependent_financial_data means the cost code is in use and cannot be deleted. cost_code_division_in_use means the cost code division contains cost codes that are in use. erp_reviewable means the cost code cannot be deleted while it is under review. erp_managed means the cost code is managed in your ERP system and cannot be deleted in Procore. erp_deletion_not_supported means the ERP integration does not allow deleting synced cost codes. erp_deletion_failed means the ERP delete failed for another reason.",
+           "enum": [
+            "erp_synced_deletion_pending",
+            "cost_code_in_use",
+            "cost_code_dependent_financial_data",
+            "cost_code_division_in_use",
+            "erp_reviewable",
+            "erp_managed",
+            "erp_deletion_not_supported",
+            "erp_deletion_failed"
+           ],
            "nullable": true
           }
          }
@@ -2582,6 +3470,40 @@
        "exposure": "public"
       },
       "link": "segment-items?version=1.0#delete-company-segment-item"
+     },
+     {
+      "summary": "Return 422 instead of 500 when deleting an unsupported segment type",
+      "description": "Deleting segment items of a segment type that does not support this operation (for example, bulk deleting\nCost Types or Sub Jobs, or deleting Sub Jobs at the company level) now returns 422\nUnprocessable Entity with a descriptive error instead of 500. No segment items are deleted.",
+      "endpoint": "DELETE /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#delete-company-segment-item"
+     },
+     {
+      "summary": "Add stable error codes for standard cost code deletion failures",
+      "description": "The 422 response includes error_code `erp_managed` when the standard cost code is managed in your ERP system, and `erp_reviewable` when the standard cost code cannot be deleted while it is under review.",
+      "endpoint": "DELETE /companies/{company_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#delete-company-segment-item"
      }
     ]
    },
@@ -2610,7 +3532,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -2624,7 +3546,7 @@
      "exposure": "public"
     },
     "summary": "List Project Segment Items",
-    "description": "List Segment Items for a specific segment",
+    "description": "Lists the items of one WBS segment on the project. Cost codes, cost types and sub jobs are the items of the cost_code, line_item_type (cost type) and sub_job segments.",
     "tags": [
      "Segment Items"
     ],
@@ -2690,6 +3612,15 @@
       "required": false,
       "schema": {
        "type": "boolean"
+      }
+     },
+     {
+      "name": "query",
+      "in": "query",
+      "description": "Searches segment items by code and name. A partial or slightly different term can still match. The closest matches are returned first, with exact code and name matches ahead of other matches. Equally close matches follow the segment's usual order.",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -2928,6 +3859,28 @@
             ],
             "description": "Lifecycle status of the segment item. One of: 'active' (available for selection when creating WBS codes), 'inactive' (not available for new WBS codes).",
             "example": "active"
+           },
+           "standard_cost_code_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "ID of the standard cost code this cost code comes from. Present only on cost code items from the segment items endpoints, not in a WBS code's segment_items.",
+            "example": 789
+           },
+           "sub_job_id": {
+            "type": "integer",
+            "description": "ID of the sub job this cost code belongs to. Present on a cost code segment item that belongs to a sub job, including on a WBS code's segment_items, and omitted otherwise. On List Project Segment Items, sub job cost codes are included only when include_sub_job_cost_codes is true.",
+            "example": 7890
+           },
+           "line_item_type_category_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "ID of the category of this cost type (line_item_type). Present only on cost type items from the segment items endpoints.",
+            "example": 12
+           },
+           "total_leaf_descendant_count": {
+            "type": "integer",
+            "description": "Number of leaf items under this item. Present only when with_descendant_counts (cost code items) or with_sub_job_cost_codes_count (sub job items) is true.",
+            "example": 4
            }
           }
          }
@@ -2973,26 +3926,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -3022,22 +4031,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items',\n  qs: {\n    legacy_sub_job_id: 'SOME_INTEGER_VALUE',\n    legacy_cost_code_id: 'SOME_INTEGER_VALUE',\n    include_action_policy: 'SOME_BOOLEAN_VALUE',\n    only_active_items: 'SOME_BOOLEAN_VALUE',\n    with_descendant_counts: 'SOME_BOOLEAN_VALUE',\n    include_sub_job_cost_codes: 'SOME_BOOLEAN_VALUE',\n    with_sub_job_cost_codes_count: 'SOME_BOOLEAN_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items',\n  qs: {\n    legacy_sub_job_id: 'SOME_INTEGER_VALUE',\n    legacy_cost_code_id: 'SOME_INTEGER_VALUE',\n    include_action_policy: 'SOME_BOOLEAN_VALUE',\n    only_active_items: 'SOME_BOOLEAN_VALUE',\n    with_descendant_counts: 'SOME_BOOLEAN_VALUE',\n    include_sub_job_cost_codes: 'SOME_BOOLEAN_VALUE',\n    with_sub_job_cost_codes_count: 'SOME_BOOLEAN_VALUE',\n    query: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/work_breakdown_structure/segments/%7Bsegment_id%7D/segment_items?legacy_sub_job_id=SOME_INTEGER_VALUE&legacy_cost_code_id=SOME_INTEGER_VALUE&include_action_policy=SOME_BOOLEAN_VALUE&only_active_items=SOME_BOOLEAN_VALUE&with_descendant_counts=SOME_BOOLEAN_VALUE&include_sub_job_cost_codes=SOME_BOOLEAN_VALUE&with_sub_job_cost_codes_count=SOME_BOOLEAN_VALUE&query=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3045,6 +4054,40 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Document actual WBS v1 error schema on Segment Items endpoints",
+      "description": "Updated GA v1 company and project Segment Items OAS endpoints (list, show, create, update, delete, bulk update, bulk destroy, and import) to reference the `wbs_error` schema for 400, 403, and 422 `{ \"errors\": ... }` payloads (keeping `wbs_segment_item_delete_error` on DELETE responses). Runtime behavior is unchanged.",
+      "endpoint": "GET /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-09",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-project-segment-items"
+     },
+     {
+      "summary": "Document four segment item fields",
+      "description": "standard_cost_code_id, sub_job_id, line_item_type_category_id and total_leaf_descendant_count were already returned in some responses and are now documented, with when each is present. Behavior is unchanged.",
+      "endpoint": "GET /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-11",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-project-segment-items"
+     },
      {
       "summary": "Add fields to segment item attributes",
       "description": "Added created_at and updated_at to segment item attributes",
@@ -3069,6 +4112,40 @@
       "breaking": false,
       "type": "refinement",
       "datestamp": "2023-01-11",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-project-segment-items"
+     },
+     {
+      "summary": "Added sub_job_id field to List Project Segment Items",
+      "description": "The response now includes a sub_job_id field containing the ID of the sub job a cost code belongs to. It is only present for cost code segment items that belong to a sub job, and is omitted otherwise.",
+      "endpoint": "GET /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-10-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#list-project-segment-items"
+     },
+     {
+      "summary": "Added query parameter to List Project Segment Items",
+      "description": "An optional query parameter searches segment items by code and name. A partial or slightly different term can still match. The closest matches are returned first, with exact code and name matches ahead of other matches. Equally close matches follow the segment's usual order.",
+      "endpoint": "GET /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "breaking": false,
+      "type": "feature",
+      "datestamp": "2026-10-21",
       "versions": [
        "1.0"
       ],
@@ -3104,7 +4181,7 @@
         "properties": {
          "code": {
           "type": "string",
-          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only \u2014 not the full path code including parent prefixes.",
+          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only — not the full path code including parent prefixes.",
           "example": "300"
          },
          "name": {
@@ -3333,6 +4410,28 @@
            ],
            "description": "Lifecycle status of the segment item. One of: 'active' (available for selection when creating WBS codes), 'inactive' (not available for new WBS codes).",
            "example": "active"
+          },
+          "standard_cost_code_id": {
+           "type": "integer",
+           "nullable": true,
+           "description": "ID of the standard cost code this cost code comes from. Present only on cost code items from the segment items endpoints, not in a WBS code's segment_items.",
+           "example": 789
+          },
+          "sub_job_id": {
+           "type": "integer",
+           "description": "ID of the sub job this cost code belongs to. Present on a cost code segment item that belongs to a sub job, including on a WBS code's segment_items, and omitted otherwise. On List Project Segment Items, sub job cost codes are included only when include_sub_job_cost_codes is true.",
+           "example": 7890
+          },
+          "line_item_type_category_id": {
+           "type": "integer",
+           "nullable": true,
+           "description": "ID of the category of this cost type (line_item_type). Present only on cost type items from the segment items endpoints.",
+           "example": 12
+          },
+          "total_leaf_descendant_count": {
+           "type": "integer",
+           "description": "Number of leaf items under this item. Present only when with_descendant_counts (cost code items) or with_sub_job_cost_codes_count (sub job items) is true.",
+           "example": 4
           }
          }
         }
@@ -3345,26 +4444,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -3409,26 +4564,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -3459,26 +4670,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -3550,6 +4817,23 @@
        "exposure": "public"
       },
       "link": "segment-items?version=1.0#create-project-segment-item"
+     },
+     {
+      "summary": "Added sub_job_id field to Create Project Segment Item",
+      "description": "The response now includes a sub_job_id field containing the ID of the sub job a cost code belongs to. It is only present for cost code segment items that belong to a sub job, and is omitted otherwise.",
+      "endpoint": "POST /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-10-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#create-project-segment-item"
      }
     ]
    },
@@ -3578,7 +4862,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -3601,7 +4885,7 @@
      "exposure": "public"
     },
     "summary": "Update Project Segment Item",
-    "description": "Update a specific Project Segment Item. The ID of the record is subject to change under certain conditions, please store the response accordingly.",
+    "description": "Update a specific Project Segment Item. The ID of the record is subject to change under certain conditions, please store the response accordingly. Segment types that cannot be updated at the project level, such as cost types (line item types), return a 422 error.",
     "tags": [
      "Segment Item"
     ],
@@ -3613,7 +4897,7 @@
         "properties": {
          "code": {
           "type": "string",
-          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only \u2014 not the full path code including parent prefixes.",
+          "description": "Short alphanumeric code for this segment item (e.g., '300'). For tiered segments, provide the leaf-level code only — not the full path code including parent prefixes.",
           "example": "300"
          },
          "name": {
@@ -3843,6 +5127,28 @@
            ],
            "description": "Lifecycle status of the segment item. One of: 'active' (available for selection when creating WBS codes), 'inactive' (not available for new WBS codes).",
            "example": "active"
+          },
+          "standard_cost_code_id": {
+           "type": "integer",
+           "nullable": true,
+           "description": "ID of the standard cost code this cost code comes from. Present only on cost code items from the segment items endpoints, not in a WBS code's segment_items.",
+           "example": 789
+          },
+          "sub_job_id": {
+           "type": "integer",
+           "description": "ID of the sub job this cost code belongs to. Present on a cost code segment item that belongs to a sub job, including on a WBS code's segment_items, and omitted otherwise. On List Project Segment Items, sub job cost codes are included only when include_sub_job_cost_codes is true.",
+           "example": 7890
+          },
+          "line_item_type_category_id": {
+           "type": "integer",
+           "nullable": true,
+           "description": "ID of the category of this cost type (line_item_type). Present only on cost type items from the segment items endpoints.",
+           "example": 12
+          },
+          "total_leaf_descendant_count": {
+           "type": "integer",
+           "description": "Number of leaf items under this item. Present only when with_descendant_counts (cost code items) or with_sub_job_cost_codes_count (sub job items) is true.",
+           "example": 4
           }
          }
         }
@@ -3887,26 +5193,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -3937,26 +5299,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4028,6 +5446,57 @@
        "exposure": "public"
       },
       "link": "segment-items?version=1.0#update-project-segment-item"
+     },
+     {
+      "summary": "Return 422 when update is not supported for the segment type",
+      "description": "Updating a segment item that is not supported at the current company or project\nlevel (for example a sub job at company level, or a Cost type (line item type) at project\nlevel) now returns 422 Unprocessable Entity with a descriptive error instead of 500.",
+      "endpoint": "PATCH /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-project-segment-item"
+     },
+     {
+      "summary": "Added sub_job_id field to Update Project Segment Item",
+      "description": "The response now includes a sub_job_id field containing the ID of the sub job a cost code belongs to. It is only present for cost code segment items that belong to a sub job, and is omitted otherwise.",
+      "endpoint": "PATCH /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-10-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-project-segment-item"
+     },
+     {
+      "summary": "Return 409 when another cost code update is in progress for the same list",
+      "description": "Updating a project cost code segment item while another update for the same project or sub job is still in progress now returns 409 Conflict. Retry the request after the in-progress update finishes. Previously this overlap could fail with 500.",
+      "endpoint": "PATCH /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-10-25",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-project-segment-item"
      }
     ]
    },
@@ -4056,6 +5525,40 @@
     "responses": {
      "204": {
       "description": "No Content"
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "errors"
+         ],
+         "properties": {
+          "errors": {
+           "type": "string",
+           "description": "Human-readable error message"
+          },
+          "error_code": {
+           "type": "string",
+           "description": "Stable machine-readable code for a delete outcome. Absent when the failure has no specific code. erp_synced_deletion_pending means the delete was queued for ERP verification. cost_code_in_use means the cost code is used in a financial tool. cost_code_dependent_financial_data means the cost code is in use and cannot be deleted. cost_code_division_in_use means the cost code division contains cost codes that are in use. erp_reviewable means the cost code cannot be deleted while it is under review. erp_managed means the cost code is managed in your ERP system and cannot be deleted in Procore. erp_deletion_not_supported means the ERP integration does not allow deleting synced cost codes. erp_deletion_failed means the ERP delete failed for another reason.",
+           "enum": [
+            "erp_synced_deletion_pending",
+            "cost_code_in_use",
+            "cost_code_dependent_financial_data",
+            "cost_code_division_in_use",
+            "erp_reviewable",
+            "erp_managed",
+            "erp_deletion_not_supported",
+            "erp_deletion_failed"
+           ],
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
      },
      "401": {
       "description": "Unauthorized",
@@ -4095,26 +5598,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4165,6 +5724,42 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add stable error codes for ERP cost code deletion",
+      "description": "When deletion of an ERP-synced cost code is queued for verification, the 400 response includes error_code `erp_synced_deletion_pending`. When the ERP system rejects the deletion, the 400 response includes `cost_code_in_use` when the cost code is used in a financial tool, `erp_deletion_not_supported` when the integration does not allow the delete, or `erp_deletion_failed` for any other ERP delete failure.",
+      "endpoint": "DELETE /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#delete-project-segment-item"
+     },
+     {
+      "summary": "Add stable error codes for cost code deletion failures",
+      "description": "The 400 response includes error_code `cost_code_dependent_financial_data` when the cost code is in use, `cost_code_division_in_use` when the cost code division contains cost codes that are in use, and `erp_reviewable` when the cost code cannot be deleted while it is under review.",
+      "endpoint": "DELETE /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/{id}",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-11-04",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#delete-project-segment-item"
+     }
     ]
    },
    "x-compliance-level": "full"
@@ -4192,7 +5787,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -4257,31 +5852,87 @@
       "description": "No Content"
      },
      "400": {
-      "description": "Bad Request \u2014 for example when `attributes` includes properties that are not allowed for the segment type or bulk operation.",
+      "description": "Bad Request — for example when `attributes` includes properties that are not allowed for the segment type or bulk operation.",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4326,26 +5977,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4376,26 +6083,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4432,6 +6195,25 @@
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Return 400 when update_all has no attributes",
+      "description": "A request body without `attributes` now returns 400 Bad Request instead of 500. On a custom segment, an empty `ids` list now returns 204 No Content instead of 500 and updates nothing.",
+      "endpoint": "PATCH /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/update_all",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#update-all-project-segment-items"
+     }
     ]
    },
    "x-compliance-level": "full"
@@ -4459,7 +6241,7 @@
     {
      "name": "segment_id",
      "in": "path",
-     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). Retrieve valid segment IDs from segments[].id in the GET patterns response.",
+     "description": "ID of the WBS Segment to scope this request to (e.g., the cost_code or line_item_type segment). On project routes, use a segment in the project's pattern (segments[].id in GET .../projects/{project_id}/work_breakdown_structure/patterns); other segment IDs return 404. On company routes, use segments[].id from GET /rest/v1.0/companies/{company_id}/work_breakdown_structure/segments.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -4535,6 +6317,21 @@
               "type": "string",
               "description": "Error message",
               "example": "Is in use"
+             },
+             "error_code": {
+              "type": "string",
+              "description": "Stable machine-readable code for a delete outcome. Absent when the failure has no specific code. erp_synced_deletion_pending means the delete was queued for ERP verification. cost_code_in_use means the cost code is used in a financial tool. cost_code_dependent_financial_data means the cost code is in use and cannot be deleted. cost_code_division_in_use means the cost code division contains cost codes that are in use. erp_reviewable means the cost code cannot be deleted while it is under review. erp_managed means the cost code is managed in your ERP system and cannot be deleted in Procore. erp_deletion_not_supported means the ERP integration does not allow deleting synced cost codes. erp_deletion_failed means the ERP delete failed for another reason.",
+              "enum": [
+               "erp_synced_deletion_pending",
+               "cost_code_in_use",
+               "cost_code_dependent_financial_data",
+               "cost_code_division_in_use",
+               "erp_reviewable",
+               "erp_managed",
+               "erp_deletion_not_supported",
+               "erp_deletion_failed"
+              ],
+              "nullable": true
              }
             }
            }
@@ -4582,26 +6379,82 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "errors"
+         ],
          "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4620,6 +6473,94 @@
           },
           "exception": {
            "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "errors"
+         ],
+         "properties": {
+          "errors": {
+           "description": "Error details returned by WBS v1 endpoints. May be a single error message, an object keyed by field name, or an array of structured API error objects.",
+           "oneOf": [
+            {
+             "type": "string",
+             "example": "You have insufficient access to perform this action."
+            },
+            {
+             "type": "object",
+             "additionalProperties": {
+              "oneOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "oneOf": [
+                  {
+                   "type": "string"
+                  },
+                  {
+                   "type": "object"
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "example": {
+              "cost_code_id": [
+               "not found"
+              ]
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "code": {
+                "type": "string",
+                "example": "BAD_REQUEST"
+               },
+               "message": {
+                "type": "string",
+                "example": "Bad input"
+               },
+               "details": {
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "reason_code": {
+                   "type": "string",
+                   "example": "INVALID_PROPERTY"
+                  },
+                  "message": {
+                   "type": "string",
+                   "example": "must be an integer"
+                  },
+                  "source": {
+                   "type": "string",
+                   "example": "segment_items.0.segment_id"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           ]
           }
          }
         }
@@ -4665,6 +6606,57 @@
       "type": "feature",
       "breaking": true,
       "datestamp": "2022-02-17",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#bulk-delete-project-segment-items"
+     },
+     {
+      "summary": "Add stable error codes for bulk ERP cost code deletion",
+      "description": "When deletion of an ERP-synced cost code is queued for verification, its entry in the 207 failures array includes error_code `erp_synced_deletion_pending`. When the ERP system rejects the deletion, the failure entry includes `cost_code_in_use` when the cost code is used in a financial tool, `erp_deletion_not_supported` when the integration does not allow the delete, or `erp_deletion_failed` for any other ERP delete failure.",
+      "endpoint": "DELETE /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/bulk_destroy",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-09-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#bulk-delete-project-segment-items"
+     },
+     {
+      "summary": "Return 422 instead of 500 when deleting an unsupported segment type",
+      "description": "Deleting segment items of a segment type that does not support this operation (for example, bulk deleting\nCost Types or Sub Jobs, or deleting Sub Jobs at the company level) now returns 422\nUnprocessable Entity with a descriptive error instead of 500. No segment items are deleted.",
+      "endpoint": "DELETE /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/bulk_destroy",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "segment-items?version=1.0#bulk-delete-project-segment-items"
+     },
+     {
+      "summary": "Add stable error codes for bulk cost code deletion failures",
+      "description": "A failure entry in the 207 response includes error_code `cost_code_dependent_financial_data` when the cost code is in use, `cost_code_division_in_use` when the cost code division contains cost codes that are in use, and `erp_reviewable` when the cost code cannot be deleted while it is under review.",
+      "endpoint": "DELETE /projects/{project_id}/work_breakdown_structure/segments/{segment_id}/segment_items/bulk_destroy",
+      "breaking": false,
+      "type": "refinement",
+      "datestamp": "2026-11-04",
       "versions": [
        "1.0"
       ],

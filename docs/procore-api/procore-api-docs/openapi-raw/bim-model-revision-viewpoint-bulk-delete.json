@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Bulk delete BIM Model Revision Viewpoints",
-    "description": "Delete multiple BIM Model Revision Viewpoint associations in a single request.",
+    "description": "Deletes multiple BIM Model Revision Viewpoints in the project in a single request. IDs not found in the project are reported in `errors`; the others are deleted.",
     "tags": [
      "BIM Model Revision Viewpoints"
     ],
@@ -41,7 +41,7 @@
      {
       "name": "ids",
       "in": "query",
-      "description": "Array of BIM Model Revision Viewpoint IDs to delete",
+      "description": "IDs of the BIM Model Revision Viewpoints to delete.",
       "required": true,
       "schema": {
        "type": "array",
@@ -53,7 +53,7 @@
         2,
         3
        ],
-       "maxItems": 100
+       "maxItems": 1000
       }
      }
     ],
@@ -67,7 +67,7 @@
          "properties": {
           "deleted_ids": {
            "type": "array",
-           "description": "Array of successfully deleted viewpoint IDs",
+           "description": "IDs of the BIM Model Revision Viewpoints that were deleted.",
            "items": {
             "type": "integer"
            },
@@ -78,12 +78,12 @@
           },
           "errors": {
            "type": "array",
-           "description": "Array of error messages for failed deletions",
+           "description": "Messages for requested IDs that were not found in the project.",
            "items": {
             "type": "string"
            },
            "example": [
-            "Permission denied for viewpoint 2"
+            "Viewpoint 2 not found"
            ]
           }
          }
@@ -188,7 +188,7 @@
       }
      },
      "413": {
-      "description": "Payload Too Large - batch size exceeds maximum limit",
+      "description": "Payload Too Large. Returned with empty `deleted_ids` and `errors` arrays when more than 1000 IDs are submitted.",
       "content": {
        "application/json": {
         "schema": {
@@ -206,9 +206,7 @@
            "items": {
             "type": "string"
            },
-           "example": [
-            "Batch size cannot exceed 100"
-           ]
+           "example": []
           }
          }
         }

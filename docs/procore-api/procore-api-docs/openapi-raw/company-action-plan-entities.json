@@ -1,0 +1,923 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Company Action Plan Entities",
+  "x-product-category": "Project Management",
+  "x-tool-category": "Action Plans",
+  "x-resource-name": "Company Action Plan Entities",
+  "version": "2.0",
+  "x-product-lines": [
+   "Total Quality and Safety Management"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "ActionPlanEntity": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Entity id, as a string.",
+      "example": "100"
+     },
+     "name": {
+      "type": "string",
+      "description": "The stored name: a default key such as `specialty_contractor`, or the custom name.",
+      "example": "Owner's Rep"
+     },
+     "display_name": {
+      "type": "string",
+      "description": "The label to show. The localized label for a default, and the stored name for a custom entity.",
+      "example": "Owner's Rep"
+     },
+     "global": {
+      "type": "boolean",
+      "description": "True for the six default entities. Defaults cannot be changed or deleted.",
+      "example": false
+     },
+     "active": {
+      "type": "boolean",
+      "example": true
+     },
+     "deletable": {
+      "type": "boolean",
+      "description": "Returned only in the `full` view. False for a default, and for an entity referenced by a plan item assignee, a company template item assignee, or a project template item assignee (soft-deleted plan assignees count).",
+      "example": true
+     }
+    }
+   },
+   "ActionPlanEntityCreate": {
+    "type": "object",
+    "required": [
+     "entity"
+    ],
+    "properties": {
+     "entity": {
+      "type": "object",
+      "required": [
+       "name"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 255,
+        "description": "Unique per company, case-insensitively. Cannot match a default key, its label, or its humanized form. Leading and trailing whitespace is removed. At most 255 characters.",
+        "example": "Owner's Rep"
+       }
+      }
+     }
+    }
+   },
+   "ActionPlanEntityUpdate": {
+    "type": "object",
+    "required": [
+     "entity"
+    ],
+    "properties": {
+     "entity": {
+      "type": "object",
+      "properties": {
+       "active": {
+        "type": "boolean",
+        "description": "Only `active` can change. Other fields are ignored.",
+        "example": false
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/action_plans/entities": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "List Company Action Plan Entities",
+    "description": "Returns the company's assignee entities: the six default entities plus the company's custom entities. Defaults come first in id order, then custom entities by name, case-insensitively. Supports optional pagination via `page` and `per_page`; when pagination parameters are omitted, all rows (up to 1,000 entities, counting the defaults) are returned in one response. With the company's `action-plans-configurable-entities` flag off, only the six defaults are returned.",
+    "tags": [
+     "Company Action Plan Entities"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "description": "`normal` (default) or `full`. `full` adds `deletable`.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "full"
+       ]
+      }
+     },
+     {
+      "name": "filters[active]",
+      "in": "query",
+      "required": false,
+      "description": "If true, return only active entities. If false, return only inactive entities.",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "filters[query]",
+      "in": "query",
+      "required": false,
+      "description": "Case-insensitive substring match on the stored name.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Only `name` is accepted. It does not change the default order.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "name"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "Entity id, as a string.",
+              "example": "100"
+             },
+             "name": {
+              "type": "string",
+              "description": "The stored name: a default key such as `specialty_contractor`, or the custom name.",
+              "example": "Owner's Rep"
+             },
+             "display_name": {
+              "type": "string",
+              "description": "The label to show. The localized label for a default, and the stored name for a custom entity.",
+              "example": "Owner's Rep"
+             },
+             "global": {
+              "type": "boolean",
+              "description": "True for the six default entities. Defaults cannot be changed or deleted.",
+              "example": false
+             },
+             "active": {
+              "type": "boolean",
+              "example": true
+             },
+             "deletable": {
+              "type": "boolean",
+              "description": "Returned only in the `full` view. False for a default, and for an entity referenced by a plan item assignee, a company template item assignee, or a project template item assignee (soft-deleted plan assignees count).",
+              "example": true
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The user does not have access to the company. Any user with company access can list entities."
+     },
+     "404": {
+      "description": "Company not found."
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    view: 'SOME_STRING_VALUE',\n    'filters[active]': 'SOME_BOOLEAN_VALUE',\n    'filters[query]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&view=SOME_STRING_VALUE&filters%5Bactive%5D=SOME_BOOLEAN_VALUE&filters%5Bquery%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added v2 Company Action Plan Entities list",
+      "description": "GET /rest/v2.0/companies/{company_id}/action_plans/entities returns the company's six default assignee entities plus its custom entities under data, with string ids. Supports filters[active], filters[query], view=full (adds deletable), and optional page/per_page pagination (returns all rows, up to 1,000 entities, when pagination params are omitted). Only available while the company's action-plans-configurable-entities flag is on, otherwise the six defaults are returned.",
+      "endpoint": "GET /companies/{company_id}/action_plans/entities",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-action-plan-entities?version=2.0#list-company-action-plan-entities"
+     }
+    ]
+   },
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Create a Company Action Plan Entity",
+    "description": "Creates a custom entity for the company. Requires company Action Plans admin access and the `action-plans-configurable-entities` flag. Returns 404 while the flag is off.",
+    "tags": [
+     "Company Action Plan Entities"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "entity"
+        ],
+        "properties": {
+         "entity": {
+          "type": "object",
+          "required": [
+           "name"
+          ],
+          "properties": {
+           "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Unique per company, case-insensitively. Cannot match a default key, its label, or its humanized form. Leading and trailing whitespace is removed. At most 255 characters.",
+            "example": "Owner's Rep"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Entity id, as a string.",
+             "example": "100"
+            },
+            "name": {
+             "type": "string",
+             "description": "The stored name: a default key such as `specialty_contractor`, or the custom name.",
+             "example": "Owner's Rep"
+            },
+            "display_name": {
+             "type": "string",
+             "description": "The label to show. The localized label for a default, and the stored name for a custom entity.",
+             "example": "Owner's Rep"
+            },
+            "global": {
+             "type": "boolean",
+             "description": "True for the six default entities. Defaults cannot be changed or deleted.",
+             "example": false
+            },
+            "active": {
+             "type": "boolean",
+             "example": true
+            },
+            "deletable": {
+             "type": "boolean",
+             "description": "Returned only in the `full` view. False for a default, and for an entity referenced by a plan item assignee, a company template item assignee, or a project template item assignee (soft-deleted plan assignees count).",
+             "example": true
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The user is not a company Action Plans admin."
+     },
+     "404": {
+      "description": "The `action-plans-configurable-entities` flag is off for the company."
+     },
+     "409": {
+      "description": "Another entity create for the company is in progress. Nothing is created. Retry the request.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The name is taken (`reason_code` TAKEN) or longer than 255 characters (TOO_LONG), or the company is at 1,000 entities (ENTITY_LIMIT_REACHED). Nothing is created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities',\n  headers: {'content-type': 'application/json'},\n  body: {entity: {name: 'Owner\\'s Rep'}},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"entity\\\":{\\\"name\\\":\\\"Owner's Rep\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities \\\n  --header 'content-type: application/json' \\\n  --data '{\"entity\":{\"name\":\"Owner'\\''s Rep\"}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities\"),\n    Content = new StringContent(\"{\\\"entity\\\":{\\\"name\\\":\\\"Owner's Rep\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added v2 Company Action Plan Entity create endpoint",
+      "description": "POST /rest/v2.0/companies/{company_id}/action_plans/entities creates a custom entity. Returns 422 with reason_code TAKEN on name for a duplicate name (any letter case, or a default's name or label), TOO_LONG on name past 255 characters, and ENTITY_LIMIT_REACHED on base at 1,000 entities. Returns 404 while the flag is off.",
+      "endpoint": "POST /companies/{company_id}/action_plans/entities",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-action-plan-entities?version=2.0#create-a-company-action-plan-entity"
+     }
+    ]
+   },
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/action_plans/entities/{id}": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "description": "Unique identifier for the resource.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Update a Company Action Plan Entity",
+    "description": "Toggles `active` on a custom entity. Only `active` can change. Requires company Action Plans admin access and the `action-plans-configurable-entities` flag. A default entity returns 403. The row is unchanged.",
+    "tags": [
+     "Company Action Plan Entities"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "entity"
+        ],
+        "properties": {
+         "entity": {
+          "type": "object",
+          "properties": {
+           "active": {
+            "type": "boolean",
+            "description": "Only `active` can change. Other fields are ignored.",
+            "example": false
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Entity id, as a string.",
+             "example": "100"
+            },
+            "name": {
+             "type": "string",
+             "description": "The stored name: a default key such as `specialty_contractor`, or the custom name.",
+             "example": "Owner's Rep"
+            },
+            "display_name": {
+             "type": "string",
+             "description": "The label to show. The localized label for a default, and the stored name for a custom entity.",
+             "example": "Owner's Rep"
+            },
+            "global": {
+             "type": "boolean",
+             "description": "True for the six default entities. Defaults cannot be changed or deleted.",
+             "example": false
+            },
+            "active": {
+             "type": "boolean",
+             "example": true
+            },
+            "deletable": {
+             "type": "boolean",
+             "description": "Returned only in the `full` view. False for a default, and for an entity referenced by a plan item assignee, a company template item assignee, or a project template item assignee (soft-deleted plan assignees count).",
+             "example": true
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The user is not a company Action Plans admin, or the entity is a default."
+     },
+     "404": {
+      "description": "The entity is not found for this company, or the flag is off."
+     },
+     "422": {
+      "description": "Validation failed, for example `active` is null.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {entity: {active: false}},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"entity\\\":{\\\"active\\\":false}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"entity\":{\"active\":false}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"entity\\\":{\\\"active\\\":false}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added v2 Company Action Plan Entity update endpoint",
+      "description": "PATCH /rest/v2.0/companies/{company_id}/action_plans/entities/{id} toggles active on a custom entity. Other fields are ignored. A default entity returns 403.",
+      "endpoint": "PATCH /companies/{company_id}/action_plans/entities/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-action-plan-entities?version=2.0#update-a-company-action-plan-entity"
+     }
+    ]
+   },
+   "delete": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Delete a Company Action Plan Entity",
+    "description": "Deletes a custom entity that no plan or template item uses. Requires company Action Plans admin access and the `action-plans-configurable-entities` flag. Returns 422 when the entity is in use, including by a soft-deleted plan item assignee. A default entity returns 403.",
+    "tags": [
+     "Company Action Plan Entities"
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "403": {
+      "description": "The user is not a company Action Plans admin, or the entity is a default."
+     },
+     "404": {
+      "description": "The entity is not found for this company, or the flag is off."
+     },
+     "422": {
+      "description": "The entity is referenced by a plan or template item assignee (`reason_code` DEPENDENT_ITEMS_EXIST).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/action_plans/entities/%7Bid%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added v2 Company Action Plan Entity delete endpoint",
+      "description": "DELETE /rest/v2.0/companies/{company_id}/action_plans/entities/{id} deletes a custom entity that no plan or template item assignee references. Returns 422 when it is in use, including by a soft-deleted plan item assignee. A default entity returns 403.",
+      "endpoint": "DELETE /companies/{company_id}/action_plans/entities/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-action-plan-entities?version=2.0#delete-a-company-action-plan-entity"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ }
+}

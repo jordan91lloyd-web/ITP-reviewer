@@ -19,7 +19,7 @@
   }
  ],
  "paths": {
-  "/rest/v2.0/companies/{company_id}/project_tools/{engine_name}/ids": {
+  "/rest/v2.0/companies/{company_id}/project_tools/{engine_name}": {
    "parameters": [
     {
      "name": "Procore-Company-Id",
@@ -43,7 +43,7 @@
      "name": "engine_name",
      "in": "path",
      "required": true,
-     "description": "Tool engine name (e.g. `assets`, `rfi`). Matches `Tool.engine_name`\nfor `provider_type` Project.",
+     "description": "Engine name of the project tool to list (e.g. `assets`, `rfi`).",
      "schema": {
       "type": "string"
      },
@@ -56,8 +56,8 @@
      "stage": "beta",
      "exposure": "public"
     },
-    "summary": "List project IDs by tool",
-    "description": "Returns IDs of projects under a company that have a project-scoped Tool\nrecord for the given `engine_name`.\n\nBy default (no parameters) returns only projects that are active and\nfor which the tool has both `is_active` and `is_available` true \u2014\nmatching the same criteria as `Project#has_active_tool?`.\n\n**`tool_status`**: `true` (default) \u2014 tool has both `is_active` and\n`is_available` true. `false` \u2014 either field is false.\n\n**`project_status`**: `true` (default) \u2014 active projects only.\n`false` \u2014 inactive projects only.",
+    "summary": "List project tools",
+    "description": "Returns projects under a company that have a project-scoped tool for the\ngiven `engine_name`, with each project's active state and whether the\ntool is active on that project.\n\nWithout filters all projects are returned regardless of status. Use\n`filters[tool_active]` and `filters[project_active]` to narrow results,\nor `filters[name]` to search by project name.\n\nA tool is considered active when both `is_active` and `is_available` are\ntrue, matching the criteria used by `Project#has_active_tool?`.\n\n`name` is the project's display name: it's prefixed with the project\nnumber (e.g. `\"1234 - Downtown Renovation\"`) when the company has\n`prepend_project_number` enabled and the project has a number,\nmatching the format used by `GET /rest/v1.0/navigation`'s\n`available_projects`. `filters[name]` and `sort=name` both take the\nproject number into account in that case.\n\nResults are ordered by ascending project id by default. Use `sort` to\norder by `name`, `project_active`, or `tool_active` instead.",
     "tags": [
      "Company Project Tools"
     ],
@@ -78,30 +78,48 @@
       "required": false,
       "schema": {
        "type": "integer",
-       "default": 5000,
+       "default": 10,
        "minimum": 1,
-       "maximum": 5000
+       "maximum": 1000
       }
      },
      {
-      "name": "tool_status",
+      "name": "filters[tool_active]",
       "in": "query",
       "required": false,
-      "description": "Tool activation status. `true` (default) \u2014 both `is_active` and\n`is_available` are true, matching `Project#has_active_tool?`.\n`false` \u2014 either field is false.",
+      "description": "Filter by tool activation status. `true` — tool is active on the\nproject. `false` — tool is inactive. Omit to return all records\nregardless of tool status.",
       "schema": {
-       "type": "boolean",
-       "default": true
+       "type": "boolean"
       }
      },
      {
-      "name": "project_status",
+      "name": "filters[project_active]",
       "in": "query",
       "required": false,
-      "description": "Project active state. `true` (default) \u2014 active projects only.\n`false` \u2014 inactive projects only.",
+      "description": "Filter by project active state. `true` — active projects only.\n`false` — inactive projects only.\nOmit to return all records regardless of project status.",
       "schema": {
-       "type": "boolean",
-       "default": true
+       "type": "boolean"
       }
+     },
+     {
+      "name": "filters[name]",
+      "in": "query",
+      "required": false,
+      "description": "Search by project name. Matches projects whose `name` (as returned\nin the response) contains the given value, case-insensitively — so\nwhen project numbers are prepended, `4521`, `harbor`, and\n`4521 - harbor` all match `\"4521 - Harbor Tower\"`.",
+      "schema": {
+       "type": "string"
+      },
+      "example": "renovation"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Comma-separated list of fields to sort by, applied in order.\nPrefix a field with `-` to sort it descending. For example,\n`sort=-project_active,name` returns active projects first, then\ninactive ones, alphabetically by name within each group.\nDefaults to ascending project id when omitted. Supported fields:\n`name`, `project_active`, `tool_active`.",
+      "schema": {
+       "type": "string"
+      },
+      "example": "-project_active,name"
      }
     ],
     "responses": {
@@ -134,11 +152,26 @@
          "properties": {
           "data": {
            "type": "array",
-           "description": "Project IDs with a matching project-scoped tool.",
            "items": {
-            "type": "string",
-            "description": "ID",
-            "example": "100"
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "ID of the project."
+             },
+             "name": {
+              "type": "string",
+              "description": "Project display name. Prefixed with the project\nnumber when the company prepends project numbers and\nthe project has a number."
+             },
+             "project_active": {
+              "type": "boolean",
+              "description": "Whether the project is active."
+             },
+             "tool_active": {
+              "type": "boolean",
+              "description": "Whether the tool is active on this project."
+             }
+            }
            }
           }
          }
@@ -147,8 +180,18 @@
          "response": {
           "value": {
            "data": [
-            "100",
-            "101"
+            {
+             "id": "100",
+             "name": "1234 - Project Alpha",
+             "project_active": true,
+             "tool_active": true
+            },
+            {
+             "id": "101",
+             "name": "Project Beta",
+             "project_active": false,
+             "tool_active": false
+            }
            ]
           }
          }
@@ -373,22 +416,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets/ids',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    tool_status: 'SOME_BOOLEAN_VALUE',\n    project_status: 'SOME_BOOLEAN_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[tool_active]': 'SOME_BOOLEAN_VALUE',\n    'filters[project_active]': 'SOME_BOOLEAN_VALUE',\n    'filters[name]': 'renovation',\n    sort: '-project_active,name'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets/ids?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&tool_status=SOME_BOOLEAN_VALUE&project_status=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Btool_active%5D=SOME_BOOLEAN_VALUE&filters%5Bproject_active%5D=SOME_BOOLEAN_VALUE&filters%5Bname%5D=renovation&sort=-project_active%2Cname\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets/ids?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&tool_status=SOME_BOOLEAN_VALUE&project_status=SOME_BOOLEAN_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Btool_active%5D=SOME_BOOLEAN_VALUE&filters%5Bproject_active%5D=SOME_BOOLEAN_VALUE&filters%5Bname%5D=renovation&sort=-project_active%2Cname'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets/ids?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&tool_status=SOME_BOOLEAN_VALUE&project_status=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/project_tools/assets?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Btool_active%5D=SOME_BOOLEAN_VALUE&filters%5Bproject_active%5D=SOME_BOOLEAN_VALUE&filters%5Bname%5D=renovation&sort=-project_active%2Cname\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -397,9 +440,9 @@
     ],
     "x-changelog": [
      {
-      "summary": "Added Company Project Tools ids endpoint",
-      "description": "Returns project IDs for a company where a project-scoped tool with the given engine_name is active (both is_active and is_available true, matching Project#has_active_tool?). engine_name is a required path parameter. Supports optional tool_status and project_status boolean query params (both default true) to narrow results to inactive tools or inactive projects respectively.",
-      "endpoint": "GET /companies/{company_id}/project_tools/{engine_name}/ids",
+      "summary": "Added Company Project Tools endpoint",
+      "description": "Returns projects within a company that have a project-scoped tool for the given engine_name, including each project's display name, active state, and whether the tool is active (is_active and is_available both true, matching Project#has_active_tool?). The name is prefixed with the project number when the company has prepend_project_number enabled and the project has a number, matching GET /rest/v1.0/navigation's available_projects format. Without filters all records are returned. Optional filters[tool_active] and filters[project_active] boolean params narrow results by tool or project active state respectively, and filters[name] searches by the underlying project name (case-insensitive, partial match). Results are ordered by ascending project id by default; an optional sort param (e.g. sort=-project_active,name, for active projects first then inactive, alphabetically within each group) supports ordering by name, project_active, and/or tool_active, descending when prefixed with '-'; sort=name orders by the underlying project name.",
+      "endpoint": "GET /companies/{company_id}/project_tools/{engine_name}",
       "type": "new",
       "breaking": false,
       "datestamp": "2026-09-15",
@@ -411,7 +454,41 @@
        "stage": "beta",
        "exposure": "public"
       },
-      "link": "company-project-tools?version=2.0#list-project-ids-by-tool"
+      "link": "company-project-tools?version=2.0#list-project-tools"
+     },
+     {
+      "summary": "filters[name] matches project numbers",
+      "description": "When the company has prepend_project_number enabled, filters[name] now matches against the returned \"number - name\" value, so searching by the project number, the name, or the full \"number - name\" string all work.",
+      "endpoint": "GET /companies/{company_id}/project_tools/{engine_name}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-12",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "company-project-tools?version=2.0#list-project-tools"
+     },
+     {
+      "summary": "Increased maximum per_page to 1000",
+      "description": "per_page now accepts up to 1000 records per page (previously 100). The default remains 10.",
+      "endpoint": "GET /companies/{company_id}/project_tools/{engine_name}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-21",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "company-project-tools?version=2.0#list-project-tools"
      }
     ]
    },

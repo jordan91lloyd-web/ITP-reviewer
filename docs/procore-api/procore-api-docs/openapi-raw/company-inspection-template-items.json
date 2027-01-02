@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/companies/{company_id}/inspection_templates/{inspection_template_id}/items": {
    "parameters": [
@@ -108,7 +121,7 @@
            },
            "details": {
             "type": "string",
-            "description": "Company Item details",
+            "description": "Free-form details describing the item.",
             "example": "Company Item details"
            },
            "name": {
@@ -126,13 +139,28 @@
             "description": "Inspection Template Section ID",
             "example": 17
            },
+           "optional": {
+            "type": "boolean",
+            "description": "Whether responding to this item is optional.",
+            "example": false
+           },
+           "item_reference_ids": {
+            "type": "array",
+            "description": "IDs of the item references associated with this item.",
+            "items": {
+             "type": "integer"
+            },
+            "example": [
+             42
+            ]
+           },
            "response_set": {
             "title": "ChecklistItemResponseSet",
             "type": "object",
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the Item Response Set.",
               "example": 1
              },
              "name": {
@@ -159,14 +187,14 @@
              },
              "responses": {
               "type": "array",
-              "description": "Responses",
+              "description": "Responses that belong to this Response Set.",
               "items": {
                "title": "Checklist Response",
                "type": "object",
                "properties": {
                 "id": {
                  "type": "integer",
-                 "description": "ID",
+                 "description": "Unique identifier for the Response.",
                  "example": 1
                 },
                 "name": {
@@ -180,7 +208,8 @@
                  "enum": [
                   "conforming",
                   "non_conforming",
-                  "not_applicable"
+                  "not_applicable",
+                  "amber"
                  ],
                  "example": "non_conforming"
                 },
@@ -377,6 +406,23 @@
        "exposure": "public"
       },
       "link": "company-inspection-template-items?version=1.0#list-company-inspection-template-items"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `response_set.responses[].status` enum in response payloads.",
+      "endpoint": "GET /companies/{company_id}/inspection_templates/{inspection_template_id}/items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-07-02",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-inspection-template-items?version=1.0#list-company-inspection-template-items"
      }
     ]
    },
@@ -410,17 +456,25 @@
             "type": "string",
             "description": "Name"
            },
+           "details": {
+            "type": "string",
+            "description": "Free-form details describing the item."
+           },
+           "optional": {
+            "type": "boolean",
+            "description": "Whether responding to this item is optional."
+           },
            "position": {
             "type": "integer",
             "description": "Item position"
            },
            "section_id": {
             "type": "integer",
-            "description": "Response Set ID"
+            "description": "ID of the section the item belongs to."
            },
            "type": {
             "type": "string",
-            "description": "Item type"
+            "description": "Name of the item type; must match an existing inspection item type."
            },
            "response_set_id": {
             "type": "integer",
@@ -449,7 +503,7 @@
           },
           "details": {
            "type": "string",
-           "description": "Company Item details",
+           "description": "Free-form details describing the item.",
            "example": "Company Item details"
           },
           "name": {
@@ -467,13 +521,28 @@
            "description": "Inspection Template Section ID",
            "example": 17
           },
+          "optional": {
+           "type": "boolean",
+           "description": "Whether responding to this item is optional.",
+           "example": false
+          },
+          "item_reference_ids": {
+           "type": "array",
+           "description": "IDs of the item references associated with this item.",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            42
+           ]
+          },
           "response_set": {
            "title": "ChecklistItemResponseSet",
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Item Response Set.",
              "example": 1
             },
             "name": {
@@ -500,14 +569,14 @@
             },
             "responses": {
              "type": "array",
-             "description": "Responses",
+             "description": "Responses that belong to this Response Set.",
              "items": {
               "title": "Checklist Response",
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the Response.",
                 "example": 1
                },
                "name": {
@@ -521,7 +590,8 @@
                 "enum": [
                  "conforming",
                  "non_conforming",
-                 "not_applicable"
+                 "not_applicable",
+                 "amber"
                 ],
                 "example": "non_conforming"
                },
@@ -711,25 +781,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    inspection_template_item: {name: 'string', position: 0, section_id: 0, type: 'string', response_set_id: 0}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    inspection_template_item: {\n      name: 'string',\n      details: 'string',\n      optional: true,\n      position: 0,\n      section_id: 0,\n      type: 'string',\n      response_set_id: 0\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"position\\\":0,\\\"section_id\\\":0,\\\"type\\\":\\\"string\\\",\\\"response_set_id\\\":0}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"details\\\":\\\"string\\\",\\\"optional\\\":true,\\\"position\\\":0,\\\"section_id\\\":0,\\\"type\\\":\\\"string\\\",\\\"response_set_id\\\":0}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"inspection_template_item\":{\"name\":\"string\",\"position\":0,\"section_id\":0,\"type\":\"string\",\"response_set_id\":0}}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"inspection_template_item\":{\"name\":\"string\",\"details\":\"string\",\"optional\":true,\"position\":0,\"section_id\":0,\"type\":\"string\",\"response_set_id\":0}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"position\\\":0,\\\"section_id\\\":0,\\\"type\\\":\\\"string\\\",\\\"response_set_id\\\":0}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"details\\\":\\\"string\\\",\\\"optional\\\":true,\\\"position\\\":0,\\\"section_id\\\":0,\\\"type\\\":\\\"string\\\",\\\"response_set_id\\\":0}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -744,6 +814,23 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2024-10-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-inspection-template-items?version=1.0#create-company-inspection-template-item"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `response_set.responses[].status` enum in response payloads.",
+      "endpoint": "POST /companies/{company_id}/inspection_templates/{inspection_template_id}/items",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
       "versions": [
        "1.0"
       ],
@@ -824,7 +911,7 @@
           },
           "details": {
            "type": "string",
-           "description": "Company Item details",
+           "description": "Free-form details describing the item.",
            "example": "Company Item details"
           },
           "name": {
@@ -842,13 +929,28 @@
            "description": "Inspection Template Section ID",
            "example": 17
           },
+          "optional": {
+           "type": "boolean",
+           "description": "Whether responding to this item is optional.",
+           "example": false
+          },
+          "item_reference_ids": {
+           "type": "array",
+           "description": "IDs of the item references associated with this item.",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            42
+           ]
+          },
           "response_set": {
            "title": "ChecklistItemResponseSet",
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Item Response Set.",
              "example": 1
             },
             "name": {
@@ -875,14 +977,14 @@
             },
             "responses": {
              "type": "array",
-             "description": "Responses",
+             "description": "Responses that belong to this Response Set.",
              "items": {
               "title": "Checklist Response",
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the Response.",
                 "example": 1
                },
                "name": {
@@ -896,7 +998,8 @@
                 "enum": [
                  "conforming",
                  "non_conforming",
-                 "not_applicable"
+                 "not_applicable",
+                 "amber"
                 ],
                 "example": "non_conforming"
                },
@@ -1092,6 +1195,23 @@
        "exposure": "public"
       },
       "link": "company-inspection-template-items?version=1.0#show-company-inspection-template-item"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `response_set.responses[].status` enum in response payloads.",
+      "endpoint": "GET /companies/{company_id}/inspection_templates/{inspection_template_id}/items/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-inspection-template-items?version=1.0#show-company-inspection-template-item"
      }
     ]
    },
@@ -1125,6 +1245,10 @@
             "type": "string",
             "description": "Name"
            },
+           "details": {
+            "type": "string",
+            "description": "Free-form details describing the item."
+           },
            "response_set_id": {
             "type": "integer",
             "description": "Response Set ID"
@@ -1156,7 +1280,7 @@
           },
           "details": {
            "type": "string",
-           "description": "Company Item details",
+           "description": "Free-form details describing the item.",
            "example": "Company Item details"
           },
           "name": {
@@ -1174,13 +1298,28 @@
            "description": "Inspection Template Section ID",
            "example": 17
           },
+          "optional": {
+           "type": "boolean",
+           "description": "Whether responding to this item is optional.",
+           "example": false
+          },
+          "item_reference_ids": {
+           "type": "array",
+           "description": "IDs of the item references associated with this item.",
+           "items": {
+            "type": "integer"
+           },
+           "example": [
+            42
+           ]
+          },
           "response_set": {
            "title": "ChecklistItemResponseSet",
            "type": "object",
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the Item Response Set.",
              "example": 1
             },
             "name": {
@@ -1207,14 +1346,14 @@
             },
             "responses": {
              "type": "array",
-             "description": "Responses",
+             "description": "Responses that belong to this Response Set.",
              "items": {
               "title": "Checklist Response",
               "type": "object",
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the Response.",
                 "example": 1
                },
                "name": {
@@ -1228,7 +1367,8 @@
                 "enum": [
                  "conforming",
                  "non_conforming",
-                 "not_applicable"
+                 "not_applicable",
+                 "amber"
                 ],
                 "example": "non_conforming"
                },
@@ -1418,25 +1558,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {inspection_template_item: {name: 'string', response_set_id: 0, type: 'string'}},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    inspection_template_item: {name: 'string', details: 'string', response_set_id: 0, type: 'string'}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"response_set_id\\\":0,\\\"type\\\":\\\"string\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"details\\\":\\\"string\\\",\\\"response_set_id\\\":0,\\\"type\\\":\\\"string\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"inspection_template_item\":{\"name\":\"string\",\"response_set_id\":0,\"type\":\"string\"}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"inspection_template_item\":{\"name\":\"string\",\"details\":\"string\",\"response_set_id\":0,\"type\":\"string\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"response_set_id\\\":0,\\\"type\\\":\\\"string\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/inspection_templates/%7Binspection_template_id%7D/items/%7Bid%7D\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"inspection_template_item\\\":{\\\"name\\\":\\\"string\\\",\\\"details\\\":\\\"string\\\",\\\"response_set_id\\\":0,\\\"type\\\":\\\"string\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1451,6 +1591,23 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2024-10-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-inspection-template-items?version=1.0#update-company-inspection-template-item"
+     },
+     {
+      "summary": "Added `amber` to the item response `status` values",
+      "description": "Added `amber` to the `response_set.responses[].status` enum in response payloads.",
+      "endpoint": "PATCH /companies/{company_id}/inspection_templates/{inspection_template_id}/items/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-09-30",
       "versions": [
        "1.0"
       ],

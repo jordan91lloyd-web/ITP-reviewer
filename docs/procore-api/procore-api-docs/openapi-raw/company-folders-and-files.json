@@ -55,7 +55,7 @@
      {
       "name": "file_id",
       "in": "query",
-      "description": "The id of the File",
+      "description": "ID of the File that the new version is added to",
       "required": true,
       "schema": {
        "type": "integer"
@@ -120,6 +120,30 @@
               "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
              }
             }
+           },
+           {
+            "type": "object",
+            "title": "s3_key",
+            "required": [
+             "s3_key"
+            ],
+            "properties": {
+             "name": {
+              "type": "string",
+              "description": "Name of the file when downloaded",
+              "example": "my.pdf"
+             },
+             "notes": {
+              "type": "string",
+              "description": "Notes about the File Version",
+              "example": "This file version is good"
+             },
+             "s3_key": {
+              "type": "string",
+              "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to create the File Version from that object.",
+              "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
+             }
+            }
            }
           ]
          }
@@ -152,7 +176,7 @@
             "url": {
              "type": "string",
              "description": "File version url",
-             "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+             "example": "https://storage.procore.com/files/attachment.png"
             },
             "size": {
              "type": "integer",
@@ -169,6 +193,11 @@
              "type": "integer",
              "description": "File version number",
              "example": 1
+            },
+            "has_public_markup": {
+             "type": "boolean",
+             "description": "If true, this file version has public markup.",
+             "example": false
             }
            }
           },
@@ -207,7 +236,7 @@
               },
               "url": {
                "type": "string",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+               "example": "https://storage.procore.com/files/attachment.png"
               },
               "filename": {
                "type": "string",
@@ -443,7 +472,7 @@
             "url": {
              "type": "string",
              "description": "File version url",
-             "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+             "example": "https://storage.procore.com/files/attachment.png"
             },
             "size": {
              "type": "integer",
@@ -460,6 +489,11 @@
              "type": "integer",
              "description": "File version number",
              "example": 1
+            },
+            "has_public_markup": {
+             "type": "boolean",
+             "description": "If true, this file version has public markup.",
+             "example": false
             }
            }
           },
@@ -498,7 +532,7 @@
               },
               "url": {
                "type": "string",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+               "example": "https://storage.procore.com/files/attachment.png"
               },
               "filename": {
                "type": "string",
@@ -711,13 +745,13 @@
              },
              "is_tracked": {
               "type": "boolean",
-              "description": "Status if a file should be tracked (true/false)",
+              "description": "When true, the requesting user is added as a watcher of the File.",
               "default": false,
               "example": false
              },
              "explicit_permissions": {
               "type": "boolean",
-              "description": "Set file to private (true/false)",
+              "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
               "example": false
              },
              "description": {
@@ -731,7 +765,7 @@
              },
              "unique_name": {
               "type": "boolean",
-              "description": "Toggles automatic renaming if the file name is already taken in a folder (unique_name = true). Returns a name taken error if a file name is taken in a folder (unique_name = false).",
+              "description": "When true, the File is renamed automatically if the name is already taken in the target Folder; when false, a name-taken error is returned instead.",
               "example": true
              },
              "custom_field_%{custom_field_definition_id}": {
@@ -780,13 +814,13 @@
              },
              "is_tracked": {
               "type": "boolean",
-              "description": "Status if a file should be tracked (true/false)",
+              "description": "When true, the requesting user is added as a watcher of the File.",
               "default": false,
               "example": false
              },
              "explicit_permissions": {
               "type": "boolean",
-              "description": "Set file to private (true/false)",
+              "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
               "example": false
              },
              "description": {
@@ -796,7 +830,7 @@
              },
              "unique_name": {
               "type": "boolean",
-              "description": "Toggles automatic renaming if the file name is already taken in a folder (unique_name = true). Returns a name taken error if a file name is taken in a folder (unique_name = false).",
+              "description": "When true, the File is renamed automatically if the name is already taken in the target Folder; when false, a name-taken error is returned instead.",
               "example": true
              },
              "upload_uuid": {
@@ -828,6 +862,51 @@
                 }
                }
               ]
+             }
+            }
+           },
+           {
+            "type": "object",
+            "title": "s3_key",
+            "required": [
+             "s3_key"
+            ],
+            "properties": {
+             "parent_id": {
+              "type": "integer",
+              "description": "The ID of the parent folder to create the file in. If not set the file will be created under the root folder.",
+              "example": 12
+             },
+             "name": {
+              "type": "string",
+              "description": "The Name of the file",
+              "example": "test_file.pdf"
+             },
+             "is_tracked": {
+              "type": "boolean",
+              "description": "When true, the requesting user is added as a watcher of the File.",
+              "default": false,
+              "example": false
+             },
+             "explicit_permissions": {
+              "type": "boolean",
+              "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
+              "example": false
+             },
+             "description": {
+              "type": "string",
+              "description": "A description of the file",
+              "example": "This file is good"
+             },
+             "unique_name": {
+              "type": "boolean",
+              "description": "When true, the File is renamed automatically if the name is already taken in the target Folder; when false, a name-taken error is returned instead.",
+              "example": true
+             },
+             "s3_key": {
+              "type": "string",
+              "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to create the File from that object.",
+              "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
              }
             }
            }
@@ -908,7 +987,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -936,6 +1015,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -975,6 +1059,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -1379,7 +1468,7 @@
      {
       "name": "show_latest_version_only",
       "in": "query",
-      "description": "Show only latest File Version",
+      "description": "When true, only the most recent File Version is included in the response",
       "schema": {
        "type": "boolean"
       }
@@ -1454,7 +1543,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -1482,6 +1571,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -1521,6 +1615,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -1830,7 +1929,7 @@
      "exposure": "public"
     },
     "summary": "Update company File",
-    "description": "Update a specific File (creates a new file version).",
+    "description": "Update a specific File. Supplying file data or an upload_uuid also creates a new File Version.",
     "tags": [
      "Company Folders and Files"
     ],
@@ -1852,6 +1951,33 @@
             "description": "The ID of the parent folder to move the file to",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -1866,13 +1992,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -1884,6 +2010,16 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the new version's content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
+           },
+           "version_notes": {
+            "type": "string",
+            "description": "Notes recorded on the new File Version. Ignored unless the request also supplies new file content.",
+            "example": "Updated title block"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -1930,6 +2066,33 @@
             "description": "The ID of the parent folder to move the file to",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -1944,13 +2107,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -1966,6 +2129,16 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the new version's content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
+           },
+           "version_notes": {
+            "type": "string",
+            "description": "Notes recorded on the new File Version. Ignored unless the request also supplies new file content.",
+            "example": "Updated title block"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -2068,7 +2241,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -2096,6 +2269,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -2135,6 +2313,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -2774,49 +2957,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    file: {\n      parent_id: 12,\n      name: 'test_folder',\n      checked_out_until: '2022-08-12T12:42:34Z',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    file: {\n      parent_id: 12,\n      parent_path: {folder_id: 12, path: 'Drawings/Current', paths: ['Drawings', 'Current']},\n      name: 'test_folder',\n      checked_out_until: '2022-08-12T12:42:34Z',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      s3_key: 'companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM',\n      version_notes: 'Updated title block',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D',\n  headers: {'content-type': 'multipart/form-data; boundary=---011000010111000001101001'},\n  formData: {\n    file: '{\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D',\n  headers: {'content-type': 'multipart/form-data; boundary=---011000010111000001101001'},\n  formData: {\n    file: '{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = { 'content-type': \"multipart/form-data; boundary=---011000010111000001101001\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = { 'content-type': \"multipart/form-data; boundary=---011000010111000001101001\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\"),\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/files/%7Bid%7D\"),\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2850,7 +3033,7 @@
      "exposure": "public"
     },
     "summary": "Delete company File",
-    "description": "Delete a specific File.",
+    "description": "Delete the specified File by moving it to the recycle bin.",
     "tags": [
      "Company Folders and Files"
     ],
@@ -3285,7 +3468,7 @@
      "exposure": "public"
     },
     "summary": "List company Folders and Files",
-    "description": "Return a list of Folders and Files associated with a specific Company.",
+    "description": "Return the Company's root Folder together with the Folders and Files directly inside it.",
     "tags": [
      "Company Folders and Files"
     ],
@@ -3350,7 +3533,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -3398,7 +3581,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
               "nullable": true
              },
              "name_with_path": {
@@ -3427,7 +3610,7 @@
              },
              "is_deleted": {
               "type": "boolean",
-              "description": "File is in the recycle bin status",
+              "description": "Whether the Folder is in the recycle bin.",
               "example": false
              },
              "is_recycle_bin": {
@@ -3622,7 +3805,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
               "nullable": true
              },
              "checked_out_by": {
@@ -3649,6 +3832,11 @@
               "type": "string",
               "description": "Type of the file.",
               "example": "PDF"
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "description": "If true, the current file version has public markup.",
+              "example": false
              },
              "file_versions": {
               "type": "array",
@@ -3688,6 +3876,11 @@
                    "type": "integer",
                    "description": "File version number.",
                    "example": 1
+                  },
+                  "has_public_markup": {
+                   "type": "boolean",
+                   "description": "If true, this file version has public markup.",
+                   "example": false
                   }
                  }
                 },
@@ -3871,7 +4064,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -4174,6 +4367,13 @@
             "description": "Set folder to private (true/false)",
             "example": true
            },
+           "checked_out_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Check out the folder until the specified time. Send null to clear an existing check out.",
+            "example": "2022-08-12T12:42:34Z",
+            "nullable": true
+           },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
             "example": "custom field value",
@@ -4249,7 +4449,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -4278,7 +4478,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -4543,25 +4743,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders',\n  headers: {'content-type': 'application/json'},\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders',\n  headers: {'content-type': 'application/json'},\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      checked_out_until: '2022-08-12T12:42:34Z',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/folders\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/folders\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders\"),\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders\"),\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4608,7 +4808,7 @@
      "exposure": "public"
     },
     "summary": "Show company Folder",
-    "description": "Show detail on a specific Folder.",
+    "description": "Show detail on a specific Folder together with the Folders and Files directly inside it.",
     "tags": [
      "Company Folders and Files"
     ],
@@ -4673,7 +4873,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -4721,7 +4921,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
               "nullable": true
              },
              "name_with_path": {
@@ -4750,7 +4950,7 @@
              },
              "is_deleted": {
               "type": "boolean",
-              "description": "File is in the recycle bin status",
+              "description": "Whether the Folder is in the recycle bin.",
               "example": false
              },
              "is_recycle_bin": {
@@ -4945,7 +5145,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
               "nullable": true
              },
              "checked_out_by": {
@@ -4972,6 +5172,11 @@
               "type": "string",
               "description": "Type of the file.",
               "example": "PDF"
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "description": "If true, the current file version has public markup.",
+              "example": false
              },
              "file_versions": {
               "type": "array",
@@ -5011,6 +5216,11 @@
                    "type": "integer",
                    "description": "File version number.",
                    "example": 1
+                  },
+                  "has_public_markup": {
+                   "type": "boolean",
+                   "description": "If true, this file version has public markup.",
+                   "example": false
                   }
                  }
                 },
@@ -5194,7 +5404,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -5497,6 +5707,13 @@
             "description": "Set folder to private (true/false)",
             "example": true
            },
+           "checked_out_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Check out the folder until the specified time. Send null to clear an existing check out.",
+            "example": "2022-08-12T12:42:34Z",
+            "nullable": true
+           },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
             "example": "custom field value",
@@ -5572,7 +5789,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -5620,7 +5837,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
               "nullable": true
              },
              "name_with_path": {
@@ -5649,7 +5866,7 @@
              },
              "is_deleted": {
               "type": "boolean",
-              "description": "File is in the recycle bin status",
+              "description": "Whether the Folder is in the recycle bin.",
               "example": false
              },
              "is_recycle_bin": {
@@ -5844,7 +6061,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
               "nullable": true
              },
              "checked_out_by": {
@@ -5871,6 +6088,11 @@
               "type": "string",
               "description": "Type of the file.",
               "example": "PDF"
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "description": "If true, the current file version has public markup.",
+              "example": false
              },
              "file_versions": {
               "type": "array",
@@ -5910,6 +6132,11 @@
                    "type": "integer",
                    "description": "File version number.",
                    "example": 1
+                  },
+                  "has_public_markup": {
+                   "type": "boolean",
+                   "description": "If true, this file version has public markup.",
+                   "example": false
                   }
                  }
                 },
@@ -6093,7 +6320,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -6358,25 +6585,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      checked_out_until: '2022-08-12T12:42:34Z',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/folders/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -6410,7 +6637,7 @@
      "exposure": "public"
     },
     "summary": "Delete company Folder",
-    "description": "Delete the specified Folder by moving it to the recycle bin.",
+    "description": "Delete the specified Folder by moving it to the recycle bin. The root Folder and the recycle bin itself cannot be deleted.",
     "tags": [
      "Company Folders and Files"
     ],

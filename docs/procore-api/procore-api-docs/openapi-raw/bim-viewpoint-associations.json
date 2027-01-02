@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "Create Viewpoint and Procore Item association",
-    "description": "A BIM Viewpoint can be associated with other procore items. This API endpoint creates that association.",
+    "description": "Associates a BIM Viewpoint with a Procore item. The item must reference the same BIM File as the viewpoint.",
     "tags": [
      "BIM Viewpoints"
     ],
@@ -46,7 +46,8 @@
         "title": "Body",
         "type": "object",
         "required": [
-         "project_id"
+         "project_id",
+         "procore_item"
         ],
         "properties": {
          "project_id": {
@@ -57,7 +58,7 @@
          "procore_item": {
           "title": "Procore item details",
           "type": "object",
-          "description": "Details of Procore item to be linked to a BimViewpoint",
+          "description": "Procore item to associate with the BIM Viewpoint.",
           "required": [
            "item_id",
            "item_type"
@@ -65,12 +66,12 @@
           "properties": {
            "item_id": {
             "type": "integer",
-            "description": "Id of the Procore item to be associated",
+            "description": "ID of the Procore item to associate with the BIM Viewpoint.",
             "example": 1
            },
            "item_type": {
             "type": "string",
-            "description": "Type of the Procore item to be associated",
+            "description": "Type of the Procore item to associate.",
             "example": "CoordinationIssue",
             "enum": [
              "BimModelRevision",
@@ -80,7 +81,7 @@
            },
            "primary": {
             "type": "boolean",
-            "description": "Set as primary viewpoint for the procore item. Only applicable for BimModelRevision",
+            "description": "Whether to set this viewpoint as the home viewpoint of the BIM Model Revision. Only applies when `item_type` is `BimModelRevision`.",
             "example": true
            }
           }
@@ -320,7 +321,7 @@
      {
       "name": "item_id",
       "in": "query",
-      "description": "Procore Item ID",
+      "description": "ID of the Procore item to dissociate from the BIM Viewpoint.",
       "required": true,
       "schema": {
        "type": "integer"
@@ -329,7 +330,7 @@
      {
       "name": "item_type",
       "in": "query",
-      "description": "Procore Item Type",
+      "description": "Type of the Procore item to dissociate.",
       "required": true,
       "schema": {
        "type": "string",
@@ -443,6 +444,38 @@
      },
      "404": {
       "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
       "content": {
        "application/json": {
         "schema": {

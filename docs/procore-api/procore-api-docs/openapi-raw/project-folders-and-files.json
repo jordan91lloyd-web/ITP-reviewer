@@ -18,6 +18,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/file_versions": {
    "post": {
@@ -49,6 +62,15 @@
       "schema": {
        "type": "integer"
       }
+     },
+     {
+      "name": "client_created_at",
+      "in": "query",
+      "description": "Timestamp of the version the client last saw. When the File's current version is newer, the request is rejected with a 409.",
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
      }
     ],
     "requestBody": {
@@ -77,6 +99,11 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
            }
           }
          }
@@ -111,6 +138,11 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
            }
           }
          }
@@ -143,7 +175,7 @@
             "url": {
              "type": "string",
              "description": "File version url",
-             "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+             "example": "https://storage.procore.com/files/attachment.png"
             },
             "size": {
              "type": "integer",
@@ -160,6 +192,11 @@
              "type": "integer",
              "description": "File version number",
              "example": 1
+            },
+            "has_public_markup": {
+             "type": "boolean",
+             "description": "If true, this file version has public markup.",
+             "example": false
             }
            }
           },
@@ -198,7 +235,7 @@
               },
               "url": {
                "type": "string",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+               "example": "https://storage.procore.com/files/attachment.png"
               },
               "filename": {
                "type": "string",
@@ -319,6 +356,37 @@
        }
       }
      },
+     "409": {
+      "description": "Conflict. The supplied `client_created_at` is older than the File's current version on the server.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "description": "Returned when `client_created_at` is older than the File's current version, meaning another version was uploaded since the client last read the File.",
+         "properties": {
+          "errors": {
+           "type": "string",
+           "example": "File version may be conflicting with the latest on the server."
+          },
+          "error_type": {
+           "type": "string",
+           "example": "FileVersionConflict"
+          },
+          "file": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "ID of the File whose version conflicted.",
+             "example": 12
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
      "default": {
       "description": "Unexpected error",
       "content": {
@@ -357,49 +425,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/file_versions',\n  qs: {project_id: 'SOME_INTEGER_VALUE', file_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file_version: {\n      name: 'my.pdf',\n      notes: 'This file version is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/file_versions',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    file_id: 'SOME_INTEGER_VALUE',\n    client_created_at: 'SOME_STRING_VALUE'\n  },\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file_version: {\n      name: 'my.pdf',\n      notes: 'This file version is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      s3_key: 'companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file_version\\\":{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file_version\\\":{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file_version\":{\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\"}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file_version\":{\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file_version\\\":{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file_version\\\":{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/file_versions',\n  qs: {project_id: 'SOME_INTEGER_VALUE', file_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file_version: '{\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/file_versions',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    file_id: 'SOME_INTEGER_VALUE',\n    client_created_at: 'SOME_STRING_VALUE'\n  },\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file_version: '{\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file_version\\\"\\r\\n\\r\\n{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file_version\\\"\\r\\n\\r\\n{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file_version={\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\"}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file_version={\"name\":\"my.pdf\",\"notes\":\"This file version is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file_version\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/file_versions?project_id=SOME_INTEGER_VALUE&file_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"name\\\":\\\"my.pdf\\\",\\\"notes\\\":\\\"This file version is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file_version\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -505,7 +573,7 @@
             "url": {
              "type": "string",
              "description": "File version url",
-             "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+             "example": "https://storage.procore.com/files/attachment.png"
             },
             "size": {
              "type": "integer",
@@ -522,6 +590,11 @@
              "type": "integer",
              "description": "File version number",
              "example": 1
+            },
+            "has_public_markup": {
+             "type": "boolean",
+             "description": "If true, this file version has public markup.",
+             "example": false
             }
            }
           },
@@ -560,7 +633,7 @@
               },
               "url": {
                "type": "string",
-               "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/companies/1/RR1NG2IB4MRGTEU1CGP3LVZM7L?sig=uj51h1460qjsx8a0hpb58o2zryzy7hrw65ushnj0muiqcdmcvuu6t4pefd922xb7"
+               "example": "https://storage.procore.com/files/attachment.png"
               },
               "filename": {
                "type": "string",
@@ -732,6 +805,14 @@
       "schema": {
        "type": "integer"
       }
+     },
+     {
+      "name": "reject_zero_byte_file",
+      "in": "query",
+      "description": "When true, an upload whose stored object is zero bytes is rejected instead of being saved.",
+      "schema": {
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -751,6 +832,33 @@
             "description": "The ID of the parent folder to create the file in. If not set the file will be created under the root folder.",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -758,13 +866,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -774,13 +882,18 @@
            },
            "unique_name": {
             "type": "boolean",
-            "description": "Toggles automatic renaming if the file name is already taken in a folder (unique_name = true). Returns a name taken error if a file name is taken in a folder (unique_name = false).",
+            "description": "When true, the File is renamed automatically if the name is already taken in the target Folder; when false, a name-taken error is returned instead.",
             "example": true
            },
            "upload_uuid": {
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -827,6 +940,33 @@
             "description": "The ID of the parent folder to create the file in. If not set the file will be created under the root folder.",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -834,13 +974,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -854,13 +994,18 @@
            },
            "unique_name": {
             "type": "boolean",
-            "description": "Toggles automatic renaming if the file name is already taken in a folder (unique_name = true). Returns a name taken error if a file name is taken in a folder (unique_name = false).",
+            "description": "When true, the File is renamed automatically if the name is already taken in the target Folder; when false, a name-taken error is returned instead.",
             "example": true
            },
            "upload_uuid": {
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -964,7 +1109,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -992,6 +1137,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -1031,6 +1181,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -1343,49 +1498,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/files',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file: {\n      parent_id: 12,\n      name: 'test_file.pdf',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      unique_name: true,\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/files',\n  qs: {project_id: 'SOME_INTEGER_VALUE', reject_zero_byte_file: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file: {\n      parent_id: 12,\n      parent_path: {folder_id: 12, path: 'Drawings/Current', paths: ['Drawings', 'Current']},\n      name: 'test_file.pdf',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      unique_name: true,\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      s3_key: 'companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/files?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/files',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file: '{\"parent_id\":12,\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/files',\n  qs: {project_id: 'SOME_INTEGER_VALUE', reject_zero_byte_file: 'SOME_BOOLEAN_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file: '{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/files?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_file.pdf\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"unique_name\":true,\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files?project_id=SOME_INTEGER_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_file.pdf\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"unique_name\\\":true,\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1460,6 +1615,23 @@
        "exposure": "public"
       },
       "link": "project-folders-and-files?version=1.0#create-project-file"
+     },
+     {
+      "summary": "Upload Files governs project file creation",
+      "description": "Creating a project file requires the Upload Files granular permission (`upload_files`). A request that includes `file.parent_path` uploads a folder of files and requires Upload a Folder (`upload_folder`) instead. Create a Folder (`create_folder`) no longer authorizes this endpoint.",
+      "endpoint": "POST /files",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-folders-and-files?version=1.0#create-project-file"
      }
     ]
    },
@@ -1524,6 +1696,20 @@
       "description": "Show only latest File version",
       "schema": {
        "type": "boolean"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "Response projection.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "viewable_url",
+        "web_normal",
+        "sync_compact"
+       ]
       }
      }
     ],
@@ -1596,7 +1782,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -1624,6 +1810,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -1663,6 +1854,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -1942,22 +2138,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    show_latest_version_only: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    show_latest_version_only: 'SOME_BOOLEAN_VALUE',\n    view: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&show_latest_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1985,6 +2181,23 @@
       "schema": {
        "type": "integer"
       }
+     },
+     {
+      "name": "client_created_at",
+      "in": "query",
+      "description": "Timestamp of the version the client last saw. When the File's current version is newer, the request is rejected with a 409.",
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "reject_zero_byte_file",
+      "in": "query",
+      "description": "When true, an upload whose stored object is zero bytes is rejected instead of being saved.",
+      "schema": {
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -2005,6 +2218,33 @@
             "description": "The ID of the parent folder to move the file to",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -2019,13 +2259,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -2037,6 +2277,16 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the new version's content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
+           },
+           "version_notes": {
+            "type": "string",
+            "description": "Notes recorded on the new File Version. Ignored unless the request also supplies new file content.",
+            "example": "Updated title block"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -2083,6 +2333,33 @@
             "description": "The ID of the parent folder to move the file to",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
            "name": {
             "type": "string",
             "description": "The Name of the file",
@@ -2097,13 +2374,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a file should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the File.",
             "default": false,
             "example": false
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set file to private (true/false)",
+            "description": "When true, the File is given its own permission set instead of inheriting from its parent Folder.",
             "example": false
            },
            "description": {
@@ -2119,6 +2396,16 @@
             "type": "string",
             "description": "UUID referencing a previously completed Upload. This is the recommended approach  for file uploads. See Company Uploads or Project Uploads endpoints for instructions  on how to use uploads. You should not use both data and upload_uuid fields in the same request.",
             "example": "1QJ83Q56CVQR4X3C0JG7YV86F8"
+           },
+           "s3_key": {
+            "type": "string",
+            "description": "Key of an object already uploaded to storage, used in place of data or upload_uuid to supply the new version's content.",
+            "example": "companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM"
+           },
+           "version_notes": {
+            "type": "string",
+            "description": "Notes recorded on the new File Version. Ignored unless the request also supplies new file content.",
+            "example": "Updated title block"
            },
            "custom_field_%{custom_field_definition_id}": {
             "description": "Value of the custom field. The data type of the value passed in corresponds with the data_type of the Custom Field Definition.\nFor a lov_entry data_type the value passed in should be the ID of one of the Custom Field Definition's LOV Entries. For a lov_entries data_type the value passed in should be an array of IDs of the Custom Field Definition's LOV Entries.",
@@ -2221,7 +2508,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
            "nullable": true
           },
           "checked_out_by": {
@@ -2249,6 +2536,11 @@
            "type": "string",
            "description": "File type",
            "example": "PDF"
+          },
+          "has_public_markup": {
+           "type": "boolean",
+           "description": "If true, the current file version has public markup.",
+           "example": false
           },
           "file_versions": {
            "type": "array",
@@ -2288,6 +2580,11 @@
                 "type": "integer",
                 "description": "File version number",
                 "example": 1
+               },
+               "has_public_markup": {
+                "type": "boolean",
+                "description": "If true, this file version has public markup.",
+                "example": false
                }
               }
              },
@@ -2563,7 +2860,7 @@
       }
      },
      "409": {
-      "description": "Conflict",
+      "description": "Conflict. The File is checked out by another user, or the supplied `client_created_at` is older than the current version on the server.",
       "content": {
        "application/json": {
         "schema": {
@@ -2927,49 +3224,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file: {\n      parent_id: 12,\n      name: 'test_folder',\n      checked_out_until: '2022-08-12T12:42:34Z',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    client_created_at: 'SOME_STRING_VALUE',\n    reject_zero_byte_file: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    file: {\n      parent_id: 12,\n      parent_path: {folder_id: 12, path: 'Drawings/Current', paths: ['Drawings', 'Current']},\n      name: 'test_folder',\n      checked_out_until: '2022-08-12T12:42:34Z',\n      is_tracked: false,\n      explicit_permissions: false,\n      description: 'This file is good',\n      upload_uuid: '1QJ83Q56CVQR4X3C0JG7YV86F8',\n      s3_key: 'companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM',\n      version_notes: 'Updated title block',\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"file\":{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"file\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      },
      {
       "id": "node_request",
       "mimeType": "multipart/form-data",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file: '{\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/files/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    client_created_at: 'SOME_STRING_VALUE',\n    reject_zero_byte_file: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'multipart/form-data; boundary=---011000010111000001101001'\n  },\n  formData: {\n    file: '{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "multipart/form-data",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"-----011000010111000001101001\\r\\nContent-Disposition: form-data; name=\\\"file\\\"\\r\\n\\r\\n{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\\r\\n-----011000010111000001101001--\\r\\n\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"multipart/form-data; boundary=---011000010111000001101001\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "multipart/form-data",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: multipart/form-data' \\\n  --form 'file={\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"name\":\"test_folder\",\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"is_tracked\":false,\"explicit_permissions\":false,\"description\":\"This file is good\",\"data\":\"string\",\"upload_uuid\":\"1QJ83Q56CVQR4X3C0JG7YV86F8\",\"s3_key\":\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\",\"version_notes\":\"Updated title block\",\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "multipart/form-data",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/files/%7Bid%7D?project_id=SOME_INTEGER_VALUE&client_created_at=SOME_STRING_VALUE&reject_zero_byte_file=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new MultipartFormDataContent\n    {\n        new StringContent(\"{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"name\\\":\\\"test_folder\\\",\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"is_tracked\\\":false,\\\"explicit_permissions\\\":false,\\\"description\\\":\\\"This file is good\\\",\\\"data\\\":\\\"string\\\",\\\"upload_uuid\\\":\\\"1QJ83Q56CVQR4X3C0JG7YV86F8\\\",\\\"s3_key\\\":\\\"companies/32/01H8XGJWBWBAQ4X9S0PC7T5ZQM\\\",\\\"version_notes\\\":\\\"Updated title block\\\",\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}\")\n        {\n            Headers =\n            {\n                ContentDisposition = new ContentDispositionHeaderValue(\"form-data\")\n                {\n                    Name = \"file\",\n                }\n            }\n        },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -3242,6 +3539,19 @@
       "schema": {
        "type": "boolean"
       }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "Response projection.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "web_normal",
+        "sync_compact"
+       ]
+      }
      }
     ],
     "responses": {
@@ -3287,7 +3597,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -3335,7 +3645,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
               "nullable": true
              },
              "name_with_path": {
@@ -3364,7 +3674,7 @@
              },
              "is_deleted": {
               "type": "boolean",
-              "description": "File is in the recycle bin status",
+              "description": "Whether the Folder is in the recycle bin.",
               "example": false
              },
              "is_recycle_bin": {
@@ -3559,7 +3869,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
               "nullable": true
              },
              "checked_out_by": {
@@ -3586,6 +3896,11 @@
               "type": "string",
               "description": "Type of the file.",
               "example": "PDF"
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "description": "If true, the current file version has public markup.",
+              "example": false
              },
              "file_versions": {
               "type": "array",
@@ -3625,6 +3940,11 @@
                    "type": "integer",
                    "description": "File version number.",
                    "example": 1
+                  },
+                  "has_public_markup": {
+                   "type": "boolean",
+                   "description": "If true, this file version has public markup.",
+                   "example": false
                   }
                  }
                 },
@@ -3808,7 +4128,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -4040,22 +4360,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/folders',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    exclude_folders: 'SOME_BOOLEAN_VALUE',\n    exclude_files: 'SOME_BOOLEAN_VALUE',\n    show_latest_file_version_only: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/folders',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    exclude_folders: 'SOME_BOOLEAN_VALUE',\n    exclude_files: 'SOME_BOOLEAN_VALUE',\n    show_latest_file_version_only: 'SOME_BOOLEAN_VALUE',\n    view: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4105,6 +4425,45 @@
             "description": "The ID of the parent folder to create the folder in. If not set the folder will be created under the root folder.",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
+           "created_by_id": {
+            "type": "integer",
+            "description": "ID of the user recorded as the Folder's creator. Defaults to the requesting user. Accepted on create only.",
+            "example": 160586
+           },
+           "checked_out_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Check out the Folder until the specified time. Send null to clear an existing check out.",
+            "example": "2022-08-12T12:42:34Z",
+            "nullable": true
+           },
            "name": {
             "type": "string",
             "description": "The Name of the folder",
@@ -4112,13 +4471,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a folder should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the Folder.",
             "default": false,
             "example": true
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set folder to private (true/false)",
+            "description": "When true, the Folder is given its own permission set instead of inheriting from its parent Folder.",
             "example": true
            },
            "custom_field_%{custom_field_definition_id}": {
@@ -4197,7 +4556,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -4226,7 +4585,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -4491,30 +4850,49 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/folders',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/folders',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    folder: {\n      parent_id: 12,\n      parent_path: {folder_id: 12, path: 'Drawings/Current', paths: ['Drawings', 'Current']},\n      created_by_id: 160586,\n      checked_out_until: '2022-08-12T12:42:34Z',\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"created_by_id\\\":160586,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"created_by_id\":160586,\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"created_by_id\\\":160586,\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
     "x-procore-kong-tags": [
      "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Upload a Folder governs project folder uploads that include a parent path",
+      "description": "Creating a project folder with `folder.parent_path` requires the Upload a Folder granular permission (`upload_folder`). Creating a folder without a parent path still requires Create a Folder (`create_folder`).",
+      "endpoint": "POST /folders",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "project-folders-and-files?version=1.0#create-project-folder"
+     }
     ]
    },
    "parameters": [
@@ -4558,7 +4936,7 @@
      "exposure": "public"
     },
     "summary": "Show Project Folder",
-    "description": "Show detail on the specified folder. Must be either true or false.",
+    "description": "Show detail on the specified folder.",
     "tags": [
      "Project Folders and Files"
     ],
@@ -4594,6 +4972,19 @@
       "description": "Show only the latest file version. Must be either true or false.",
       "schema": {
        "type": "boolean"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "description": "Response projection.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "normal",
+        "web_normal",
+        "sync_compact"
+       ]
       }
      }
     ],
@@ -4640,7 +5031,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -4688,7 +5079,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
               "nullable": true
              },
              "name_with_path": {
@@ -4717,7 +5108,7 @@
              },
              "is_deleted": {
               "type": "boolean",
-              "description": "File is in the recycle bin status",
+              "description": "Whether the Folder is in the recycle bin.",
               "example": false
              },
              "is_recycle_bin": {
@@ -4912,7 +5303,7 @@
              },
              "tracked_folder": {
               "type": "object",
-              "description": "Folder watchers",
+              "description": "The watched Folder that makes this File tracked — the File itself or its nearest watched ancestor. Null when the File is not tracked.",
               "nullable": true
              },
              "checked_out_by": {
@@ -4939,6 +5330,11 @@
               "type": "string",
               "description": "Type of the file.",
               "example": "PDF"
+             },
+             "has_public_markup": {
+              "type": "boolean",
+              "description": "If true, the current file version has public markup.",
+              "example": false
              },
              "file_versions": {
               "type": "array",
@@ -4978,6 +5374,11 @@
                    "type": "integer",
                    "description": "File version number.",
                    "example": 1
+                  },
+                  "has_public_markup": {
+                   "type": "boolean",
+                   "description": "If true, this file version has public markup.",
+                   "example": false
                   }
                  }
                 },
@@ -5161,7 +5562,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -5393,22 +5794,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    exclude_folders: 'SOME_BOOLEAN_VALUE',\n    exclude_files: 'SOME_BOOLEAN_VALUE',\n    show_latest_file_version_only: 'SOME_BOOLEAN_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D',\n  qs: {\n    project_id: 'SOME_INTEGER_VALUE',\n    exclude_folders: 'SOME_BOOLEAN_VALUE',\n    exclude_files: 'SOME_BOOLEAN_VALUE',\n    show_latest_file_version_only: 'SOME_BOOLEAN_VALUE',\n    view: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE&exclude_folders=SOME_BOOLEAN_VALUE&exclude_files=SOME_BOOLEAN_VALUE&show_latest_file_version_only=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -5455,6 +5856,40 @@
             "description": "The ID of the parent folder to move the folder to.",
             "example": 12
            },
+           "parent_path": {
+            "type": "object",
+            "description": "Target parent folder expressed as a path instead of `parent_id`. Folders along the path that do not exist yet are created, which requires permission to upload folders.",
+            "properties": {
+             "folder_id": {
+              "type": "integer",
+              "description": "Folder the path is resolved from. Defaults to the root folder.",
+              "example": 12
+             },
+             "path": {
+              "type": "string",
+              "description": "Slash-separated folder names.",
+              "example": "Drawings/Current"
+             },
+             "paths": {
+              "type": "array",
+              "description": "Folder names as separate segments. Takes precedence over `path`.",
+              "items": {
+               "type": "string"
+              },
+              "example": [
+               "Drawings",
+               "Current"
+              ]
+             }
+            }
+           },
+           "checked_out_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Check out the Folder until the specified time. Send null to clear an existing check out.",
+            "example": "2022-08-12T12:42:34Z",
+            "nullable": true
+           },
            "name": {
             "type": "string",
             "description": "The Name of the folder",
@@ -5462,13 +5897,13 @@
            },
            "is_tracked": {
             "type": "boolean",
-            "description": "Status if a folder should be tracked (true/false)",
+            "description": "When true, the requesting user is added as a watcher of the Folder.",
             "default": false,
             "example": true
            },
            "explicit_permissions": {
             "type": "boolean",
-            "description": "Set folder to private (true/false)",
+            "description": "When true, the Folder is given its own permission set instead of inheriting from its parent Folder.",
             "example": true
            },
            "custom_field_%{custom_field_definition_id}": {
@@ -5547,7 +5982,7 @@
           },
           "tracked_folder": {
            "type": "object",
-           "description": "Folder watchers",
+           "description": "The watched Folder that makes this Folder tracked — either this Folder or its nearest watched ancestor. Null when the Folder is not tracked.",
            "nullable": true
           },
           "name_with_path": {
@@ -5576,7 +6011,7 @@
           },
           "is_deleted": {
            "type": "boolean",
-           "description": "File is in the recycle bin status",
+           "description": "Whether the Folder is in the recycle bin.",
            "example": false
           },
           "is_recycle_bin": {
@@ -5841,25 +6276,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    folder: {\n      parent_id: 12,\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D',\n  qs: {project_id: 'SOME_INTEGER_VALUE'},\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    folder: {\n      parent_id: 12,\n      parent_path: {folder_id: 12, path: 'Drawings/Current', paths: ['Drawings', 'Current']},\n      checked_out_until: '2022-08-12T12:42:34Z',\n      name: 'test_folder',\n      is_tracked: true,\n      explicit_permissions: true,\n      'custom_field_%{custom_field_definition_id}': 'custom field value'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
+      "content": "curl --request PATCH \\\n  --url 'https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"folder\":{\"parent_id\":12,\"parent_path\":{\"folder_id\":12,\"path\":\"Drawings/Current\",\"paths\":[\"Drawings\",\"Current\"]},\"checked_out_until\":\"2022-08-12T12:42:34Z\",\"name\":\"test_folder\",\"is_tracked\":true,\"explicit_permissions\":true,\"custom_field_%{custom_field_definition_id}\":\"custom field value\"}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/folders/%7Bid%7D?project_id=SOME_INTEGER_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"folder\\\":{\\\"parent_id\\\":12,\\\"parent_path\\\":{\\\"folder_id\\\":12,\\\"path\\\":\\\"Drawings/Current\\\",\\\"paths\\\":[\\\"Drawings\\\",\\\"Current\\\"]},\\\"checked_out_until\\\":\\\"2022-08-12T12:42:34Z\\\",\\\"name\\\":\\\"test_folder\\\",\\\"is_tracked\\\":true,\\\"explicit_permissions\\\":true,\\\"custom_field_%{custom_field_definition_id}\\\":\\\"custom field value\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

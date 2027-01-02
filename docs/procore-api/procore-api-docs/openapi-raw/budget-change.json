@@ -571,7 +571,7 @@
      "exposure": "public"
     },
     "summary": "Create a budget change",
-    "description": "Create a new budget change with adjustments.",
+    "description": "Create a budget change with adjustments. Each adjustment row (type change_event) can carry line items (type budget_change) whose non-zero amounts have the opposite sign to the adjustment and whose absolute total does not exceed the adjustment's. When the project's budget configuration has net_zero_budget_change_required on, the adjustments of the whole budget change must total zero.",
     "tags": [
      "Budget Change"
     ],
@@ -609,9 +609,26 @@
           "description": "Description of budget change in HTML format",
           "example": "<p>bla bla <em>description</em></p>"
          },
+         "budget_change_type_id": {
+          "type": "integer",
+          "description": "ID of the Budget Change Type for this budget change.",
+          "example": 12,
+          "nullable": true
+         },
+         "prime_contract_id": {
+          "type": "integer",
+          "description": "ID of the prime contract this budget change bills against. Ignored unless the project allows billable budget changes.",
+          "example": 4501,
+          "nullable": true
+         },
+         "custom_fields": {
+          "type": "object",
+          "description": "Custom field values for the budget change, keyed by custom field.",
+          "additionalProperties": true
+         },
          "adjustment_line_items": {
           "type": "array",
-          "description": "List of budget change line items. todo this key be renamed to line_items in the future",
+          "description": "Adjustments (type change_event) and their line items (type budget_change). A line item's non-zero amount must have the opposite sign to its adjustment.",
           "items": {
            "type": "object",
            "description": "Budget Change Adjustment line item",
@@ -624,7 +641,7 @@
             },
             "adjustment_number": {
              "type": "integer",
-             "description": "Number of this adjustment",
+             "description": "Number of the adjustment this row belongs to. Required on a new budget_change row; assigned automatically for a new change_event row when omitted.",
              "example": 5
             },
             "wbs_code_id": {
@@ -660,7 +677,7 @@
             },
             "type": {
              "type": "string",
-             "description": "Used to identify type of line item. id uniquess is guaranteed per type.\n\nNOTE: To add an Adjustment Line Item with the type budget_change for an adjustment_number, an Adjustment Line item with the type change_event must be created for the same adjustment_number.",
+             "description": "Role of the row: change_event is an adjustment and budget_change is a line item under the adjustment with the same adjustment_number. Required on every row (not enforced by the schema); a budget_change row fails unless its adjustment exists or is created in the same request.",
              "example": "change_event",
              "enum": [
               "change_event",
@@ -679,7 +696,7 @@
             },
             "amount": {
              "type": "number",
-             "description": "Estimated cost amount",
+             "description": "Amount of the row. Null or an empty value is stored as 0.",
              "example": 500
             },
             "change_event_line_item_id": {
@@ -687,6 +704,86 @@
              "description": "ID for the change event line item associated with the adjustment",
              "example": 860001,
              "nullable": true
+            },
+            "tax_code_ids": {
+             "type": "array",
+             "description": "IDs of tax codes applied to this adjustment.",
+             "items": {
+              "type": "integer"
+             },
+             "example": [
+              101
+             ]
+            },
+            "budget_change_adjustment_line_items": {
+             "type": "array",
+             "description": "Line items nested under this adjustment; each is saved as a budget_change row with this row's adjustment_number. Only read on change_event rows.",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID of an existing line item to update or delete.",
+                "example": 5701
+               },
+               "ref": {
+                "type": "string",
+                "description": "Identifier used to map this line item to its result or errors in the response.",
+                "example": "li-1"
+               },
+               "wbs_code_id": {
+                "type": "integer",
+                "description": "ID of the budget code (WBS code) the line item moves budget from or to.",
+                "example": 56
+               },
+               "amount": {
+                "type": "number",
+                "description": "Amount of the line item; must have the opposite sign to its adjustment.",
+                "example": -500
+               },
+               "quantity": {
+                "type": "number",
+                "description": "Quantity of the line item.",
+                "example": 1
+               },
+               "unit_cost": {
+                "type": "number",
+                "description": "Unit cost of the line item.",
+                "example": 500
+               },
+               "uom": {
+                "type": "string",
+                "description": "Unit of measure.",
+                "example": "Ea"
+               },
+               "calculation_strategy": {
+                "type": "string",
+                "description": "Cost calculation strategy.",
+                "example": "manual",
+                "enum": [
+                 "automatic",
+                 "manual"
+                ]
+               },
+               "description": {
+                "type": "string",
+                "description": "Description of the line item.",
+                "example": "Move from contingency",
+                "nullable": true
+               },
+               "comment": {
+                "type": "string",
+                "description": "Comment on the line item.",
+                "example": "Approved by PM",
+                "nullable": true
+               },
+               "_delete": {
+                "type": "boolean",
+                "description": "When true, deletes the line item given by id.",
+                "example": false
+               }
+              }
+             }
             }
            }
           }
@@ -1270,25 +1367,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes',\n  headers: {'content-type': 'application/json'},\n  body: {\n    number: 10,\n    status: 'draft',\n    title: 'Equipment',\n    description: '<p>bla bla <em>description</em></p>',\n    adjustment_line_items: [\n      {\n        ref: 'item56',\n        adjustment_number: 5,\n        wbs_code_id: 56,\n        description: 'Foobar',\n        comment: 'Baz',\n        calculation_strategy: 'manual',\n        quantity: 1,\n        type: 'change_event',\n        uom: 'Ea',\n        unit_cost: 500,\n        amount: 500,\n        change_event_line_item_id: 860001\n      }\n    ],\n    prostore_file_ids: [123],\n    production_quantities: [\n      {\n        comment: 'Baz',\n        cost_code_id: 56,\n        description: 'Foobar',\n        quantity: 1,\n        ref: 'item56',\n        uom: 'Ea',\n        change_event_production_quantity_id: 1\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes',\n  headers: {'content-type': 'application/json'},\n  body: {\n    number: 10,\n    status: 'draft',\n    title: 'Equipment',\n    description: '<p>bla bla <em>description</em></p>',\n    budget_change_type_id: 12,\n    prime_contract_id: 4501,\n    custom_fields: {},\n    adjustment_line_items: [\n      {\n        ref: 'item56',\n        adjustment_number: 5,\n        wbs_code_id: 56,\n        description: 'Foobar',\n        comment: 'Baz',\n        calculation_strategy: 'manual',\n        quantity: 1,\n        type: 'change_event',\n        uom: 'Ea',\n        unit_cost: 500,\n        amount: 500,\n        change_event_line_item_id: 860001,\n        tax_code_ids: [101],\n        budget_change_adjustment_line_items: [\n          {\n            id: 5701,\n            ref: 'li-1',\n            wbs_code_id: 56,\n            amount: -500,\n            quantity: 1,\n            unit_cost: 500,\n            uom: 'Ea',\n            calculation_strategy: 'manual',\n            description: 'Move from contingency',\n            comment: 'Approved by PM',\n            _delete: false\n          }\n        ]\n      }\n    ],\n    prostore_file_ids: [123],\n    production_quantities: [\n      {\n        comment: 'Baz',\n        cost_code_id: 56,\n        description: 'Foobar',\n        quantity: 1,\n        ref: 'item56',\n        uom: 'Ea',\n        change_event_production_quantity_id: 1\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"adjustment_line_items\\\":[{\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"type\\\":\\\"change_event\\\",\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/budget_changes\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"budget_change_type_id\\\":12,\\\"prime_contract_id\\\":4501,\\\"custom_fields\\\":{},\\\"adjustment_line_items\\\":[{\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"type\\\":\\\"change_event\\\",\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"tax_code_ids\\\":[101],\\\"budget_change_adjustment_line_items\\\":[{\\\"id\\\":5701,\\\"ref\\\":\\\"li-1\\\",\\\"wbs_code_id\\\":56,\\\"amount\\\":-500,\\\"quantity\\\":1,\\\"unit_cost\\\":500,\\\"uom\\\":\\\"Ea\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"description\\\":\\\"Move from contingency\\\",\\\"comment\\\":\\\"Approved by PM\\\",\\\"_delete\\\":false}]}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/budget_changes\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes \\\n  --header 'content-type: application/json' \\\n  --data '{\"number\":10,\"status\":\"draft\",\"title\":\"Equipment\",\"description\":\"<p>bla bla <em>description</em></p>\",\"adjustment_line_items\":[{\"ref\":\"item56\",\"adjustment_number\":5,\"wbs_code_id\":56,\"description\":\"Foobar\",\"comment\":\"Baz\",\"calculation_strategy\":\"manual\",\"quantity\":1,\"type\":\"change_event\",\"uom\":\"Ea\",\"unit_cost\":500,\"amount\":500,\"change_event_line_item_id\":860001}],\"prostore_file_ids\":[123],\"production_quantities\":[{\"comment\":\"Baz\",\"cost_code_id\":56,\"description\":\"Foobar\",\"quantity\":1,\"ref\":\"item56\",\"uom\":\"Ea\",\"change_event_production_quantity_id\":1}]}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes \\\n  --header 'content-type: application/json' \\\n  --data '{\"number\":10,\"status\":\"draft\",\"title\":\"Equipment\",\"description\":\"<p>bla bla <em>description</em></p>\",\"budget_change_type_id\":12,\"prime_contract_id\":4501,\"custom_fields\":{},\"adjustment_line_items\":[{\"ref\":\"item56\",\"adjustment_number\":5,\"wbs_code_id\":56,\"description\":\"Foobar\",\"comment\":\"Baz\",\"calculation_strategy\":\"manual\",\"quantity\":1,\"type\":\"change_event\",\"uom\":\"Ea\",\"unit_cost\":500,\"amount\":500,\"change_event_line_item_id\":860001,\"tax_code_ids\":[101],\"budget_change_adjustment_line_items\":[{\"id\":5701,\"ref\":\"li-1\",\"wbs_code_id\":56,\"amount\":-500,\"quantity\":1,\"unit_cost\":500,\"uom\":\"Ea\",\"calculation_strategy\":\"manual\",\"description\":\"Move from contingency\",\"comment\":\"Approved by PM\",\"_delete\":false}]}],\"prostore_file_ids\":[123],\"production_quantities\":[{\"comment\":\"Baz\",\"cost_code_id\":56,\"description\":\"Foobar\",\"quantity\":1,\"ref\":\"item56\",\"uom\":\"Ea\",\"change_event_production_quantity_id\":1}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes\"),\n    Content = new StringContent(\"{\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"adjustment_line_items\\\":[{\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"type\\\":\\\"change_event\\\",\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes\"),\n    Content = new StringContent(\"{\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"budget_change_type_id\\\":12,\\\"prime_contract_id\\\":4501,\\\"custom_fields\\\":{},\\\"adjustment_line_items\\\":[{\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"type\\\":\\\"change_event\\\",\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"tax_code_ids\\\":[101],\\\"budget_change_adjustment_line_items\\\":[{\\\"id\\\":5701,\\\"ref\\\":\\\"li-1\\\",\\\"wbs_code_id\\\":56,\\\"amount\\\":-500,\\\"quantity\\\":1,\\\"unit_cost\\\":500,\\\"uom\\\":\\\"Ea\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"description\\\":\\\"Move from contingency\\\",\\\"comment\\\":\\\"Approved by PM\\\",\\\"_delete\\\":false}]}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1439,6 +1536,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2023-10-20",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-change?version=1.0#create-a-budget-change"
+     },
+     {
+      "summary": "Document adjustment row roles, sign rule, Draft-only edits and type ID",
+      "description": "Adds budget_change_type_id, prime_contract_id, custom_fields, tax_code_ids and nested\nline items to the create and update bodies, and documents the change_event and\nbudget_change row roles, the sign and net-zero rules, and Draft-only edits.",
+      "endpoint": "POST /projects/{project_id}/budget_changes",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
       "versions": [
        "1.0"
       ],
@@ -2359,7 +2473,7 @@
      "exposure": "public"
     },
     "summary": "Update information of a Budget Change",
-    "description": "Update information of a Budget Change",
+    "description": "Update a budget change and its adjustments, using the same sign and net-zero rules as create. Adjustments can be changed only while the budget change is in Draft and has not been sent to ERP; number, title and description can change outside Draft only when the same request sets status to draft.",
     "tags": [
      "Budget Change"
     ],
@@ -2402,9 +2516,26 @@
           "description": "Description of budget change in HTML format",
           "example": "<p>bla bla <em>description</em></p>"
          },
+         "budget_change_type_id": {
+          "type": "integer",
+          "description": "ID of the Budget Change Type for this budget change.",
+          "example": 12,
+          "nullable": true
+         },
+         "prime_contract_id": {
+          "type": "integer",
+          "description": "ID of the prime contract this budget change bills against. Ignored unless the project allows billable budget changes.",
+          "example": 4501,
+          "nullable": true
+         },
+         "custom_fields": {
+          "type": "object",
+          "description": "Custom field values for the budget change, keyed by custom field.",
+          "additionalProperties": true
+         },
          "adjustment_line_items": {
           "type": "array",
-          "description": "List of budget change adjustments",
+          "description": "Adjustments (type change_event) and their line items (type budget_change). A line item's non-zero amount must have the opposite sign to its adjustment.",
           "items": {
            "type": "object",
            "description": "Budget Change Adjustment line item",
@@ -2417,7 +2548,7 @@
             },
             "type": {
              "type": "string",
-             "description": "Used to identify type of line item. id uniqueness is guaranteed per type\n\nNOTE: To update an Adjustment Line Item with the type budget_change for an adjustment_number, an Adjustment Line item with the type change_event must exist for the same adjustment_number.",
+             "description": "Role of the row: change_event is an adjustment and budget_change is a line item under the adjustment with the same adjustment_number. Required on every row (not enforced by the schema); a budget_change row fails unless its adjustment exists or is created in the same request.",
              "example": "change_event",
              "enum": [
               "change_event",
@@ -2478,7 +2609,7 @@
             },
             "amount": {
              "type": "number",
-             "description": "Estimated cost amount",
+             "description": "Amount of the row. Null or an empty value is stored as 0.",
              "example": 500
             },
             "change_event_line_item_id": {
@@ -2486,6 +2617,86 @@
              "description": "ID for the change event line item associated with the adjustment",
              "example": 860001,
              "nullable": true
+            },
+            "tax_code_ids": {
+             "type": "array",
+             "description": "IDs of tax codes applied to this adjustment.",
+             "items": {
+              "type": "integer"
+             },
+             "example": [
+              101
+             ]
+            },
+            "budget_change_adjustment_line_items": {
+             "type": "array",
+             "description": "Line items nested under this adjustment; each is saved as a budget_change row with this row's adjustment_number. Only read on change_event rows.",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "ID of an existing line item to update or delete.",
+                "example": 5701
+               },
+               "ref": {
+                "type": "string",
+                "description": "Identifier used to map this line item to its result or errors in the response.",
+                "example": "li-1"
+               },
+               "wbs_code_id": {
+                "type": "integer",
+                "description": "ID of the budget code (WBS code) the line item moves budget from or to.",
+                "example": 56
+               },
+               "amount": {
+                "type": "number",
+                "description": "Amount of the line item; must have the opposite sign to its adjustment.",
+                "example": -500
+               },
+               "quantity": {
+                "type": "number",
+                "description": "Quantity of the line item.",
+                "example": 1
+               },
+               "unit_cost": {
+                "type": "number",
+                "description": "Unit cost of the line item.",
+                "example": 500
+               },
+               "uom": {
+                "type": "string",
+                "description": "Unit of measure.",
+                "example": "Ea"
+               },
+               "calculation_strategy": {
+                "type": "string",
+                "description": "Cost calculation strategy.",
+                "example": "manual",
+                "enum": [
+                 "automatic",
+                 "manual"
+                ]
+               },
+               "description": {
+                "type": "string",
+                "description": "Description of the line item.",
+                "example": "Move from contingency",
+                "nullable": true
+               },
+               "comment": {
+                "type": "string",
+                "description": "Comment on the line item.",
+                "example": "Approved by PM",
+                "nullable": true
+               },
+               "_delete": {
+                "type": "boolean",
+                "description": "When true, deletes the line item given by id.",
+                "example": false
+               }
+              }
+             }
             },
             "_delete": {
              "type": "boolean",
@@ -3303,25 +3514,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    id: 1,\n    number: 10,\n    status: 'draft',\n    title: 'Equipment',\n    description: '<p>bla bla <em>description</em></p>',\n    adjustment_line_items: [\n      {\n        id: 56,\n        type: 'change_event',\n        ref: 'item56',\n        adjustment_number: 5,\n        wbs_code_id: 56,\n        description: 'Foobar',\n        comment: 'Baz',\n        calculation_strategy: 'manual',\n        quantity: 1,\n        uom: 'Ea',\n        unit_cost: 500,\n        amount: 500,\n        change_event_line_item_id: 860001,\n        _delete: true\n      }\n    ],\n    prostore_file_ids: [123],\n    production_quantities: [\n      {\n        id: 56,\n        comment: 'Baz',\n        cost_code_id: 56,\n        description: 'Foobar',\n        quantity: 1,\n        ref: 'item56',\n        uom: 'Ea',\n        change_event_production_quantity_id: 1,\n        _delete: true\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    id: 1,\n    number: 10,\n    status: 'draft',\n    title: 'Equipment',\n    description: '<p>bla bla <em>description</em></p>',\n    budget_change_type_id: 12,\n    prime_contract_id: 4501,\n    custom_fields: {},\n    adjustment_line_items: [\n      {\n        id: 56,\n        type: 'change_event',\n        ref: 'item56',\n        adjustment_number: 5,\n        wbs_code_id: 56,\n        description: 'Foobar',\n        comment: 'Baz',\n        calculation_strategy: 'manual',\n        quantity: 1,\n        uom: 'Ea',\n        unit_cost: 500,\n        amount: 500,\n        change_event_line_item_id: 860001,\n        tax_code_ids: [101],\n        budget_change_adjustment_line_items: [\n          {\n            id: 5701,\n            ref: 'li-1',\n            wbs_code_id: 56,\n            amount: -500,\n            quantity: 1,\n            unit_cost: 500,\n            uom: 'Ea',\n            calculation_strategy: 'manual',\n            description: 'Move from contingency',\n            comment: 'Approved by PM',\n            _delete: false\n          }\n        ],\n        _delete: true\n      }\n    ],\n    prostore_file_ids: [123],\n    production_quantities: [\n      {\n        id: 56,\n        comment: 'Baz',\n        cost_code_id: 56,\n        description: 'Foobar',\n        quantity: 1,\n        ref: 'item56',\n        uom: 'Ea',\n        change_event_production_quantity_id: 1,\n        _delete: true\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"id\\\":1,\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"adjustment_line_items\\\":[{\\\"id\\\":56,\\\"type\\\":\\\"change_event\\\",\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"_delete\\\":true}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"id\\\":56,\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1,\\\"_delete\\\":true}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"id\\\":1,\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"budget_change_type_id\\\":12,\\\"prime_contract_id\\\":4501,\\\"custom_fields\\\":{},\\\"adjustment_line_items\\\":[{\\\"id\\\":56,\\\"type\\\":\\\"change_event\\\",\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"tax_code_ids\\\":[101],\\\"budget_change_adjustment_line_items\\\":[{\\\"id\\\":5701,\\\"ref\\\":\\\"li-1\\\",\\\"wbs_code_id\\\":56,\\\"amount\\\":-500,\\\"quantity\\\":1,\\\"unit_cost\\\":500,\\\"uom\\\":\\\"Ea\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"description\\\":\\\"Move from contingency\\\",\\\"comment\\\":\\\"Approved by PM\\\",\\\"_delete\\\":false}],\\\"_delete\\\":true}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"id\\\":56,\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1,\\\"_delete\\\":true}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"id\":1,\"number\":10,\"status\":\"draft\",\"title\":\"Equipment\",\"description\":\"<p>bla bla <em>description</em></p>\",\"adjustment_line_items\":[{\"id\":56,\"type\":\"change_event\",\"ref\":\"item56\",\"adjustment_number\":5,\"wbs_code_id\":56,\"description\":\"Foobar\",\"comment\":\"Baz\",\"calculation_strategy\":\"manual\",\"quantity\":1,\"uom\":\"Ea\",\"unit_cost\":500,\"amount\":500,\"change_event_line_item_id\":860001,\"_delete\":true}],\"prostore_file_ids\":[123],\"production_quantities\":[{\"id\":56,\"comment\":\"Baz\",\"cost_code_id\":56,\"description\":\"Foobar\",\"quantity\":1,\"ref\":\"item56\",\"uom\":\"Ea\",\"change_event_production_quantity_id\":1,\"_delete\":true}]}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"id\":1,\"number\":10,\"status\":\"draft\",\"title\":\"Equipment\",\"description\":\"<p>bla bla <em>description</em></p>\",\"budget_change_type_id\":12,\"prime_contract_id\":4501,\"custom_fields\":{},\"adjustment_line_items\":[{\"id\":56,\"type\":\"change_event\",\"ref\":\"item56\",\"adjustment_number\":5,\"wbs_code_id\":56,\"description\":\"Foobar\",\"comment\":\"Baz\",\"calculation_strategy\":\"manual\",\"quantity\":1,\"uom\":\"Ea\",\"unit_cost\":500,\"amount\":500,\"change_event_line_item_id\":860001,\"tax_code_ids\":[101],\"budget_change_adjustment_line_items\":[{\"id\":5701,\"ref\":\"li-1\",\"wbs_code_id\":56,\"amount\":-500,\"quantity\":1,\"unit_cost\":500,\"uom\":\"Ea\",\"calculation_strategy\":\"manual\",\"description\":\"Move from contingency\",\"comment\":\"Approved by PM\",\"_delete\":false}],\"_delete\":true}],\"prostore_file_ids\":[123],\"production_quantities\":[{\"id\":56,\"comment\":\"Baz\",\"cost_code_id\":56,\"description\":\"Foobar\",\"quantity\":1,\"ref\":\"item56\",\"uom\":\"Ea\",\"change_event_production_quantity_id\":1,\"_delete\":true}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"id\\\":1,\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"adjustment_line_items\\\":[{\\\"id\\\":56,\\\"type\\\":\\\"change_event\\\",\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"_delete\\\":true}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"id\\\":56,\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1,\\\"_delete\\\":true}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/budget_changes/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"id\\\":1,\\\"number\\\":10,\\\"status\\\":\\\"draft\\\",\\\"title\\\":\\\"Equipment\\\",\\\"description\\\":\\\"<p>bla bla <em>description</em></p>\\\",\\\"budget_change_type_id\\\":12,\\\"prime_contract_id\\\":4501,\\\"custom_fields\\\":{},\\\"adjustment_line_items\\\":[{\\\"id\\\":56,\\\"type\\\":\\\"change_event\\\",\\\"ref\\\":\\\"item56\\\",\\\"adjustment_number\\\":5,\\\"wbs_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"comment\\\":\\\"Baz\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"quantity\\\":1,\\\"uom\\\":\\\"Ea\\\",\\\"unit_cost\\\":500,\\\"amount\\\":500,\\\"change_event_line_item_id\\\":860001,\\\"tax_code_ids\\\":[101],\\\"budget_change_adjustment_line_items\\\":[{\\\"id\\\":5701,\\\"ref\\\":\\\"li-1\\\",\\\"wbs_code_id\\\":56,\\\"amount\\\":-500,\\\"quantity\\\":1,\\\"unit_cost\\\":500,\\\"uom\\\":\\\"Ea\\\",\\\"calculation_strategy\\\":\\\"manual\\\",\\\"description\\\":\\\"Move from contingency\\\",\\\"comment\\\":\\\"Approved by PM\\\",\\\"_delete\\\":false}],\\\"_delete\\\":true}],\\\"prostore_file_ids\\\":[123],\\\"production_quantities\\\":[{\\\"id\\\":56,\\\"comment\\\":\\\"Baz\\\",\\\"cost_code_id\\\":56,\\\"description\\\":\\\"Foobar\\\",\\\"quantity\\\":1,\\\"ref\\\":\\\"item56\\\",\\\"uom\\\":\\\"Ea\\\",\\\"change_event_production_quantity_id\\\":1,\\\"_delete\\\":true}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

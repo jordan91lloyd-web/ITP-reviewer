@@ -22,8 +22,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Creates a container from shipment line items.",
-    "description": "Creates a new container (package) from the specified shipment line items.\r\nThe line items must belong to an existing shipment in the project.",
+    "summary": "Create container",
+    "description": "Creates a container from the specified line items.",
     "operationId": "Shipments_CreateContainerFromLineItems",
     "parameters": [
      {
@@ -760,8 +760,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Sets a modifier on shipment line items.",
-    "description": "Sets or clears a modifier value (such as a line warning or identifier) on one or more shipment line items.",
+    "summary": "Set line item modifier",
+    "description": "Sets a modifier on one or more line items.",
     "operationId": "Shipments_SetLineItemModifier",
     "parameters": [
      {
@@ -1228,8 +1228,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Updates properties on a single shipment.",
-    "description": "Updates header fields on a shipment document such as title, delivery date, notes, and status.\r\nUse status transitions to move the shipment through its workflow states.",
+    "summary": "Update shipment",
+    "description": "Updates header fields. Set `void` to true to void a Final shipment and all its lines (admin only, requires the void feature flag).",
     "operationId": "Shipments_PatchShipment",
     "parameters": [
      {
@@ -1408,6 +1408,15 @@
               "type": "string",
               "nullable": true
              },
+             "shipment_reference": {
+              "type": "string",
+              "nullable": true
+             },
+             "void": {
+              "type": "boolean",
+              "description": "When true, voids the shipment header and all associated lines.",
+              "nullable": true
+             },
              "order_id": {
               "type": "string",
               "nullable": true
@@ -1466,6 +1475,7 @@
               "IN_TRANSIT",
               "DELIVERED",
               "TRANSFER_RECEIVED",
+              "VOID",
               "STARTED"
              ],
              "type": "string"
@@ -1523,6 +1533,10 @@
              "nullable": true
             },
             "delivery_instructions": {
+             "type": "string",
+             "nullable": true
+            },
+            "shipment_reference": {
              "type": "string",
              "nullable": true
             },
@@ -1923,25 +1937,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    properties_to_add: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_update: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_delete: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    name: 'string',\n    description: 'string',\n    notes: 'string',\n    estimated_delivery_at: '2019-08-24T14:15:22Z',\n    delivery_location: 0,\n    status: 'DRAFT',\n    vendor: 'string',\n    order_id: 'string',\n    relatedOrderId: '09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    properties_to_add: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_update: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_delete: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    name: 'string',\n    description: 'string',\n    notes: 'string',\n    estimated_delivery_at: '2019-08-24T14:15:22Z',\n    delivery_location: 0,\n    status: 'DRAFT',\n    vendor: 'string',\n    shipment_reference: 'string',\n    void: true,\n    order_id: 'string',\n    relatedOrderId: '09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"delivery_location\\\":0,\\\"status\\\":\\\"DRAFT\\\",\\\"vendor\\\":\\\"string\\\",\\\"order_id\\\":\\\"string\\\",\\\"relatedOrderId\\\":\\\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"delivery_location\\\":0,\\\"status\\\":\\\"DRAFT\\\",\\\"vendor\\\":\\\"string\\\",\\\"shipment_reference\\\":\\\"string\\\",\\\"void\\\":true,\\\"order_id\\\":\\\"string\\\",\\\"relatedOrderId\\\":\\\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"properties_to_add\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_update\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_delete\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"name\":\"string\",\"description\":\"string\",\"notes\":\"string\",\"estimated_delivery_at\":\"2019-08-24T14:15:22Z\",\"delivery_location\":0,\"status\":\"DRAFT\",\"vendor\":\"string\",\"order_id\":\"string\",\"relatedOrderId\":\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\"}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"properties_to_add\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_update\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_delete\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"name\":\"string\",\"description\":\"string\",\"notes\":\"string\",\"estimated_delivery_at\":\"2019-08-24T14:15:22Z\",\"delivery_location\":0,\"status\":\"DRAFT\",\"vendor\":\"string\",\"shipment_reference\":\"string\",\"void\":true,\"order_id\":\"string\",\"relatedOrderId\":\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"delivery_location\\\":0,\\\"status\\\":\\\"DRAFT\\\",\\\"vendor\\\":\\\"string\\\",\\\"order_id\\\":\\\"string\\\",\\\"relatedOrderId\\\":\\\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"delivery_location\\\":0,\\\"status\\\":\\\"DRAFT\\\",\\\"vendor\\\":\\\"string\\\",\\\"shipment_reference\\\":\\\"string\\\",\\\"void\\\":true,\\\"order_id\\\":\\\"string\\\",\\\"relatedOrderId\\\":\\\"09a978c2-9ab8-401e-a1ce-4ac1faa5c0c0\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1953,8 +1967,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Recycles a shipment by marking it as recycled.",
-    "description": "Performs a soft delete (recycle) of the shipment. Shipments in a posted (Final) status cannot be recycled.\r\nRecycled shipments can be restored from the recycle bin by an admin user.",
+    "summary": "Recycle shipment",
+    "description": "Soft-deletes a shipment. Cannot recycle shipments in Final status.",
     "operationId": "Shipments_RecycleShipment",
     "parameters": [
      {
@@ -2372,8 +2386,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get shipment header details",
-    "description": "Returns the header information for a specific shipment including status, delivery details, and dynamic properties.\r\nSupports view types: Extended (default) and Normal.",
+    "summary": "Get header",
+    "description": "Returns the header information for a specific shipment.",
     "operationId": "Shipments_GetShipmentHeaderDetails",
     "parameters": [
      {
@@ -2389,7 +2403,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Extended)",
       "schema": {
        "enum": [
         "Normal",
@@ -2460,6 +2474,7 @@
                   "IN_TRANSIT",
                   "DELIVERED",
                   "TRANSFER_RECEIVED",
+                  "VOID",
                   "STARTED"
                  ],
                  "type": "string"
@@ -2517,6 +2532,10 @@
                  "nullable": true
                 },
                 "delivery_instructions": {
+                 "type": "string",
+                 "nullable": true
+                },
+                "shipment_reference": {
                  "type": "string",
                  "nullable": true
                 },
@@ -2588,6 +2607,7 @@
                   "IN_TRANSIT",
                   "DELIVERED",
                   "TRANSFER_RECEIVED",
+                  "VOID",
                   "STARTED"
                  ],
                  "type": "string"
@@ -2645,6 +2665,10 @@
                  "nullable": true
                 },
                 "delivery_instructions": {
+                 "type": "string",
+                 "nullable": true
+                },
+                "shipment_reference": {
                  "type": "string",
                  "nullable": true
                 },
@@ -3101,8 +3125,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Bulk-updates line items on a single shipment.",
-    "description": "Currently Date and Quantity are supported.\r\nUpdates Date and Quantity across multiple line items for a single shipment in a single request.\r\nEach update must include the line item GUID and the fields to update.",
+    "summary": "Bulk update line items",
+    "description": "Updates multiple line items for the specified shipment.",
     "operationId": "Shipments_PatchLines",
     "parameters": [
      {
@@ -3554,8 +3578,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all line items for a specific shipment",
-    "description": "Returns line items for the specified shipment.\r\nUse view=Receiving to get the receiving view (with PO line linkage and remaining-to-receive amounts);\r\nthe default view returns standard line items with connected document details.",
+    "summary": "List line items",
+    "description": "Returns line items for the specified shipment.\r\nUse view=Receiving to get the receiving view (with PO line linkage and remaining-to-receive amounts);\r\nthe default view returns standard line items with connected document details.\r\nThe material property and associated document filters apply to the default view only.",
     "operationId": "Shipments_GetAllPaginatedLineItemsForShipment",
     "parameters": [
      {
@@ -3569,6 +3593,15 @@
       }
      },
      {
+      "name": "filters[show_void]",
+      "in": "query",
+      "description": "Whether to include line items with VOID line status.\r\nDefaults to true.",
+      "schema": {
+       "type": "boolean"
+      },
+      "required": false
+     },
+     {
       "name": "filters[status]",
       "in": "query",
       "description": "Filter by shipment status(es)",
@@ -3579,6 +3612,7 @@
          "IN_TRANSIT",
          "DELIVERED",
          "TRANSFER_RECEIVED",
+         "VOID",
          "STARTED"
         ],
         "type": "string"
@@ -3598,19 +3632,45 @@
       "required": false
      },
      {
+      "name": "filters[associated_document_ids]",
+      "in": "query",
+      "description": "Comma-separated list of associated document GUIDs (receipts or defects). Returns only shipment lines linked to at least one of them.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[associated_document_type]",
+      "in": "query",
+      "description": "Comma-separated list of document types restricting filters[associated_document_ids]. When omitted, an id matches receipts and defects.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "RECEIPT",
+         "DEFECT"
+        ],
+        "type": "string",
+        "description": "Document types accepted by `filters[associated_document_type]` on the shipment detail line items endpoint.\r\nEach member carries its Core.Models.ResourceType value, so a cast converts between the two."
+       }
+      },
+      "required": false
+     },
+     {
       "name": "filters[estimated_delivery_date]",
       "in": "query",
-      "description": "Date range for filtering by estimated delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "Date range for filtering by estimated delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Normal",
@@ -3636,10 +3696,37 @@
      {
       "name": "filters[columns]",
       "in": "query",
-      "description": "Comma-separated list of dynamic columns to include in the response",
+      "description": "Optional columns to include: vendor, labels",
       "schema": {
        "type": "string",
-       "description": "Comma-separated list of dynamic columns to include in the response"
+       "description": "Optional columns to include: vendor, labels"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_key]",
+      "in": "query",
+      "description": "Filter by material property key. Ignored unless filters[material_property_value] is also supplied.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_value]",
+      "in": "query",
+      "description": "Filter by material property value. Ignored unless filters[material_property_key] is also supplied. Format depends on filters[material_property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_type]",
+      "in": "query",
+      "description": "Restricts filters[material_property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[material_property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
+      "schema": {
+       "type": "string"
       },
       "required": false
      },
@@ -3760,6 +3847,11 @@
                 "format": "double",
                 "nullable": true
                },
+               "previous_quantity": {
+                "type": "number",
+                "format": "double",
+                "nullable": true
+               },
                "quantity_received": {
                 "type": "number",
                 "format": "double",
@@ -3774,6 +3866,17 @@
                  "IN_TRANSIT",
                  "DELIVERED",
                  "TRANSFER_RECEIVED",
+                 "VOID",
+                 "STARTED"
+                ],
+                "type": "string"
+               },
+               "document_status": {
+                "enum": [
+                 "IN_TRANSIT",
+                 "DELIVERED",
+                 "TRANSFER_RECEIVED",
+                 "VOID",
                  "STARTED"
                 ],
                 "type": "string"
@@ -3808,6 +3911,10 @@
                 "additionalProperties": {
                  "type": "string"
                 },
+                "nullable": true
+               },
+               "notes": {
+                "type": "string",
                 "nullable": true
                }
               },
@@ -4216,22 +4323,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items',\n  qs: {\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[estimated_delivery_date]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    'filters[receipt_id]': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items',\n  qs: {\n    'filters[show_void]': 'SOME_BOOLEAN_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[associated_document_type]': 'SOME_ARRAY_VALUE',\n    'filters[estimated_delivery_date]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    'filters[material_property_key]': 'SOME_STRING_VALUE',\n    'filters[material_property_value]': 'SOME_STRING_VALUE',\n    'filters[material_property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    'filters[receipt_id]': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bestimated_delivery_date%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4257,8 +4364,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Updates a line item of a shipment.",
-    "description": "This method applies partial updates to a line item within a shipment. The request body should\r\n            specify only the fields  to be updated. If the operation is successful, the updated line item details are\r\n            returned.",
+    "summary": "Update line item",
+    "description": "Updates a single line item for the specified shipment. Set `void` to true to void a line on a Final shipment (admin only, requires the void feature flag).",
     "operationId": "Shipments_PatchLine",
     "parameters": [
      {
@@ -4318,6 +4425,16 @@
           "description": "The date and time to update for the shipment line. Specify null to leave the date and time\r\n            unchanged.",
           "format": "date-time",
           "nullable": true
+         },
+         "void": {
+          "type": "boolean",
+          "description": "When true, voids the shipment line by setting its shipped quantity to zero.",
+          "nullable": true
+         },
+         "notes": {
+          "type": "string",
+          "description": "Optional notes stored on the line when voiding. Ignored for non-void updates.",
+          "nullable": true
          }
         },
         "additionalProperties": false,
@@ -4375,6 +4492,11 @@
              "format": "double",
              "nullable": true
             },
+            "previous_quantity": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
             "quantity_received": {
              "type": "number",
              "format": "double",
@@ -4389,6 +4511,17 @@
               "IN_TRANSIT",
               "DELIVERED",
               "TRANSFER_RECEIVED",
+              "VOID",
+              "STARTED"
+             ],
+             "type": "string"
+            },
+            "document_status": {
+             "enum": [
+              "IN_TRANSIT",
+              "DELIVERED",
+              "TRANSFER_RECEIVED",
+              "VOID",
               "STARTED"
              ],
              "type": "string"
@@ -4423,6 +4556,10 @@
              "additionalProperties": {
               "type": "string"
              },
+             "nullable": true
+            },
+            "notes": {
+             "type": "string",
              "nullable": true
             }
            },
@@ -4791,25 +4928,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {quantity: 0.1, date: '2019-08-24T14:15:22Z'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {quantity: 0.1, date: '2019-08-24T14:15:22Z', void: true, notes: 'string'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"quantity\\\":0.1,\\\"date\\\":\\\"2019-08-24T14:15:22Z\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"quantity\\\":0.1,\\\"date\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"void\\\":true,\\\"notes\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"quantity\":0.1,\"date\":\"2019-08-24T14:15:22Z\"}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"quantity\":0.1,\"date\":\"2019-08-24T14:15:22Z\",\"void\":true,\"notes\":\"string\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"quantity\\\":0.1,\\\"date\\\":\\\"2019-08-24T14:15:22Z\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bshipment_id%7D/line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"quantity\\\":0.1,\\\"date\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"void\\\":true,\\\"notes\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4821,8 +4958,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Deletes a line item from a draft shipment.",
-    "description": "Deletes a line item from a draft shipment. Line items can only be deleted when the shipment is in Draft status (not locked).\r\nThe line item is marked as recycled (sets is_recycled = true).",
+    "summary": "Delete line item",
+    "description": "Removes a line item from a draft shipment.",
     "operationId": "Shipments_DeleteDraftShipment",
     "parameters": [
      {
@@ -5195,8 +5332,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Updates properties on multiple shipment line items.",
-    "description": "Updates properties across multiple shipment line items in a single request.\r\nEach update must include the line item GUID and the fields to update.",
+    "summary": "Bulk update cross-shipment line items",
+    "description": "Updates multiple line items across shipments.",
     "operationId": "Shipments_PatchLineInBulk",
     "parameters": [
      {
@@ -5652,8 +5789,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Adds bulk line items to a shipment from a purchase order.",
-    "description": "Creates multiple shipment line items from existing purchase order line items in a single request.\r\nThe shipment must not be in a posted (Final) status for line items to be added.",
+    "summary": "Bulk add line items from PO",
+    "description": "Creates line items from purchase order line items.",
     "operationId": "Shipments_AddBulkLineItemsFromPo",
     "parameters": [
      {
@@ -6182,8 +6319,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Verifies if a shipment can be deleted by checking for connected documents.",
-    "description": "Checks if there are documents directly connected to this shipment (e.g., receipts referencing this shipment).\r\nIf connected documents are found, the shipment cannot be deleted.\r\nIf no connected documents are found, the shipment can be safely deleted.",
+    "summary": "Verify deletion",
+    "description": "Checks if the shipment can be safely deleted by examining connected resources.",
     "operationId": "Shipments_VerifyDeletion",
     "parameters": [
      {
@@ -6791,8 +6928,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Add up to 100 comments to a shipment",
-    "description": "Adds one or more comments to a shipment document.\r\nA maximum of 100 comments can be added in a single request.",
+    "summary": "Add comments",
+    "description": "Add comments. Maximum 100 per request.",
     "operationId": "Shipments_AddComment",
     "parameters": [
      {
@@ -7306,13 +7443,397 @@
    ],
    "x-compliance-level": "full"
   },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/materials_mgmt/shipments/{id}/line_items/bulk_delete": {
+   "delete": {
+    "tags": [
+     "Shipments"
+    ],
+    "summary": "Delete line items",
+    "description": "Deletes line items from a Draft or Ready for Review shipment.\r\nPermanently deletes 1 to 100 line items. The request body is a JSON array of line item ids.\r\nEvery id must be unique and belong to the shipment. The delete is all or nothing.",
+    "operationId": "Shipments_BulkDeleteShipmentLines",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "description": "The shipment that owns the line items.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "The company identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "description": "The project identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "description": "The line item ids to delete.",
+     "content": {
+      "application/json": {
+       "schema": {
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     }
+    },
+    "x-doc": {
+     "stage": "ga",
+     "visibility": "public",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items/bulk_delete',\n  headers: {'content-type': 'application/json'},\n  body: ['497f6eca-6276-4993-bfeb-53cbbbba6f08'],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items/bulk_delete\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items/bulk_delete \\\n  --header 'content-type: application/json' \\\n  --data '[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/%7Bid%7D/line_items/bulk_delete\"),\n    Content = new StringContent(\"[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
   "/rest/v2.0/companies/{company_id}/projects/{project_id}/materials_mgmt/shipments/{id}/attachments": {
    "post": {
     "tags": [
      "Shipments"
     ],
-    "summary": "Adds attachments to a shipment resource.",
-    "description": "Either provide a file_id already obtained from the File Access Service (FAS), or omit it to have FAS create a new file record. The response includes the file_id and, when FAS creates the record, an upload URL the client uses to upload the file content.",
+    "summary": "Add attachments",
+    "description": "Provide a file_id from the file upload API, or omit it to create a new file record and return an upload URL.",
     "operationId": "Shipments_AddAttachmentsToResource",
     "parameters": [
      {
@@ -7829,8 +8350,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Deletes attachments from a shipment resource.",
-    "description": "Removes one or more attachments from the shipment by their file IDs.\r\nThe attachment records are removed from the database. The system attempts to delete the underlying files from storage; storage deletion failures are not surfaced to the caller.",
+    "summary": "Delete attachments",
+    "description": "Remove attachments.",
     "operationId": "Shipments_DeleteAttachmentsFromResource",
     "parameters": [
      {
@@ -8242,8 +8763,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Update an attachment's metadata",
-    "description": "Updates the metadata of an existing attachment on a shipment resource, such as its description or name.",
+    "summary": "Update attachment",
+    "description": "Updates attachment metadata.",
     "operationId": "Shipments_UpdateAttachmentOfResource",
     "parameters": [
      {
@@ -8770,8 +9291,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get details of attachments for a shipment",
-    "description": "Returns metadata for all attachments associated with the specified shipment, including file name, MIME type, and download URL.",
+    "summary": "List attachments",
+    "description": "Returns metadata for all attachments associated with the specified shipment.",
     "operationId": "Shipments_GetAllAttachmentsForResource",
     "parameters": [
      {
@@ -9267,8 +9788,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Creates a new shipment.",
-    "description": "This method handles HTTP POST requests and returns different response types based on the\r\n            outcome of the operation. A successful creation returns a 200 OK response with the shipment details, while\r\n            various error conditions return appropriate error responses.",
+    "summary": "Create shipment",
+    "description": "Creates a shipment for the project.",
     "operationId": "Shipments_CreateShipment",
     "parameters": [
      {
@@ -9331,6 +9852,10 @@
           },
           "description": "",
           "nullable": true
+         },
+         "shipment_reference": {
+          "type": "string",
+          "nullable": true
          }
         },
         "additionalProperties": false,
@@ -9376,6 +9901,7 @@
               "IN_TRANSIT",
               "DELIVERED",
               "TRANSFER_RECEIVED",
+              "VOID",
               "STARTED"
              ],
              "type": "string"
@@ -9433,6 +9959,10 @@
              "nullable": true
             },
             "delivery_instructions": {
+             "type": "string",
+             "nullable": true
+            },
+            "shipment_reference": {
              "type": "string",
              "nullable": true
             },
@@ -9902,25 +10432,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments',\n  headers: {'content-type': 'application/json'},\n  body: {\n    purchase_order_id: '21637704-484e-4c9d-a7ca-e34984d27d80',\n    name: 'string',\n    description: 'string',\n    vendor: 'string',\n    estimated_delivery_at: '2019-08-24T14:15:22Z',\n    properties: {property1: 'string', property2: 'string'}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments',\n  headers: {'content-type': 'application/json'},\n  body: {\n    purchase_order_id: '21637704-484e-4c9d-a7ca-e34984d27d80',\n    name: 'string',\n    description: 'string',\n    vendor: 'string',\n    estimated_delivery_at: '2019-08-24T14:15:22Z',\n    properties: {property1: 'string', property2: 'string'},\n    shipment_reference: 'string'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"purchase_order_id\\\":\\\"21637704-484e-4c9d-a7ca-e34984d27d80\\\",\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"vendor\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"properties\\\":{\\\"property1\\\":\\\"string\\\",\\\"property2\\\":\\\"string\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"purchase_order_id\\\":\\\"21637704-484e-4c9d-a7ca-e34984d27d80\\\",\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"vendor\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"properties\\\":{\\\"property1\\\":\\\"string\\\",\\\"property2\\\":\\\"string\\\"},\\\"shipment_reference\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments \\\n  --header 'content-type: application/json' \\\n  --data '{\"purchase_order_id\":\"21637704-484e-4c9d-a7ca-e34984d27d80\",\"name\":\"string\",\"description\":\"string\",\"vendor\":\"string\",\"estimated_delivery_at\":\"2019-08-24T14:15:22Z\",\"properties\":{\"property1\":\"string\",\"property2\":\"string\"}}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments \\\n  --header 'content-type: application/json' \\\n  --data '{\"purchase_order_id\":\"21637704-484e-4c9d-a7ca-e34984d27d80\",\"name\":\"string\",\"description\":\"string\",\"vendor\":\"string\",\"estimated_delivery_at\":\"2019-08-24T14:15:22Z\",\"properties\":{\"property1\":\"string\",\"property2\":\"string\"},\"shipment_reference\":\"string\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments\"),\n    Content = new StringContent(\"{\\\"purchase_order_id\\\":\\\"21637704-484e-4c9d-a7ca-e34984d27d80\\\",\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"vendor\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"properties\\\":{\\\"property1\\\":\\\"string\\\",\\\"property2\\\":\\\"string\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments\"),\n    Content = new StringContent(\"{\\\"purchase_order_id\\\":\\\"21637704-484e-4c9d-a7ca-e34984d27d80\\\",\\\"name\\\":\\\"string\\\",\\\"description\\\":\\\"string\\\",\\\"vendor\\\":\\\"string\\\",\\\"estimated_delivery_at\\\":\\\"2019-08-24T14:15:22Z\\\",\\\"properties\\\":{\\\"property1\\\":\\\"string\\\",\\\"property2\\\":\\\"string\\\"},\\\"shipment_reference\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -9932,14 +10462,14 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all shipments",
-    "description": "Returns a paginated list of shipments with filtering and sorting options.\r\nSupports view types: Normal (default), Compact, and Id.",
+    "summary": "List shipments",
+    "description": "Returns a list of shipments.",
     "operationId": "Shipments_GetAllPaginatedShipments",
     "parameters": [
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -9975,10 +10505,10 @@
      {
       "name": "filters[updated_at]",
       "in": "query",
-      "description": "Date range for filtering shipments based on their last updated date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "Date range for filtering shipments based on their last updated date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
@@ -9998,7 +10528,7 @@
      {
       "name": "filters[state]",
       "in": "query",
-      "description": "Filter by document state(s)",
+      "description": "Filter by shipment state(s)",
       "schema": {
        "type": "array",
        "items": {
@@ -10026,20 +10556,20 @@
      {
       "name": "filters[estimated_delivery_at]",
       "in": "query",
-      "description": "Date range for filtering shipments based on their delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "Date range for filtering shipments based on their delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
      {
       "name": "filters[columns]",
       "in": "query",
-      "description": "The columns to include in the response",
+      "description": "Optional columns to include for Summary view: created_at. For Line Items view: vendor, labels",
       "schema": {
        "type": "string",
-       "description": "The columns to include in the response"
+       "description": "Optional columns to include for Summary view: created_at. For Line Items view: vendor, labels"
       },
       "required": false
      },
@@ -10054,6 +10584,7 @@
          "IN_TRANSIT",
          "DELIVERED",
          "TRANSFER_RECEIVED",
+         "VOID",
          "STARTED"
         ],
         "type": "string"
@@ -10095,10 +10626,37 @@
      {
       "name": "filters[associated_document_ids]",
       "in": "query",
-      "description": "Comma-separated list of associated document IDs to filter by",
+      "description": "Comma-separated list of associated document GUIDs (purchase orders, receipts or defects). Returns only shipments (or shipment lines) linked to at least one of them.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[associated_document_type]",
+      "in": "query",
+      "description": "Comma-separated list of document types restricting filters[associated_document_ids]. When omitted, an id matches any document type.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "PURCHASE_ORDER",
+         "RECEIPT",
+         "DEFECT"
+        ],
+        "type": "string",
+        "description": "Document types accepted by `filters[associated_document_type]` on the shipment list endpoints.\r\nEach member carries its Core.Models.ResourceType value, so a cast converts between the two."
+       }
+      },
+      "required": false
+     },
+     {
+      "name": "filters[receipt_id]",
+      "in": "query",
+      "description": "When set, only shipments that contain every qualifying material on this receipt are returned. Receipts with no qualifying lines are unfiltered. Unknown receipts return no rows.",
       "schema": {
        "type": "string",
-       "description": "Comma-separated list of associated document IDs to filter by"
+       "format": "uuid"
       },
       "required": false
      },
@@ -10115,20 +10673,27 @@
      {
       "name": "filters[property_key]",
       "in": "query",
-      "description": "The property key for filtering",
+      "description": "Filter by document property key. Ignored unless filters[property_value] is also supplied.",
       "schema": {
-       "type": "string",
-       "description": "The property key for filtering"
+       "type": "string"
       },
       "required": false
      },
      {
       "name": "filters[property_value]",
       "in": "query",
-      "description": "The property value for filtering",
+      "description": "Filter by document property value. Ignored unless filters[property_key] is also supplied. Format depends on filters[property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
       "schema": {
-       "type": "string",
-       "description": "The property value for filtering"
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[property_type]",
+      "in": "query",
+      "description": "Restricts filters[property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
+      "schema": {
+       "type": "string"
       },
       "required": false
      },
@@ -10288,6 +10853,7 @@
                  "IN_TRANSIT",
                  "DELIVERED",
                  "TRANSFER_RECEIVED",
+                 "VOID",
                  "STARTED"
                 ],
                 "type": "string"
@@ -10322,6 +10888,14 @@
                 "type": "string"
                },
                "supply_project_id": {
+                "type": "string",
+                "nullable": true
+               },
+               "shipment_reference": {
+                "type": "string",
+                "nullable": true
+               },
+               "notes": {
                 "type": "string",
                 "nullable": true
                }
@@ -10697,22 +11271,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[include_deleted]': 'SOME_STRING_VALUE',\n    'filters[state]': 'SOME_ARRAY_VALUE',\n    'filters[include_fully_delivered]': 'SOME_BOOLEAN_VALUE',\n    'filters[estimated_delivery_at]': 'SOME_STRING_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[destination]': 'SOME_STRING_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[vendor]': 'SOME_STRING_VALUE',\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[shipment_type]': 'SOME_STRING_VALUE',\n    'filters[property_key]': 'SOME_STRING_VALUE',\n    'filters[property_value]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[include_deleted]': 'SOME_STRING_VALUE',\n    'filters[state]': 'SOME_ARRAY_VALUE',\n    'filters[include_fully_delivered]': 'SOME_BOOLEAN_VALUE',\n    'filters[estimated_delivery_at]': 'SOME_STRING_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[destination]': 'SOME_STRING_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[vendor]': 'SOME_STRING_VALUE',\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[associated_document_type]': 'SOME_ARRAY_VALUE',\n    'filters[receipt_id]': 'SOME_STRING_VALUE',\n    'filters[shipment_type]': 'SOME_STRING_VALUE',\n    'filters[property_key]': 'SOME_STRING_VALUE',\n    'filters[property_value]': 'SOME_STRING_VALUE',\n    'filters[property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Binclude_deleted%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&filters%5Binclude_fully_delivered%5D=SOME_BOOLEAN_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -10738,14 +11312,23 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all shipment line items",
-    "description": "Returns a paginated list of shipment line items across all shipments in the project.\r\nSupports view types: Normal (default), Mobile, and Id. The Mobile view also includes the remaining-to-be-received quantity.",
+    "summary": "List all line items",
+    "description": "Returns a list of line items across all shipments in the project.",
     "operationId": "Shipments_GetAllPaginatedShipmentLineItems",
     "parameters": [
      {
+      "name": "filters[show_void]",
+      "in": "query",
+      "description": "Whether to include line items with VOID line status.\r\nDefaults to true.",
+      "schema": {
+       "type": "boolean"
+      },
+      "required": false
+     },
+     {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -10791,10 +11374,10 @@
      {
       "name": "filters[updated_at]",
       "in": "query",
-      "description": "Date range for filtering shipment line items based on their last updated date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "Date range for filtering shipment line items based on their last updated date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
@@ -10811,40 +11394,47 @@
      {
       "name": "filters[material_property_key]",
       "in": "query",
-      "description": "The material property key for filtering",
+      "description": "Filter by material property key. Ignored unless filters[material_property_value] is also supplied.",
       "schema": {
-       "type": "string",
-       "description": "The material property key for filtering"
+       "type": "string"
       },
       "required": false
      },
      {
       "name": "filters[material_property_value]",
       "in": "query",
-      "description": "The material property value for filtering",
+      "description": "Filter by material property value. Ignored unless filters[material_property_key] is also supplied. Format depends on filters[material_property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
       "schema": {
-       "type": "string",
-       "description": "The material property value for filtering"
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_type]",
+      "in": "query",
+      "description": "Restricts filters[material_property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[material_property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
+      "schema": {
+       "type": "string"
       },
       "required": false
      },
      {
       "name": "filters[estimated_delivery_at]",
       "in": "query",
-      "description": "Date range for filtering shipments based on their delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "Date range for filtering shipments based on their delivery date. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
      {
       "name": "filters[columns]",
       "in": "query",
-      "description": "The columns to include in the response",
+      "description": "Optional columns to include for Summary view: created_at. For Line Items view: vendor, labels",
       "schema": {
        "type": "string",
-       "description": "The columns to include in the response"
+       "description": "Optional columns to include for Summary view: created_at. For Line Items view: vendor, labels"
       },
       "required": false
      },
@@ -10859,6 +11449,7 @@
          "IN_TRANSIT",
          "DELIVERED",
          "TRANSFER_RECEIVED",
+         "VOID",
          "STARTED"
         ],
         "type": "string"
@@ -10900,10 +11491,37 @@
      {
       "name": "filters[associated_document_ids]",
       "in": "query",
-      "description": "Comma-separated list of associated document IDs to filter by",
+      "description": "Comma-separated list of associated document GUIDs (purchase orders, receipts or defects). Returns only shipments (or shipment lines) linked to at least one of them.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[associated_document_type]",
+      "in": "query",
+      "description": "Comma-separated list of document types restricting filters[associated_document_ids]. When omitted, an id matches any document type.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "PURCHASE_ORDER",
+         "RECEIPT",
+         "DEFECT"
+        ],
+        "type": "string",
+        "description": "Document types accepted by `filters[associated_document_type]` on the shipment list endpoints.\r\nEach member carries its Core.Models.ResourceType value, so a cast converts between the two."
+       }
+      },
+      "required": false
+     },
+     {
+      "name": "filters[receipt_id]",
+      "in": "query",
+      "description": "When set, only shipments that contain every qualifying material on this receipt are returned. Receipts with no qualifying lines are unfiltered. Unknown receipts return no rows.",
       "schema": {
        "type": "string",
-       "description": "Comma-separated list of associated document IDs to filter by"
+       "format": "uuid"
       },
       "required": false
      },
@@ -10920,20 +11538,27 @@
      {
       "name": "filters[property_key]",
       "in": "query",
-      "description": "The property key for filtering",
+      "description": "Filter by document property key. Ignored unless filters[property_value] is also supplied.",
       "schema": {
-       "type": "string",
-       "description": "The property key for filtering"
+       "type": "string"
       },
       "required": false
      },
      {
       "name": "filters[property_value]",
       "in": "query",
-      "description": "The property value for filtering",
+      "description": "Filter by document property value. Ignored unless filters[property_key] is also supplied. Format depends on filters[property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
       "schema": {
-       "type": "string",
-       "description": "The property value for filtering"
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[property_type]",
+      "in": "query",
+      "description": "Restricts filters[property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
+      "schema": {
+       "type": "string"
       },
       "required": false
      },
@@ -11083,6 +11708,11 @@
                 "type": "number",
                 "format": "double"
                },
+               "previous_quantity": {
+                "type": "number",
+                "format": "double",
+                "nullable": true
+               },
                "estimated_delivery_at": {
                 "type": "string",
                 "format": "date-time",
@@ -11119,6 +11749,7 @@
                  "IN_TRANSIT",
                  "DELIVERED",
                  "TRANSFER_RECEIVED",
+                 "VOID",
                  "STARTED"
                 ],
                 "type": "string"
@@ -11141,6 +11772,10 @@
                 "type": "string"
                },
                "supply_project_id": {
+                "type": "string",
+                "nullable": true
+               },
+               "shipment_reference": {
                 "type": "string",
                 "nullable": true
                }
@@ -11610,22 +12245,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items',\n  qs: {\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[shipment_ids]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[material_type]': 'SOME_STRING_VALUE',\n    'filters[material_property_key]': 'SOME_STRING_VALUE',\n    'filters[material_property_value]': 'SOME_STRING_VALUE',\n    'filters[estimated_delivery_at]': 'SOME_STRING_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[destination]': 'SOME_STRING_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[vendor]': 'SOME_STRING_VALUE',\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[shipment_type]': 'SOME_STRING_VALUE',\n    'filters[property_key]': 'SOME_STRING_VALUE',\n    'filters[property_value]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items',\n  qs: {\n    'filters[show_void]': 'SOME_BOOLEAN_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[shipment_ids]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    'filters[material_type]': 'SOME_STRING_VALUE',\n    'filters[material_property_key]': 'SOME_STRING_VALUE',\n    'filters[material_property_value]': 'SOME_STRING_VALUE',\n    'filters[material_property_type]': 'SOME_STRING_VALUE',\n    'filters[estimated_delivery_at]': 'SOME_STRING_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_ARRAY_VALUE',\n    'filters[destination]': 'SOME_STRING_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[vendor]': 'SOME_STRING_VALUE',\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[associated_document_type]': 'SOME_ARRAY_VALUE',\n    'filters[receipt_id]': 'SOME_STRING_VALUE',\n    'filters[shipment_type]': 'SOME_STRING_VALUE',\n    'filters[property_key]': 'SOME_STRING_VALUE',\n    'filters[property_value]': 'SOME_STRING_VALUE',\n    'filters[property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/shipments/line_items?filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bshipment_ids%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&filters%5Bmaterial_type%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&filters%5Bestimated_delivery_at%5D=SOME_STRING_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_ARRAY_VALUE&filters%5Bdestination%5D=SOME_STRING_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bvendor%5D=SOME_STRING_VALUE&filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Breceipt_id%5D=SOME_STRING_VALUE&filters%5Bshipment_type%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -11651,8 +12286,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get change history for a shipment",
-    "description": "Returns a paginated list of change history events for the specified shipment.\r\nEach entry describes what changed, when it changed, and who made the change.",
+    "summary": "Get change history",
+    "description": "Returns a list of change history events for the specified shipment.",
     "operationId": "Shipments_GetChangeHistory",
     "parameters": [
      {
@@ -11668,10 +12303,10 @@
      {
       "name": "filters[activity_type]",
       "in": "query",
-      "description": "The activity type to filter by",
+      "description": "The activity type to filter by. When omitted, ORIGIN_UPDATED entries are left out.",
       "schema": {
        "type": "string",
-       "description": "The activity type to filter by"
+       "description": "The activity type to filter by. When omitted, ORIGIN_UPDATED entries are left out."
       },
       "required": false
      },
@@ -11779,6 +12414,7 @@
                "ATTACHMENT_UPDATED",
                "DOCUMENT_RESOLVED",
                "DOCUMENT_UNRESOLVED",
+               "ORIGIN_UPDATED",
                "COMMENT_ADDED",
                "LINE_ITEMS_RESOLVED",
                "LINE_ITEMS_UNRESOLVED",
@@ -12223,8 +12859,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Gets related documents for a shipment.",
-    "description": "Returns documents related to the specified shipment, such as receipts, purchase orders, or transfers.\r\nSupports filtering, sorting, and pagination.",
+    "summary": "Get related documents",
+    "description": "Returns documents related to the specified shipment.",
     "operationId": "Shipments_GetRelatedDocuments",
     "parameters": [
      {
@@ -12240,7 +12876,7 @@
      {
       "name": "filters[source_document_type]",
       "in": "query",
-      "description": "Filter by source document type. Multiple values supported as comma-separated string.\r\nAvailable values: Requirement, Shipment, Receipt, AdverseCondition\r\nExample: \"Shipment,Receipt\" or \"Shipment\"",
+      "description": "Filter by source document type. Multiple values supported as comma-separated string.\r\nAvailable values: PO, ISSUE_REQUEST, DIRECT_ISSUE, RECEIPT, SHIPMENT, TRANSFER_NOTE, INTER_PROJECT_TRANSFER, REQUIREMENT, ADJUSTMENT, ADVERSE_CONDITION\r\nISSUE_REQUEST and DIRECT_ISSUE select the Direct Issue subtype only.\r\nExample: \"SHIPMENT,RECEIPT\" or \"DIRECT_ISSUE\"",
       "schema": {
        "type": "string"
       },
@@ -12249,10 +12885,10 @@
      {
       "name": "filters[created_at]",
       "in": "query",
-      "description": "The created date range. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
       "schema": {
        "type": "string",
-       "description": "The created date range. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
       },
       "required": false
      },
@@ -12803,8 +13439,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Search purchase order lines linked to a shipment",
-    "description": "Searches purchase order lines that are linked to the specified shipment.\r\nSupports view types: normal (default), compact, and id, plus filtering by updated date.",
+    "summary": "Search linked PO lines",
+    "description": "Searches purchase order lines that are linked to the specified shipment.",
     "operationId": "Shipments_SearchPurchaseOrderLinesForShipment",
     "parameters": [
      {
@@ -12832,7 +13468,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -13381,8 +14017,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all configurable columns",
-    "description": "Returns the list of configurable columns available for the shipment summary or line items view.\r\nThese columns can be used to customize which fields are displayed in the UI.",
+    "summary": "Get configurable columns",
+    "description": "Returns the list of configurable columns available for shipments.",
     "operationId": "Shipments_GetAllConfigurableColumns",
     "parameters": [
      {
@@ -13880,7 +14516,7 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Gets related documents for shipments by dashboard type.",
+    "summary": "Get related documents by dashboard",
     "description": "Returns shipment-related documents grouped by resource type, using cursor-based pagination for large result sets.",
     "operationId": "Shipments_GetRelatedDocuments",
     "parameters": [
@@ -17097,14 +17733,14 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all properties",
-    "description": "Returns custom/dynamic properties defined for shipment documents.\r\nUse view=Keys to get only property keys; the default view returns the full property metadata.",
+    "summary": "Get properties",
+    "description": "Returns custom/dynamic properties defined for shipments.",
     "operationId": "Shipments_GetAllProperties",
     "parameters": [
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Normal",
@@ -17590,8 +18226,8 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get details of an attachment for a shipment",
-    "description": "Returns metadata for the specified attachment file, including file name, MIME type, and download URL.",
+    "summary": "Get attachment",
+    "description": "Returns metadata for the specified attachment file.",
     "operationId": "Shipments_GetAttachmentDetailsByFileId",
     "parameters": [
      {
@@ -18027,7 +18663,7 @@
     "tags": [
      "Shipments"
     ],
-    "summary": "Get all properties for a resource",
+    "summary": "Get properties",
     "operationId": "PropertyControllerBase_GetResourceProperties",
     "parameters": [
      {
@@ -18043,7 +18679,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Normal",

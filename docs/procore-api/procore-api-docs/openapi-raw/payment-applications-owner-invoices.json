@@ -24,7 +24,7 @@
      "exposure": "public"
     },
     "summary": "List Payment Applications (Owner Invoices) for a Project",
-    "description": "Return a list of all Payment Applications (Owner Invoices) on a specified Project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "description": "Return a list of all Payment Applications (Owner Invoices) on a specified Project\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.\n\nReturns the payment applications on every prime contract of the project that the user can see; no filters are supported. `per_page` defaults to 10,000, which is also the maximum, and a value of 0 or less returns 400.",
     "tags": [
      "Payment Applications (Owner Invoices)"
     ],
@@ -91,7 +91,7 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for this Payment Application (Owner Invoice). Use as the {id} path parameter for GET/PATCH/DELETE on /rest/v1.0/.../payment_applications/{id}.",
               "example": 58820
              },
              "billing_date": {
@@ -102,7 +102,7 @@
              },
              "invoice_number": {
               "type": "string",
-              "description": "Invoice number",
+              "description": "Invoice number assigned to this Owner Invoice.",
               "example": 123
              },
              "origin_data": {
@@ -166,6 +166,11 @@
               "description": "Gross amount of the Invoice.",
               "example": "125.00"
              },
+             "total_amount_accrued_this_period_with_tax": {
+              "type": "string",
+              "description": "Gross amount of the Invoice, including applicable tax.",
+              "example": "137.50"
+             },
              "formatted_contract_company": {
               "type": "string",
               "description": "Name of the Owner/Client of the Invoice.",
@@ -220,6 +225,11 @@
                 "type": "string",
                 "description": "Current payment due",
                 "example": "10812.60"
+               },
+               "current_payment_due_with_tax": {
+                "type": "string",
+                "description": "Current payment due, including applicable tax",
+                "example": "11353.23"
                },
                "formatted_period": {
                 "type": "string",
@@ -284,7 +294,7 @@
                "tax_applicable_to_this_payment": {
                 "type": "string",
                 "description": "Tax applicable to this payment",
-                "example": "0.00"
+                "example": "540.63"
                },
                "total_completed_and_stored_to_date": {
                 "type": "string",
@@ -345,14 +355,14 @@
              },
              "created_at": {
               "type": "string",
-              "format": "date",
-              "description": "When the payment application was created",
+              "format": "date-time",
+              "description": "Timestamp when the payment application was created, in ISO 8601 format.",
               "example": "2022-04-12T14:55:00Z"
              },
              "updated_at": {
               "type": "string",
-              "format": "date",
-              "description": "When the payment application was last updated",
+              "format": "date-time",
+              "description": "Timestamp when the payment application was last updated, in ISO 8601 format.",
               "example": "2022-04-12T14:55:00Z"
              }
             }
@@ -601,6 +611,57 @@
        "exposure": "public"
       },
       "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-a-project"
+     },
+     {
+      "summary": "Added current_payment_due_with_tax to the summary object",
+      "description": "Added current_payment_due_with_tax to the g702 summary object, a tax-inclusive convenience figure equal to current_payment_due plus the applicable tax.",
+      "endpoint": "GET /payment_applications",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-27",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-a-project"
+     },
+     {
+      "summary": "Added total_amount_accrued_this_period_with_tax to the response",
+      "description": "Added total_amount_accrued_this_period_with_tax, the gross amount of the invoice including applicable tax, to the response for each payment application.",
+      "endpoint": "GET /payment_applications",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-27",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-a-project"
+     },
+     {
+      "summary": "Documented scope and per_page limits for the project list",
+      "description": "Documented that the list covers every visible prime contract with no filters, and the per_page default and maximum. The response is unchanged.",
+      "endpoint": "GET /payment_applications",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-a-project"
      }
     ]
    },
@@ -653,8 +714,8 @@
      "stage": "ga",
      "exposure": "public"
     },
-    "summary": "Show Payment Application (Owner Invoice)",
-    "description": "Return a Payment Application (Owner Invoice)",
+    "summary": "Show Payment Application (Owner Invoice) (v1.0, with G702 and G703)",
+    "description": "Return a Payment Application (Owner Invoice)\n\nThe response includes the `g702` summary and the `g703` lines, with markup lines and contract lines in one array; `g703` is omitted when the user cannot view payment application detail. The billing period is returned as `period_id`, and the v1.0 create and update endpoints take it as `commitment_billing_period_id`.",
     "tags": [
      "Payment Applications (Owner Invoices)"
     ],
@@ -688,12 +749,18 @@
                 "type": "string",
                 "description": "Filename",
                 "example": "january_receipt_copy.jpg"
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the attached file.",
+                "example": "january_receipt_copy.jpg"
                }
               }
              }
             },
             "g703": {
              "type": "array",
+             "description": "Markup line items followed by contract line items, in one array. Omitted when the user cannot view payment application detail.",
              "items": {
               "type": "object",
               "description": "Payment Application (Owner Invoice) Contract Item",
@@ -788,6 +855,12 @@
                   "example": "USD"
                  }
                 }
+               },
+               "funding_rule_id": {
+                "type": "integer",
+                "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+                "nullable": true,
+                "example": 12345
                },
                "item_number": {
                 "type": "integer",
@@ -1149,7 +1222,7 @@
             },
             "period_id": {
              "type": "integer",
-             "description": "Billing Period Identifier",
+             "description": "ID of the billing period. Sent as `commitment_billing_period_id` on the v1.0 create and update endpoints.",
              "example": 7682,
              "nullable": true
             },
@@ -1179,6 +1252,23 @@
              "description": "Gross amount of the Invoice.",
              "example": "125.00"
             },
+            "total_amount_accrued_this_period_with_tax": {
+             "type": "string",
+             "description": "Gross amount of the Invoice, including applicable tax.",
+             "example": "137.50"
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when the payment application was created.",
+             "example": "2022-04-12T14:55:00Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Timestamp when the payment application was last updated.",
+             "example": "2022-04-12T14:55:00Z"
+            },
             "formatted_contract_company": {
              "type": "string",
              "description": "Name of the Owner/Client of the Invoice.",
@@ -1191,6 +1281,16 @@
               "currency_iso_code": {
                "type": "string",
                "description": "ISO Code for the Currency",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Exchange rate for the Currency",
+               "example": "2.1"
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "description": "ISO Code for the Base Currency Code",
                "example": "USD"
               }
              }
@@ -1233,6 +1333,11 @@
                "type": "string",
                "description": "Current payment due",
                "example": "10812.60"
+              },
+              "current_payment_due_with_tax": {
+               "type": "string",
+               "description": "Current payment due, including applicable tax",
+               "example": "11353.23"
               },
               "formatted_period": {
                "type": "string",
@@ -1534,7 +1639,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice"
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
      },
      {
       "summary": "Added attributes description_type to the response",
@@ -1551,7 +1656,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice"
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
      },
      {
       "summary": "Added currency_configuration to the output.",
@@ -1568,7 +1673,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice"
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
      },
      {
       "summary": "Add origin info to payment application line items",
@@ -1585,7 +1690,7 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice"
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
      },
      {
       "summary": "Added materials moved attributes in line item responses.",
@@ -1602,7 +1707,42 @@
        "stage": "ga",
        "exposure": "public"
       },
-      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice"
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "GET /payment_applications/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.0",
+       "1.1"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
+     },
+     {
+      "summary": "Documented G703 visibility and added missing response fields",
+      "description": "Added total_amount_accrued_this_period_with_tax, created_at, updated_at, g702.current_payment_due_with_tax, the full currency_configuration and the attachment name, and documented when g703 is omitted. The response is unchanged.",
+      "endpoint": "GET /payment_applications/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#show-payment-application-owner-invoice-v10-with-g702-and-g703"
      }
     ]
    },
@@ -1780,7 +1920,7 @@
      "exposure": "public"
     },
     "summary": "Create Payment Application (Owner Invoice) for Prime Contract",
-    "description": "Create a Payment Application (Owner Invoice) on a specified Prime Contract",
+    "description": "Create a Payment Application (Owner Invoice) on a specified Prime Contract\n\nThe prime contract must be approved and allow payment applications, or the request returns 400; v1.0 creates a payment application without prefill, with a line for every schedule of values line and markup line, plus billable change order packages when the project is set to add prime change orders to payment applications or the change order is already on the previous payment application. Null fields are ignored, `billing_date` defaults to the billing period's end date, and `status` defaults to `draft`.",
     "tags": [
      "Payment Applications (Owner Invoices)"
     ],
@@ -1985,6 +2125,12 @@
                   "example": "USD"
                  }
                 }
+               },
+               "funding_rule_id": {
+                "type": "integer",
+                "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+                "nullable": true,
+                "example": 12345
                },
                "item_number": {
                 "type": "integer",
@@ -2598,6 +2744,14 @@
            "nullable": true
           }
          }
+        },
+        "examples": {
+         "cannot_create": {
+          "summary": "Prime contract cannot take payment applications",
+          "value": {
+           "errors": "Invoices cannot be added to this Contract because it is not approved."
+          }
+         }
         }
        }
       }
@@ -2692,6 +2846,14 @@
            "type": "string",
            "example": "Invalid Token",
            "nullable": true
+          }
+         }
+        },
+        "examples": {
+         "prime_contract_not_found": {
+          "summary": "Prime contract missing or not visible",
+          "value": {
+           "message": "Item not found"
           }
          }
         }
@@ -2880,6 +3042,40 @@
        "exposure": "public"
       },
       "link": "payment-applications-owner-invoices?version=1.0#create-payment-application-owner-invoice-for-prime-contract"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "POST /prime_contracts/{prime_contract_id}/payment_applications",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#create-payment-application-owner-invoice-for-prime-contract"
+     },
+     {
+      "summary": "Documented create preconditions, defaults and error bodies",
+      "description": "Documented the prime contract preconditions, the lines create builds, field defaults, and examples of the 400 and 404 bodies. The behavior is unchanged.",
+      "endpoint": "POST /prime_contracts/{prime_contract_id}/payment_applications",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#create-payment-application-owner-invoice-for-prime-contract"
      }
     ]
    },
@@ -2890,7 +3086,7 @@
      "exposure": "public"
     },
     "summary": "List Payment Applications (Owner Invoices) for Prime Contract",
-    "description": "Return a list of all Payment Applications (Owner Invoices) on a specified Prime Contract\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.",
+    "description": "Return a list of all Payment Applications (Owner Invoices) on a specified Prime Contract\n\nSee [Filtering on List Actions](https://developers.procore.com/documentation/filtering-on-list-actions) for information on using the filtering capabilities provided by this endpoint.\n\nReturns each payment application's header and `g702` summary, without `g703` lines. `per_page` defaults to 30, which is also used for 0; keep it between 1 and 10,000, because values outside that range fail the request. A prime contract the user cannot see returns 404.",
     "tags": [
      "Payment Applications (Owner Invoices)"
     ],
@@ -2978,7 +3174,7 @@
           "properties": {
            "id": {
             "type": "integer",
-            "description": "ID",
+            "description": "Unique identifier for this Payment Application (Owner Invoice). Use as the {id} path parameter for GET/PATCH/DELETE on /rest/v1.0/.../payment_applications/{id}.",
             "example": 58820
            },
            "billing_date": {
@@ -2989,7 +3185,7 @@
            },
            "invoice_number": {
             "type": "string",
-            "description": "Invoice number",
+            "description": "Invoice number assigned to this Owner Invoice.",
             "example": 123
            },
            "origin_data": {
@@ -3053,6 +3249,11 @@
             "description": "Gross amount of the Invoice.",
             "example": "125.00"
            },
+           "total_amount_accrued_this_period_with_tax": {
+            "type": "string",
+            "description": "Gross amount of the Invoice, including applicable tax.",
+            "example": "137.50"
+           },
            "formatted_contract_company": {
             "type": "string",
             "description": "Name of the Owner/Client of the Invoice.",
@@ -3107,6 +3308,11 @@
               "type": "string",
               "description": "Current payment due",
               "example": "10812.60"
+             },
+             "current_payment_due_with_tax": {
+              "type": "string",
+              "description": "Current payment due, including applicable tax",
+              "example": "11353.23"
              },
              "formatted_period": {
               "type": "string",
@@ -3171,7 +3377,7 @@
              "tax_applicable_to_this_payment": {
               "type": "string",
               "description": "Tax applicable to this payment",
-              "example": "0.00"
+              "example": "540.63"
              },
              "total_completed_and_stored_to_date": {
               "type": "string",
@@ -3232,14 +3438,14 @@
            },
            "created_at": {
             "type": "string",
-            "format": "date",
-            "description": "When the payment application was created",
+            "format": "date-time",
+            "description": "Timestamp when the payment application was created, in ISO 8601 format.",
             "example": "2022-04-12T14:55:00Z"
            },
            "updated_at": {
             "type": "string",
-            "format": "date",
-            "description": "When the payment application was last updated",
+            "format": "date-time",
+            "description": "Timestamp when the payment application was last updated, in ISO 8601 format.",
             "example": "2022-04-12T14:55:00Z"
            }
           }
@@ -3471,6 +3677,57 @@
        "exposure": "public"
       },
       "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-prime-contract"
+     },
+     {
+      "summary": "Added current_payment_due_with_tax to the summary object",
+      "description": "Added current_payment_due_with_tax to the g702 summary object, a tax-inclusive convenience figure equal to current_payment_due plus the applicable tax.",
+      "endpoint": "GET /prime_contracts/{prime_contract_id}/payment_applications",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-27",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-prime-contract"
+     },
+     {
+      "summary": "Added total_amount_accrued_this_period_with_tax to the response",
+      "description": "Added total_amount_accrued_this_period_with_tax, the gross amount of the invoice including applicable tax, to the response for each payment application.",
+      "endpoint": "GET /prime_contracts/{prime_contract_id}/payment_applications",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-27",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-prime-contract"
+     },
+     {
+      "summary": "Documented that the list returns G702 summaries without G703 lines",
+      "description": "Documented the returned fields, the per_page range, and the 404 for a prime contract the user cannot see. The response is unchanged.",
+      "endpoint": "GET /prime_contracts/{prime_contract_id}/payment_applications",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#list-payment-applications-owner-invoices-for-prime-contract"
      }
     ]
    },
@@ -3513,7 +3770,7 @@
      "exposure": "public"
     },
     "summary": "Update Payment Application (Owner Invoice) for Prime Contract",
-    "description": "Update a Payment Application (Owner Invoice) on a specified Prime Contract.",
+    "description": "Update a Payment Application (Owner Invoice) on a specified Prime Contract.\n\nNull or absent fields are left unchanged, so the billing period cannot be cleared; the payment application is found by `id` within the project, and `prime_contract_id` only has to be a prime contract the user can see. Changing `status` returns 403 when the payment application is in a workflow, the project has a workflow preset, or it was sent to or synced with the ERP; approving it also approves prefilled subcontractor invoices when the prime contract is set to do so.",
     "tags": [
      "Payment Application (Owner Invoice)"
     ],
@@ -3593,6 +3850,11 @@
             ],
             "description": "Status",
             "example": "under_review"
+           },
+           "currency_exchange_rate": {
+            "type": "number",
+            "description": "Exchange rate from the project currency to the prime contract currency for this Payment Application (Owner Invoice). Only accepted from users with Admin permission on the Prime Contracts tool, on the latest invoice, when multi-currency is enabled and the prime contract currency differs from the project currency, until the invoice is synced to the ERP. Must be greater than 0 with at most 6 decimal places. When omitted, the stored rate is left unchanged.",
+            "example": 1.25
            }
           }
          }
@@ -3713,6 +3975,12 @@
                   "example": "USD"
                  }
                 }
+               },
+               "funding_rule_id": {
+                "type": "integer",
+                "description": "ID of the funding rule associated with this line item. Only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+                "nullable": true,
+                "example": 12345
                },
                "item_number": {
                 "type": "integer",
@@ -4464,25 +4732,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    attachments: ['string'],\n    payment_application: {\n      commitment_billing_period_id: 20093,\n      period_start: '2013-10-01',\n      period_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      invoice_number: 'ABC-1234',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review'\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 55001,\n    attachments: ['string'],\n    payment_application: {\n      commitment_billing_period_id: 20093,\n      period_start: '2013-10-01',\n      period_end: '2013-10-31',\n      billing_date: '2013-10-31',\n      invoice_number: 'ABC-1234',\n      origin_data: 'XYZ-0012',\n      origin_id: 'abc-123',\n      status: 'under_review',\n      currency_exchange_rate: 1.25\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"attachments\\\":[\\\"string\\\"],\\\"payment_application\\\":{\\\"commitment_billing_period_id\\\":20093,\\\"period_start\\\":\\\"2013-10-01\\\",\\\"period_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\"}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":55001,\\\"attachments\\\":[\\\"string\\\"],\\\"payment_application\\\":{\\\"commitment_billing_period_id\\\":20093,\\\"period_start\\\":\\\"2013-10-01\\\",\\\"period_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"currency_exchange_rate\\\":1.25}}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"attachments\":[\"string\"],\"payment_application\":{\"commitment_billing_period_id\":20093,\"period_start\":\"2013-10-01\",\"period_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"invoice_number\":\"ABC-1234\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\"}}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":55001,\"attachments\":[\"string\"],\"payment_application\":{\"commitment_billing_period_id\":20093,\"period_start\":\"2013-10-01\",\"period_end\":\"2013-10-31\",\"billing_date\":\"2013-10-31\",\"invoice_number\":\"ABC-1234\",\"origin_data\":\"XYZ-0012\",\"origin_id\":\"abc-123\",\"status\":\"under_review\",\"currency_exchange_rate\":1.25}}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"attachments\\\":[\\\"string\\\"],\\\"payment_application\\\":{\\\"commitment_billing_period_id\\\":20093,\\\"period_start\\\":\\\"2013-10-01\\\",\\\"period_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/prime_contracts/%7Bprime_contract_id%7D/payment_applications/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"project_id\\\":55001,\\\"attachments\\\":[\\\"string\\\"],\\\"payment_application\\\":{\\\"commitment_billing_period_id\\\":20093,\\\"period_start\\\":\\\"2013-10-01\\\",\\\"period_end\\\":\\\"2013-10-31\\\",\\\"billing_date\\\":\\\"2013-10-31\\\",\\\"invoice_number\\\":\\\"ABC-1234\\\",\\\"origin_data\\\":\\\"XYZ-0012\\\",\\\"origin_id\\\":\\\"abc-123\\\",\\\"status\\\":\\\"under_review\\\",\\\"currency_exchange_rate\\\":1.25}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4582,6 +4850,57 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2024-08-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#update-payment-application-owner-invoice-for-prime-contract"
+     },
+     {
+      "summary": "Added funding_rule_id field to line items in response",
+      "description": "The line items in the response now document a funding_rule_id field with the ID of the funding rule associated with the line item, or null when unassociated. The field is only returned when Funding Sources is enabled for the project and the user can view funding rules on the schedule of values.",
+      "endpoint": "PATCH /prime_contracts/{prime_contract_id}/payment_applications/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-05",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#update-payment-application-owner-invoice-for-prime-contract"
+     },
+     {
+      "summary": "Update Payment Application (Owner Invoice) accepts an exchange rate",
+      "description": "Admins can set the exchange rate when updating the latest Payment Application (Owner Invoice) on a prime contract whose currency differs from the project currency, in any status through Approved, until the invoice is synced to the ERP. When no rate is sent, the stored rate is left unchanged.",
+      "endpoint": "PATCH /prime_contracts/{prime_contract_id}/payment_applications/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-22",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "payment-applications-owner-invoices?version=1.0#update-payment-application-owner-invoice-for-prime-contract"
+     },
+     {
+      "summary": "Documented null handling and status change restrictions",
+      "description": "Documented that null fields are left unchanged, how prime_contract_id is checked, when a status change returns 403, and auto-approval of prefilled subcontractor invoices. The behavior is unchanged.",
+      "endpoint": "PATCH /prime_contracts/{prime_contract_id}/payment_applications/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-19",
       "versions": [
        "1.0"
       ],

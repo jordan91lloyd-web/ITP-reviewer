@@ -62,7 +62,7 @@
      "exposure": "public"
     },
     "summary": "Creates or updates a budget note for a budget or a forecasting row",
-    "description": "Creates or updates a budget note for a budget or a forecasting row",
+    "description": "Creates or updates the budget note for a budget or forecasting row. A note is at most 255 characters, not counting line breaks. A validation failure still returns HTTP 200; the body then has status unprocessable_entity and data holds the errors keyed by field.",
     "tags": [
      "Budget Notes",
      "Budget",
@@ -78,12 +78,12 @@
          "note": {
           "type": "string",
           "nullable": true,
-          "description": "Note text for the budget or forecasting row. The note key must be present. Send an empty string or null to clear the note. Omitting the key returns 400.",
+          "description": "Note text for the budget or forecasting row. The note key must be present. Send an empty string or null to clear the note. Omitting the key returns 400. At most 255 characters, not counting line breaks.",
           "example": "A very important budget note"
          },
          "label": {
           "type": "string",
-          "description": "The custom name you have assigned to your Budget Note column. Use 'Notes' if using the default name",
+          "description": "Column name recorded in the change history entry for this edit, normally the name of the Budget Note column (for example Notes). Not stored on the note and has no default.",
           "example": "Notes"
          }
         }
@@ -94,7 +94,7 @@
     },
     "responses": {
      "200": {
-      "description": "OK",
+      "description": "OK. Also returned for validation failures; check the body's status field.",
       "content": {
        "application/json": {
         "schema": {
@@ -493,6 +493,23 @@
        "exposure": "public"
       },
       "link": "budget-notes?version=2.0#creates-or-updates-a-budget-note-for-a-budget-or-a-forecasting-row"
+     },
+     {
+      "summary": "Document 255-character limit, 200 on failure and label use",
+      "description": "Validation failures return HTTP 200 with errors in data. Notes are at most 255 characters. label is only used for the change history entry and has no default.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/budget_notes/{wbs_code_id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-notes?version=2.0#creates-or-updates-a-budget-note-for-a-budget-or-a-forecasting-row"
      }
     ]
    },
@@ -503,7 +520,7 @@
      "exposure": "public"
     },
     "summary": "Fetches a budget note",
-    "description": "Fetches the saved budget note for a WBS code. The data field is null when no note exists for the WBS code.",
+    "description": "Fetches the saved budget note for a WBS code. The data field is null when no note was ever saved; a cleared note returns an empty note string.",
     "tags": [
      "Budget Notes",
      "Budget",

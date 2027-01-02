@@ -1,0 +1,3164 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Capital Planning Forecasts",
+  "version": "2.0",
+  "x-resource-name": "Capital Planning Forecasts",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Capital Planning"
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/capital_planning/projects/{project_id}/forecasts": {
+   "patch": {
+    "description": "Sets manual forecast values on an active project's line for months, fiscal quarters or fiscal years, as the grid does. A quarter or year value is split evenly across its months to the cent, any remaining cents on the last month. The line switches to the manual curve; months not named keep their values. No month may be before the current month or after the end of the plan window. Nothing is saved when any value fails.",
+    "operationId": "setForecastValues",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore company identifier",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore project ID of the line",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$",
+       "example": "9988"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "values": {
+          "minItems": 1,
+          "maxItems": 240,
+          "description": "Manual forecast values, applied in order. A month may appear in only one entry. The project switches to the manual curve; months not named keep their values.",
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "period": {
+             "type": "string",
+             "example": "FY2027-Q2",
+             "pattern": "^(\\d{4}-(0[1-9]|1[0-2])|FY\\d{4}(-Q[1-4])?)$",
+             "description": "A month (YYYY-MM), a fiscal year (FY{year}) or a fiscal quarter (FY{year}-Q{n}). {year} is the calendar year the fiscal year ends in, as rollups return it in `fiscal_year`; Q1 starts in the company fiscal year start month. No month in the period may be before the current month or after the end of the plan window."
+            },
+            "amount": {
+             "type": "string",
+             "nullable": true,
+             "example": "1250.00",
+             "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+             "description": "Non-negative amount in the company currency, at most 13 digits before the decimal point and 2 after. A fiscal quarter or year is split evenly across its months to the cent, any remaining cents on the last month. null clears every month in the period."
+            }
+           },
+           "required": [
+            "period",
+            "amount"
+           ]
+          }
+         }
+        },
+        "required": [
+         "values"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The plan line after the write",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "description": "The plan line after the write",
+           "allOf": [
+            {
+             "type": "object",
+             "properties": {
+              "project_id": {
+               "type": "string",
+               "example": "9988",
+               "description": "Procore project ID, the line key"
+              },
+              "project_number": {
+               "type": "string",
+               "example": "P-001",
+               "nullable": true,
+               "description": "Procore project number; null when the project has none"
+              },
+              "project_name": {
+               "type": "string",
+               "example": "Tower A",
+               "description": "Procore project name"
+              },
+              "in_plan": {
+               "type": "boolean",
+               "example": true,
+               "description": "False when the project is excluded from the plan with the In Plan toggle"
+              },
+              "budget_type": {
+               "description": "How the Planned Amount is set: entered as a lump sum or as line items, or synced from the original or revised budget",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "lump_sum",
+                  "multiple_line_items",
+                  "synced_original_budget",
+                  "synced_revised_budget"
+                 ]
+                }
+               ]
+              },
+              "planned_amount": {
+               "type": "string",
+               "description": "Planned Amount in the company currency. Follows the budget while it has not been set.",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "curve_type": {
+               "nullable": true,
+               "description": "How the Planned Amount is spread across the forecast months; null when no curve is set",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "front_loaded",
+                  "back_loaded",
+                  "bell",
+                  "linear",
+                  "manual"
+                 ]
+                }
+               ]
+              },
+              "planned_start_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2027-03-01",
+               "nullable": true,
+               "description": "Planned start date of the project; null when not set"
+              },
+              "planned_end_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2029-06-30",
+               "nullable": true,
+               "description": "Planned end date of the project; null when not set"
+              },
+              "forecasts": {
+               "description": "Every forecast month, ascending",
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "month": {
+                  "type": "string",
+                  "example": "2027-03",
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "description": "Calendar month of the forecast (YYYY-MM)"
+                 },
+                 "amount": {
+                  "type": "string",
+                  "description": "Forecast for the month",
+                  "example": "1250.50",
+                  "nullable": false
+                 }
+                },
+                "required": [
+                 "month",
+                 "amount"
+                ]
+               }
+              },
+              "original_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "revised_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "job_to_date_costs": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "forecast_to_complete": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "estimated_cost_at_completion": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "currency_code": {
+               "type": "string",
+               "example": "USD",
+               "description": "ISO 4217 code of the company currency; every amount is in it unless `unconverted_currency_code` is set"
+              },
+              "unconverted_currency_code": {
+               "type": "string",
+               "example": "CAD",
+               "nullable": true,
+               "description": "The project's currency when the company has no exchange rate for it. The five budget fields, and a synced Planned Amount and its curve forecasts, are in this currency instead of `currency_code`. Null when every amount is in `currency_code`."
+              },
+              "budget_refreshed_at": {
+               "type": "string",
+               "format": "date-time",
+               "example": "2026-12-01T06:00:00Z",
+               "nullable": true,
+               "description": "When the budget values were last refreshed from the Budget tool (UTC); null if never"
+              }
+             },
+             "required": [
+              "project_id",
+              "project_number",
+              "project_name",
+              "in_plan",
+              "budget_type",
+              "planned_amount",
+              "curve_type",
+              "planned_start_date",
+              "planned_end_date",
+              "forecasts",
+              "original_budget",
+              "revised_budget",
+              "job_to_date_costs",
+              "forecast_to_complete",
+              "estimated_cost_at_completion",
+              "currency_code",
+              "unconverted_currency_code",
+              "budget_refreshed_at"
+             ]
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad request (`BAD_REQUEST`). The `Procore-Company-Id` header or `company_id` is missing or invalid (`details[].reason_code` `MISSING_COMPANY_HEADER`, `COMPANY_ID_MISMATCH` or `INVALID_COMPANY_ID`), or the request body is not valid JSON (`MALFORMED_BODY`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid passport (`UNAUTHORIZED`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Access denied (`FORBIDDEN`); `details[].reason_code` is `TOOL_NOT_ACTIVATED`, `TOOL_DEACTIVATED`, `INSUFFICIENT_PERMISSIONS` or `READONLY_ACCESS`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found (`NOT_FOUND`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The request body is larger than 100 KB (`PAYLOAD_TOO_LARGE`, `details[].reason_code` `BODY_TOO_LARGE`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body failed validation (`UNPROCESSABLE_ENTITY`); each detail names its field in `source`. A period with a past month is `NOT_ALLOWED`, one after the plan window `OUT_OF_RANGE`, a month already in another entry or an invalid value `INVALID_PROPERTY`. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limit exceeded (`TOO_MANY_REQUESTS`). Procore's API gateway applies the platform rate limit; the response carries `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` headers stating when to retry",
+      "headers": {
+       "X-Rate-Limit-Limit": {
+        "description": "Requests allowed in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Remaining": {
+        "description": "Requests left in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Reset": {
+        "description": "When the current window resets and requests may be retried, in UTC epoch seconds",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The permission check could not be completed (`SERVICE_UNAVAILABLE`, `details[].reason_code` `AUTHORIZATION_UNAVAILABLE`) — safe to retry after the `Retry-After` seconds",
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before retrying",
+        "schema": {
+         "type": "integer",
+         "example": 30
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "summary": "Set forecast values",
+    "tags": [
+     "Capital Planning — Forecasts"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "mutation",
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {values: [{period: 'FY2027-Q2', amount: '1250.00'}]},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"values\\\":[{\\\"period\\\":\\\"FY2027-Q2\\\",\\\"amount\\\":\\\"1250.00\\\"}]}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"values\":[{\"period\":\"FY2027-Q2\",\"amount\":\"1250.00\"}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"values\\\":[{\\\"period\\\":\\\"FY2027-Q2\\\",\\\"amount\\\":\\\"1250.00\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "put": {
+    "description": "Replaces an active project's forecast from the current month on: afterwards the months sent hold exactly those values and every other month from the current month on is empty. Past months keep their values, and a past month in the request is rejected. The line switches to the manual curve.",
+    "operationId": "replaceForecastRow",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore company identifier",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore project ID of the line",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$",
+       "example": "9988"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "forecasts": {
+          "minItems": 0,
+          "maxItems": 240,
+          "description": "The whole forecast from the current month on, one entry per month. Afterwards those months hold exactly these values and every other month from the current month on is empty; past months keep their values. An empty array clears every month from the current month on. The project switches to the manual curve.",
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "month": {
+             "type": "string",
+             "example": "2027-03",
+             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+             "description": "Calendar month (YYYY-MM), from the current month to the end of the plan window"
+            },
+            "amount": {
+             "type": "string",
+             "example": "1250.00",
+             "pattern": "^\\d{1,13}(\\.\\d{1,2})?$",
+             "description": "Non-negative amount for the month in the company currency, at most 13 digits before the decimal point and 2 after"
+            }
+           },
+           "required": [
+            "month",
+            "amount"
+           ]
+          }
+         }
+        },
+        "required": [
+         "forecasts"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The plan line after the write",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "description": "The plan line after the write",
+           "allOf": [
+            {
+             "type": "object",
+             "properties": {
+              "project_id": {
+               "type": "string",
+               "example": "9988",
+               "description": "Procore project ID, the line key"
+              },
+              "project_number": {
+               "type": "string",
+               "example": "P-001",
+               "nullable": true,
+               "description": "Procore project number; null when the project has none"
+              },
+              "project_name": {
+               "type": "string",
+               "example": "Tower A",
+               "description": "Procore project name"
+              },
+              "in_plan": {
+               "type": "boolean",
+               "example": true,
+               "description": "False when the project is excluded from the plan with the In Plan toggle"
+              },
+              "budget_type": {
+               "description": "How the Planned Amount is set: entered as a lump sum or as line items, or synced from the original or revised budget",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "lump_sum",
+                  "multiple_line_items",
+                  "synced_original_budget",
+                  "synced_revised_budget"
+                 ]
+                }
+               ]
+              },
+              "planned_amount": {
+               "type": "string",
+               "description": "Planned Amount in the company currency. Follows the budget while it has not been set.",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "curve_type": {
+               "nullable": true,
+               "description": "How the Planned Amount is spread across the forecast months; null when no curve is set",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "front_loaded",
+                  "back_loaded",
+                  "bell",
+                  "linear",
+                  "manual"
+                 ]
+                }
+               ]
+              },
+              "planned_start_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2027-03-01",
+               "nullable": true,
+               "description": "Planned start date of the project; null when not set"
+              },
+              "planned_end_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2029-06-30",
+               "nullable": true,
+               "description": "Planned end date of the project; null when not set"
+              },
+              "forecasts": {
+               "description": "Every forecast month, ascending",
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "month": {
+                  "type": "string",
+                  "example": "2027-03",
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "description": "Calendar month of the forecast (YYYY-MM)"
+                 },
+                 "amount": {
+                  "type": "string",
+                  "description": "Forecast for the month",
+                  "example": "1250.50",
+                  "nullable": false
+                 }
+                },
+                "required": [
+                 "month",
+                 "amount"
+                ]
+               }
+              },
+              "original_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "revised_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "job_to_date_costs": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "forecast_to_complete": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "estimated_cost_at_completion": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "currency_code": {
+               "type": "string",
+               "example": "USD",
+               "description": "ISO 4217 code of the company currency; every amount is in it unless `unconverted_currency_code` is set"
+              },
+              "unconverted_currency_code": {
+               "type": "string",
+               "example": "CAD",
+               "nullable": true,
+               "description": "The project's currency when the company has no exchange rate for it. The five budget fields, and a synced Planned Amount and its curve forecasts, are in this currency instead of `currency_code`. Null when every amount is in `currency_code`."
+              },
+              "budget_refreshed_at": {
+               "type": "string",
+               "format": "date-time",
+               "example": "2026-12-01T06:00:00Z",
+               "nullable": true,
+               "description": "When the budget values were last refreshed from the Budget tool (UTC); null if never"
+              }
+             },
+             "required": [
+              "project_id",
+              "project_number",
+              "project_name",
+              "in_plan",
+              "budget_type",
+              "planned_amount",
+              "curve_type",
+              "planned_start_date",
+              "planned_end_date",
+              "forecasts",
+              "original_budget",
+              "revised_budget",
+              "job_to_date_costs",
+              "forecast_to_complete",
+              "estimated_cost_at_completion",
+              "currency_code",
+              "unconverted_currency_code",
+              "budget_refreshed_at"
+             ]
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad request (`BAD_REQUEST`). The `Procore-Company-Id` header or `company_id` is missing or invalid (`details[].reason_code` `MISSING_COMPANY_HEADER`, `COMPANY_ID_MISMATCH` or `INVALID_COMPANY_ID`), or the request body is not valid JSON (`MALFORMED_BODY`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid passport (`UNAUTHORIZED`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Access denied (`FORBIDDEN`); `details[].reason_code` is `TOOL_NOT_ACTIVATED`, `TOOL_DEACTIVATED`, `INSUFFICIENT_PERMISSIONS` or `READONLY_ACCESS`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found (`NOT_FOUND`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The request body is larger than 100 KB (`PAYLOAD_TOO_LARGE`, `details[].reason_code` `BODY_TOO_LARGE`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body failed validation (`UNPROCESSABLE_ENTITY`), one detail per month at fault: a past month is `NOT_ALLOWED`, one after the plan window `OUT_OF_RANGE`, a month sent twice or an invalid month or amount `INVALID_PROPERTY`. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limit exceeded (`TOO_MANY_REQUESTS`). Procore's API gateway applies the platform rate limit; the response carries `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` headers stating when to retry",
+      "headers": {
+       "X-Rate-Limit-Limit": {
+        "description": "Requests allowed in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Remaining": {
+        "description": "Requests left in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Reset": {
+        "description": "When the current window resets and requests may be retried, in UTC epoch seconds",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The permission check could not be completed (`SERVICE_UNAVAILABLE`, `details[].reason_code` `AUTHORIZATION_UNAVAILABLE`) — safe to retry after the `Retry-After` seconds",
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before retrying",
+        "schema": {
+         "type": "integer",
+         "example": 30
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "summary": "Replace the forecast row",
+    "tags": [
+     "Capital Planning — Forecasts"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "mutation",
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PUT',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {forecasts: [{month: '2027-03', amount: '1250.00'}]},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"forecasts\\\":[{\\\"month\\\":\\\"2027-03\\\",\\\"amount\\\":\\\"1250.00\\\"}]}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PUT\", \"/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PUT \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"forecasts\":[{\"month\":\"2027-03\",\"amount\":\"1250.00\"}]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Put,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecasts\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"forecasts\\\":[{\\\"month\\\":\\\"2027-03\\\",\\\"amount\\\":\\\"1250.00\\\"}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/capital_planning/projects/{project_id}/forecast_curve": {
+   "put": {
+    "description": "Applies a curve with planned start and end dates to an active project's line, as the grid does: the Planned Amount less job-to-date costs is spread across the months from the current month to the end date. Past months keep their values.",
+    "operationId": "setForecastCurve",
+    "parameters": [
+     {
+      "name": "company_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore company identifier",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "required": true,
+      "in": "path",
+      "description": "Procore project ID of the line",
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+$",
+       "example": "9988"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "curve_type": {
+          "type": "string",
+          "enum": [
+           "front_loaded",
+           "back_loaded",
+           "bell",
+           "linear"
+          ],
+          "example": "bell",
+          "description": "Curve that spreads the Planned Amount less job-to-date costs across the months from the current month to the end date. Past months keep their values."
+         },
+         "planned_start_date": {
+          "type": "string",
+          "format": "date",
+          "example": "2027-01-01",
+          "description": "Planned start date of the project (YYYY-MM-DD)"
+         },
+         "planned_end_date": {
+          "type": "string",
+          "format": "date",
+          "example": "2028-06-30",
+          "description": "Planned end date of the project (YYYY-MM-DD); not before planned_start_date, and not after the end of the plan window (OUT_OF_RANGE)"
+         }
+        },
+        "required": [
+         "curve_type",
+         "planned_start_date",
+         "planned_end_date"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The plan line after the write",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "description": "The plan line after the write",
+           "allOf": [
+            {
+             "type": "object",
+             "properties": {
+              "project_id": {
+               "type": "string",
+               "example": "9988",
+               "description": "Procore project ID, the line key"
+              },
+              "project_number": {
+               "type": "string",
+               "example": "P-001",
+               "nullable": true,
+               "description": "Procore project number; null when the project has none"
+              },
+              "project_name": {
+               "type": "string",
+               "example": "Tower A",
+               "description": "Procore project name"
+              },
+              "in_plan": {
+               "type": "boolean",
+               "example": true,
+               "description": "False when the project is excluded from the plan with the In Plan toggle"
+              },
+              "budget_type": {
+               "description": "How the Planned Amount is set: entered as a lump sum or as line items, or synced from the original or revised budget",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "lump_sum",
+                  "multiple_line_items",
+                  "synced_original_budget",
+                  "synced_revised_budget"
+                 ]
+                }
+               ]
+              },
+              "planned_amount": {
+               "type": "string",
+               "description": "Planned Amount in the company currency. Follows the budget while it has not been set.",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "curve_type": {
+               "nullable": true,
+               "description": "How the Planned Amount is spread across the forecast months; null when no curve is set",
+               "allOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "front_loaded",
+                  "back_loaded",
+                  "bell",
+                  "linear",
+                  "manual"
+                 ]
+                }
+               ]
+              },
+              "planned_start_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2027-03-01",
+               "nullable": true,
+               "description": "Planned start date of the project; null when not set"
+              },
+              "planned_end_date": {
+               "type": "string",
+               "format": "date",
+               "example": "2029-06-30",
+               "nullable": true,
+               "description": "Planned end date of the project; null when not set"
+              },
+              "forecasts": {
+               "description": "Every forecast month, ascending",
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "month": {
+                  "type": "string",
+                  "example": "2027-03",
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "description": "Calendar month of the forecast (YYYY-MM)"
+                 },
+                 "amount": {
+                  "type": "string",
+                  "description": "Forecast for the month",
+                  "example": "1250.50",
+                  "nullable": false
+                 }
+                },
+                "required": [
+                 "month",
+                 "amount"
+                ]
+               }
+              },
+              "original_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "revised_budget": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "job_to_date_costs": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "forecast_to_complete": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "estimated_cost_at_completion": {
+               "type": "string",
+               "description": "Decimal amount with two places, in the company currency",
+               "example": "1250.50",
+               "nullable": true
+              },
+              "currency_code": {
+               "type": "string",
+               "example": "USD",
+               "description": "ISO 4217 code of the company currency; every amount is in it unless `unconverted_currency_code` is set"
+              },
+              "unconverted_currency_code": {
+               "type": "string",
+               "example": "CAD",
+               "nullable": true,
+               "description": "The project's currency when the company has no exchange rate for it. The five budget fields, and a synced Planned Amount and its curve forecasts, are in this currency instead of `currency_code`. Null when every amount is in `currency_code`."
+              },
+              "budget_refreshed_at": {
+               "type": "string",
+               "format": "date-time",
+               "example": "2026-12-01T06:00:00Z",
+               "nullable": true,
+               "description": "When the budget values were last refreshed from the Budget tool (UTC); null if never"
+              }
+             },
+             "required": [
+              "project_id",
+              "project_number",
+              "project_name",
+              "in_plan",
+              "budget_type",
+              "planned_amount",
+              "curve_type",
+              "planned_start_date",
+              "planned_end_date",
+              "forecasts",
+              "original_budget",
+              "revised_budget",
+              "job_to_date_costs",
+              "forecast_to_complete",
+              "estimated_cost_at_completion",
+              "currency_code",
+              "unconverted_currency_code",
+              "budget_refreshed_at"
+             ]
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad request (`BAD_REQUEST`). The `Procore-Company-Id` header or `company_id` is missing or invalid (`details[].reason_code` `MISSING_COMPANY_HEADER`, `COMPANY_ID_MISMATCH` or `INVALID_COMPANY_ID`), or the request body is not valid JSON (`MALFORMED_BODY`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid passport (`UNAUTHORIZED`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Access denied (`FORBIDDEN`); `details[].reason_code` is `TOOL_NOT_ACTIVATED`, `TOOL_DEACTIVATED`, `INSUFFICIENT_PERMISSIONS` or `READONLY_ACCESS`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found (`NOT_FOUND`)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The request body is larger than 100 KB (`PAYLOAD_TOO_LARGE`, `details[].reason_code` `BODY_TOO_LARGE`); nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body failed validation (`UNPROCESSABLE_ENTITY`): the curve is unknown, a date is invalid, or `planned_end_date` is before `planned_start_date` (`INVALID_PROPERTY`); `source` names the field. Nothing was saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limit exceeded (`TOO_MANY_REQUESTS`). Procore's API gateway applies the platform rate limit; the response carries `X-Rate-Limit-Limit`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` headers stating when to retry",
+      "headers": {
+       "X-Rate-Limit-Limit": {
+        "description": "Requests allowed in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Remaining": {
+        "description": "Requests left in the current rate-limit window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-Rate-Limit-Reset": {
+        "description": "When the current window resets and requests may be retried, in UTC epoch seconds",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The permission check could not be completed (`SERVICE_UNAVAILABLE`, `details[].reason_code` `AUTHORIZATION_UNAVAILABLE`) — safe to retry after the `Retry-After` seconds",
+      "headers": {
+       "Retry-After": {
+        "description": "Seconds to wait before retrying",
+        "schema": {
+         "type": "integer",
+         "example": 30
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "enum": [
+              "BAD_REQUEST",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "PAYLOAD_TOO_LARGE",
+              "UNPROCESSABLE_ENTITY",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_SERVER_ERROR",
+              "SERVICE_UNAVAILABLE"
+             ],
+             "description": "Machine-readable error code; stable across releases"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human-readable summary of the error"
+            },
+            "details": {
+             "description": "One entry per field or parameter at fault; may be empty",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "enum": [
+                 "MISSING_REQUIRED_PROPERTY",
+                 "INVALID_PROPERTY",
+                 "OUT_OF_RANGE",
+                 "TOO_LONG",
+                 "NOT_ALLOWED",
+                 "NOT_FOUND",
+                 "MISSING_COMPANY_HEADER",
+                 "COMPANY_ID_MISMATCH",
+                 "INVALID_COMPANY_ID",
+                 "TOOL_NOT_ACTIVATED",
+                 "TOOL_DEACTIVATED",
+                 "INSUFFICIENT_PERMISSIONS",
+                 "READONLY_ACCESS",
+                 "AUTHORIZATION_UNAVAILABLE",
+                 "MALFORMED_BODY",
+                 "BODY_TOO_LARGE"
+                ],
+                "description": "Why this detail failed"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human-readable explanation of this detail"
+               },
+               "source": {
+                "type": "string",
+                "description": "Path of the field the detail is about, e.g. items[0].amount"
+               }
+              },
+              "required": [
+               "reason_code",
+               "message"
+              ]
+             }
+            }
+           },
+           "description": "The error: its code, message and details",
+           "required": [
+            "code",
+            "message",
+            "details"
+           ]
+          }
+         },
+         "required": [
+          "error"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "summary": "Apply a forecast curve",
+    "tags": [
+     "Capital Planning — Forecasts"
+    ],
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "mutation",
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PUT',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecast_curve',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {\n    curve_type: 'bell',\n    planned_start_date: '2027-01-01',\n    planned_end_date: '2028-06-30'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"curve_type\\\":\\\"bell\\\",\\\"planned_start_date\\\":\\\"2027-01-01\\\",\\\"planned_end_date\\\":\\\"2028-06-30\\\"}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"PUT\", \"/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecast_curve\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PUT \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecast_curve \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"curve_type\":\"bell\",\"planned_start_date\":\"2027-01-01\",\"planned_end_date\":\"2028-06-30\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Put,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/capital_planning/projects/9988/forecast_curve\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"curve_type\\\":\\\"bell\\\",\\\"planned_start_date\\\":\\\"2027-01-01\\\",\\\"planned_end_date\\\":\\\"2028-06-30\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  }
+ }
+}

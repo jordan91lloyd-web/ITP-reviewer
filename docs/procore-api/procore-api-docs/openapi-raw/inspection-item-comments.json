@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/projects/{project_id}/inspections/{inspection_id}/comments": {
    "parameters": [
@@ -57,6 +70,40 @@
     "tags": [
      "Inspections"
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "inspection_comment"
+        ],
+        "properties": {
+         "inspection_comment": {
+          "type": "object",
+          "required": [
+           "body",
+           "item_id"
+          ],
+          "properties": {
+           "body": {
+            "type": "string",
+            "description": "Text content of the comment.",
+            "example": "There is more paint splatter on the top of the window frame."
+           },
+           "item_id": {
+            "type": "integer",
+            "description": "ID of the inspection item the comment is added to.",
+            "example": 8637
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
     "responses": {
      "201": {
       "description": "Created",
@@ -68,7 +115,7 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "ID",
+           "description": "Unique identifier for the comment.",
            "example": 1137
           },
           "body": {
@@ -98,7 +145,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the user who created the comment.",
              "example": 160586
             },
             "company_name": {
@@ -113,7 +160,7 @@
             },
             "name": {
              "type": "string",
-             "description": "Name",
+             "description": "Full name of the user who created the comment.",
              "example": "Carl Contractor"
             }
            }
@@ -287,23 +334,27 @@
     "x-code-samples": [
      {
       "id": "node_request",
+      "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments',\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    inspection_comment: {\n      body: 'There is more paint splatter on the top of the window frame.',\n      item_id: 8637\n    }\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
+      "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"inspection_comment\\\":{\\\"body\\\":\\\"There is more paint splatter on the top of the window frame.\\\",\\\"item_id\\\":8637}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
+      "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"inspection_comment\":{\"body\":\"There is more paint splatter on the top of the window frame.\",\"item_id\":8637}}'"
      },
      {
       "id": "csharp_httpclient",
+      "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/inspections/%7Binspection_id%7D/comments\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"inspection_comment\\\":{\\\"body\\\":\\\"There is more paint splatter on the top of the window frame.\\\",\\\"item_id\\\":8637}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

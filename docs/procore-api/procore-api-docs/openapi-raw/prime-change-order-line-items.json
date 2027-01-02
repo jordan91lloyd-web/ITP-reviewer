@@ -108,7 +108,7 @@
          },
          "uom": {
           "type": "string",
-          "description": "Unit of measure - only accepted on unit quantity SOVs",
+          "description": "Unit of measure - only accepted on unit quantity SOVs. For line item updates, pass null or an empty string to clear the unit of measure.",
           "example": "Hours",
           "enum": [
            "Any value present in the Company list of Units of Measure"
@@ -128,6 +128,29 @@
           "type": "string",
           "description": "ID of the funding rule associated with this line item. Funding Sources must be enabled at the project level. The rule must be ACTIVE and its currency must match the contract currency. Pass null to disassociate an existing funding rule.",
           "example": "12345"
+         }
+        },
+        "patternProperties": {
+         "^custom_field_[0-9]+$": {
+          "description": "A custom field value, sent as `custom_field_{custom_field_definition_id}`. Accepted for visible custom fields in the line item field set of the line item's contract; other custom field keys are ignored. The value must match the field's data type. Fields the field set requires must be sent on create, and can't be cleared. On update, the values sent are merged into the stored ones; pass null to clear a value. Standard fields the field set hides are ignored as well. For a single select, send the ID of one of the field's active options; for a multi select, a list of them.",
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "integer"
+            }
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "example": "Freight"
          }
         }
        }
@@ -208,17 +231,17 @@
             },
             "description": {
              "type": "string",
-             "description": "Line item Description",
+             "description": "Free-text description of the work or material this line item covers.",
              "example": "Drywall for the 2nd floor"
             },
             "uom": {
              "type": "string",
-             "description": "Line Item Unit of Measure",
-             "example": "m\u00b2"
+             "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+             "example": "m²"
             },
             "quantity": {
              "type": "number",
-             "description": "Line Item Quantity",
+             "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
              "example": 100
             },
             "unit_cost": {
@@ -236,7 +259,7 @@
             },
             "extended_type": {
              "type": "string",
-             "description": "Extended type",
+             "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
              "enum": [
               "manual",
               "calculated"
@@ -255,7 +278,7 @@
             },
             "position": {
              "type": "number",
-             "description": "Position of the line item within the schedule of values",
+             "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
              "example": 1
             },
             "wbs_code": {
@@ -757,6 +780,40 @@
        "exposure": "public"
       },
       "link": "prime-change-order-line-items?version=2.0#create-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added custom field parameters",
+      "description": "Accepts custom_field_{custom_field_definition_id} parameters for the custom fields in the project's prime line item field set, when line item custom fields are enabled. Values are checked against the field set. Standard fields the field set hides are ignored. The response does not include custom_fields; read the line item with view=extended to see them.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#create-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added select custom field parameters",
+      "description": "Accepts single and multi select custom fields from the project's prime line item field set. Send a single select as the ID of one of the field's active options, and a multi select as a list of them. Inactive or unknown options are rejected.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-06",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#create-prime-change-order-line-item"
      }
     ]
    },
@@ -823,7 +880,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "The view to use for the response. Use `extended` to include `change_event_line_item` and `external_data` (ERP origin fields).\nAn invalid value returns a 400 error.",
+      "description": "The view to use for the response. Use `extended` to include `change_event_line_item`, `external_data` (ERP origin fields) and `custom_fields`.\nAn invalid value returns a 400 error.",
       "required": false,
       "schema": {
        "type": "string",
@@ -934,17 +991,17 @@
                },
                "description": {
                 "type": "string",
-                "description": "Line item Description",
+                "description": "Free-text description of the work or material this line item covers.",
                 "example": "Drywall for the 2nd floor"
                },
                "uom": {
                 "type": "string",
-                "description": "Line Item Unit of Measure",
-                "example": "m\u00b2"
+                "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+                "example": "m²"
                },
                "quantity": {
                 "type": "number",
-                "description": "Line Item Quantity",
+                "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
                 "example": 100
                },
                "unit_cost": {
@@ -962,7 +1019,7 @@
                },
                "extended_type": {
                 "type": "string",
-                "description": "Extended type",
+                "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
                 "enum": [
                  "manual",
                  "calculated"
@@ -981,7 +1038,7 @@
                },
                "position": {
                 "type": "number",
-                "description": "Position of the line item within the schedule of values",
+                "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
                 "example": 1
                },
                "wbs_code": {
@@ -1081,17 +1138,17 @@
                  },
                  "description": {
                   "type": "string",
-                  "description": "Line item Description",
+                  "description": "Free-text description of the work or material this line item covers.",
                   "example": "Drywall for the 2nd floor"
                  },
                  "uom": {
                   "type": "string",
-                  "description": "Line Item Unit of Measure",
-                  "example": "m\u00b2"
+                  "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+                  "example": "m²"
                  },
                  "quantity": {
                   "type": "number",
-                  "description": "Line Item Quantity",
+                  "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
                   "example": 100
                  },
                  "unit_cost": {
@@ -1109,7 +1166,7 @@
                  },
                  "extended_type": {
                   "type": "string",
-                  "description": "Extended type",
+                  "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
                   "enum": [
                    "manual",
                    "calculated"
@@ -1128,7 +1185,7 @@
                  },
                  "position": {
                   "type": "number",
-                  "description": "Position of the line item within the schedule of values",
+                  "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
                   "example": 1
                  },
                  "wbs_code": {
@@ -1246,6 +1303,115 @@
                     "type": "string",
                     "nullable": true,
                     "example": "ABC"
+                   }
+                  }
+                 },
+                 "custom_fields": {
+                  "type": "object",
+                  "description": "The line item's custom field values, keyed by `custom_field_{custom_field_definition_id}`. Holds every custom field in the line item field set of the line item's contract, including fields with no value. Prime contract and prime change order lines use the prime line item field set; purchase order and subcontract lines, and their change order lines, use the purchase order or subcontract line item field set. Present only when line item custom fields are enabled for the project.",
+                  "patternProperties": {
+                   "^custom_field_[0-9]+$": {
+                    "type": "object",
+                    "properties": {
+                     "data_type": {
+                      "type": "string",
+                      "description": "The custom field's data type",
+                      "enum": [
+                       "string",
+                       "decimal",
+                       "datetime",
+                       "lov_entry",
+                       "lov_entries"
+                      ],
+                      "example": "string"
+                     },
+                     "value": {
+                      "description": "The custom field's value, or null when it has none. A single select (`lov_entry`) returns its option as `{ id, label }`, and a multi select (`lov_entries`) returns a list of them. An option that has since been deactivated is still returned.",
+                      "oneOf": [
+                       {
+                        "type": "string"
+                       },
+                       {
+                        "type": "number"
+                       },
+                       {
+                        "type": "object",
+                        "description": "A single select's option",
+                        "properties": {
+                         "id": {
+                          "type": "string",
+                          "description": "The option's ID",
+                          "example": "42"
+                         },
+                         "label": {
+                          "type": "string",
+                          "description": "The option's label",
+                          "example": "Goods"
+                         }
+                        }
+                       },
+                       {
+                        "type": "array",
+                        "description": "A multi select's options",
+                        "items": {
+                         "type": "object",
+                         "properties": {
+                          "id": {
+                           "type": "string",
+                           "description": "The option's ID",
+                           "example": "51"
+                          },
+                          "label": {
+                           "type": "string",
+                           "description": "The option's label",
+                           "example": "CapEx"
+                          }
+                         }
+                        }
+                       },
+                       {
+                        "type": "null"
+                       }
+                      ],
+                      "example": "Freight"
+                     },
+                     "variant": {
+                      "type": "string",
+                      "description": "The custom field's variant, when it has one. Selects in a line item field set are always capped: `capped_lov_entry` or `capped_lov_entries`."
+                     }
+                    }
+                   }
+                  },
+                  "example": {
+                   "custom_field_123": {
+                    "data_type": "string",
+                    "value": "Freight"
+                   },
+                   "custom_field_456": {
+                    "data_type": "decimal",
+                    "value": null
+                   },
+                   "custom_field_789": {
+                    "data_type": "lov_entry",
+                    "variant": "capped_lov_entry",
+                    "value": {
+                     "id": "42",
+                     "label": "Goods"
+                    }
+                   },
+                   "custom_field_790": {
+                    "data_type": "lov_entries",
+                    "variant": "capped_lov_entries",
+                    "value": [
+                     {
+                      "id": "51",
+                      "label": "CapEx"
+                     },
+                     {
+                      "id": "52",
+                      "label": "Tax"
+                     }
+                    ]
                    }
                   }
                  }
@@ -1663,6 +1829,40 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2026-08-16",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#list-prime-change-order-line-items"
+     },
+     {
+      "summary": "Added custom_fields to the extended view",
+      "description": "When requested with view=extended, the response now includes custom_fields, keyed by custom_field_{custom_field_definition_id}, when line item custom fields are enabled. Default responses are unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#list-prime-change-order-line-items"
+     },
+     {
+      "summary": "Added select values to custom_fields",
+      "description": "With view=extended, custom_fields now includes single and multi select fields from the project's prime line item field set. A single select's value is its option as { id, label }, and a multi select's value is a list of them. Default responses are unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-06",
       "versions": [
        "2.0"
       ],
@@ -2158,7 +2358,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "The view to use for the response. Use `extended` to include `change_event_line_item` and `external_data` (ERP origin fields).\nAn invalid value returns a 400 error.",
+      "description": "The view to use for the response. Use `extended` to include `change_event_line_item`, `external_data` (ERP origin fields) and `custom_fields`.\nAn invalid value returns a 400 error.",
       "required": false,
       "schema": {
        "type": "string",
@@ -2246,17 +2446,17 @@
               },
               "description": {
                "type": "string",
-               "description": "Line item Description",
+               "description": "Free-text description of the work or material this line item covers.",
                "example": "Drywall for the 2nd floor"
               },
               "uom": {
                "type": "string",
-               "description": "Line Item Unit of Measure",
-               "example": "m\u00b2"
+               "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+               "example": "m²"
               },
               "quantity": {
                "type": "number",
-               "description": "Line Item Quantity",
+               "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
                "example": 100
               },
               "unit_cost": {
@@ -2274,7 +2474,7 @@
               },
               "extended_type": {
                "type": "string",
-               "description": "Extended type",
+               "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
                "enum": [
                 "manual",
                 "calculated"
@@ -2293,7 +2493,7 @@
               },
               "position": {
                "type": "number",
-               "description": "Position of the line item within the schedule of values",
+               "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
                "example": 1
               },
               "wbs_code": {
@@ -2393,17 +2593,17 @@
                 },
                 "description": {
                  "type": "string",
-                 "description": "Line item Description",
+                 "description": "Free-text description of the work or material this line item covers.",
                  "example": "Drywall for the 2nd floor"
                 },
                 "uom": {
                  "type": "string",
-                 "description": "Line Item Unit of Measure",
-                 "example": "m\u00b2"
+                 "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+                 "example": "m²"
                 },
                 "quantity": {
                  "type": "number",
-                 "description": "Line Item Quantity",
+                 "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
                  "example": 100
                 },
                 "unit_cost": {
@@ -2421,7 +2621,7 @@
                 },
                 "extended_type": {
                  "type": "string",
-                 "description": "Extended type",
+                 "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
                  "enum": [
                   "manual",
                   "calculated"
@@ -2440,7 +2640,7 @@
                 },
                 "position": {
                  "type": "number",
-                 "description": "Position of the line item within the schedule of values",
+                 "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
                  "example": 1
                 },
                 "wbs_code": {
@@ -2558,6 +2758,115 @@
                    "type": "string",
                    "nullable": true,
                    "example": "ABC"
+                  }
+                 }
+                },
+                "custom_fields": {
+                 "type": "object",
+                 "description": "The line item's custom field values, keyed by `custom_field_{custom_field_definition_id}`. Holds every custom field in the line item field set of the line item's contract, including fields with no value. Prime contract and prime change order lines use the prime line item field set; purchase order and subcontract lines, and their change order lines, use the purchase order or subcontract line item field set. Present only when line item custom fields are enabled for the project.",
+                 "patternProperties": {
+                  "^custom_field_[0-9]+$": {
+                   "type": "object",
+                   "properties": {
+                    "data_type": {
+                     "type": "string",
+                     "description": "The custom field's data type",
+                     "enum": [
+                      "string",
+                      "decimal",
+                      "datetime",
+                      "lov_entry",
+                      "lov_entries"
+                     ],
+                     "example": "string"
+                    },
+                    "value": {
+                     "description": "The custom field's value, or null when it has none. A single select (`lov_entry`) returns its option as `{ id, label }`, and a multi select (`lov_entries`) returns a list of them. An option that has since been deactivated is still returned.",
+                     "oneOf": [
+                      {
+                       "type": "string"
+                      },
+                      {
+                       "type": "number"
+                      },
+                      {
+                       "type": "object",
+                       "description": "A single select's option",
+                       "properties": {
+                        "id": {
+                         "type": "string",
+                         "description": "The option's ID",
+                         "example": "42"
+                        },
+                        "label": {
+                         "type": "string",
+                         "description": "The option's label",
+                         "example": "Goods"
+                        }
+                       }
+                      },
+                      {
+                       "type": "array",
+                       "description": "A multi select's options",
+                       "items": {
+                        "type": "object",
+                        "properties": {
+                         "id": {
+                          "type": "string",
+                          "description": "The option's ID",
+                          "example": "51"
+                         },
+                         "label": {
+                          "type": "string",
+                          "description": "The option's label",
+                          "example": "CapEx"
+                         }
+                        }
+                       }
+                      },
+                      {
+                       "type": "null"
+                      }
+                     ],
+                     "example": "Freight"
+                    },
+                    "variant": {
+                     "type": "string",
+                     "description": "The custom field's variant, when it has one. Selects in a line item field set are always capped: `capped_lov_entry` or `capped_lov_entries`."
+                    }
+                   }
+                  }
+                 },
+                 "example": {
+                  "custom_field_123": {
+                   "data_type": "string",
+                   "value": "Freight"
+                  },
+                  "custom_field_456": {
+                   "data_type": "decimal",
+                   "value": null
+                  },
+                  "custom_field_789": {
+                   "data_type": "lov_entry",
+                   "variant": "capped_lov_entry",
+                   "value": {
+                    "id": "42",
+                    "label": "Goods"
+                   }
+                  },
+                  "custom_field_790": {
+                   "data_type": "lov_entries",
+                   "variant": "capped_lov_entries",
+                   "value": [
+                    {
+                     "id": "51",
+                     "label": "CapEx"
+                    },
+                    {
+                     "id": "52",
+                     "label": "Tax"
+                    }
+                   ]
                   }
                  }
                 }
@@ -3036,6 +3345,40 @@
        "exposure": "public"
       },
       "link": "prime-change-order-line-items?version=2.0#show-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added custom_fields to the extended view",
+      "description": "When requested with view=extended, the response now includes custom_fields, keyed by custom_field_{custom_field_definition_id}, when line item custom fields are enabled. Default responses are unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#show-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added select values to custom_fields",
+      "description": "With view=extended, custom_fields now includes single and multi select fields from the project's prime line item field set. A single select's value is its option as { id, label }, and a multi select's value is a list of them. Default responses are unchanged.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-06",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#show-prime-change-order-line-item"
      }
     ]
    },
@@ -3136,7 +3479,7 @@
          },
          "uom": {
           "type": "string",
-          "description": "Unit of measure - only accepted on unit quantity SOVs",
+          "description": "Unit of measure - only accepted on unit quantity SOVs. For line item updates, pass null or an empty string to clear the unit of measure.",
           "example": "Hours",
           "enum": [
            "Any value present in the Company list of Units of Measure"
@@ -3156,6 +3499,29 @@
           "type": "string",
           "description": "ID of the funding rule associated with this line item. Funding Sources must be enabled at the project level. The rule must be ACTIVE and its currency must match the contract currency. Pass null to disassociate an existing funding rule.",
           "example": "12345"
+         }
+        },
+        "patternProperties": {
+         "^custom_field_[0-9]+$": {
+          "description": "A custom field value, sent as `custom_field_{custom_field_definition_id}`. Accepted for visible custom fields in the line item field set of the line item's contract; other custom field keys are ignored. The value must match the field's data type. Fields the field set requires must be sent on create, and can't be cleared. On update, the values sent are merged into the stored ones; pass null to clear a value. Standard fields the field set hides are ignored as well. For a single select, send the ID of one of the field's active options; for a multi select, a list of them.",
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "integer"
+            }
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "example": "Freight"
          }
         }
        }
@@ -3236,17 +3602,17 @@
             },
             "description": {
              "type": "string",
-             "description": "Line item Description",
+             "description": "Free-text description of the work or material this line item covers.",
              "example": "Drywall for the 2nd floor"
             },
             "uom": {
              "type": "string",
-             "description": "Line Item Unit of Measure",
-             "example": "m\u00b2"
+             "description": "Unit of measure for the line item quantity (e.g. hours, square meters). Present only on unit-quantity schedules of values.",
+             "example": "m²"
             },
             "quantity": {
              "type": "number",
-             "description": "Line Item Quantity",
+             "description": "Number of units for this line item, in the line item's unit of measure. Present only on unit-quantity schedules of values.",
              "example": 100
             },
             "unit_cost": {
@@ -3264,7 +3630,7 @@
             },
             "extended_type": {
              "type": "string",
-             "description": "Extended type",
+             "description": "How the line item amount is derived. `calculated` means the amount is computed as quantity times unit cost; `manual` means the amount was entered directly.",
              "enum": [
               "manual",
               "calculated"
@@ -3283,7 +3649,7 @@
             },
             "position": {
              "type": "number",
-             "description": "Position of the line item within the schedule of values",
+             "description": "One-based ordering position of this line item within its schedule of values (the first item has position 1). Use it to preserve display order.",
              "example": 1
             },
             "wbs_code": {
@@ -3776,6 +4142,40 @@
       "type": "new",
       "breaking": false,
       "datestamp": "2026-08-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#update-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added custom field parameters",
+      "description": "Accepts custom_field_{custom_field_definition_id} parameters for the custom fields in the project's prime line item field set, when line item custom fields are enabled. Values are checked against the field set and merged into the stored ones. Standard fields the field set hides are ignored. The response does not include custom_fields; read the line item with view=extended to see them.",
+      "endpoint": "PATCH /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-11-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "prime-change-order-line-items?version=2.0#update-prime-change-order-line-item"
+     },
+     {
+      "summary": "Added select custom field parameters",
+      "description": "Accepts single and multi select custom fields from the project's prime line item field set. Send a single select as the ID of one of the field's active options, and a multi select as a list of them. Inactive or unknown options are rejected.",
+      "endpoint": "PATCH /companies/{company_id}/projects/{project_id}/prime_change_orders/{prime_change_order_id}/line_items/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-06",
       "versions": [
        "2.0"
       ],

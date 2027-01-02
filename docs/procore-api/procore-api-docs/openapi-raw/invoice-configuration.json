@@ -77,7 +77,7 @@
           },
           "stored_materials_billing_method": {
            "type": "string",
-           "description": "Billing method for stored materials",
+           "description": "Billing method applied to stored materials on this contract's invoices.",
            "example": "move_new_materials"
           },
           "contract_invoicing_method": {
@@ -92,22 +92,22 @@
           },
           "contract_id": {
            "type": "integer",
-           "description": "Contract ID",
+           "description": "Unique identifier for the contract this invoice configuration belongs to. Matches the contract_id path parameter used to retrieve or update the configuration.",
            "example": 1366
           },
           "project_id": {
            "type": "integer",
-           "description": "Project ID",
+           "description": "Unique identifier for the project that owns the contract.",
            "example": 180
           },
           "company_id": {
            "type": "integer",
-           "description": "Company ID",
+           "description": "Unique identifier for the company that owns the project.",
            "example": 90
           },
           "ssr_enabled": {
            "type": "boolean",
-           "description": "Sliding Scale Retainage Enabled",
+           "description": "Whether Sliding Scale Retainage is enabled for this contract's invoices.",
            "example": true
           },
           "move_materials_to_previous_work_completed": {
@@ -452,7 +452,7 @@
      "exposure": "public"
     },
     "summary": "Update Contract's Invoice Configuration",
-    "description": "Update a specific Contract's Invoice Configuration",
+    "description": "Update a specific Contract's Invoice Configuration\n\n**Simplified Invoicing:** A commitment is invoiced with one of two methods, set by `contract_invoicing_method`: `progressive` (Construction Progress Invoicing) or `simplified` (Simplified Invoicing). On a `simplified` commitment every invoice stands on its own: any invoice can be edited, new schedule of values lines and approved change orders are available on every invoice, and billing for stored materials separately is not available. When the commitment has no saved configuration, the method comes from the project's default for its contract type. The method is locked once the first invoice is created on the commitment.",
     "tags": [
      "Invoice Configuration"
     ],
@@ -460,6 +460,26 @@
      "required": true,
      "content": {
       "application/json": {
+       "examples": {
+        "switch_to_simplified": {
+         "summary": "Switch a commitment with no invoices to Simplified Invoicing",
+         "value": {
+          "invoice_configuration": {
+           "contract_invoicing_method": "simplified"
+          }
+         }
+        },
+        "progressive_with_stored_materials": {
+         "summary": "Progressive commitment billing stored materials separately",
+         "value": {
+          "invoice_configuration": {
+           "contract_invoicing_method": "progressive",
+           "separate_billing_for_stored_materials": true,
+           "stored_materials_billing_method": "move_new_materials"
+          }
+         }
+        }
+       },
        "schema": {
         "type": "object",
         "required": [
@@ -520,7 +540,7 @@
           },
           "stored_materials_billing_method": {
            "type": "string",
-           "description": "Billing method for stored materials",
+           "description": "Billing method applied to stored materials on this contract's invoices.",
            "example": "move_new_materials"
           },
           "contract_invoicing_method": {
@@ -535,22 +555,22 @@
           },
           "contract_id": {
            "type": "integer",
-           "description": "Contract ID",
+           "description": "Unique identifier for the contract this invoice configuration belongs to. Matches the contract_id path parameter used to retrieve or update the configuration.",
            "example": 1366
           },
           "project_id": {
            "type": "integer",
-           "description": "Project ID",
+           "description": "Unique identifier for the project that owns the contract.",
            "example": 180
           },
           "company_id": {
            "type": "integer",
-           "description": "Company ID",
+           "description": "Unique identifier for the company that owns the project.",
            "example": 90
           },
           "ssr_enabled": {
            "type": "boolean",
-           "description": "Sliding Scale Retainage Enabled",
+           "description": "Whether Sliding Scale Retainage is enabled for this contract's invoices.",
            "example": true
           },
           "move_materials_to_previous_work_completed": {
@@ -912,6 +932,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-07-12",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "invoice-configuration?version=1.0#update-contracts-invoice-configuration"
+     },
+     {
+      "summary": "Documented Simplified Invoicing and added examples",
+      "description": "Documented how contract_invoicing_method defaults and locks for Simplified Invoicing, and added named request examples. The request and response are unchanged.",
+      "endpoint": "PATCH /projects/{project_id}/contracts/{contract_id}/invoice_configuration",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-04",
       "versions": [
        "1.0"
       ],

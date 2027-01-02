@@ -1,0 +1,3111 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Company Level Direct Cost Payment Records",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Company Level Direct Costs",
+  "x-resource-name": "Company Level Direct Cost Payment Records",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/payment_records": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "direct_cost_id",
+     "in": "path",
+     "description": "Unique identifier for the Direct Cost.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "list_company_direct_cost_payment_records_v2_0",
+    "summary": "List Company Direct Cost Payment Records",
+    "description": "Returns a paginated list of Payment Records for the specified Direct Cost.",
+    "tags": [
+     "Direct Costs"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "description": "Payment Record",
+            "required": [
+             "id",
+             "payment_amount",
+             "project_currency_payment_amount",
+             "payment_method",
+             "date_paid",
+             "payment_number",
+             "invoice_number",
+             "check_number",
+             "notes",
+             "source",
+             "attachments",
+             "currency_configuration",
+             "created_by",
+             "created_at",
+             "updated_at"
+            ],
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "Id",
+              "example": "1"
+             },
+             "payment_amount": {
+              "type": "string",
+              "description": "Payment Amount, in the Direct Cost's own currency",
+              "example": "1500.00"
+             },
+             "project_currency_payment_amount": {
+              "type": "string",
+              "nullable": true,
+              "description": "Payment Amount converted to the Direct Cost's primary project currency, using the Direct Cost's stored currency exchange rate. Only present when multi-currency is enabled for both the company and the Direct Cost's primary project; null otherwise.\n",
+              "example": "1000.00"
+             },
+             "payment_method": {
+              "type": "string",
+              "nullable": true,
+              "description": "Payment Method",
+              "example": "check"
+             },
+             "date_paid": {
+              "type": "string",
+              "format": "date",
+              "nullable": true,
+              "description": "Date Paid. For a Procore Pay payment, the date the payment settled; not set while the payment is pending.",
+              "example": "2025-03-27"
+             },
+             "payment_number": {
+              "type": "string",
+              "nullable": true,
+              "description": "Payment Number",
+              "example": "PAY-1001"
+             },
+             "invoice_number": {
+              "type": "string",
+              "nullable": true,
+              "description": "Invoice Number",
+              "example": "INV-2001"
+             },
+             "check_number": {
+              "type": "string",
+              "nullable": true,
+              "description": "Check Number",
+              "example": "4021"
+             },
+             "notes": {
+              "type": "string",
+              "nullable": true,
+              "description": "Notes",
+              "example": "Paid in full"
+             },
+             "source": {
+              "type": "string",
+              "enum": [
+               "manual",
+               "erp",
+               "pay"
+              ],
+              "description": "Where the Payment Record originated. This API creates manual records, and Procore Pay records are imported automatically. The erp value is reserved for future ERP-imported records. Procore Pay records cannot be edited or deleted.\n",
+              "example": "manual"
+             },
+             "attachments": {
+              "type": "array",
+              "description": "Attachments",
+              "items": {
+               "type": "object",
+               "description": "Attachment",
+               "required": [
+                "id",
+                "content_type",
+                "created_at",
+                "name",
+                "url",
+                "uuid"
+               ],
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Unique identifier for the attachment, which is the id of the underlying Prostore file. Use as the {id} path parameter when deleting the attachment.",
+                 "example": "32"
+                },
+                "content_type": {
+                 "type": "string",
+                 "description": "MIME type of the attached file (e.g. application/pdf). Use to determine how to render or download the file.",
+                 "example": "application/pdf"
+                },
+                "created_at": {
+                 "type": "string",
+                 "format": "date-time",
+                 "description": "Timestamp when the attachment was created, in ISO 8601 format.",
+                 "example": "2025-03-27T15:55:01Z"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Original file name of the attachment, including its extension.",
+                 "example": "2023-10-Account-Subscription.pdf"
+                },
+                "url": {
+                 "type": "string",
+                 "description": "Download URL for the attachment file. Fetch this URL to retrieve the file contents.",
+                 "example": "https://storage.procore.com/api/v5/files/us-east-1/companies/3"
+                },
+                "uuid": {
+                 "type": "string",
+                 "description": "Globally unique identifier (UUID) of the underlying stored file.",
+                 "example": "f00295a1de33201c16f63db458a653eabadd"
+                }
+               }
+              }
+             },
+             "currency_configuration": {
+              "type": "object",
+              "description": "Currency Configuration",
+              "required": [
+               "multicurrency_enabled",
+               "base_currency_iso_code",
+               "currency_exchange_rate",
+               "currency_iso_code"
+              ],
+              "properties": {
+               "multicurrency_enabled": {
+                "type": "boolean",
+                "description": "Whether multi-currency is enabled for the Direct Cost's primary project",
+                "example": true
+               },
+               "base_currency_iso_code": {
+                "type": "string",
+                "nullable": true,
+                "description": "Base currency ISO code",
+                "example": "USD"
+               },
+               "currency_exchange_rate": {
+                "type": "string",
+                "description": "Currency Exchange Rate",
+                "example": "1"
+               },
+               "currency_iso_code": {
+                "type": "string",
+                "nullable": true,
+                "description": "Direct Cost currency ISO code",
+                "example": "USD"
+               }
+              }
+             },
+             "created_by": {
+              "type": "object",
+              "description": "Created By. Not yet populated — this endpoint returns null until Payment Record change history lands.\n",
+              "nullable": true,
+              "required": [
+               "id",
+               "name"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Id",
+                "example": "1"
+               },
+               "name": {
+                "type": "string",
+                "description": "Name",
+                "example": "Jane Doe"
+               }
+              }
+             },
+             "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Created At",
+              "example": "2025-03-27T15:55:01Z"
+             },
+             "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Updated At",
+              "example": "2025-03-27T15:55:01Z"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records',\n  qs: {page: 'SOME_INTEGER_VALUE', per_page: 'SOME_INTEGER_VALUE'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduce List Payment Records Endpoint",
+      "description": "Returns a paginated list of Payment Records for the specified Direct Cost.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-08-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#list-company-direct-cost-payment-records"
+     },
+     {
+      "summary": "List Payment Records returns the settled date as the Paid Date for Procore Pay payments",
+      "description": "Returns the date the payment settled as the Paid Date, or no Paid Date while the payment is pending.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#list-company-direct-cost-payment-records"
+     },
+     {
+      "summary": "List Company Direct Cost Payment Records is now generally available",
+      "description": "The List Company Direct Cost Payment Records endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#list-company-direct-cost-payment-records"
+     }
+    ]
+   },
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "create_company_direct_cost_payment_record_v2_0",
+    "summary": "Create Company Direct Cost Payment Record",
+    "description": "Creates a manual Payment Record for the specified Direct Cost. Procore Pay and ERP\npayment records are imported automatically and cannot be created through this API.",
+    "tags": [
+     "Direct Costs"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "payment_amount"
+        ],
+        "properties": {
+         "payment_amount": {
+          "type": "string",
+          "description": "Payment Amount",
+          "example": "1500.00"
+         },
+         "payment_method": {
+          "type": "string",
+          "description": "Payment Method. One of check, credit_card, electronic or ach; any other value is rejected with 422.",
+          "example": "check"
+         },
+         "date_paid": {
+          "type": "string",
+          "format": "date",
+          "description": "Date Paid",
+          "example": "2025-03-27"
+         },
+         "payment_number": {
+          "type": "string",
+          "description": "Payment Number",
+          "example": "PAY-1001"
+         },
+         "invoice_number": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "Invoice Number",
+          "example": "INV-2001"
+         },
+         "check_number": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Check Number",
+          "example": "4021"
+         },
+         "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Notes",
+          "example": "Paid in full"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Payment Record",
+           "required": [
+            "id",
+            "payment_amount",
+            "project_currency_payment_amount",
+            "payment_method",
+            "date_paid",
+            "payment_number",
+            "invoice_number",
+            "check_number",
+            "notes",
+            "source",
+            "attachments",
+            "currency_configuration",
+            "created_by",
+            "created_at",
+            "updated_at"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Id",
+             "example": "1"
+            },
+            "payment_amount": {
+             "type": "string",
+             "description": "Payment Amount, in the Direct Cost's own currency",
+             "example": "1500.00"
+            },
+            "project_currency_payment_amount": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Amount converted to the Direct Cost's primary project currency, using the Direct Cost's stored currency exchange rate. Only present when multi-currency is enabled for both the company and the Direct Cost's primary project; null otherwise.\n",
+             "example": "1000.00"
+            },
+            "payment_method": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Method",
+             "example": "check"
+            },
+            "date_paid": {
+             "type": "string",
+             "format": "date",
+             "nullable": true,
+             "description": "Date Paid. For a Procore Pay payment, the date the payment settled; not set while the payment is pending.",
+             "example": "2025-03-27"
+            },
+            "payment_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Number",
+             "example": "PAY-1001"
+            },
+            "invoice_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Invoice Number",
+             "example": "INV-2001"
+            },
+            "check_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Check Number",
+             "example": "4021"
+            },
+            "notes": {
+             "type": "string",
+             "nullable": true,
+             "description": "Notes",
+             "example": "Paid in full"
+            },
+            "source": {
+             "type": "string",
+             "enum": [
+              "manual",
+              "erp",
+              "pay"
+             ],
+             "description": "Where the Payment Record originated. This API creates manual records, and Procore Pay records are imported automatically. The erp value is reserved for future ERP-imported records. Procore Pay records cannot be edited or deleted.\n",
+             "example": "manual"
+            },
+            "attachments": {
+             "type": "array",
+             "description": "Attachments",
+             "items": {
+              "type": "object",
+              "description": "Attachment",
+              "required": [
+               "id",
+               "content_type",
+               "created_at",
+               "name",
+               "url",
+               "uuid"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Unique identifier for the attachment, which is the id of the underlying Prostore file. Use as the {id} path parameter when deleting the attachment.",
+                "example": "32"
+               },
+               "content_type": {
+                "type": "string",
+                "description": "MIME type of the attached file (e.g. application/pdf). Use to determine how to render or download the file.",
+                "example": "application/pdf"
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the attachment was created, in ISO 8601 format.",
+                "example": "2025-03-27T15:55:01Z"
+               },
+               "name": {
+                "type": "string",
+                "description": "Original file name of the attachment, including its extension.",
+                "example": "2023-10-Account-Subscription.pdf"
+               },
+               "url": {
+                "type": "string",
+                "description": "Download URL for the attachment file. Fetch this URL to retrieve the file contents.",
+                "example": "https://storage.procore.com/api/v5/files/us-east-1/companies/3"
+               },
+               "uuid": {
+                "type": "string",
+                "description": "Globally unique identifier (UUID) of the underlying stored file.",
+                "example": "f00295a1de33201c16f63db458a653eabadd"
+               }
+              }
+             }
+            },
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency Configuration",
+             "required": [
+              "multicurrency_enabled",
+              "base_currency_iso_code",
+              "currency_exchange_rate",
+              "currency_iso_code"
+             ],
+             "properties": {
+              "multicurrency_enabled": {
+               "type": "boolean",
+               "description": "Whether multi-currency is enabled for the Direct Cost's primary project",
+               "example": true
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Base currency ISO code",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Currency Exchange Rate",
+               "example": "1"
+              },
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Direct Cost currency ISO code",
+               "example": "USD"
+              }
+             }
+            },
+            "created_by": {
+             "type": "object",
+             "description": "Created By. Not yet populated — this endpoint returns null until Payment Record change history lands.\n",
+             "nullable": true,
+             "required": [
+              "id",
+              "name"
+             ],
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Id",
+               "example": "1"
+              },
+              "name": {
+               "type": "string",
+               "description": "Name",
+               "example": "Jane Doe"
+              }
+             }
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Created At",
+             "example": "2025-03-27T15:55:01Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Updated At",
+             "example": "2025-03-27T15:55:01Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request. Returned when payment_amount is missing or notes is longer than 500 characters.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. Returned when the Direct Cost has no project reference, or when a value fails validation (for example an invalid payment_method, a non-numeric payment_amount, or a check_number longer than 50 or invoice_number longer than 255 characters).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records',\n  headers: {'content-type': 'application/json'},\n  body: {\n    payment_amount: '1500.00',\n    payment_method: 'check',\n    date_paid: '2025-03-27',\n    payment_number: 'PAY-1001',\n    invoice_number: 'INV-2001',\n    check_number: '4021',\n    notes: 'Paid in full'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"payment_amount\\\":\\\"1500.00\\\",\\\"payment_method\\\":\\\"check\\\",\\\"date_paid\\\":\\\"2025-03-27\\\",\\\"payment_number\\\":\\\"PAY-1001\\\",\\\"invoice_number\\\":\\\"INV-2001\\\",\\\"check_number\\\":\\\"4021\\\",\\\"notes\\\":\\\"Paid in full\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records \\\n  --header 'content-type: application/json' \\\n  --data '{\"payment_amount\":\"1500.00\",\"payment_method\":\"check\",\"date_paid\":\"2025-03-27\",\"payment_number\":\"PAY-1001\",\"invoice_number\":\"INV-2001\",\"check_number\":\"4021\",\"notes\":\"Paid in full\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records\"),\n    Content = new StringContent(\"{\\\"payment_amount\\\":\\\"1500.00\\\",\\\"payment_method\\\":\\\"check\\\",\\\"date_paid\\\":\\\"2025-03-27\\\",\\\"payment_number\\\":\\\"PAY-1001\\\",\\\"invoice_number\\\":\\\"INV-2001\\\",\\\"check_number\\\":\\\"4021\\\",\\\"notes\\\":\\\"Paid in full\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Document payment_method values and errors on Create Payment Record",
+      "description": "payment_method is one of check, credit_card, electronic or ach. Returns 400 for a missing payment_amount or notes over 500 characters, and 422 when the Direct Cost has no project reference or a value fails validation.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#create-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Introduce Create Payment Record Endpoint",
+      "description": "Creates a new Payment Record for the specified Direct Cost.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-08-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#create-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Create Company Direct Cost Payment Record is now generally available",
+      "description": "The Create Company Direct Cost Payment Record endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "POST /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#create-company-direct-cost-payment-record"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
+  "/rest/v2.0/companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "direct_cost_id",
+     "in": "path",
+     "description": "Unique identifier for the Direct Cost.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "description": "Payment Record Id",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "get_company_direct_cost_payment_record_v2_0",
+    "summary": "Get Company Direct Cost Payment Record",
+    "description": "Returns a single Payment Record for the specified Direct Cost.",
+    "tags": [
+     "Direct Costs"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Payment Record",
+           "required": [
+            "id",
+            "payment_amount",
+            "project_currency_payment_amount",
+            "payment_method",
+            "date_paid",
+            "payment_number",
+            "invoice_number",
+            "check_number",
+            "notes",
+            "source",
+            "attachments",
+            "currency_configuration",
+            "created_by",
+            "created_at",
+            "updated_at"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Id",
+             "example": "1"
+            },
+            "payment_amount": {
+             "type": "string",
+             "description": "Payment Amount, in the Direct Cost's own currency",
+             "example": "1500.00"
+            },
+            "project_currency_payment_amount": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Amount converted to the Direct Cost's primary project currency, using the Direct Cost's stored currency exchange rate. Only present when multi-currency is enabled for both the company and the Direct Cost's primary project; null otherwise.\n",
+             "example": "1000.00"
+            },
+            "payment_method": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Method",
+             "example": "check"
+            },
+            "date_paid": {
+             "type": "string",
+             "format": "date",
+             "nullable": true,
+             "description": "Date Paid. For a Procore Pay payment, the date the payment settled; not set while the payment is pending.",
+             "example": "2025-03-27"
+            },
+            "payment_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Number",
+             "example": "PAY-1001"
+            },
+            "invoice_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Invoice Number",
+             "example": "INV-2001"
+            },
+            "check_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Check Number",
+             "example": "4021"
+            },
+            "notes": {
+             "type": "string",
+             "nullable": true,
+             "description": "Notes",
+             "example": "Paid in full"
+            },
+            "source": {
+             "type": "string",
+             "enum": [
+              "manual",
+              "erp",
+              "pay"
+             ],
+             "description": "Where the Payment Record originated. This API creates manual records, and Procore Pay records are imported automatically. The erp value is reserved for future ERP-imported records. Procore Pay records cannot be edited or deleted.\n",
+             "example": "manual"
+            },
+            "attachments": {
+             "type": "array",
+             "description": "Attachments",
+             "items": {
+              "type": "object",
+              "description": "Attachment",
+              "required": [
+               "id",
+               "content_type",
+               "created_at",
+               "name",
+               "url",
+               "uuid"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Unique identifier for the attachment, which is the id of the underlying Prostore file. Use as the {id} path parameter when deleting the attachment.",
+                "example": "32"
+               },
+               "content_type": {
+                "type": "string",
+                "description": "MIME type of the attached file (e.g. application/pdf). Use to determine how to render or download the file.",
+                "example": "application/pdf"
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the attachment was created, in ISO 8601 format.",
+                "example": "2025-03-27T15:55:01Z"
+               },
+               "name": {
+                "type": "string",
+                "description": "Original file name of the attachment, including its extension.",
+                "example": "2023-10-Account-Subscription.pdf"
+               },
+               "url": {
+                "type": "string",
+                "description": "Download URL for the attachment file. Fetch this URL to retrieve the file contents.",
+                "example": "https://storage.procore.com/api/v5/files/us-east-1/companies/3"
+               },
+               "uuid": {
+                "type": "string",
+                "description": "Globally unique identifier (UUID) of the underlying stored file.",
+                "example": "f00295a1de33201c16f63db458a653eabadd"
+               }
+              }
+             }
+            },
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency Configuration",
+             "required": [
+              "multicurrency_enabled",
+              "base_currency_iso_code",
+              "currency_exchange_rate",
+              "currency_iso_code"
+             ],
+             "properties": {
+              "multicurrency_enabled": {
+               "type": "boolean",
+               "description": "Whether multi-currency is enabled for the Direct Cost's primary project",
+               "example": true
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Base currency ISO code",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Currency Exchange Rate",
+               "example": "1"
+              },
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Direct Cost currency ISO code",
+               "example": "USD"
+              }
+             }
+            },
+            "created_by": {
+             "type": "object",
+             "description": "Created By. Not yet populated — this endpoint returns null until Payment Record change history lands.\n",
+             "nullable": true,
+             "required": [
+              "id",
+              "name"
+             ],
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Id",
+               "example": "1"
+              },
+              "name": {
+               "type": "string",
+               "description": "Name",
+               "example": "Jane Doe"
+              }
+             }
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Created At",
+             "example": "2025-03-27T15:55:01Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Updated At",
+             "example": "2025-03-27T15:55:01Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Introduce Get Payment Record Endpoint",
+      "description": "Returns a single Payment Record for the specified Direct Cost.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-08-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#get-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Get Payment Record returns the settled date as the Paid Date for Procore Pay payments",
+      "description": "Returns the date the payment settled as the Paid Date, or no Paid Date while the payment is pending.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-10-28",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#get-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Get Company Direct Cost Payment Record is now generally available",
+      "description": "The Get Company Direct Cost Payment Record endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "GET /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#get-company-direct-cost-payment-record"
+     }
+    ]
+   },
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "update_company_direct_cost_payment_record_v2_0",
+    "summary": "Update Company Direct Cost Payment Record",
+    "description": "Updates a Payment Record for the specified Direct Cost. ERP-sourced and Procore Pay-sourced Payment Records cannot be updated.\n",
+    "tags": [
+     "Direct Costs"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "payment_amount": {
+          "type": "string",
+          "description": "Payment Amount",
+          "example": "1500.00"
+         },
+         "payment_method": {
+          "type": "string",
+          "description": "Payment Method. One of check, credit_card, electronic or ach; any other value is rejected with 422.",
+          "example": "check"
+         },
+         "date_paid": {
+          "type": "string",
+          "format": "date",
+          "description": "Date Paid",
+          "example": "2025-03-27"
+         },
+         "payment_number": {
+          "type": "string",
+          "description": "Payment Number",
+          "example": "PAY-1001"
+         },
+         "invoice_number": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "Invoice Number",
+          "example": "INV-2001"
+         },
+         "check_number": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Check Number",
+          "example": "4021"
+         },
+         "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Notes",
+          "example": "Paid in full"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Payment Record",
+           "required": [
+            "id",
+            "payment_amount",
+            "project_currency_payment_amount",
+            "payment_method",
+            "date_paid",
+            "payment_number",
+            "invoice_number",
+            "check_number",
+            "notes",
+            "source",
+            "attachments",
+            "currency_configuration",
+            "created_by",
+            "created_at",
+            "updated_at"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Id",
+             "example": "1"
+            },
+            "payment_amount": {
+             "type": "string",
+             "description": "Payment Amount, in the Direct Cost's own currency",
+             "example": "1500.00"
+            },
+            "project_currency_payment_amount": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Amount converted to the Direct Cost's primary project currency, using the Direct Cost's stored currency exchange rate. Only present when multi-currency is enabled for both the company and the Direct Cost's primary project; null otherwise.\n",
+             "example": "1000.00"
+            },
+            "payment_method": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Method",
+             "example": "check"
+            },
+            "date_paid": {
+             "type": "string",
+             "format": "date",
+             "nullable": true,
+             "description": "Date Paid. For a Procore Pay payment, the date the payment settled; not set while the payment is pending.",
+             "example": "2025-03-27"
+            },
+            "payment_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Payment Number",
+             "example": "PAY-1001"
+            },
+            "invoice_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Invoice Number",
+             "example": "INV-2001"
+            },
+            "check_number": {
+             "type": "string",
+             "nullable": true,
+             "description": "Check Number",
+             "example": "4021"
+            },
+            "notes": {
+             "type": "string",
+             "nullable": true,
+             "description": "Notes",
+             "example": "Paid in full"
+            },
+            "source": {
+             "type": "string",
+             "enum": [
+              "manual",
+              "erp",
+              "pay"
+             ],
+             "description": "Where the Payment Record originated. This API creates manual records, and Procore Pay records are imported automatically. The erp value is reserved for future ERP-imported records. Procore Pay records cannot be edited or deleted.\n",
+             "example": "manual"
+            },
+            "attachments": {
+             "type": "array",
+             "description": "Attachments",
+             "items": {
+              "type": "object",
+              "description": "Attachment",
+              "required": [
+               "id",
+               "content_type",
+               "created_at",
+               "name",
+               "url",
+               "uuid"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Unique identifier for the attachment, which is the id of the underlying Prostore file. Use as the {id} path parameter when deleting the attachment.",
+                "example": "32"
+               },
+               "content_type": {
+                "type": "string",
+                "description": "MIME type of the attached file (e.g. application/pdf). Use to determine how to render or download the file.",
+                "example": "application/pdf"
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the attachment was created, in ISO 8601 format.",
+                "example": "2025-03-27T15:55:01Z"
+               },
+               "name": {
+                "type": "string",
+                "description": "Original file name of the attachment, including its extension.",
+                "example": "2023-10-Account-Subscription.pdf"
+               },
+               "url": {
+                "type": "string",
+                "description": "Download URL for the attachment file. Fetch this URL to retrieve the file contents.",
+                "example": "https://storage.procore.com/api/v5/files/us-east-1/companies/3"
+               },
+               "uuid": {
+                "type": "string",
+                "description": "Globally unique identifier (UUID) of the underlying stored file.",
+                "example": "f00295a1de33201c16f63db458a653eabadd"
+               }
+              }
+             }
+            },
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency Configuration",
+             "required": [
+              "multicurrency_enabled",
+              "base_currency_iso_code",
+              "currency_exchange_rate",
+              "currency_iso_code"
+             ],
+             "properties": {
+              "multicurrency_enabled": {
+               "type": "boolean",
+               "description": "Whether multi-currency is enabled for the Direct Cost's primary project",
+               "example": true
+              },
+              "base_currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Base currency ISO code",
+               "example": "USD"
+              },
+              "currency_exchange_rate": {
+               "type": "string",
+               "description": "Currency Exchange Rate",
+               "example": "1"
+              },
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Direct Cost currency ISO code",
+               "example": "USD"
+              }
+             }
+            },
+            "created_by": {
+             "type": "object",
+             "description": "Created By. Not yet populated — this endpoint returns null until Payment Record change history lands.\n",
+             "nullable": true,
+             "required": [
+              "id",
+              "name"
+             ],
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Id",
+               "example": "1"
+              },
+              "name": {
+               "type": "string",
+               "description": "Name",
+               "example": "Jane Doe"
+              }
+             }
+            },
+            "created_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Created At",
+             "example": "2025-03-27T15:55:01Z"
+            },
+            "updated_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Updated At",
+             "example": "2025-03-27T15:55:01Z"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request. Returned when notes is longer than 500 characters.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. Returned when the Payment Record was created by Procore Pay or synced to an ERP, or when a value fails validation (for example an invalid payment_method or a non-numeric payment_amount).",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    payment_amount: '1500.00',\n    payment_method: 'check',\n    date_paid: '2025-03-27',\n    payment_number: 'PAY-1001',\n    invoice_number: 'INV-2001',\n    check_number: '4021',\n    notes: 'Paid in full'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"payment_amount\\\":\\\"1500.00\\\",\\\"payment_method\\\":\\\"check\\\",\\\"date_paid\\\":\\\"2025-03-27\\\",\\\"payment_number\\\":\\\"PAY-1001\\\",\\\"invoice_number\\\":\\\"INV-2001\\\",\\\"check_number\\\":\\\"4021\\\",\\\"notes\\\":\\\"Paid in full\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"payment_amount\":\"1500.00\",\"payment_method\":\"check\",\"date_paid\":\"2025-03-27\",\"payment_number\":\"PAY-1001\",\"invoice_number\":\"INV-2001\",\"check_number\":\"4021\",\"notes\":\"Paid in full\"}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"payment_amount\\\":\\\"1500.00\\\",\\\"payment_method\\\":\\\"check\\\",\\\"date_paid\\\":\\\"2025-03-27\\\",\\\"payment_number\\\":\\\"PAY-1001\\\",\\\"invoice_number\\\":\\\"INV-2001\\\",\\\"check_number\\\":\\\"4021\\\",\\\"notes\\\":\\\"Paid in full\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Document payment_method values and errors on Update Payment Record",
+      "description": "payment_method is one of check, credit_card, electronic or ach. Returns 422 for Payment Records created by Procore Pay or synced to an ERP, or when a value fails validation.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#update-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Introduce Update Payment Record Endpoint",
+      "description": "Updates a single Payment Record for the specified Direct Cost.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-08-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#update-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Update Payment Record now rejects Procore Pay-sourced records",
+      "description": "Returns a 422 response when attempting to update a Payment Record that originated from Procore Pay.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-04",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#update-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Update Company Direct Cost Payment Record is now generally available",
+      "description": "The Update Company Direct Cost Payment Record endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "PATCH /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#update-company-direct-cost-payment-record"
+     }
+    ]
+   },
+   "delete": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "delete_company_direct_cost_payment_record_v2_0",
+    "summary": "Delete Company Direct Cost Payment Record",
+    "description": "Deletes a Payment Record for the specified Direct Cost. ERP-sourced and Procore Pay-sourced Payment Records cannot be deleted.\n",
+    "tags": [
+     "Direct Costs"
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity. Returned when the Payment Record was created by Procore Pay or synced to an ERP.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/direct_costs/%7Bdirect_cost_id%7D/payment_records/%7Bid%7D\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Document 422 on Delete Payment Record",
+      "description": "Returns 422 for Payment Records created by Procore Pay or synced to an ERP.",
+      "endpoint": "DELETE /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#delete-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Introduce Delete Payment Record Endpoint",
+      "description": "Deletes a single Payment Record for the specified Direct Cost.",
+      "endpoint": "DELETE /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-08-27",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#delete-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Delete Payment Record now rejects Procore Pay-sourced records",
+      "description": "Returns a 422 response when attempting to delete a Payment Record that originated from Procore Pay.",
+      "endpoint": "DELETE /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-04",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#delete-company-direct-cost-payment-record"
+     },
+     {
+      "summary": "Delete Company Direct Cost Payment Record is now generally available",
+      "description": "The Delete Company Direct Cost Payment Record endpoint is now generally available (GA) and listed in the public API documentation.",
+      "endpoint": "DELETE /companies/{company_id}/direct_costs/{direct_cost_id}/payment_records/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-30",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "company-level-direct-cost-payment-records?version=2.0#delete-company-direct-cost-payment-record"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ }
+}

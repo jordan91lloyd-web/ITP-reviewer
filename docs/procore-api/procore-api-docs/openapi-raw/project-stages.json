@@ -47,7 +47,7 @@
      "exposure": "public"
     },
     "summary": "List Project Stages",
-    "description": "Return a list of Project Stages.",
+    "description": "Return a list of project stages for a company.",
     "tags": [
      "Project Stages"
     ],
@@ -72,7 +72,7 @@
       "name": "project_id",
       "in": "query",
       "required": false,
-      "description": "Project ID is required if retrieving a list of project stages for RFI users",
+      "description": "Project ID used to establish project context for authorization.",
       "schema": {
        "type": "integer"
       }
@@ -105,60 +105,68 @@
        "application/json": {
         "schema": {
          "type": "array",
-         "description": "Array of Project Stages",
+         "description": "Array of project stages.",
          "items": {
           "title": "ProjectStage",
           "type": "object",
           "properties": {
            "id": {
             "type": "integer",
-            "description": "Project Stage ID",
+            "description": "Unique identifier for this project stage.",
             "example": 1
            },
            "name": {
             "type": "string",
-            "description": "Project Stage name",
+            "description": "Display name of the project stage.",
             "example": "Project Stage A"
            },
            "is_bidding_stage": {
             "type": "boolean",
-            "description": "Project Stage is bidding stage status",
+            "description": "Whether this stage is a bidding stage.",
             "example": false
            },
            "is_concept_stage": {
             "type": "boolean",
-            "description": "Indicates if the stage is a concept stage",
+            "description": "Whether this stage is a concept stage.",
             "example": false
            },
            "category": {
             "type": "string",
-            "description": "The Category Type of the Project Stage",
+            "description": "Parent Procore category for this company stage.",
             "nullable": true,
+            "enum": [
+             "pre_construction",
+             "course_of_construction",
+             "post_construction",
+             "completed",
+             "not_awarded",
+             "canceled"
+            ],
             "example": "course_of_construction"
            },
            "readonly": {
             "type": "boolean",
-            "description": "Indicates whether the stage is editable or deletable",
+            "description": "Whether this is a built-in Procore category stage.",
             "example": false
            },
            "default_stage": {
             "type": "boolean",
-            "description": "Indicates if the stage was created automatically by Procore and is not editable nor deletable",
+            "description": "Whether this is a global default stage that cannot be edited or deleted.",
             "example": false
            },
            "hideable": {
             "type": "boolean",
-            "description": "Indicates if the stage is hideable or not",
+            "description": "Whether this stage can be hidden from a company.",
             "example": true
            },
            "has_rfi_prefixes": {
             "type": "boolean",
-            "description": "Indicates if the stage has RFI prefixes",
+            "description": "Whether any RFI headers in the company use this stage.",
             "example": true
            },
            "project_stage_has_children": {
             "type": "boolean",
-            "description": "Indicates if the stage has children",
+            "description": "Whether this stage has child stages under the company.",
             "example": true
            }
           }
@@ -368,7 +376,7 @@
      "exposure": "public"
     },
     "summary": "Create project stage",
-    "description": "Create a new Project Stage in the specified Company.",
+    "description": "Create a project stage for a company.",
     "tags": [
      "Project Stages"
     ],
@@ -386,21 +394,24 @@
          "project_stage": {
           "title": "ProjectStage",
           "type": "object",
+          "required": [
+           "name"
+          ],
           "properties": {
            "is_bidding_stage": {
             "type": "boolean",
-            "description": "The Bidding Stage status of the Project Stage",
+            "description": "Whether this stage is a bidding stage.",
             "default": false,
             "example": false
            },
            "name": {
             "type": "string",
-            "description": "The Name of the Project Stage",
+            "description": "Display name of the project stage.",
             "example": "Project Stage A"
            },
            "category": {
             "type": "string",
-            "description": "The Category Type of the Project Stage",
+            "description": "Parent Procore category to assign as this stage's parent.",
             "enum": [
              "pre_construction",
              "course_of_construction",
@@ -429,53 +440,61 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Project Stage ID",
+           "description": "Unique identifier for this project stage.",
            "example": 1
           },
           "name": {
            "type": "string",
-           "description": "Project Stage name",
+           "description": "Display name of the project stage.",
            "example": "Project Stage A"
           },
           "is_bidding_stage": {
            "type": "boolean",
-           "description": "Project Stage is bidding stage status",
+           "description": "Whether this stage is a bidding stage.",
            "example": false
           },
           "is_concept_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage is a concept stage",
+           "description": "Whether this stage is a concept stage.",
            "example": false
           },
           "category": {
            "type": "string",
-           "description": "The Category Type of the Project Stage",
+           "description": "Parent Procore category for this company stage.",
            "nullable": true,
+           "enum": [
+            "pre_construction",
+            "course_of_construction",
+            "post_construction",
+            "completed",
+            "not_awarded",
+            "canceled"
+           ],
            "example": "course_of_construction"
           },
           "readonly": {
            "type": "boolean",
-           "description": "Indicates whether the stage is editable or deletable",
+           "description": "Whether this is a built-in Procore category stage.",
            "example": false
           },
           "default_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage was created automatically by Procore and is not editable nor deletable",
+           "description": "Whether this is a global default stage that cannot be edited or deleted.",
            "example": false
           },
           "hideable": {
            "type": "boolean",
-           "description": "Indicates if the stage is hideable or not",
+           "description": "Whether this stage can be hidden from a company.",
            "example": true
           },
           "has_rfi_prefixes": {
            "type": "boolean",
-           "description": "Indicates if the stage has RFI prefixes",
+           "description": "Whether any RFI headers in the company use this stage.",
            "example": true
           },
           "project_stage_has_children": {
            "type": "boolean",
-           "description": "Indicates if the stage has children",
+           "description": "Whether this stage has child stages under the company.",
            "example": true
           }
          }
@@ -668,7 +687,7 @@
     {
      "name": "id",
      "in": "path",
-     "description": "ID of the project stage",
+     "description": "ID of the project stage.",
      "required": true,
      "schema": {
       "type": "integer"
@@ -682,7 +701,7 @@
      "exposure": "public"
     },
     "summary": "Show project stage",
-    "description": "Show detail on a specified Project Stage.",
+    "description": "Return details for a specified project stage.",
     "tags": [
      "Project Stages"
     ],
@@ -697,53 +716,61 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Project Stage ID",
+           "description": "Unique identifier for this project stage.",
            "example": 1
           },
           "name": {
            "type": "string",
-           "description": "Project Stage name",
+           "description": "Display name of the project stage.",
            "example": "Project Stage A"
           },
           "is_bidding_stage": {
            "type": "boolean",
-           "description": "Project Stage is bidding stage status",
+           "description": "Whether this stage is a bidding stage.",
            "example": false
           },
           "is_concept_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage is a concept stage",
+           "description": "Whether this stage is a concept stage.",
            "example": false
           },
           "category": {
            "type": "string",
-           "description": "The Category Type of the Project Stage",
+           "description": "Parent Procore category for this company stage.",
            "nullable": true,
+           "enum": [
+            "pre_construction",
+            "course_of_construction",
+            "post_construction",
+            "completed",
+            "not_awarded",
+            "canceled"
+           ],
            "example": "course_of_construction"
           },
           "readonly": {
            "type": "boolean",
-           "description": "Indicates whether the stage is editable or deletable",
+           "description": "Whether this is a built-in Procore category stage.",
            "example": false
           },
           "default_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage was created automatically by Procore and is not editable nor deletable",
+           "description": "Whether this is a global default stage that cannot be edited or deleted.",
            "example": false
           },
           "hideable": {
            "type": "boolean",
-           "description": "Indicates if the stage is hideable or not",
+           "description": "Whether this stage can be hidden from a company.",
            "example": true
           },
           "has_rfi_prefixes": {
            "type": "boolean",
-           "description": "Indicates if the stage has RFI prefixes",
+           "description": "Whether any RFI headers in the company use this stage.",
            "example": true
           },
           "project_stage_has_children": {
            "type": "boolean",
-           "description": "Indicates if the stage has children",
+           "description": "Whether this stage has child stages under the company.",
            "example": true
           }
          }
@@ -882,7 +909,7 @@
      "exposure": "public"
     },
     "summary": "Update project stage",
-    "description": "Update the specified Project Stage.",
+    "description": "Update the specified project stage.",
     "tags": [
      "Project Stages"
     ],
@@ -903,18 +930,17 @@
           "properties": {
            "is_bidding_stage": {
             "type": "boolean",
-            "description": "The Bidding Stage status of the Project Stage",
-            "default": false,
+            "description": "Whether this stage is a bidding stage.",
             "example": false
            },
            "name": {
             "type": "string",
-            "description": "The Name of the Project Stage",
+            "description": "Display name of the project stage. Must be present on the stage after the update.",
             "example": "Project Stage A"
            },
            "category": {
             "type": "string",
-            "description": "The Category Type of the Project Stage",
+            "description": "Parent Procore category to assign as this stage's parent.",
             "enum": [
              "pre_construction",
              "course_of_construction",
@@ -943,53 +969,61 @@
          "properties": {
           "id": {
            "type": "integer",
-           "description": "Project Stage ID",
+           "description": "Unique identifier for this project stage.",
            "example": 1
           },
           "name": {
            "type": "string",
-           "description": "Project Stage name",
+           "description": "Display name of the project stage.",
            "example": "Project Stage A"
           },
           "is_bidding_stage": {
            "type": "boolean",
-           "description": "Project Stage is bidding stage status",
+           "description": "Whether this stage is a bidding stage.",
            "example": false
           },
           "is_concept_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage is a concept stage",
+           "description": "Whether this stage is a concept stage.",
            "example": false
           },
           "category": {
            "type": "string",
-           "description": "The Category Type of the Project Stage",
+           "description": "Parent Procore category for this company stage.",
            "nullable": true,
+           "enum": [
+            "pre_construction",
+            "course_of_construction",
+            "post_construction",
+            "completed",
+            "not_awarded",
+            "canceled"
+           ],
            "example": "course_of_construction"
           },
           "readonly": {
            "type": "boolean",
-           "description": "Indicates whether the stage is editable or deletable",
+           "description": "Whether this is a built-in Procore category stage.",
            "example": false
           },
           "default_stage": {
            "type": "boolean",
-           "description": "Indicates if the stage was created automatically by Procore and is not editable nor deletable",
+           "description": "Whether this is a global default stage that cannot be edited or deleted.",
            "example": false
           },
           "hideable": {
            "type": "boolean",
-           "description": "Indicates if the stage is hideable or not",
+           "description": "Whether this stage can be hidden from a company.",
            "example": true
           },
           "has_rfi_prefixes": {
            "type": "boolean",
-           "description": "Indicates if the stage has RFI prefixes",
+           "description": "Whether any RFI headers in the company use this stage.",
            "example": true
           },
           "project_stage_has_children": {
            "type": "boolean",
-           "description": "Indicates if the stage has children",
+           "description": "Whether this stage has child stages under the company.",
            "example": true
           }
          }
@@ -1164,7 +1198,7 @@
      "exposure": "public"
     },
     "summary": "Delete project stage",
-    "description": "Delete the specified Project Stage.",
+    "description": "Delete the specified project stage.",
     "tags": [
      "Project Stages"
     ],

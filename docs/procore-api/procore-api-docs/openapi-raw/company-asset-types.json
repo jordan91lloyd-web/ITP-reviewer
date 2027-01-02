@@ -46,9 +46,18 @@
       }
      },
      {
+      "name": "include_fieldset",
+      "in": "query",
+      "description": "When true, each item includes fieldset_dto (id and name) for the fieldset assigned to the asset type. Asset types with no fieldset omit it. Defaults to false when omitted.",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
       "name": "include_asset_counts",
       "in": "query",
-      "description": "When true, each item includes assetCount: assets assigned directly to this type. Defaults to false when omitted.",
+      "description": "When true, each item includes asset_count: assets assigned directly to this type. Defaults to false when omitted.",
       "required": false,
       "schema": {
        "type": "boolean"
@@ -66,7 +75,7 @@
      {
       "name": "eligible_sub_asset_of",
       "in": "query",
-      "description": "Parent asset ID. When supplied, returns only the asset types eligible to receive sub-assets of that parent (a flat, eligibility-scoped list for the Link Sub-Assets dialog).",
+      "description": "Parent asset ID. When supplied, returns only the asset types eligible to receive sub-assets of that parent, as a flat list.",
       "required": false,
       "schema": {
        "type": "string"
@@ -75,7 +84,7 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Sorting criteria in minus-based order format. Default sort order is ascending. Multiple sort criteria can be provided in CSV format, for example: sort=name,-created_at. Default sorting is by display_order in descending order.",
+      "description": "Sorting criteria in minus-based order format. Prefix a field with - for descending. Defaults to -display_order when omitted. Pass one field, or several separated by commas, in priority order. name, then -created_at, sorts by name ascending and created_at descending.",
       "required": false,
       "schema": {
        "type": "string",
@@ -86,7 +95,14 @@
         "description",
         "modified_at",
         "created_at",
-        "display_order"
+        "display_order",
+        "-id",
+        "-code",
+        "-name",
+        "-description",
+        "-modified_at",
+        "-created_at",
+        "-display_order"
        ]
       }
      },
@@ -128,7 +144,7 @@
              "parent_type_id": {
               "type": "string",
               "deprecated": true,
-              "description": "Deprecated: use 'parents'. Single parent type ID kept for backward compatibility; set to the lowest-display-order parent."
+              "description": "Deprecated: use 'parents'. Single parent type ID kept for backward compatibility; set to the lowest-display-order parent. Null when that membership is a root."
              },
              "parents": {
               "type": "array",
@@ -137,12 +153,17 @@
                "properties": {
                 "parent_type_id": {
                  "type": "string",
-                 "description": "ID of the parent asset type for this link. Null denotes a root (top-level) membership."
+                 "description": "ID of the parent asset type for this link. Null for a root (top-level) membership."
                 },
                 "display_order": {
                  "type": "integer",
                  "format": "int32",
                  "description": "Order of this child within the parent's sibling group."
+                },
+                "default_quantity": {
+                 "type": "integer",
+                 "format": "int32",
+                 "description": "Assembly Default Quantity for this parent→child edge; null when none is configured."
                 }
                }
               }
@@ -287,22 +308,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types',\n  qs: {\n    asset_type_ids: 'SOME_STRING_VALUE',\n    include_asset_counts: 'SOME_BOOLEAN_VALUE',\n    is_asset: 'SOME_BOOLEAN_VALUE',\n    eligible_sub_asset_of: 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types',\n  qs: {\n    asset_type_ids: 'SOME_STRING_VALUE',\n    include_fieldset: 'SOME_BOOLEAN_VALUE',\n    include_asset_counts: 'SOME_BOOLEAN_VALUE',\n    is_asset: 'SOME_BOOLEAN_VALUE',\n    eligible_sub_asset_of: 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {\n    'Procore-Company-Id': 'SOME_INTEGER_VALUE',\n    'Accept-Language': 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPConnection(\"localhost:8080\")\n\nheaders = {\n    'Procore-Company-Id': \"SOME_INTEGER_VALUE\",\n    'Accept-Language': \"SOME_STRING_VALUE\"\n    }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_fieldset=SOME_BOOLEAN_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_fieldset=SOME_BOOLEAN_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Accept-Language: SOME_STRING_VALUE' \\\n  --header 'Procore-Company-Id: SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"http://localhost:8080/rest/v2.0/companies/1234/assets/asset_types?asset_type_ids=SOME_STRING_VALUE&include_fieldset=SOME_BOOLEAN_VALUE&include_asset_counts=SOME_BOOLEAN_VALUE&is_asset=SOME_BOOLEAN_VALUE&eligible_sub_asset_of=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_INTEGER_VALUE\" },\n        { \"Accept-Language\", \"SOME_STRING_VALUE\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

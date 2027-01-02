@@ -1,0 +1,1116 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Budget Detail Rows",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Budget",
+  "x-resource-name": "Budget Detail Rows",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "budget_view_id",
+     "in": "path",
+     "description": "Unique identifier for the Budget View (also known as Budget Template).",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "summary": "Get Detail Rows for a Project's Budget",
+    "description": "Get detail rows for a project's budget view.\nTo restrict or reorder which columns are returned, pass `column_ids` with the desired column `id` values, in the desired order. A column's `id` (used for `column_ids`) is different from its `attribute` (the key used for that column's value in each row below) — see [Get a Budget View](https://developers.procore.com/reference/rest/budget-view?version=latest) for the `columns` array, which has both plus display metadata (`label`, `type`, `format`, `display_rules`).\nTo read rows from a snapshot instead of the live budget, pass `source_snapshot_id` — this query parameter is shared across this endpoint, Summary Rows, and the Budget View endpoint.\nFor forecasting views, spread columns will be included for budget line items where appropriate. Spread columns represent monthly forecast amounts and are named using the pattern \"spread_{month}_{year}\" (e.g., \"spread_may_2010\", \"spread_june_2010\").\nThis endpoint is paginated with `page`/`per_page` (maximum 100); requests with a larger `per_page` return 400. Page through results with `page`, and read `Total`, `Per-Page`, and `Link` from the response headers.",
+    "tags": [
+     "Budget"
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "filters",
+      "in": "query",
+      "description": "Structure to filter budget detail rows. An array of object is expected. Each object is expected to contain id(optional based on type), tier (optional), type (expected values segment, attribute, budget_row_note_status, date_range_for_actuals, forecast_start_date, wbs_code), values.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "example": {
+         "\\\"id\\\"": "\\\"23\\\"",
+         "\\\"tier\\\"": 1,
+         "\\\"type\\\"": "\\\"segment\\\"",
+         "\\\"values\\\"": [
+          2,
+          3
+         ]
+        },
+        "required": [
+         "type",
+         "values"
+        ],
+        "properties": {
+         "id": {
+          "type": "string",
+          "description": "ID of the filter. Required for segment and attribute filters.",
+          "example": "68"
+         },
+         "tier": {
+          "type": "integer",
+          "description": "Tier of the Segment if applicable",
+          "example": 1
+         },
+         "type": {
+          "type": "string",
+          "description": "Type of the filter.",
+          "example": "segment",
+          "enum": [
+           "attribute",
+           "budget_row_note_status",
+           "date_range_for_actuals",
+           "forecast_start_date",
+           "segment",
+           "wbs_code"
+          ]
+         },
+         "values": {
+          "type": "array",
+          "description": "Values of the filter",
+          "items": {
+           "type": "string",
+           "example": "1"
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "name": "comparison",
+      "in": "query",
+      "description": "Structure to compare details",
+      "required": false,
+      "schema": {
+       "type": "object",
+       "example": {
+        "\\\"snapshot_id\\\"": "\\\"23\\\"",
+        "\\\"column_ids\\\"": [
+         "\\\"1\\\"",
+         "\\\"2\\\""
+        ],
+        "\\\"mode\\\"": "\\\"difference\\\""
+       },
+       "required": [
+        "snapshot_id",
+        "mode"
+       ],
+       "properties": {
+        "snapshot_id": {
+         "type": "string",
+         "description": "ID of the snapshot to compare against",
+         "example": "68"
+        },
+        "column_ids": {
+         "type": "array",
+         "description": "List of column IDs to include in the comparison",
+         "items": {
+          "type": "string"
+         },
+         "example": [
+          "1",
+          "2",
+          "3"
+         ]
+        },
+        "modes": {
+         "type": "string",
+         "description": "Additional comparison information to include with reference column values",
+         "enum": [
+          "comparison",
+          "variance"
+         ]
+        }
+       }
+      }
+     },
+     {
+      "name": "source_snapshot_id",
+      "in": "query",
+      "description": "Unique identifier for a budget snapshot.\nIf provided, the response reflects that snapshot instead of the live budget.\nIf omitted, the response reflects the live budget.\n\nThis single query parameter is shared across the Budget View, Detail Rows, and\nSummary Rows v2.0 endpoints.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "column_ids",
+      "in": "query",
+      "description": "Array of Column IDs ordered by desired position.",
+      "required": false,
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "description": "Budget Detail Rows",
+           "properties": {
+            "currency_configuration": {
+             "type": "object",
+             "description": "Currency configuration",
+             "properties": {
+              "currency_iso_code": {
+               "type": "string",
+               "nullable": true,
+               "description": "Currency iso code for all detail rows",
+               "example": "USD"
+              }
+             }
+            },
+            "detail_rows": {
+             "type": "array",
+             "description": "Detail rows",
+             "items": {
+              "type": "object",
+              "properties": {
+               "budget_forecast": {
+                "type": "object",
+                "description": "Budget forecast. Omitted when `column_ids` is provided and the Forecast To Complete column is not among the requested columns.",
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Id for the associated budget forecast",
+                  "example": "123"
+                 },
+                 "amount": {
+                  "type": "integer",
+                  "description": "Amount",
+                  "example": 100
+                 },
+                 "automatic_amount": {
+                  "type": "integer",
+                  "description": "Automatic amount",
+                  "example": 200
+                 },
+                 "automatically_calculated": {
+                  "type": "boolean",
+                  "description": "Automatically calculated",
+                  "example": true
+                 },
+                 "calculation_strategy": {
+                  "type": "string",
+                  "description": "Calculation strategy",
+                  "example": "automatic"
+                 },
+                 "notes": {
+                  "type": "string",
+                  "description": "Notes entered on the budget forecast. Empty string when there are no notes.",
+                  "example": "Forecast notes"
+                 }
+                }
+               },
+               "budget_line_item": {
+                "type": "object",
+                "description": "Budget line item. Omitted when `column_ids` is provided and the Original Budget Amount column is not among the requested columns.",
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Id for the associated budget line item",
+                  "example": "123"
+                 },
+                 "non_deletable_reason": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The reason for why this budget line item cannot be deleted if the budget line item exists"
+                 },
+                 "unbudgeted_reason": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The reason for why this budget line item is unbudgeted or cannot be budgeted if the budget line item does not exist"
+                 },
+                 "budgetable": {
+                  "type": "boolean",
+                  "description": "Whether this row can be budgeted (i.e. a budget line item can be created for its WBS code).",
+                  "example": true
+                 },
+                 "original_budget_amount": {
+                  "type": "string",
+                  "format": "float",
+                  "nullable": true,
+                  "description": "Original budget amount for the budget line item",
+                  "example": "1000.0"
+                 },
+                 "calculation_strategy": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Calculation strategy for the budget line item",
+                  "example": "manual"
+                 },
+                 "quantity": {
+                  "type": "string",
+                  "format": "float",
+                  "nullable": true,
+                  "description": "Quantity for the budget line item",
+                  "example": "10.0"
+                 },
+                 "uom": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Unit of measure for the budget line item",
+                  "example": "hours"
+                 },
+                 "unit_cost": {
+                  "type": "string",
+                  "format": "float",
+                  "nullable": true,
+                  "description": "Unit cost for the budget line item",
+                  "example": "100.5"
+                 }
+                }
+               },
+               "wbs_code": {
+                "type": "object",
+                "description": "The Work Breakdown Structure (WBS) code identifying this budget row.",
+                "properties": {
+                 "description": {
+                  "type": "string",
+                  "description": "Human-readable description of the WBS code (typically the concatenated segment item names).",
+                  "example": "Earthwork.Equipment"
+                 },
+                 "flat_code": {
+                  "type": "string",
+                  "description": "Flattened WBS code string composed of its segment item codes.",
+                  "example": "01-011.CT1"
+                 },
+                 "flat_name": {
+                  "type": "string",
+                  "description": "Flattened, human-readable name of the WBS code composed of its segment item names.",
+                  "example": "Earthwork.Equipment"
+                 },
+                 "id": {
+                  "type": "string",
+                  "description": "Unique identifier of the WBS code. Use as the wbs_code_id when creating or updating a budget line item.",
+                  "example": "1"
+                 },
+                 "segment_items": {
+                  "type": "array",
+                  "description": "List of segment items for this WBS code",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "segment_id": {
+                     "type": "string",
+                     "description": "The ID of the segment",
+                     "example": "123"
+                    },
+                    "segment_item_id": {
+                     "type": "string",
+                     "description": "The ID of the segment item",
+                     "example": "456"
+                    },
+                    "path_ids": {
+                     "type": "array",
+                     "description": "The hierarchical path of the segment item as an array of IDs",
+                     "items": {
+                      "type": "string"
+                     },
+                     "example": [
+                      "123",
+                      "456",
+                      "789"
+                     ]
+                    }
+                   }
+                  },
+                  "example": [
+                   {
+                    "segment_id": "123",
+                    "segment_item_id": "456",
+                    "path_ids": [
+                     "123",
+                     "456",
+                     "789"
+                    ]
+                   },
+                   {
+                    "segment_id": "789",
+                    "segment_item_id": "101",
+                    "path_ids": [
+                     "101"
+                    ]
+                   }
+                  ]
+                 },
+                 "attribute_items": {
+                  "type": "array",
+                  "description": "List of attribute items for this WBS code",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "attribute_id": {
+                     "type": "string",
+                     "description": "The ID of the attribute",
+                     "example": "123"
+                    },
+                    "item_id": {
+                     "type": "string",
+                     "description": "The ID of the attribute item",
+                     "example": "456"
+                    }
+                   }
+                  },
+                  "example": [
+                   {
+                    "attribute_id": "123",
+                    "item_id": "456"
+                   },
+                   {
+                    "attribute_id": "789",
+                    "item_id": "101"
+                   }
+                  ]
+                 }
+                }
+               },
+               "__attribute_key_from_columns_api__": {
+                "type": "object",
+                "description": "Placeholder name for a dynamic key: this literal string is never returned. There is one additional key like this per visible source or formula column in this budget view, and each one's real name is that column's `attribute` value.\nTo resolve these keys, call [Get a Budget View](https://developers.procore.com/reference/rest/budget-view?version=latest#get-a-budget-view) for this row's `budget_view_id` and read its `columns` array. Each entry's `attribute` field is the literal key this row object uses for that column's value; its `label`, `type`, `format`, and `display_rules` describe how to interpret it. For a standard column (`type: standard`), `attribute` is a fixed semantic name, e.g. `approved_budget_changes`; for a source or formula column (`type: source` or `type: formula`), `attribute` is always `column_{id}`, e.g. `column_4521`.",
+                "properties": {
+                 "reference": {
+                  "oneOf": [
+                   {
+                    "type": "string"
+                   },
+                   {
+                    "type": "integer"
+                   },
+                   {
+                    "type": "boolean"
+                   }
+                  ],
+                  "description": "Row value for the column in the reference view",
+                  "nullable": true
+                 },
+                 "comparison": {
+                  "oneOf": [
+                   {
+                    "type": "string"
+                   },
+                   {
+                    "type": "integer"
+                   },
+                   {
+                    "type": "boolean"
+                   }
+                  ],
+                  "description": "Row value for the column in the comparison view",
+                  "nullable": true
+                 },
+                 "variance": {
+                  "oneOf": [
+                   {
+                    "type": "string"
+                   },
+                   {
+                    "type": "integer"
+                   },
+                   {
+                    "type": "boolean"
+                   }
+                  ],
+                  "description": "Variance between the reference and comparison values",
+                  "nullable": true
+                 },
+                 "comparison_uom": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Unit of measure for `comparison`. Present only for quantity-format columns, and only when `comparison` is non-blank and a unit was recorded for it.",
+                  "example": "hours"
+                 },
+                 "variance_uom": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Unit of measure for `variance`. Present only for quantity-format columns, and only when `variance` is non-blank, a unit was recorded, and (for a snapshot-to-snapshot comparison) both snapshots used the same unit.",
+                  "example": "hours"
+                 },
+                 "automatic_value": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Automatic value returned when columns 2.0 is enabled and the cell has an override",
+                  "properties": {
+                   "reference": {
+                    "oneOf": [
+                     {
+                      "type": "string"
+                     },
+                     {
+                      "type": "integer"
+                     },
+                     {
+                      "type": "boolean"
+                     }
+                    ],
+                    "description": "Automatic value for the column",
+                    "nullable": true
+                   },
+                   "option_column_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Selected option column id for select columns when columns 2.0 is enabled",
+                    "example": "123"
+                   },
+                   "option_column_status": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Selected option column status for select columns when columns 2.0 is enabled",
+                    "enum": [
+                     "SELECTED",
+                     "UNMATCHED",
+                     "EMPTY",
+                     "PENDING",
+                     "DEFAULTED"
+                    ],
+                    "x-enum-descriptions": [
+                     "User chose an option and that option is available in the select column configuration.",
+                     "User chose an option but the option is not available in the configuration (deleted before updating the budget table).",
+                     "User chose the EMPTY select option.",
+                     "User has not chosen an option and there is no default logic for the cell to fall back to.",
+                     "User has not chosen an option but default logic applied for this cell."
+                    ],
+                    "example": "SELECTED"
+                   }
+                  }
+                 },
+                 "option_column_id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Selected option column id for select columns when columns 2.0 is enabled",
+                  "example": "123"
+                 },
+                 "option_column_status": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Selected option column status for select columns when columns 2.0 is enabled",
+                  "enum": [
+                   "SELECTED",
+                   "UNMATCHED",
+                   "EMPTY",
+                   "PENDING",
+                   "DEFAULTED"
+                  ],
+                  "x-enum-descriptions": [
+                   "User chose an option and that option is available in the select column configuration.",
+                   "User chose an option but the option is not available in the configuration (deleted before updating the budget table).",
+                   "User chose the EMPTY select option.",
+                   "User has not chosen an option and there is no default logic for the cell to fall back to.",
+                   "User has not chosen an option but default logic applied for this cell."
+                  ],
+                  "example": "SELECTED"
+                 }
+                }
+               },
+               "advanced_forecasting": {
+                "type": "object",
+                "nullable": true,
+                "description": "Advanced forecasting fields. Only present when the budget view role is 'forecasting'. Contains forecasting-specific columns including start_date, end_date, curve, forecast_remainder, and spread columns.",
+                "properties": {
+                 "start_date": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Start date for the forecast period",
+                  "properties": {
+                   "reference": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Start date value (ISO 8601 datetime string, e.g., \"2023-12-20T00:00:00Z\")",
+                    "nullable": true
+                   },
+                   "errors": {
+                    "type": "array",
+                    "description": "Array of validation errors",
+                    "items": {
+                     "type": "object",
+                     "properties": {
+                      "code": {
+                       "type": "string"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "end_date": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "End date for the forecast period",
+                  "properties": {
+                   "reference": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "End date value (ISO 8601 datetime string, e.g., \"2023-12-20T00:00:00Z\")",
+                    "nullable": true
+                   },
+                   "errors": {
+                    "type": "array",
+                    "description": "Array of validation errors",
+                    "items": {
+                     "type": "object",
+                     "properties": {
+                      "code": {
+                       "type": "string"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "curve": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Curve type for the forecast",
+                  "properties": {
+                   "reference": {
+                    "type": "string",
+                    "enum": [
+                     "front_loaded",
+                     "bell",
+                     "back_loaded",
+                     "linear",
+                     "manual"
+                    ],
+                    "description": "Curve type value (converted from enum integer)",
+                    "nullable": true
+                   },
+                   "errors": {
+                    "type": "array",
+                    "description": "Array of validation errors",
+                    "items": {
+                     "type": "object",
+                     "properties": {
+                      "code": {
+                       "type": "string"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "forecast_remainder": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Forecast remainder amount",
+                  "properties": {
+                   "reference": {
+                    "type": "string",
+                    "format": "float",
+                    "description": "Forecast remainder amount (formatted as currency string, e.g., \"1000.00\")",
+                    "nullable": true
+                   },
+                   "errors": {
+                    "type": "array",
+                    "description": "Array of validation errors",
+                    "items": {
+                     "type": "object",
+                     "properties": {
+                      "code": {
+                       "type": "string"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "spread_{month}_{year}": {
+                  "type": "object",
+                  "description": "For forecasting views, spread columns represent monthly forecast amounts for budget line items that have date ranges. The key follows the pattern `spread_{month}_{year}` (e.g., `spread_may_2010`, `spread_june_2010`). Only present when the budget view is a forecasting view and the budget line item has a date range. Applies to both regular and snapshot responses.",
+                  "properties": {
+                   "reference": {
+                    "type": "string",
+                    "format": "float",
+                    "description": "Monthly forecast amount for the spread period (formatted as currency string, e.g., \"1000.00\")",
+                    "nullable": true
+                   },
+                   "errors": {
+                    "type": "array",
+                    "description": "Array of validation errors for this spread column",
+                    "items": {
+                     "type": "object",
+                     "properties": {
+                      "code": {
+                       "type": "string",
+                       "description": "Error code (e.g., calculation errors, unit of measure errors)"
+                      }
+                     }
+                    },
+                    "example": []
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "text/csv": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       },
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request — for example, `per_page` above the documented maximum of 100.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable — Budget Tool is in maintenance mode for this company",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/budget_views/%7Bbudget_view_id%7D/detail_rows',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    filters: 'SOME_ARRAY_VALUE',\n    '\\\"snapshot_id\\\"': '\\\"23\\\"',\n    '\\\"column_ids\\\"': '\\\"1\\\",\\\"2\\\"',\n    '\\\"mode\\\"': '\\\"difference\\\"',\n    source_snapshot_id: 'SOME_STRING_VALUE',\n    column_ids: 'SOME_ARRAY_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/budget_views/%7Bbudget_view_id%7D/detail_rows?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters=SOME_ARRAY_VALUE&%5C%22snapshot_id%5C%22=%5C%2223%5C%22&%5C%22column_ids%5C%22=%5C%221%5C%22%2C%5C%222%5C%22&%5C%22mode%5C%22=%5C%22difference%5C%22&source_snapshot_id=SOME_STRING_VALUE&column_ids=SOME_ARRAY_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/budget_views/%7Bbudget_view_id%7D/detail_rows?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters=SOME_ARRAY_VALUE&%5C%22snapshot_id%5C%22=%5C%2223%5C%22&%5C%22column_ids%5C%22=%5C%221%5C%22%2C%5C%222%5C%22&%5C%22mode%5C%22=%5C%22difference%5C%22&source_snapshot_id=SOME_STRING_VALUE&column_ids=SOME_ARRAY_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/budget_views/%7Bbudget_view_id%7D/detail_rows?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters=SOME_ARRAY_VALUE&%5C%22snapshot_id%5C%22=%5C%2223%5C%22&%5C%22column_ids%5C%22=%5C%221%5C%22%2C%5C%222%5C%22&%5C%22mode%5C%22=%5C%22difference%5C%22&source_snapshot_id=SOME_STRING_VALUE&column_ids=SOME_ARRAY_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Excel response to v2.0 Budget Detail Rows",
+      "description": "Support Excel via content negotiation (Accept: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet) or .xlsx path. Excel honors source_snapshot_id for snapshot data.\n",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-08-21",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     },
+     {
+      "summary": "Introducing v2.0 List Budget Detail Rows",
+      "description": "Introduction of API endpoint to list Budget Detail Rows",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-03-05",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     },
+     {
+      "summary": "Add CSV response to v2.0 Budget Detail Rows",
+      "description": "Support CSV via content negotiation (Accept: text/csv) or .csv path. CSV honors source_snapshot_id for snapshot data.\n",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-09-09",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     },
+     {
+      "summary": "Made v2.0 Budget Detail Rows public",
+      "description": "This endpoint is now publicly available. Clarified in the description how to query and order specific columns via `column_ids` (using each column's `id`), how each row is instead keyed by that column's `attribute`, and that `source_snapshot_id` is the shared v2.0 mechanism for reading snapshot data.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-21",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     },
+     {
+      "summary": "Made v2.0 Budget Detail Rows generally available",
+      "description": "This endpoint is now generally available (GA). No changes were made to its API contract.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-11-09",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     },
+     {
+      "summary": "Added unit of measure to quantity column comparison and variance",
+      "description": "Quantity-format columns now include `comparison_uom` and `variance_uom` alongside `comparison` and `variance` when a comparison is requested. Each uom is present only when its corresponding value is non-blank and a unit was recorded; `variance_uom` is additionally omitted when a snapshot-to-snapshot comparison used different units.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-20",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  }
+ }
+}

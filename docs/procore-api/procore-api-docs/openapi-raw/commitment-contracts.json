@@ -345,7 +345,7 @@
                 "properties": {
                  "id": {
                   "type": "string",
-                  "description": "Commitment Contract ID",
+                  "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                   "example": "123"
                  },
                  "type": {
@@ -354,12 +354,12 @@
                    "WorkOrderContract",
                    "PurchaseOrderContract"
                   ],
-                  "description": "Type of commitment contract",
+                  "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                   "example": "WorkOrderContract"
                  },
                  "number": {
                   "type": "string",
-                  "description": "Number",
+                  "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                   "example": "ABC-456"
                  },
                  "payment_terms_id": {
@@ -370,34 +370,34 @@
                  },
                  "status": {
                   "type": "string",
-                  "description": "Status",
+                  "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                   "example": "Approved"
                  },
                  "executed": {
                   "type": "boolean",
-                  "description": "Executed status",
+                  "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                   "example": true
                  },
                  "title": {
                   "type": "string",
-                  "description": "Title",
+                  "description": "Display title of the contract.",
                   "example": "ABC Contract"
                  },
                  "description": {
                   "type": "string",
-                  "description": "Description",
+                  "description": "Rich-text (HTML) description of the contract.",
                   "example": "<p>Yep, do it.</p>"
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created at",
+                  "description": "Timestamp when the contract was created, in ISO 8601 format.",
                   "example": "2016-08-04T13:44:10Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated at",
+                  "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                   "example": "2016-08-05T19:36:12Z"
                  },
                  "grand_total": {
@@ -418,7 +418,7 @@
                     "properties": {
                      "base_currency_iso_code": {
                       "type": "string",
-                      "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                      "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                       "example": "USD",
                       "nullable": true
                      },
@@ -446,15 +446,16 @@
                  },
                  "created_by": {
                   "type": "object",
+                  "description": "The user who created the contract.",
                   "properties": {
                    "id": {
                     "type": "string",
-                    "description": "User ID",
+                    "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                     "example": "123"
                    },
                    "name": {
                     "type": "string",
-                    "description": "User name",
+                    "description": "Display name of the user who created the contract.",
                     "example": "Creator Name"
                    }
                   }
@@ -465,14 +466,17 @@
                    "amount",
                    "unit"
                   ],
+                  "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                   "example": "amount"
                  },
                  "allow_comments": {
                   "type": "boolean",
+                  "description": "Whether comments are allowed on the contract.",
                   "example": false
                  },
                  "allow_markups": {
                   "type": "boolean",
+                  "description": "Whether markups are allowed on the contract.",
                   "example": true
                  },
                  "change_order_level_of_detail": {
@@ -483,10 +487,12 @@
                    "potential_change_order",
                    "line_item"
                   ],
+                  "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                   "example": "line_item"
                  },
                  "enable_ssov": {
                   "type": "boolean",
+                  "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                   "example": true
                  },
                  "allow_change_orders_ssov": {
@@ -496,35 +502,185 @@
                  },
                  "allow_payment_applications": {
                   "type": "boolean",
+                  "description": "Whether invoices (payment applications) are allowed on the contract.",
                   "example": true
                  },
                  "allow_payments": {
                   "type": "boolean",
+                  "description": "Whether payments are allowed on the contract.",
                   "example": true
                  },
                  "retainage_percent": {
                   "type": "number",
+                  "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                   "example": 5
                  },
                  "display_materials_retainage": {
                   "type": "boolean",
+                  "description": "Whether materials retainage is displayed on the contract.",
                   "example": true
                  },
                  "display_work_retainage": {
                   "type": "boolean",
+                  "description": "Whether work retainage is displayed on the contract.",
                   "example": true
                  },
                  "show_cost_code_on_pdf": {
                   "type": "boolean",
+                  "description": "Whether cost codes are displayed on the generated contract PDF.",
                   "example": true
                  },
                  "ssr_enabled": {
                   "type": "boolean",
+                  "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                   "example": true
                  },
                  "show_line_items_to_non_admins": {
                   "type": "boolean",
+                  "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                   "example": false
+                 },
+                 "signature_required": {
+                  "type": "boolean",
+                  "description": "Whether a signature is required to execute the contract.",
+                  "example": true
+                 },
+                 "billing_schedule_of_values_status": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                  "example": "approved"
+                 },
+                 "approval_letter_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "execution_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "issued_on_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "letter_of_intent_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "returned_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "signed_contract_received_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "actual_completion_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_estimated_completion_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_start_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "exclusions": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                  "example": "<p>Stairs, Elevator platform</p>"
+                 },
+                 "inclusions": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                  "example": "<p>Stairs, Elevator platform</p>"
+                 },
+                 "delivery_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "bill_to_address": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                  "example": "123 Maine Street, Brunswick, ME 04011"
+                 },
+                 "ship_to_address": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                  "example": "123 Maine Street, Brunswick, ME 04011"
+                 },
+                 "ship_via": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                  "example": "UPS"
+                 },
+                 "payment_terms": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                  "example": "Net 30"
+                 },
+                 "assignee": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                  "properties": {
+                   "id": {
+                    "type": "string",
+                    "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                    "example": "123"
+                   },
+                   "name": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                    "example": "John Doe"
+                   }
+                  }
                  }
                 }
                },
@@ -560,7 +716,7 @@
                 "properties": {
                  "id": {
                   "type": "string",
-                  "description": "Commitment Contract ID",
+                  "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                   "example": "123"
                  },
                  "type": {
@@ -569,12 +725,12 @@
                    "WorkOrderContract",
                    "PurchaseOrderContract"
                   ],
-                  "description": "Type of commitment contract",
+                  "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                   "example": "WorkOrderContract"
                  },
                  "number": {
                   "type": "string",
-                  "description": "Number",
+                  "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                   "example": "ABC-456"
                  },
                  "payment_terms_id": {
@@ -585,34 +741,34 @@
                  },
                  "status": {
                   "type": "string",
-                  "description": "Status",
+                  "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                   "example": "Approved"
                  },
                  "executed": {
                   "type": "boolean",
-                  "description": "Executed status",
+                  "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                   "example": true
                  },
                  "title": {
                   "type": "string",
-                  "description": "Title",
+                  "description": "Display title of the contract.",
                   "example": "ABC Contract"
                  },
                  "description": {
                   "type": "string",
-                  "description": "Description",
+                  "description": "Rich-text (HTML) description of the contract.",
                   "example": "<p>Yep, do it.</p>"
                  },
                  "created_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Created at",
+                  "description": "Timestamp when the contract was created, in ISO 8601 format.",
                   "example": "2016-08-04T13:44:10Z"
                  },
                  "updated_at": {
                   "type": "string",
                   "format": "date-time",
-                  "description": "Updated at",
+                  "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                   "example": "2016-08-05T19:36:12Z"
                  },
                  "grand_total": {
@@ -633,7 +789,7 @@
                     "properties": {
                      "base_currency_iso_code": {
                       "type": "string",
-                      "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                      "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                       "example": "USD",
                       "nullable": true
                      },
@@ -661,15 +817,16 @@
                  },
                  "created_by": {
                   "type": "object",
+                  "description": "The user who created the contract.",
                   "properties": {
                    "id": {
                     "type": "string",
-                    "description": "User ID",
+                    "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                     "example": "123"
                    },
                    "name": {
                     "type": "string",
-                    "description": "User name",
+                    "description": "Display name of the user who created the contract.",
                     "example": "Creator Name"
                    }
                   }
@@ -680,14 +837,17 @@
                    "amount",
                    "unit"
                   ],
+                  "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                   "example": "amount"
                  },
                  "allow_comments": {
                   "type": "boolean",
+                  "description": "Whether comments are allowed on the contract.",
                   "example": false
                  },
                  "allow_markups": {
                   "type": "boolean",
+                  "description": "Whether markups are allowed on the contract.",
                   "example": true
                  },
                  "change_order_level_of_detail": {
@@ -698,10 +858,12 @@
                    "potential_change_order",
                    "line_item"
                   ],
+                  "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                   "example": "line_item"
                  },
                  "enable_ssov": {
                   "type": "boolean",
+                  "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                   "example": true
                  },
                  "allow_change_orders_ssov": {
@@ -711,35 +873,185 @@
                  },
                  "allow_payment_applications": {
                   "type": "boolean",
+                  "description": "Whether invoices (payment applications) are allowed on the contract.",
                   "example": true
                  },
                  "allow_payments": {
                   "type": "boolean",
+                  "description": "Whether payments are allowed on the contract.",
                   "example": true
                  },
                  "retainage_percent": {
                   "type": "number",
+                  "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                   "example": 5
                  },
                  "display_materials_retainage": {
                   "type": "boolean",
+                  "description": "Whether materials retainage is displayed on the contract.",
                   "example": true
                  },
                  "display_work_retainage": {
                   "type": "boolean",
+                  "description": "Whether work retainage is displayed on the contract.",
                   "example": true
                  },
                  "show_cost_code_on_pdf": {
                   "type": "boolean",
+                  "description": "Whether cost codes are displayed on the generated contract PDF.",
                   "example": true
                  },
                  "ssr_enabled": {
                   "type": "boolean",
+                  "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                   "example": true
                  },
                  "show_line_items_to_non_admins": {
                   "type": "boolean",
+                  "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                   "example": false
+                 },
+                 "signature_required": {
+                  "type": "boolean",
+                  "description": "Whether a signature is required to execute the contract.",
+                  "example": true
+                 },
+                 "billing_schedule_of_values_status": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                  "example": "approved"
+                 },
+                 "approval_letter_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "execution_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "issued_on_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "letter_of_intent_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "returned_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "signed_contract_received_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "actual_completion_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_estimated_completion_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "contract_start_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "exclusions": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                  "example": "<p>Stairs, Elevator platform</p>"
+                 },
+                 "inclusions": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                  "example": "<p>Stairs, Elevator platform</p>"
+                 },
+                 "delivery_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                  "example": "2016-08-04"
+                 },
+                 "bill_to_address": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                  "example": "123 Maine Street, Brunswick, ME 04011"
+                 },
+                 "ship_to_address": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                  "example": "123 Maine Street, Brunswick, ME 04011"
+                 },
+                 "ship_via": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                  "example": "UPS"
+                 },
+                 "payment_terms": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                  "example": "Net 30"
+                 },
+                 "assignee": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                  "properties": {
+                   "id": {
+                    "type": "string",
+                    "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                    "example": "123"
+                   },
+                   "name": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                    "example": "John Doe"
+                   }
+                  }
                  }
                 }
                },
@@ -1650,12 +1962,12 @@
          },
          "currency_exchange_rate": {
           "type": "string",
-          "description": "Exchange Rate from Contract Currency to Project Currency; It'll be accepted only when multicurrency phase two feature flag is enabled and user has the granular permission to edit the contract exchange rate.",
+          "description": "Exchange rate used to convert amounts from the contract currency to the project currency. Accepted only on projects with multi-currency enabled and when you have permission to edit the contract exchange rate; otherwise the value is ignored.\n",
           "example": "1.5"
          },
          "currency_iso_code": {
           "type": "string",
-          "description": "Currency ISO code; It'll be accepted only when multicurrency phase two feature flag is enabled.",
+          "description": "ISO 4217 currency code (e.g. USD, EUR) for the contract. Accepted only on projects with multi-currency enabled; otherwise the value is ignored.\n",
           "example": "USD"
          },
          "custom_field_%{custom_field_definition_id}": {
@@ -1800,7 +2112,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -1809,12 +2121,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -1825,34 +2137,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -1873,7 +2185,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -1901,15 +2213,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -1920,14 +2233,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -1938,10 +2254,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -1951,35 +2269,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "default"
@@ -2035,7 +2503,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -2044,12 +2512,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -2060,34 +2528,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -2108,7 +2576,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -2136,15 +2604,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -2155,14 +2624,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -2173,10 +2645,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -2186,35 +2660,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "extended"
@@ -2345,24 +2969,6 @@
                    "type": "string",
                    "description": "Vendor Name",
                    "example": "Smith"
-                  }
-                 }
-                },
-                "assignee": {
-                 "type": "object",
-                 "nullable": true,
-                 "description": "Assignee (only present for Purchase Order contracts with an assignee_id)",
-                 "properties": {
-                  "id": {
-                   "type": "string",
-                   "description": "Assignee ID",
-                   "example": "123"
-                  },
-                  "name": {
-                   "type": "string",
-                   "nullable": true,
-                   "description": "Assignee Name",
-                   "example": "John Doe"
                   }
                  }
                 },
@@ -2941,7 +3547,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -2950,12 +3556,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -2966,34 +3572,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -3014,7 +3620,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -3042,15 +3648,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -3061,14 +3668,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -3079,10 +3689,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -3092,35 +3704,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "default"
@@ -3176,7 +3938,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -3185,12 +3947,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -3201,34 +3963,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -3249,7 +4011,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -3277,15 +4039,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -3296,14 +4059,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -3314,10 +4080,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -3327,35 +4095,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "extended"
@@ -3486,24 +4404,6 @@
                    "type": "string",
                    "description": "Vendor Name",
                    "example": "Smith"
-                  }
-                 }
-                },
-                "assignee": {
-                 "type": "object",
-                 "nullable": true,
-                 "description": "Assignee (only present for Purchase Order contracts with an assignee_id)",
-                 "properties": {
-                  "id": {
-                   "type": "string",
-                   "description": "Assignee ID",
-                   "example": "123"
-                  },
-                  "name": {
-                   "type": "string",
-                   "nullable": true,
-                   "description": "Assignee Name",
-                   "example": "John Doe"
                   }
                  }
                 },
@@ -4295,12 +5195,12 @@
          },
          "currency_exchange_rate": {
           "type": "string",
-          "description": "Exchange Rate from Contract Currency to Project Currency; It'll be accepted only when multicurrency phase two feature flag is enabled and user has the granular permission to edit the contract exchange rate.",
+          "description": "Exchange rate used to convert amounts from the contract currency to the project currency. Accepted only on projects with multi-currency enabled and when you have permission to edit the contract exchange rate; otherwise the value is ignored.\n",
           "example": "1.5"
          },
          "currency_iso_code": {
           "type": "string",
-          "description": "Currency ISO code; It'll be accepted only when multicurrency phase two feature flag is enabled.",
+          "description": "ISO 4217 currency code (e.g. USD, EUR) for the contract. Accepted only on projects with multi-currency enabled; otherwise the value is ignored.\n",
           "example": "USD"
          },
          "custom_field_%{custom_field_definition_id}": {
@@ -4445,7 +5345,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -4454,12 +5354,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -4470,34 +5370,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -4518,7 +5418,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -4546,15 +5446,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -4565,14 +5466,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -4583,10 +5487,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -4596,35 +5502,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "default"
@@ -4680,7 +5736,7 @@
                "properties": {
                 "id": {
                  "type": "string",
-                 "description": "Commitment Contract ID",
+                 "description": "Stringified Commitment Contract ID. Use as the {commitment_contract_id} path parameter to retrieve, update, or list nested resources for this contract.",
                  "example": "123"
                 },
                 "type": {
@@ -4689,12 +5745,12 @@
                   "WorkOrderContract",
                   "PurchaseOrderContract"
                  ],
-                 "description": "Type of commitment contract",
+                 "description": "Commitment Contract subtype. Determines which type-specific fields are populated (Work Order vs Purchase Order).",
                  "example": "WorkOrderContract"
                 },
                 "number": {
                  "type": "string",
-                 "description": "Number",
+                 "description": "Human-readable contract number. Defaults to the project's numbering sequence for the contract type. Uniqueness is only enforced when `enforce_number_uniqueness` is provided.",
                  "example": "ABC-456"
                 },
                 "payment_terms_id": {
@@ -4705,34 +5761,34 @@
                 },
                 "status": {
                  "type": "string",
-                 "description": "Status",
+                 "description": "Current workflow status of the contract. The set of valid values depends on the contract type (e.g. Draft, Approved, Complete for Work Orders; Draft, Submitted, Approved, Closed for Purchase Orders).",
                  "example": "Approved"
                 },
                 "executed": {
                  "type": "boolean",
-                 "description": "Executed status",
+                 "description": "Whether the contract has been executed (signed and put into effect). True once the contract is executed.",
                  "example": true
                 },
                 "title": {
                  "type": "string",
-                 "description": "Title",
+                 "description": "Display title of the contract.",
                  "example": "ABC Contract"
                 },
                 "description": {
                  "type": "string",
-                 "description": "Description",
+                 "description": "Rich-text (HTML) description of the contract.",
                  "example": "<p>Yep, do it.</p>"
                 },
                 "created_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Created at",
+                 "description": "Timestamp when the contract was created, in ISO 8601 format.",
                  "example": "2016-08-04T13:44:10Z"
                 },
                 "updated_at": {
                  "type": "string",
                  "format": "date-time",
-                 "description": "Updated at",
+                 "description": "Timestamp when the contract was last updated, in ISO 8601 format. Use to sort by recency or detect changes.",
                  "example": "2016-08-05T19:36:12Z"
                 },
                 "grand_total": {
@@ -4753,7 +5809,7 @@
                    "properties": {
                     "base_currency_iso_code": {
                      "type": "string",
-                     "description": "Base Currency ISO Code configured from project level; It'll be populated only when multicurrency phase two feature flag is enabled",
+                     "description": "ISO 4217 code of the currency this record's amounts convert to, which is the project's currency or the company currency when the project has none. For company-level direct costs, this is the currency of the direct cost's primary project; use `project_to_company_exchange_rate` to convert on to the company currency. Null when no currency is configured.",
                      "example": "USD",
                      "nullable": true
                     },
@@ -4781,15 +5837,16 @@
                 },
                 "created_by": {
                  "type": "object",
+                 "description": "The user who created the contract.",
                  "properties": {
                   "id": {
                    "type": "string",
-                   "description": "User ID",
+                   "description": "Stringified ID of the user who created the contract. References a user in the project directory.",
                    "example": "123"
                   },
                   "name": {
                    "type": "string",
-                   "description": "User name",
+                   "description": "Display name of the user who created the contract.",
                    "example": "Creator Name"
                   }
                  }
@@ -4800,14 +5857,17 @@
                   "amount",
                   "unit"
                  ],
+                 "description": "Accounting method for the contract's schedule of values. `amount` tracks lump-sum values; `unit` tracks quantity times unit cost.",
                  "example": "amount"
                 },
                 "allow_comments": {
                  "type": "boolean",
+                 "description": "Whether comments are allowed on the contract.",
                  "example": false
                 },
                 "allow_markups": {
                  "type": "boolean",
+                 "description": "Whether markups are allowed on the contract.",
                  "example": true
                 },
                 "change_order_level_of_detail": {
@@ -4818,10 +5878,12 @@
                   "potential_change_order",
                   "line_item"
                  ],
+                 "description": "Granularity at which change orders are shown on invoices attached to this contract.",
                  "example": "line_item"
                 },
                 "enable_ssov": {
                  "type": "boolean",
+                 "description": "Whether the subcontractor schedule of values (SSOV) is enabled for the contract.",
                  "example": true
                 },
                 "allow_change_orders_ssov": {
@@ -4831,35 +5893,185 @@
                 },
                 "allow_payment_applications": {
                  "type": "boolean",
+                 "description": "Whether invoices (payment applications) are allowed on the contract.",
                  "example": true
                 },
                 "allow_payments": {
                  "type": "boolean",
+                 "description": "Whether payments are allowed on the contract.",
                  "example": true
                 },
                 "retainage_percent": {
                  "type": "number",
+                 "description": "Default retainage percentage withheld on the contract, from 0 to 100.",
                  "example": 5
                 },
                 "display_materials_retainage": {
                  "type": "boolean",
+                 "description": "Whether materials retainage is displayed on the contract.",
                  "example": true
                 },
                 "display_work_retainage": {
                  "type": "boolean",
+                 "description": "Whether work retainage is displayed on the contract.",
                  "example": true
                 },
                 "show_cost_code_on_pdf": {
                  "type": "boolean",
+                 "description": "Whether cost codes are displayed on the generated contract PDF.",
                  "example": true
                 },
                 "ssr_enabled": {
                  "type": "boolean",
+                 "description": "Whether sliding scale retention (SSR) is enabled for the contract.",
                  "example": true
                 },
                 "show_line_items_to_non_admins": {
                  "type": "boolean",
+                 "description": "Only applicable to private contracts. When true, line items are visible to non-admins; otherwise line items are visible to admins only.",
                  "example": false
+                },
+                "signature_required": {
+                 "type": "boolean",
+                 "description": "Whether a signature is required to execute the contract.",
+                 "example": true
+                },
+                "billing_schedule_of_values_status": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Status of the subcontractor schedule of values (SSOV). Present only when SSOV is enabled for the contract; null otherwise.",
+                 "example": "approved"
+                },
+                "approval_letter_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's approval letter, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Effective date of the contract, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "execution_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was executed, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "issued_on_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the contract was issued, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "letter_of_intent_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date on the contract's letter of intent, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "returned_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was returned, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "signed_contract_received_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Date the signed contract was received, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "actual_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Actual completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_estimated_completion_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Estimated completion date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "contract_start_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Start date of the work, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "exclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly excluded from the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "inclusions": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Work Order contracts. Rich-text (HTML) description of work explicitly included in the contract scope.",
+                 "example": "<p>Stairs, Elevator platform</p>"
+                },
+                "delivery_date": {
+                 "type": "string",
+                 "format": "date",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Expected delivery date, in ISO 8601 (YYYY-MM-DD) format. Null when not set.",
+                 "example": "2016-08-04"
+                },
+                "bill_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which invoices are sent.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_to_address": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Address to which materials are shipped.",
+                 "example": "123 Maine Street, Brunswick, ME 04011"
+                },
+                "ship_via": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Shipping method for the contract.",
+                 "example": "UPS"
+                },
+                "payment_terms": {
+                 "type": "string",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts. Payment terms for the contract.",
+                 "example": "Net 30"
+                },
+                "assignee": {
+                 "type": "object",
+                 "nullable": true,
+                 "description": "Only present on Purchase Order contracts that have an assignee. The name field is populated only in the extended view.",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Stringified ID of the assigned user. References a user in the project directory.",
+                   "example": "123"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "Display name of the assigned user. Populated only in the extended view; null otherwise.",
+                   "example": "John Doe"
+                  }
+                 }
                 }
                },
                "title": "extended"
@@ -4990,24 +6202,6 @@
                    "type": "string",
                    "description": "Vendor Name",
                    "example": "Smith"
-                  }
-                 }
-                },
-                "assignee": {
-                 "type": "object",
-                 "nullable": true,
-                 "description": "Assignee (only present for Purchase Order contracts with an assignee_id)",
-                 "properties": {
-                  "id": {
-                   "type": "string",
-                   "description": "Assignee ID",
-                   "example": "123"
-                  },
-                  "name": {
-                   "type": "string",
-                   "nullable": true,
-                   "description": "Assignee Name",
-                   "example": "John Doe"
                   }
                  }
                 },

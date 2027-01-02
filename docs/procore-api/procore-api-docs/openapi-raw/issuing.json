@@ -22,8 +22,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Creates a new Direct Issue document.",
-    "description": "Creates a new Direct Issue document. Line items are automatically expanded from available inventory locations based on the items specified in the request.",
+    "summary": "Create direct issue",
+    "description": "Line items are automatically expanded from available inventory locations based on the items in the request.\r\nWhen line_item_ids is sent, every Requirement line must have soft-allocated Quantity Available and acceptable stock at a location; otherwise the request is rejected with ZERO_QUANTITY listing those Requirement lines.\r\nSend associated_requirement_id to associate a Final Requirement with the header without adding any lines yet; when line_item_ids is also sent, those lines must belong to that Requirement.",
     "operationId": "Issuing_CreateDirectIssue",
     "parameters": [
      {
@@ -69,6 +69,20 @@
            "type": "string",
            "format": "uuid"
           },
+          "nullable": true
+         },
+         "line_item_ids": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "description": "Material Requirement line item IDs used to create a linked Direct Issue.\r\nMutually exclusive with Adapter.Api.Models.Request.Issuing.DirectIssueCreateRequest.ItemIds.",
+          "nullable": true
+         },
+         "associated_requirement_id": {
+          "type": "string",
+          "description": "Id of the Final Requirement to associate with the Direct Issue header. Use this to create a\r\nlinked Direct Issue without any line items yet. When Adapter.Api.Models.Request.Issuing.DirectIssueCreateRequest.LineItemIds is also sent,\r\nthose lines must belong to this Requirement. `null` or `\"\"` creates the Direct Issue\r\nwithout an association.",
           "nullable": true
          }
         },
@@ -120,7 +134,8 @@
             "status": {
              "enum": [
               "STARTED",
-              "COMPLETE"
+              "COMPLETE",
+              "VOID"
              ],
              "type": "string"
             },
@@ -158,6 +173,20 @@
               "additionalProperties": false
              },
              "nullable": true
+            },
+            "associated_requirement": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "name": {
+               "type": "string",
+               "nullable": true
+              }
+             },
+             "additionalProperties": false
             }
            },
            "additionalProperties": false
@@ -525,25 +554,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing',\n  headers: {'content-type': 'application/json'},\n  body: {\n    name: 'string',\n    issued_to: 'string',\n    notes: 'string',\n    item_ids: ['497f6eca-6276-4993-bfeb-53cbbbba6f08']\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing',\n  headers: {'content-type': 'application/json'},\n  body: {\n    name: 'string',\n    issued_to: 'string',\n    notes: 'string',\n    item_ids: ['497f6eca-6276-4993-bfeb-53cbbbba6f08'],\n    line_item_ids: ['497f6eca-6276-4993-bfeb-53cbbbba6f08'],\n    associated_requirement_id: 'string'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"name\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"name\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"],\\\"line_item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"],\\\"associated_requirement_id\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing \\\n  --header 'content-type: application/json' \\\n  --data '{\"name\":\"string\",\"issued_to\":\"string\",\"notes\":\"string\",\"item_ids\":[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"]}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing \\\n  --header 'content-type: application/json' \\\n  --data '{\"name\":\"string\",\"issued_to\":\"string\",\"notes\":\"string\",\"item_ids\":[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"],\"line_item_ids\":[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"],\"associated_requirement_id\":\"string\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing\"),\n    Content = new StringContent(\"{\\\"name\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing\"),\n    Content = new StringContent(\"{\\\"name\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"],\\\"line_item_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"],\\\"associated_requirement_id\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -555,14 +584,39 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get details of issuing records (summary)",
-    "description": "The returned data and pagination size depend on the Adapter.Api.Controller.rest.v2.Issuing.Read.ViewTypes.IssuingSummaryViewType specified\r\n            in issuingRequest. If the view is set to Adapter.Api.Controller.rest.v2.Issuing.Read.ViewTypes.IssuingSummaryViewType.Id, up to 5000 records\r\n            are returned; otherwise, the maximum page size is 100.",
+    "summary": "List direct issues",
+    "description": "Returns a list of direct issues.",
     "operationId": "Issuing_GetAll",
     "parameters": [
      {
+      "name": "filters[associated_document_ids]",
+      "in": "query",
+      "description": "Comma-separated list of associated document GUIDs (material requirements). Returns only direct issues linked to at least one of them.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[associated_document_type]",
+      "in": "query",
+      "description": "Comma-separated list of document types restricting filters[associated_document_ids]. When omitted, an id matches any document type.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "MATERIAL_REQUIREMENT"
+        ],
+        "type": "string",
+        "description": "Document types accepted by `filters[associated_document_type]` on the Direct Issuing list endpoint.\r\nEach member carries its Core.Models.ResourceType value, so a cast converts between the two."
+       }
+      },
+      "required": false
+     },
+     {
       "name": "filters[columns]",
       "in": "query",
-      "description": "Optional columns to include in the query filter.",
+      "description": "Optional columns to include: created_at, notes.",
       "schema": {
        "type": "string"
       },
@@ -571,7 +625,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -597,7 +651,7 @@
      {
       "name": "filters[id]",
       "in": "query",
-      "description": "Comma-separated list of unique identifiers (UUIDs) to filter.",
+      "description": "Comma-separated list of unique identifiers (GUIDs) to filter.",
       "schema": {
        "type": "string"
       },
@@ -615,7 +669,34 @@
      {
       "name": "filters[state]",
       "in": "query",
-      "description": "Comma-separated list of document states to filter (values match Core.Models.Documents.DocumentState.StateType serialization).",
+      "description": "Comma-separated list of direct issue states to filter (values match Core.Models.Documents.DocumentState.StateType serialization).",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[property_key]",
+      "in": "query",
+      "description": "Filter by document property key. Ignored unless filters[property_value] is also supplied.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[property_value]",
+      "in": "query",
+      "description": "Filter by document property value. Ignored unless filters[property_key] is also supplied. Format depends on filters[property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[property_type]",
+      "in": "query",
+      "description": "Restricts filters[property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
       "schema": {
        "type": "string"
       },
@@ -702,7 +783,8 @@
                 "status": {
                  "enum": [
                   "STARTED",
-                  "COMPLETE"
+                  "COMPLETE",
+                  "VOID"
                  ],
                  "type": "string"
                 },
@@ -761,6 +843,20 @@
                 "notes": {
                  "type": "string",
                  "nullable": true
+                },
+                "associated_requirement": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "format": "uuid"
+                  },
+                  "name": {
+                   "type": "string",
+                   "nullable": true
+                  }
+                 },
+                 "additionalProperties": false
                 }
                },
                "additionalProperties": false
@@ -1037,22 +1133,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing',\n  qs: {\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[state]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing',\n  qs: {\n    'filters[associated_document_ids]': 'SOME_STRING_VALUE',\n    'filters[associated_document_type]': 'SOME_ARRAY_VALUE',\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[id]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    'filters[state]': 'SOME_STRING_VALUE',\n    'filters[property_key]': 'SOME_STRING_VALUE',\n    'filters[property_value]': 'SOME_STRING_VALUE',\n    'filters[property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing?filters%5Bassociated_document_ids%5D=SOME_STRING_VALUE&filters%5Bassociated_document_type%5D=SOME_ARRAY_VALUE&filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bid%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_STRING_VALUE&filters%5Bproperty_key%5D=SOME_STRING_VALUE&filters%5Bproperty_value%5D=SOME_STRING_VALUE&filters%5Bproperty_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1078,8 +1174,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Adds line items to an existing Direct Issue.",
-    "description": "Adds a new line item for the specified item to an existing Direct Issue document. The line item is expanded across all available inventory locations for the item. Returns the updated list of all line items on the Direct Issue.",
+    "summary": "Add line items",
+    "description": "Adds line items to an existing Draft Direct Issue. Send item_id to add one inventory material, requirement_line_id to add that Requirement line, or requirement_id to add every Requirement line that is not already linked and can be issued. A Requirement line can be issued when it has soft-allocated Quantity Available and acceptable stock at a location. requirement_line_id is rejected with ZERO_QUANTITY when the line cannot be issued; requirement_id skips those lines and is rejected with ZERO_QUANTITY only when no line can be added. The same material may be added once per Requirement line. The response is the lines that were added.",
     "operationId": "Issuing_AddLineItem",
     "parameters": [
      {
@@ -1116,17 +1212,26 @@
      "content": {
       "application/json": {
        "schema": {
-        "required": [
-         "item_id"
-        ],
         "type": "object",
         "properties": {
          "item_id": {
           "type": "string",
-          "format": "uuid"
+          "format": "uuid",
+          "nullable": true
+         },
+         "requirement_line_id": {
+          "type": "string",
+          "format": "uuid",
+          "nullable": true
+         },
+         "requirement_id": {
+          "type": "string",
+          "format": "uuid",
+          "nullable": true
          }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Adds lines to an existing Direct Issue.\r\nSend one of `item_id`, `requirement_line_id`, or `requirement_id`.\r\n`item_id` adds that material from inventory.\r\n`requirement_line_id` adds that Requirement line.\r\n`requirement_id` adds every Requirement line that is not already linked on the issue and can be issued."
        }
       }
      }
@@ -1172,6 +1277,26 @@
               "type": "string",
               "nullable": true
              },
+             "requirement_line_id": {
+              "type": "string",
+              "format": "uuid",
+              "nullable": true
+             },
+             "requirement_id": {
+              "type": "string",
+              "format": "uuid",
+              "nullable": true
+             },
+             "remaining_issue_quantity": {
+              "type": "number",
+              "format": "double",
+              "nullable": true
+             },
+             "quantity_assigned": {
+              "type": "number",
+              "format": "double",
+              "nullable": true
+             },
              "locations": {
               "type": "array",
               "items": {
@@ -1185,14 +1310,33 @@
                  "type": "number",
                  "format": "double"
                 },
+                "previous_quantity": {
+                 "type": "number",
+                 "format": "double",
+                 "nullable": true
+                },
                 "available_quantity": {
                  "type": "number",
                  "format": "double"
+                },
+                "source_status": {
+                 "enum": [
+                  "ACTIVE",
+                  "VOID"
+                 ],
+                 "type": "string"
                 }
                },
                "additionalProperties": false
               },
               "nullable": true
+             },
+             "line_status": {
+              "enum": [
+               "ACTIVE",
+               "VOID"
+              ],
+              "type": "string"
              }
             },
             "additionalProperties": false
@@ -1563,25 +1707,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items',\n  headers: {'content-type': 'application/json'},\n  body: {item_id: '4d8cd62e-a579-4dae-af8c-3172f96f8f7c'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items',\n  headers: {'content-type': 'application/json'},\n  body: {\n    item_id: '4d8cd62e-a579-4dae-af8c-3172f96f8f7c',\n    requirement_line_id: '6128852f-7eff-4159-b78f-b68177d06d02',\n    requirement_id: '6bcf6ec7-61c3-4af0-a310-59616a4dac61'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"item_id\\\":\\\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"item_id\\\":\\\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\\\",\\\"requirement_line_id\\\":\\\"6128852f-7eff-4159-b78f-b68177d06d02\\\",\\\"requirement_id\\\":\\\"6bcf6ec7-61c3-4af0-a310-59616a4dac61\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items \\\n  --header 'content-type: application/json' \\\n  --data '{\"item_id\":\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\"}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items \\\n  --header 'content-type: application/json' \\\n  --data '{\"item_id\":\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\",\"requirement_line_id\":\"6128852f-7eff-4159-b78f-b68177d06d02\",\"requirement_id\":\"6bcf6ec7-61c3-4af0-a310-59616a4dac61\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items\"),\n    Content = new StringContent(\"{\\\"item_id\\\":\\\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items\"),\n    Content = new StringContent(\"{\\\"item_id\\\":\\\"4d8cd62e-a579-4dae-af8c-3172f96f8f7c\\\",\\\"requirement_line_id\\\":\\\"6128852f-7eff-4159-b78f-b68177d06d02\\\",\\\"requirement_id\\\":\\\"6bcf6ec7-61c3-4af0-a310-59616a4dac61\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1593,14 +1737,14 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Gets all line items for a direct issue record.",
-    "description": "Returns all line items for a specific Direct Issue document, including inventory location details and quantities for each line.",
+    "summary": "List line items",
+    "description": "Returns line items for the specified direct issue.\r\nRequirement-linked lines include quantity_assigned, the soft-allocated quantity Requirement line reads return as quantity_available. Unlinked, closed, and void lines leave it null.",
     "operationId": "Issuing_GetIssuingLineItems",
     "parameters": [
      {
       "name": "filters[columns]",
       "in": "query",
-      "description": "Optional response fields to include",
+      "description": "Optional columns to include: labels.",
       "schema": {
        "type": "string"
       },
@@ -1609,7 +1753,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -1636,6 +1780,42 @@
       "name": "filters[labels]",
       "in": "query",
       "description": "Comma-separated label names; lines are returned when the line's material has at least one matching label.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[show_void]",
+      "in": "query",
+      "description": "Whether to include line items with VOID line status.\r\nDefaults to true.",
+      "schema": {
+       "type": "boolean"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_key]",
+      "in": "query",
+      "description": "Filter by material property key. Ignored unless filters[material_property_value] is also supplied.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_value]",
+      "in": "query",
+      "description": "Filter by material property value. Ignored unless filters[material_property_key] is also supplied. Format depends on filters[material_property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_type]",
+      "in": "query",
+      "description": "Restricts filters[material_property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[material_property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
       "schema": {
        "type": "string"
       },
@@ -1758,14 +1938,33 @@
                 "type": "number",
                 "format": "double"
                },
+               "previous_quantity": {
+                "type": "number",
+                "format": "double",
+                "nullable": true
+               },
                "available_quantity": {
                 "type": "number",
                 "format": "double"
+               },
+               "source_status": {
+                "enum": [
+                 "ACTIVE",
+                 "VOID"
+                ],
+                "type": "string"
                }
               },
               "additionalProperties": false
              },
              "nullable": true
+            },
+            "line_status": {
+             "enum": [
+              "ACTIVE",
+              "VOID"
+             ],
+             "type": "string"
             },
             "notes": {
              "type": "string",
@@ -1775,6 +1974,57 @@
              "type": "array",
              "items": {
               "type": "string"
+             },
+             "nullable": true
+            },
+            "requirement_line_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "requirement_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "remaining_issue_quantity": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
+            "quantity_assigned": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
+            "properties": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "key": {
+                "type": "string",
+                "nullable": true
+               },
+               "value": {
+                "type": "string",
+                "description": "Value rules:\n\n- TEXT: Any string\n- BOOLEAN: \"true\" / \"false\"\n- DATE: \"YYYY-MM-DD\" (e.g. \"2026-03-02\"). Send null or \"\" to clear.\n- NUMBER: Numeric string (e.g. \"42\", \"3.14\"). Stored as-is.\n- LOCATION: Any string (e.g. a location name or ID)\n- HIDDEN: Any string\n- PERSON: A valid long user/person ID as string (e.g. \"12345\"). Send null, \"\", or \"0\" to clear.",
+                "nullable": true
+               },
+               "property_type": {
+                "enum": [
+                 "BOOLEAN",
+                 "DATE",
+                 "NUMBER",
+                 "LOCATION",
+                 "TEXT",
+                 "HIDDEN",
+                 "PERSON"
+                ],
+                "type": "string"
+               }
+              },
+              "additionalProperties": false
              },
              "nullable": true
             }
@@ -2074,22 +2324,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items',\n  qs: {\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items',\n  qs: {\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[show_void]': 'SOME_BOOLEAN_VALUE',\n    'filters[material_property_key]': 'SOME_STRING_VALUE',\n    'filters[material_property_value]': 'SOME_STRING_VALUE',\n    'filters[material_property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2115,8 +2365,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Updates header fields of a Direct Issue document.",
-    "description": "Updates one or more header fields on an existing Direct Issue document. Editable fields are state-specific:\r\n- In Draft state, name, issued_to, and notes are editable.\r\n- In Final state, only notes is editable.",
+    "summary": "Update header",
+    "description": "Updates header fields. In Draft, name, issued_to, and notes are editable; in Final, only notes.\r\nSet void to true (admin only, requires materials_management_void-enabled) to void a Final\r\nDirect Issue. Optional notes may be sent with void. Voiding zeros all line-location quantities\r\n(rows are kept), reverses the hidden transfer inventory impact, and sets header status to VOID.\r\nThe associated Requirement can be set or cleared with associated_requirement_id while the Direct Issue has no line items. Send a uuid to set it (the Requirement must be Final), \"\" to remove it, or omit/null to leave it unchanged.\r\nMoving a Requirement-linked Direct Issue to Final returns 422 when quantity already issued plus this issue exceeds that line's quantity assigned, and also when this issue exceeds quantity remaining to be issued.",
     "operationId": "Issuing_PatchDirectIssueHeader",
     "parameters": [
      {
@@ -2265,6 +2515,11 @@
           "type": "string",
           "nullable": true
          },
+         "associated_requirement_id": {
+          "type": "string",
+          "description": "Id of the Final Requirement to associate with the Direct Issue. Only allowed while the\r\nDirect Issue has no line items. Omit the field or send `null` to leave the association\r\nunchanged. Send `\"\"` to remove it (same convention as `order_id` on receipts and\r\nshipments). The Requirement must be Final when setting it.",
+          "nullable": true
+         },
          "state": {
           "enum": [
            "DRAFT",
@@ -2273,6 +2528,11 @@
            "READY_FOR_REVIEW"
           ],
           "type": "string"
+         },
+         "void": {
+          "type": "boolean",
+          "description": "Set to `true` to void a Final Direct Issue. May be combined with `notes`;\r\ncannot be combined with a state transition or other header field updates.\r\nThere is no un-void, so `false` is rejected.",
+          "nullable": true
          }
         },
         "additionalProperties": false
@@ -2323,7 +2583,8 @@
             "status": {
              "enum": [
               "STARTED",
-              "COMPLETE"
+              "COMPLETE",
+              "VOID"
              ],
              "type": "string"
             },
@@ -2361,6 +2622,20 @@
               "additionalProperties": false
              },
              "nullable": true
+            },
+            "associated_requirement": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "name": {
+               "type": "string",
+               "nullable": true
+              }
+             },
+             "additionalProperties": false
             }
            },
            "additionalProperties": false
@@ -2728,25 +3003,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    properties_to_add: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_update: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_delete: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    name: 'string',\n    notes: 'string',\n    issued_to: 'string',\n    state: 'DRAFT'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    properties_to_add: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_update: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    properties_to_delete: [{key: 'string', value: 'string', property_type: 'BOOLEAN'}],\n    name: 'string',\n    notes: 'string',\n    issued_to: 'string',\n    associated_requirement_id: 'string',\n    state: 'DRAFT',\n    void: true\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"state\\\":\\\"DRAFT\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"associated_requirement_id\\\":\\\"string\\\",\\\"state\\\":\\\"DRAFT\\\",\\\"void\\\":true}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"properties_to_add\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_update\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_delete\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"name\":\"string\",\"notes\":\"string\",\"issued_to\":\"string\",\"state\":\"DRAFT\"}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"properties_to_add\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_update\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"properties_to_delete\":[{\"key\":\"string\",\"value\":\"string\",\"property_type\":\"BOOLEAN\"}],\"name\":\"string\",\"notes\":\"string\",\"issued_to\":\"string\",\"associated_requirement_id\":\"string\",\"state\":\"DRAFT\",\"void\":true}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"state\\\":\\\"DRAFT\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"properties_to_add\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_update\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"properties_to_delete\\\":[{\\\"key\\\":\\\"string\\\",\\\"value\\\":\\\"string\\\",\\\"property_type\\\":\\\"BOOLEAN\\\"}],\\\"name\\\":\\\"string\\\",\\\"notes\\\":\\\"string\\\",\\\"issued_to\\\":\\\"string\\\",\\\"associated_requirement_id\\\":\\\"string\\\",\\\"state\\\":\\\"DRAFT\\\",\\\"void\\\":true}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2758,8 +3033,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Recycles a Direct Issue document (soft delete).",
-    "description": "Moves a Direct Issue document to the recycle bin. Only Direct Issues in Draft state can be recycled. Recycled documents can be restored by an admin user.",
+    "summary": "Recycle direct issue",
+    "description": "Moves a Direct Issue to the recycle bin. Only Draft state Direct Issues can be recycled.",
     "operationId": "Issuing_RecycleDirectIssue",
     "parameters": [
      {
@@ -3108,8 +3383,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Gets a direct issue record by ID.",
-    "description": "Returns the full details of a specific Direct Issue document, including header information and all associated line items.",
+    "summary": "Get details",
+    "description": "Returns the details of a specific direct issue.",
     "operationId": "Issuing_GetById",
     "parameters": [
      {
@@ -3172,7 +3447,8 @@
             "status": {
              "enum": [
               "STARTED",
-              "COMPLETE"
+              "COMPLETE",
+              "VOID"
              ],
              "type": "string"
             },
@@ -3227,6 +3503,20 @@
              "type": "integer",
              "format": "int32",
              "nullable": true
+            },
+            "associated_requirement": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "format": "uuid"
+              },
+              "name": {
+               "type": "string",
+               "nullable": true
+              }
+             },
+             "additionalProperties": false
             }
            },
            "additionalProperties": false
@@ -3565,8 +3855,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Updates notes on a Direct Issue line item.",
-    "description": "Updates fields on a specific line item within a Direct Issue document.",
+    "summary": "Update line item",
+    "description": "Updates fields on a line item.",
     "operationId": "Issuing_PatchLineItem",
     "parameters": [
      {
@@ -3618,6 +3908,11 @@
          "notes": {
           "type": "string",
           "nullable": true
+         },
+         "requirement_line_id": {
+          "type": "string",
+          "format": "uuid",
+          "nullable": true
          }
         },
         "additionalProperties": false
@@ -3664,6 +3959,26 @@
              "type": "string",
              "nullable": true
             },
+            "requirement_line_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "requirement_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "remaining_issue_quantity": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
+            "quantity_assigned": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
             "locations": {
              "type": "array",
              "items": {
@@ -3677,14 +3992,33 @@
                 "type": "number",
                 "format": "double"
                },
+               "previous_quantity": {
+                "type": "number",
+                "format": "double",
+                "nullable": true
+               },
                "available_quantity": {
                 "type": "number",
                 "format": "double"
+               },
+               "source_status": {
+                "enum": [
+                 "ACTIVE",
+                 "VOID"
+                ],
+                "type": "string"
                }
               },
               "additionalProperties": false
              },
              "nullable": true
+            },
+            "line_status": {
+             "enum": [
+              "ACTIVE",
+              "VOID"
+             ],
+             "type": "string"
             }
            },
            "additionalProperties": false
@@ -4052,25 +4386,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {notes: 'string'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {notes: 'string', requirement_line_id: '6128852f-7eff-4159-b78f-b68177d06d02'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"notes\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"notes\\\":\\\"string\\\",\\\"requirement_line_id\\\":\\\"6128852f-7eff-4159-b78f-b68177d06d02\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"notes\":\"string\"}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"notes\":\"string\",\"requirement_line_id\":\"6128852f-7eff-4159-b78f-b68177d06d02\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"notes\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"notes\\\":\\\"string\\\",\\\"requirement_line_id\\\":\\\"6128852f-7eff-4159-b78f-b68177d06d02\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4082,8 +4416,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Deletes a line item from a Direct Issue document.",
-    "description": "Removes a line item from a Direct Issue document.",
+    "summary": "Delete line item",
+    "description": "Removes a line item from a Direct Issue in Draft or Ready for Review.",
     "operationId": "Issuing_DeleteLineItem",
     "parameters": [
      {
@@ -4456,8 +4790,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Updates quantity on a Direct Issue line item location.",
-    "description": "Updates the quantity on a specific inventory location associated with a Direct Issue line item.",
+    "summary": "Update line item location",
+    "description": "Updates the quantity on a specific inventory location for a line item.\r\nOn a Requirement-linked Draft line, increasing the issue quantity above quantity assigned returns 422, and increasing it above quantity remaining to be issued returns 422. Both can be returned together. A change that lowers the quantity is accepted even when the total is still above either cap.\r\nIn Draft, a quantity of 0 deletes the location. On a Final Direct Issue, set void to true (admin only, requires\r\nmaterials_management_void-enabled) to void the location: it is kept at quantity 0 and the matching\r\nhidden-transfer line is zeroed; `previous_quantity` holds the pre-void quantity.\r\nOptional `notes` sent with void overwrite the parent line's notes. Voiding the last active\r\nlocation sets header status to VOID.",
     "operationId": "Issuing_PatchLineItemLocation",
     "parameters": [
      {
@@ -4519,6 +4853,16 @@
           "type": "number",
           "format": "double",
           "nullable": true
+         },
+         "void": {
+          "type": "boolean",
+          "description": "Set to `true` to void this location on a Final Direct Issue.\r\nCannot be combined with a quantity update. There is no un-void, so `false` is rejected.\r\nOptional `notes` may be sent with void; they overwrite the parent line's notes.",
+          "nullable": true
+         },
+         "notes": {
+          "type": "string",
+          "description": "Line-level notes. Allowed only with `void: true`. Overwrites\r\n`pick_line.line_note` on the parent line. Omitted → existing line notes are kept.",
+          "nullable": true
          }
         },
         "additionalProperties": false
@@ -4565,6 +4909,26 @@
              "type": "string",
              "nullable": true
             },
+            "requirement_line_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "requirement_id": {
+             "type": "string",
+             "format": "uuid",
+             "nullable": true
+            },
+            "remaining_issue_quantity": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
+            "quantity_assigned": {
+             "type": "number",
+             "format": "double",
+             "nullable": true
+            },
             "locations": {
              "type": "array",
              "items": {
@@ -4578,14 +4942,33 @@
                 "type": "number",
                 "format": "double"
                },
+               "previous_quantity": {
+                "type": "number",
+                "format": "double",
+                "nullable": true
+               },
                "available_quantity": {
                 "type": "number",
                 "format": "double"
+               },
+               "source_status": {
+                "enum": [
+                 "ACTIVE",
+                 "VOID"
+                ],
+                "type": "string"
                }
               },
               "additionalProperties": false
              },
              "nullable": true
+            },
+            "line_status": {
+             "enum": [
+              "ACTIVE",
+              "VOID"
+             ],
+             "type": "string"
             }
            },
            "additionalProperties": false
@@ -4953,25 +5336,409 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {quantity: 0.1},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {quantity: 0.1, void: true, notes: 'string'},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"quantity\\\":0.1}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"quantity\\\":0.1,\\\"void\\\":true,\\\"notes\\\":\\\"string\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"quantity\":0.1}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"quantity\":0.1,\"void\":true,\"notes\":\"string\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"quantity\\\":0.1}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bissue_id%7D/line_items/%7Bline_id%7D/locations/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"quantity\\\":0.1,\\\"void\\\":true,\\\"notes\\\":\\\"string\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/materials_mgmt/issuing/{id}/line_items/bulk_delete": {
+   "delete": {
+    "tags": [
+     "Issuing"
+    ],
+    "summary": "Delete line items",
+    "description": "Deletes line items from a Draft or Ready for Review Direct Issue.\r\nPermanently deletes 1 to 100 line items. The request body is a JSON array of line item ids.\r\nEvery id must be unique and belong to the Direct Issue. The delete is all or nothing.\r\nSingle-line delete allows the same Draft and Ready for Review states.",
+    "operationId": "Issuing_BulkDeleteLineItems",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "description": "The Direct Issue that owns the line items.",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "The company identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "description": "The project identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "description": "The line item ids to delete.",
+     "content": {
+      "application/json": {
+       "schema": {
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     }
+    },
+    "x-doc": {
+     "stage": "ga",
+     "visibility": "public",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items/bulk_delete',\n  headers: {'content-type': 'application/json'},\n  body: ['497f6eca-6276-4993-bfeb-53cbbbba6f08'],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"DELETE\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items/bulk_delete\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items/bulk_delete \\\n  --header 'content-type: application/json' \\\n  --data '[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/line_items/bulk_delete\"),\n    Content = new StringContent(\"[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -4997,8 +5764,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Add comments to a Direct Issue.",
-    "description": "Adds one or more comments to a Direct Issue document.",
+    "summary": "Add comments",
+    "description": "Add comments. Maximum 100 per request.",
     "operationId": "Issuing_AddComment",
     "parameters": [
      {
@@ -5447,8 +6214,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Adds attachment(s) to a Direct Issue.",
-    "description": "Uploads one or more file attachments to a Direct Issue document.",
+    "summary": "Add attachments",
+    "description": "Provide a file_id from the file upload API, or omit it to create a new file record and return an upload URL.",
     "operationId": "Issuing_AddAttachmentsToResource",
     "parameters": [
      {
@@ -5953,8 +6720,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Deletes attachment(s) from a Direct Issue.",
-    "description": "Removes one or more attachments from a Direct Issue document.",
+    "summary": "Delete attachments",
+    "description": "Remove attachments.",
     "operationId": "Issuing_DeleteAttachmentsFromResource",
     "parameters": [
      {
@@ -6354,8 +7121,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Updates an attachment for a Direct Issue.",
-    "description": "Updates the metadata of an existing attachment on a Direct Issue document, such as its name or description.",
+    "summary": "Update attachment",
+    "description": "Updates attachment metadata.",
     "operationId": "Issuing_UpdateAttachmentOfResource",
     "parameters": [
      {
@@ -6870,8 +7637,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get details of attachments for a Direct Issue",
-    "description": "Returns the details of all attachments associated with a specific Direct Issue document.",
+    "summary": "List attachments",
+    "description": "Returns the list of attachments associated with the specified direct issue.",
     "operationId": "Issuing_GetAllAttachmentsForResource",
     "parameters": [
      {
@@ -7298,14 +8065,14 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get issuing line items",
-    "description": "The returned data and pagination size depend on the Adapter.Api.Controller.rest.v2.Issuing.Read.ViewTypes.IssuingSummaryViewType specified\r\n            in issuingRequest. If the view is set to Adapter.Api.Controller.rest.v2.Issuing.Read.ViewTypes.IssuingSummaryViewType.Id, up to 5000 records\r\n            are returned; otherwise, the maximum page size is 100.",
+    "summary": "List all line items",
+    "description": "Returns a list of issuing line items. If view is Id, up to 5000 records are returned; otherwise, maximum page size is 100.",
     "operationId": "Issuing_GetIssuingLineItems",
     "parameters": [
      {
       "name": "filters[columns]",
       "in": "query",
-      "description": "Optional response fields to include",
+      "description": "Optional columns to include: labels.",
       "schema": {
        "type": "string"
       },
@@ -7314,7 +8081,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Id",
@@ -7341,6 +8108,42 @@
       "name": "filters[labels]",
       "in": "query",
       "description": "Comma-separated label names; lines are returned when the line's material has at least one matching label.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[show_void]",
+      "in": "query",
+      "description": "Whether to include line items with VOID line status.\r\nDefaults to true.",
+      "schema": {
+       "type": "boolean"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_key]",
+      "in": "query",
+      "description": "Filter by material property key. Ignored unless filters[material_property_value] is also supplied.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_value]",
+      "in": "query",
+      "description": "Filter by material property value. Ignored unless filters[material_property_key] is also supplied. Format depends on filters[material_property_type]. DATE: an inclusive range [YYYY-MM-DD...YYYY-MM-DD] (either side may be empty) or a single YYYY-MM-DD. PERSON: comma-separated user ids, matching any of them. TEXT: case-insensitive partial match. Any other type: exact match.",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[material_property_type]",
+      "in": "query",
+      "description": "Restricts filters[material_property_key] to the property of this type (TEXT, BOOLEAN, DATE, NUMBER, LOCATION, HIDDEN, PERSON; case-insensitive) and decides how filters[material_property_value] matches. When omitted, a property of any type with that key matches: TEXT partially, ignoring case; any other type by exact value.",
       "schema": {
        "type": "string"
       },
@@ -7505,7 +8308,8 @@
                 "issueStatus": {
                  "enum": [
                   "STARTED",
-                  "COMPLETE"
+                  "COMPLETE",
+                  "VOID"
                  ],
                  "type": "string"
                 },
@@ -7818,22 +8622,602 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items',\n  qs: {\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items',\n  qs: {\n    'filters[columns]': 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[labels]': 'SOME_STRING_VALUE',\n    'filters[show_void]': 'SOME_BOOLEAN_VALUE',\n    'filters[material_property_key]': 'SOME_STRING_VALUE',\n    'filters[material_property_value]': 'SOME_STRING_VALUE',\n    'filters[material_property_type]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/line_items?filters%5Bcolumns%5D=SOME_STRING_VALUE&view=SOME_STRING_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Blabels%5D=SOME_STRING_VALUE&filters%5Bshow_void%5D=SOME_BOOLEAN_VALUE&filters%5Bmaterial_property_key%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_value%5D=SOME_STRING_VALUE&filters%5Bmaterial_property_type%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/materials_mgmt/issuing/{id}/related_documents": {
+   "get": {
+    "tags": [
+     "Issuing"
+    ],
+    "summary": "Get related documents",
+    "description": "Returns documents related to the specified direct issue. Currently this is the Requirement referenced by\r\nthe Direct Issue's associated_requirement_id; the list is empty when no Requirement is associated.\r\nUse filters[source_document_type]=REQUIREMENT to restrict the result to Requirements.",
+    "operationId": "Issuing_GetRelatedDocuments",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "description": "The direct issue ID to find related documents for",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "filters[source_document_type]",
+      "in": "query",
+      "description": "Filter by source document type. Multiple values supported as comma-separated string.\r\nAvailable values: PO, ISSUE_REQUEST, DIRECT_ISSUE, RECEIPT, SHIPMENT, TRANSFER_NOTE, INTER_PROJECT_TRANSFER, REQUIREMENT, ADJUSTMENT, ADVERSE_CONDITION\r\nISSUE_REQUEST and DIRECT_ISSUE select the Direct Issue subtype only.\r\nExample: \"SHIPMENT,RECEIPT\" or \"DIRECT_ISSUE\"",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[created_at]",
+      "in": "query",
+      "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])",
+      "schema": {
+       "type": "string",
+       "description": "Date range filter. Format: [YYYY-MM-DD...YYYY-MM-DD] (e.g. [2026-01-01...2026-12-31])"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[state]",
+      "in": "query",
+      "description": "Filter by document state(s)",
+      "schema": {
+       "type": "array",
+       "items": {
+        "enum": [
+         "DRAFT",
+         "FINAL",
+         "CLOSED",
+         "READY_FOR_REVIEW"
+        ],
+        "type": "string"
+       }
+      },
+      "required": false
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "description": "The sort string",
+      "schema": {
+       "type": "string",
+       "description": "The sort string"
+      },
+      "required": false
+     },
+     {
+      "name": "filters[search]",
+      "in": "query",
+      "description": "The search term",
+      "schema": {
+       "type": "string",
+       "description": "The search term"
+      },
+      "required": false
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "The page number",
+      "schema": {
+       "type": "integer",
+       "description": "The page number",
+       "format": "int32"
+      },
+      "required": false
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "The page size between 1 and 100.",
+      "schema": {
+       "maximum": 100,
+       "minimum": 1,
+       "type": "integer",
+       "description": "The page size",
+       "format": "int32",
+       "default": 10
+      },
+      "required": false
+     },
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "The company identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "description": "The project identifier",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "totalCount": {
+             "type": "integer",
+             "format": "int32"
+            },
+            "result": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "string",
+                "format": "uuid"
+               },
+               "name": {
+                "type": "string",
+                "nullable": true
+               },
+               "document_type": {
+                "type": "string",
+                "nullable": true
+               },
+               "subtype": {
+                "type": "string",
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+               },
+               "state": {
+                "enum": [
+                 "DRAFT",
+                 "FINAL",
+                 "CLOSED",
+                 "READY_FOR_REVIEW"
+                ],
+                "type": "string"
+               },
+               "description": {
+                "type": "string",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false
+             },
+             "nullable": true
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing a procore response with data."
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "The code",
+             "nullable": true,
+             "readOnly": true
+            },
+            "message": {
+             "type": "string",
+             "description": "The message",
+             "nullable": true,
+             "readOnly": true
+            },
+            "details": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "The reason code",
+                "nullable": true,
+                "readOnly": true
+               },
+               "message": {
+                "type": "string",
+                "description": "The message",
+                "nullable": true
+               },
+               "source": {
+                "type": "string",
+                "description": "The source",
+                "nullable": true
+               },
+               "data": {
+                "type": "object",
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "description": "The data",
+                "nullable": true
+               }
+              },
+              "additionalProperties": false,
+              "description": "Class representing an error detail, including the reason code, message, and source."
+             },
+             "description": "The details",
+             "nullable": true
+            }
+           },
+           "additionalProperties": false,
+           "description": "Class representing an error response, including the error."
+          }
+         },
+         "additionalProperties": false,
+         "description": "Class representing an error response, including the error."
+        }
+       }
+      }
+     }
+    },
+    "x-doc": {
+     "stage": "ga",
+     "visibility": "public",
+     "exposure": "public"
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/related_documents',\n  qs: {\n    'filters[source_document_type]': 'SOME_STRING_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[state]': 'SOME_ARRAY_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    'filters[search]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/related_documents?filters%5Bsource_document_type%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/related_documents?filters%5Bsource_document_type%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/materials_mgmt/issuing/%7Bid%7D/related_documents?filters%5Bsource_document_type%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bstate%5D=SOME_ARRAY_VALUE&sort=SOME_STRING_VALUE&filters%5Bsearch%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -7859,7 +9243,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "List distinct material ids for a direct issue (pick) document",
+    "summary": "Get material IDs",
+    "description": "Returns distinct material GUIDs for the specified direct issue. Default per_page is 5000 (maximum 5000).",
     "operationId": "Issuing_GetPickDocumentMaterialIds",
     "parameters": [
      {
@@ -8295,8 +9680,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Gets configurable columns for the issuing resource.",
-    "description": "Returns the list of configurable columns available for direct issue records.",
+    "summary": "Get configurable columns",
+    "description": "Returns the list of configurable columns available for direct issues.",
     "operationId": "Issuing_GetAllConfigurableColumns",
     "parameters": [
      {
@@ -8656,14 +10041,14 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get all properties for issuing",
+    "summary": "Get properties",
     "description": "Returns the list of custom property definitions available for direct issues.",
     "operationId": "Issuing_GetAllProperties",
     "parameters": [
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Normal",
@@ -9011,8 +10396,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get details of an attachment for a direct issue",
-    "description": "Returns the details of a single attachment on a Direct Issue document.",
+    "summary": "Get attachment",
+    "description": "Returns the details of a specific attachment identified by its file ID on the specified direct issue.",
     "operationId": "Issuing_GetAttachmentDetailsByFileId",
     "parameters": [
      {
@@ -9448,8 +10833,8 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get change history for a direct issuing",
-    "description": "Returns the change history for a specific Direct Issue document, including what was changed, when, and by whom.",
+    "summary": "Get change history",
+    "description": "Returns audit history entries for the specified direct issue.",
     "operationId": "Issuing_GetChangeHistory",
     "parameters": [
      {
@@ -9465,10 +10850,10 @@
      {
       "name": "filters[activity_type]",
       "in": "query",
-      "description": "The activity type to filter by",
+      "description": "The activity type to filter by. When omitted, ORIGIN_UPDATED entries are left out.",
       "schema": {
        "type": "string",
-       "description": "The activity type to filter by"
+       "description": "The activity type to filter by. When omitted, ORIGIN_UPDATED entries are left out."
       },
       "required": false
      },
@@ -9576,6 +10961,7 @@
                "ATTACHMENT_UPDATED",
                "DOCUMENT_RESOLVED",
                "DOCUMENT_UNRESOLVED",
+               "ORIGIN_UPDATED",
                "COMMENT_ADDED",
                "LINE_ITEMS_RESOLVED",
                "LINE_ITEMS_UNRESOLVED",
@@ -9951,7 +11337,7 @@
     "tags": [
      "Issuing"
     ],
-    "summary": "Get all properties for a resource",
+    "summary": "Get properties",
     "operationId": "PropertyControllerBase_GetResourceProperties",
     "parameters": [
      {
@@ -9967,7 +11353,7 @@
      {
       "name": "view",
       "in": "query",
-      "description": "Response view type",
+      "description": "Response view type (default: Normal)",
       "schema": {
        "enum": [
         "Normal",

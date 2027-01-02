@@ -46,7 +46,7 @@
          },
          "view": {
           "type": "string",
-          "description": "Specify response schema view",
+          "description": "Response view to render. Defaults to normal.",
           "enum": [
            "compact",
            "normal",
@@ -55,7 +55,7 @@
          },
          "bim_plans": {
           "type": "array",
-          "description": "An array of BIM Plan payloads",
+          "description": "BIM Plans to create. Each item is created independently; items that fail validation are returned in `errors`.",
           "items": {
            "oneOf": [
             {
@@ -72,13 +72,19 @@
               },
               "drawing_id": {
                "type": "integer",
-               "description": "ID of the Drawing to be associated to the plan",
+               "description": "ID of the Drawing to be associated to the plan. The drawing must have at least one revision.",
                "example": 16
               },
               "upload_uuid": {
                "type": "string",
-               "description": "UUID of uploaded 2D sheet image. One of drawing_id or upload_uid is required",
+               "description": "UUID of an uploaded 2D sheet image. Required when drawing_id is not provided.",
                "example": "1ZE258W9K804SAJJZX19JVAB3R"
+              },
+              "group_id": {
+               "type": "string",
+               "format": "uuid",
+               "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+               "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
               },
               "sheet_map_start": {
                "type": "object",
@@ -180,13 +186,19 @@
               },
               "drawing_id": {
                "type": "integer",
-               "description": "ID of the Drawing to be associated to the plan",
+               "description": "ID of the Drawing to be associated to the plan. The drawing must have at least one revision.",
                "example": 16
               },
               "upload_uuid": {
                "type": "string",
-               "description": "UUID of uploaded 2D sheet image. One of drawing_id or upload_uid is required",
+               "description": "UUID of an uploaded 2D sheet image. Required when drawing_id is not provided.",
                "example": "1ZE258W9K804SAJJZX19JVAB3R"
+              },
+              "group_id": {
+               "type": "string",
+               "format": "uuid",
+               "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+               "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
               },
               "sheet_map_start": {
                "type": "object",
@@ -294,6 +306,7 @@
          "properties": {
           "bim_plans": {
            "type": "array",
+           "description": "BIM Plans that were created successfully.",
            "items": {
             "allOf": [
              {
@@ -302,7 +315,7 @@
               "properties": {
                "id": {
                 "type": "integer",
-                "description": "ID",
+                "description": "Unique identifier for the BIM Plan.",
                 "example": 144
                },
                "bim_level_id": {
@@ -313,18 +326,26 @@
                "drawing_id": {
                 "type": "integer",
                 "description": "ID of the Drawing that the plan is associated to",
+                "nullable": true,
                 "example": 16
+               },
+               "group_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+                "nullable": true,
+                "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
                },
                "created_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Created date",
+                "description": "Timestamp when the BIM Plan was created.",
                 "example": "2019-01-04T06:13:10Z"
                },
                "updated_at": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Updated date",
+                "description": "Timestamp when the BIM Plan was last updated.",
                 "example": "2019-01-06T11:26:08Z"
                }
               }
@@ -339,9 +360,11 @@
                },
                "image": {
                 "type": "object",
+                "description": "Plan image file: the PNG of the linked drawing's current revision, or the uploaded 2D sheet. Empty object when the plan has no image.",
                 "properties": {
                  "id": {
-                  "type": "integer"
+                  "type": "integer",
+                  "description": "ID of the image file."
                  },
                  "name": {
                   "type": "string",
@@ -360,22 +383,23 @@
                  },
                  "height": {
                   "type": "integer",
-                  "description": "Image height",
+                  "description": "Height of the drawing revision image. 0 when the plan is not linked to a drawing revision.",
                   "example": 1200
                  },
                  "width": {
                   "type": "integer",
-                  "description": "Image width",
+                  "description": "Width of the drawing revision image. 0 when the plan is not linked to a drawing revision.",
                   "example": 1600
                  }
                 }
                },
                "thumbnail": {
                 "type": "object",
+                "description": "Large thumbnail of the plan image. Empty object when no thumbnail exists.",
                 "properties": {
                  "id": {
                   "type": "integer",
-                  "description": "ID",
+                  "description": "ID of the thumbnail.",
                   "example": 149
                  },
                  "size": {
@@ -486,6 +510,7 @@
           },
           "errors": {
            "type": "array",
+           "description": "Submitted BIM Plan payloads that failed validation, each with its validation errors.",
            "items": {
             "type": "object",
             "allOf": [
@@ -508,8 +533,14 @@
                },
                "upload_uuid": {
                 "type": "string",
-                "description": "UUID of uploaded 2D sheet image. One of drawing_id or upload_uid is required",
+                "description": "UUID of an uploaded 2D sheet image. Required when drawing_id is not provided.",
                 "example": "1ZE258W9K804SAJJZX19JVAB3R"
+               },
+               "group_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+                "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
                },
                "sheet_map_start": {
                 "type": "object",
@@ -717,6 +748,359 @@
        }
       }
      },
+     "413": {
+      "description": "Too many BIM Plans in the batch; nothing was created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "bim_plans": {
+           "type": "array",
+           "items": {
+            "allOf": [
+             {
+              "type": "object",
+              "description": "BIM Plan captures the plan view of a level and contains the plan as a drawing or an attached 2D sheet",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "Unique identifier for the BIM Plan.",
+                "example": 144
+               },
+               "bim_level_id": {
+                "type": "integer",
+                "description": "ID of the BIM Level that the plan is associated to",
+                "example": 16
+               },
+               "drawing_id": {
+                "type": "integer",
+                "description": "ID of the Drawing that the plan is associated to",
+                "nullable": true,
+                "example": 16
+               },
+               "group_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+                "nullable": true,
+                "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the BIM Plan was created.",
+                "example": "2019-01-04T06:13:10Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the BIM Plan was last updated.",
+                "example": "2019-01-06T11:26:08Z"
+               }
+              }
+             },
+             {
+              "type": "object",
+              "properties": {
+               "title": {
+                "type": "string",
+                "description": "Title of the plan. This reflects the title of the drawing associated to the plan. If plan is not associated to a drawing, the title will contain the associated location name",
+                "example": "A201: Floor II Plan"
+               },
+               "image": {
+                "type": "object",
+                "description": "Plan image file: the PNG of the linked drawing's current revision, or the uploaded 2D sheet. Empty object when the plan has no image.",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the image file."
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "Base name of the file without its path",
+                  "example": "drawing.png"
+                 },
+                 "content_type": {
+                  "type": "string",
+                  "description": "A mime type or a file extension",
+                  "example": "image/png"
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "URL to download the attached file. HTTP client should be prepared to follow redirects to successfully download the file.",
+                  "example": "https://storage.procore.com/v3/d/default/procore-files/1ZE258W9K804SAJJZX19JVAB3R?sig=e7a476ec0a46154d05e0d4a554fb2ea0904cb6604670f9247c54d7c56a84d0b6"
+                 },
+                 "height": {
+                  "type": "integer",
+                  "description": "Height of the drawing revision image. 0 when the plan is not linked to a drawing revision.",
+                  "example": 1200
+                 },
+                 "width": {
+                  "type": "integer",
+                  "description": "Width of the drawing revision image. 0 when the plan is not linked to a drawing revision.",
+                  "example": 1600
+                 }
+                }
+               },
+               "thumbnail": {
+                "type": "object",
+                "description": "Large thumbnail of the plan image. Empty object when no thumbnail exists.",
+                "properties": {
+                 "id": {
+                  "type": "integer",
+                  "description": "ID of the thumbnail.",
+                  "example": 149
+                 },
+                 "size": {
+                  "type": "string",
+                  "description": "Thumbnail size",
+                  "example": "small",
+                  "enum": [
+                   "small",
+                   "medium",
+                   "large"
+                  ]
+                 },
+                 "url": {
+                  "type": "string",
+                  "description": "Thumbnail url",
+                  "example": "https://storage.procore.com/thumbnail-bucket/46971c37f_thumbnail_large.png?sig=e7a476ec0a46154d05e0d"
+                 }
+                }
+               },
+               "sheet_map_start": {
+                "type": "object",
+                "description": "2D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 }
+                }
+               },
+               "sheet_map_end": {
+                "type": "object",
+                "description": "2D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 }
+                }
+               },
+               "model_map_start": {
+                "type": "object",
+                "description": "3D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 },
+                 "z": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "z-axis coordinate",
+                  "example": "24.96"
+                 }
+                }
+               },
+               "model_map_end": {
+                "type": "object",
+                "description": "3D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 },
+                 "z": {
+                  "type": "number",
+                  "format": "double",
+                  "description": "z-axis coordinate",
+                  "example": "24.96"
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          },
+          "errors": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "allOf": [
+             {
+              "type": "object",
+              "description": "BIM Plan",
+              "required": [
+               "bim_level_id"
+              ],
+              "properties": {
+               "bim_level_id": {
+                "type": "integer",
+                "description": "ID of the BIM Level to be associated to the plan",
+                "example": 16
+               },
+               "drawing_id": {
+                "type": "integer",
+                "description": "ID of the Drawing to be associated to the plan",
+                "example": 16
+               },
+               "upload_uuid": {
+                "type": "string",
+                "description": "UUID of an uploaded 2D sheet image. Required when drawing_id is not provided.",
+                "example": "1ZE258W9K804SAJJZX19JVAB3R"
+               },
+               "group_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "[TODO: confirm semantics] UUID that groups related BIM Plans.",
+                "example": "3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c"
+               },
+               "sheet_map_start": {
+                "type": "object",
+                "description": "2D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "x-axis coordinate",
+                  "example": 6.24
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "y-axis coordinate",
+                  "example": 12.48
+                 }
+                }
+               },
+               "sheet_map_end": {
+                "type": "object",
+                "description": "2D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "x-axis coordinate",
+                  "example": 6.24
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "y-axis coordinate",
+                  "example": 12.48
+                 }
+                }
+               },
+               "model_map_start": {
+                "type": "object",
+                "description": "3D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 },
+                 "z": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "z-axis coordinate",
+                  "example": "24.96"
+                 }
+                }
+               },
+               "model_map_end": {
+                "type": "object",
+                "description": "3D Coordinate Point",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "x-axis coordinate",
+                  "example": "6.24"
+                 },
+                 "y": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "y-axis coordinate",
+                  "example": "12.48"
+                 },
+                 "z": {
+                  "type": "number",
+                  "format": "float",
+                  "description": "z-axis coordinate",
+                  "example": "24.96"
+                 }
+                }
+               }
+              }
+             },
+             {
+              "type": "object",
+              "properties": {
+               "errors": {
+                "type": "object",
+                "properties": {
+                 "field_name": {
+                  "type": "array",
+                  "items": {
+                   "type": "string"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     },
      "default": {
       "description": "Unexpected error",
       "content": {
@@ -755,25 +1139,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/bim_plans/batch',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 126,\n    view: 'compact',\n    bim_plans: [\n      {\n        bim_level_id: 16,\n        drawing_id: 16,\n        upload_uuid: '1ZE258W9K804SAJJZX19JVAB3R',\n        sheet_map_start: {x: 6.24, y: 12.48},\n        sheet_map_end: {x: 6.24, y: 12.48},\n        model_map_start: {x: 6.24, y: 12.48, z: 24.96},\n        model_map_end: {x: 6.24, y: 12.48, z: 24.96}\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/bim_plans/batch',\n  headers: {'content-type': 'application/json'},\n  body: {\n    project_id: 126,\n    view: 'compact',\n    bim_plans: [\n      {\n        bim_level_id: 16,\n        drawing_id: 16,\n        upload_uuid: '1ZE258W9K804SAJJZX19JVAB3R',\n        group_id: '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c',\n        sheet_map_start: {x: 6.24, y: 12.48},\n        sheet_map_end: {x: 6.24, y: 12.48},\n        model_map_start: {x: 6.24, y: 12.48, z: 24.96},\n        model_map_end: {x: 6.24, y: 12.48, z: 24.96}\n      }\n    ]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":126,\\\"view\\\":\\\"compact\\\",\\\"bim_plans\\\":[{\\\"bim_level_id\\\":16,\\\"drawing_id\\\":16,\\\"upload_uuid\\\":\\\"1ZE258W9K804SAJJZX19JVAB3R\\\",\\\"sheet_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"sheet_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"model_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96},\\\"model_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96}}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/bim_plans/batch\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"project_id\\\":126,\\\"view\\\":\\\"compact\\\",\\\"bim_plans\\\":[{\\\"bim_level_id\\\":16,\\\"drawing_id\\\":16,\\\"upload_uuid\\\":\\\"1ZE258W9K804SAJJZX19JVAB3R\\\",\\\"group_id\\\":\\\"3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c\\\",\\\"sheet_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"sheet_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"model_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96},\\\"model_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96}}]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/bim_plans/batch\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/bim_plans/batch \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":126,\"view\":\"compact\",\"bim_plans\":[{\"bim_level_id\":16,\"drawing_id\":16,\"upload_uuid\":\"1ZE258W9K804SAJJZX19JVAB3R\",\"sheet_map_start\":{\"x\":6.24,\"y\":12.48},\"sheet_map_end\":{\"x\":6.24,\"y\":12.48},\"model_map_start\":{\"x\":6.24,\"y\":12.48,\"z\":24.96},\"model_map_end\":{\"x\":6.24,\"y\":12.48,\"z\":24.96}}]}'"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v1.0/bim_plans/batch \\\n  --header 'content-type: application/json' \\\n  --data '{\"project_id\":126,\"view\":\"compact\",\"bim_plans\":[{\"bim_level_id\":16,\"drawing_id\":16,\"upload_uuid\":\"1ZE258W9K804SAJJZX19JVAB3R\",\"group_id\":\"3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c\",\"sheet_map_start\":{\"x\":6.24,\"y\":12.48},\"sheet_map_end\":{\"x\":6.24,\"y\":12.48},\"model_map_start\":{\"x\":6.24,\"y\":12.48,\"z\":24.96},\"model_map_end\":{\"x\":6.24,\"y\":12.48,\"z\":24.96}}]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/bim_plans/batch\"),\n    Content = new StringContent(\"{\\\"project_id\\\":126,\\\"view\\\":\\\"compact\\\",\\\"bim_plans\\\":[{\\\"bim_level_id\\\":16,\\\"drawing_id\\\":16,\\\"upload_uuid\\\":\\\"1ZE258W9K804SAJJZX19JVAB3R\\\",\\\"sheet_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"sheet_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"model_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96},\\\"model_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96}}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/bim_plans/batch\"),\n    Content = new StringContent(\"{\\\"project_id\\\":126,\\\"view\\\":\\\"compact\\\",\\\"bim_plans\\\":[{\\\"bim_level_id\\\":16,\\\"drawing_id\\\":16,\\\"upload_uuid\\\":\\\"1ZE258W9K804SAJJZX19JVAB3R\\\",\\\"group_id\\\":\\\"3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c\\\",\\\"sheet_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"sheet_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48},\\\"model_map_start\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96},\\\"model_map_end\\\":{\\\"x\\\":6.24,\\\"y\\\":12.48,\\\"z\\\":24.96}}]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

@@ -96,7 +96,7 @@
             },
             "currency_iso_code": {
              "type": "string",
-             "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). All company-scoped monetary amounts in Procore are denominated in this currency.",
+             "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). Projects without their own currency use this currency; company-level records such as direct costs can carry their own currency.",
              "example": "USD"
             },
             "currency_display": {
@@ -573,7 +573,7 @@
      "exposure": "public"
     },
     "summary": "Get Company Currency Configuration",
-    "description": "Returns the currency configuration for the specified company. When no configuration has been created yet, currency-related fields are returned as null while company eligibility and toggle defaults are still populated, so consumers can detect the unconfigured state without a 404.",
+    "description": "Returns the company's currency configuration (used as the fallback for projects without their own currency); if none exists yet, returns 200 with null currency fields and populated eligibility and toggle defaults. Readable by any user with company access; changes require Admin on the Company Admin tool.",
     "tags": [
      "Currency Configuration"
     ],
@@ -594,7 +594,7 @@
           },
           "currency_iso_code": {
            "type": "string",
-           "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). All company-scoped monetary amounts in Procore are denominated in this currency. Null when no currency configuration has been created for the company.",
+           "description": "ISO 4217 code of the company's base currency, which projects without their own currency use. Null when no currency configuration has been created for the company.",
            "example": "USD",
            "nullable": true
           },
@@ -616,18 +616,18 @@
           "multicurrency_enabled_effective_date": {
            "type": "string",
            "format": "date-time",
-           "description": "ISO 8601 timestamp marking when multicurrency was first enabled for the company. Null if multicurrency has never been enabled or no currency configuration exists. Use to audit when multicurrency went live.",
+           "description": "ISO 8601 timestamp marking when multicurrency was first enabled for the company. Null if multicurrency has never been enabled or no currency configuration exists.",
            "example": "2023-08-24T18:27:44Z",
            "nullable": true
           },
           "eligible_for_multicurrency": {
            "type": "boolean",
-           "description": "Whether the company satisfies the prerequisites to enable multicurrency (e.g., compatible ERP integration). When false, attempts to enable multicurrency will be rejected; use this to decide whether to surface the multicurrency toggle in your UI.",
+           "description": "Whether the company satisfies the prerequisites to enable multicurrency (e.g., compatible ERP integration). When false, attempts to enable multicurrency will be rejected.",
            "example": true
           },
           "multicurrency_phase_two_flag_enabled": {
            "type": "boolean",
-           "description": "Whether the company has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the company is limited to baseline multicurrency behavior. Use as a hint when deciding which API shape to expect from other multicurrency-aware endpoints.",
+           "description": "Whether the company has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the company is limited to baseline multicurrency behavior.",
            "example": false
           }
          }
@@ -1017,7 +1017,7 @@
      "exposure": "public"
     },
     "summary": "Update Company Currency Configuration",
-    "description": "Updates the company's currency configuration. Send only the fields you want to change; omitted fields are left unchanged. Note that `currency_iso_code` cannot be changed via this endpoint \u2014 the base currency is fixed once set. Enabling multicurrency for the first time requires a signed beta agreement (returns 400 MISSING_BETA_AGREEMENT otherwise).",
+    "description": "Updates the company's currency configuration. Send only the fields you want to change; omitted fields are left unchanged. Note that `currency_iso_code` cannot be changed via this endpoint — the base currency is fixed once set. Enabling multicurrency for the first time requires a signed beta agreement (returns 400 MISSING_BETA_AGREEMENT otherwise).",
     "tags": [
      "Currency Configuration"
     ],
@@ -1067,7 +1067,7 @@
           },
           "currency_iso_code": {
            "type": "string",
-           "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). All company-scoped monetary amounts in Procore are denominated in this currency.",
+           "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). Projects without their own currency use this currency; company-level records such as direct costs can carry their own currency.",
            "example": "USD"
           },
           "currency_display": {
@@ -1480,397 +1480,6 @@
        "exposure": "public"
       },
       "link": "company-currency-configurations?version=1.0#update-company-currency-configuration"
-     }
-    ]
-   },
-   "delete": {
-    "x-doc": {
-     "visibility": "public",
-     "stage": "ga",
-     "exposure": "public"
-    },
-    "summary": "Delete Company Currency Configuration",
-    "description": "Deletes the company's currency configuration. Returns the deleted configuration in the 200 response body. After deletion, subsequent GETs return null currency fields until a new configuration is created. Returns 404 if no configuration exists.",
-    "tags": [
-     "Currency Configuration"
-    ],
-    "responses": {
-     "200": {
-      "description": "OK",
-      "content": {
-       "application/json": {
-        "schema": {
-         "title": "Company Currency Configuration",
-         "description": "Currency configuration for a Procore company. Returned after a successful update or delete; all fields reflect the persisted record.",
-         "type": "object",
-         "properties": {
-          "company_id": {
-           "type": "integer",
-           "description": "Procore company ID this configuration belongs to. Matches the {company_id} path parameter and is the foreign key to use for all company-scoped multicurrency requests.",
-           "example": 43
-          },
-          "currency_iso_code": {
-           "type": "string",
-           "description": "ISO 4217 three-letter currency code for the company's base currency (e.g., 'USD', 'EUR', 'JPY'). All company-scoped monetary amounts in Procore are denominated in this currency.",
-           "example": "USD"
-          },
-          "currency_display": {
-           "type": "string",
-           "description": "How currency amounts should be rendered. 'symbol' renders with the locale currency glyph (e.g., $); 'code' renders with the ISO code (e.g., USD).",
-           "enum": [
-            "symbol",
-            "code"
-           ],
-           "example": "code"
-          },
-          "multicurrency_enabled": {
-           "type": "boolean",
-           "description": "Whether multicurrency support is enabled for the company. When true, projects under this company may be configured with their own currency and exchange rates.",
-           "example": false
-          },
-          "multicurrency_enabled_effective_date": {
-           "type": "string",
-           "format": "date-time",
-           "description": "ISO 8601 timestamp marking when multicurrency was first enabled for the company. Null if multicurrency has never been enabled. Use to audit when multicurrency went live.",
-           "example": "2023-08-24T18:27:44Z",
-           "nullable": true
-          },
-          "eligible_for_multicurrency": {
-           "type": "boolean",
-           "description": "Whether the company satisfies the prerequisites to enable multicurrency (e.g., compatible ERP integration). When false, attempts to enable multicurrency will be rejected.",
-           "example": true
-          },
-          "multicurrency_phase_two_flag_enabled": {
-           "type": "boolean",
-           "description": "Whether the company has access to the extended multicurrency capabilities (separate base/quote currency tracking and per-record exchange rate fields used by multicurrency-aware downstream resources). When false, the company is limited to baseline multicurrency behavior. Use as a hint when deciding which API shape to expect from other multicurrency-aware endpoints.",
-           "example": false
-          }
-         }
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad Request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Unauthorized",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not Found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "500": {
-      "description": "Internal Server Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     },
-     "default": {
-      "description": "Unexpected error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "code": {
-           "type": "integer",
-           "format": "int32"
-          },
-          "message": {
-           "type": "string"
-          },
-          "fields": {
-           "type": "string"
-          },
-          "reason": {
-           "description": "A human-readable code providing additional detail on the cause of the error.",
-           "type": "string"
-          },
-          "error": {
-           "description": "Description of the error thrown.",
-           "type": "string",
-           "example": "Invalid Token",
-           "nullable": true
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "x-code-samples": [
-     {
-      "id": "node_request",
-      "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'DELETE',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/currency_configuration'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
-     },
-     {
-      "id": "python_python3",
-      "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"DELETE\", \"/rest/v1.0/companies/%7Bcompany_id%7D/currency_configuration\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
-     },
-     {
-      "id": "shell_curl",
-      "title": "Curl",
-      "content": "curl --request DELETE \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/currency_configuration"
-     },
-     {
-      "id": "csharp_httpclient",
-      "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Delete,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/currency_configuration\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
-     }
-    ],
-    "x-rate-limit-enabled": true,
-    "x-procore-kong-tags": [
-     "rate-limit:enabled"
-    ],
-    "x-changelog": [
-     {
-      "summary": "Added Delete Company Currency Configuration endpoint",
-      "description": "Added endpoint to delete company currency configuration. Included in the Multi-Currency feature release.",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2025-11-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
-     },
-     {
-      "summary": "Add response codes to Company Currency Configuration endpoints",
-      "description": "Add 400 and 500 response codes to DELETE endpoint for comprehensive error handling documentation",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "fix",
-      "breaking": false,
-      "datestamp": "2025-08-26",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
-     },
-     {
-      "summary": "Add multicurrency_enabled_effective_date field",
-      "description": "Adds the \"multicurrency_enabled_effective_date\" string field in the response body",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-08-25",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
-     },
-     {
-      "summary": "Add multicurrency_enabled field",
-      "description": "Adds the \"multicurrency_enabled\" boolean field in the response body",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-07-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
-     },
-     {
-      "summary": "Add currency_display field",
-      "description": "Adds the \"currency_display\" string field in the response body",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "feature",
-      "breaking": false,
-      "datestamp": "2023-07-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
-     },
-     {
-      "summary": "Add Company Currency Configurations Delete v1.0 endpoints",
-      "description": "Delete a Company Currency Configuration by Company ID",
-      "endpoint": "DELETE /companies/{company_id}/currency_configuration",
-      "type": "new",
-      "breaking": false,
-      "datestamp": "2023-07-10",
-      "versions": [
-       "1.0"
-      ],
-      "x-doc": {
-       "visibility": "public",
-       "stage": "ga",
-       "exposure": "public"
-      },
-      "link": "company-currency-configurations?version=1.0#delete-company-currency-configuration"
      }
     ]
    },

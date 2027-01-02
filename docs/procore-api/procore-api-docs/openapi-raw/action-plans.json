@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v2.0/companies/{company_id}/projects/{project_id}/action_plans/plans/bulk_create_for_locations": {
    "parameters": [
@@ -496,7 +509,7 @@
      "exposure": "public"
     },
     "summary": "Bulk Create Action Plans for Assets",
-    "description": "Creates one Action Plan per asset from a single Action Plan Template. Each created plan is automatically linked to its corresponding asset via the Related Items framework.\n\nThe endpoint is asynchronous: it returns `202 Accepted` with an `operation_id` and enqueues background jobs that create the plans and links in batches of 200. Clients poll the existing async-operations endpoint at `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/submittals/async_operations/{operation_id}` for live progress and a per-asset success / failure breakdown.\n\nPre-flight validation rejects requests synchronously with `422` when any `asset_ids` entry does not belong to the project (deleted, cross-tenant, or typo'd) \u2014 those requests never persist an `Operations::Operation` row or fan out background workers.\n\nRequires the Assets project tool to be active on the project. The selected template must be published and its plan type's configurable field set must have the `assets` field visible for this project; otherwise the request is rejected with `422`.\n\nEach Action Plan is created with all sections, items, assignees, references, and test record requests copied from the template \u2014 identical to the per-plan create flow.",
+    "description": "Creates one Action Plan per asset from a single Action Plan Template. Each created plan is automatically linked to its corresponding asset via the Related Items framework.\n\nThe endpoint is asynchronous: it returns `202 Accepted` with an `operation_id` and enqueues background jobs that create the plans and links in batches of 200. Clients poll the existing async-operations endpoint at `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/submittals/async_operations/{operation_id}` for live progress and a per-asset success / failure breakdown.\n\n`asset_ids` entries are not checked against the project before the request returns. Each background batch looks up its own assets; an entry that does not belong to the project (deleted, cross-tenant, or typo'd) is reported as a failed item on the operation, and plans are still created for the other assets.\n\nRequires the Assets project tool to be active on the project. The selected template must be published and its plan type's configurable field set must have the `assets` field visible for this project; otherwise the request is rejected with `422`.\n\nEach Action Plan is created with all sections, items, assignees, references, and test record requests copied from the template — identical to the per-plan create flow.",
     "tags": [
      "Action Plans"
     ],
@@ -519,8 +532,8 @@
          "asset_ids": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 1000,
-          "description": "Asset IDs to create plans for. One Action Plan is created per unique asset id; duplicate ids in the array are deduped before fan-out. Up to 1,000 assets per request.",
+          "maxItems": 2500,
+          "description": "Asset IDs to create plans for. One Action Plan is created per unique asset id; duplicate ids in the array are deduped before fan-out. Up to 1,000 assets per request by default; the limit is configured per company and never exceeds 2,500.",
           "items": {
            "type": "string",
            "description": "Asset ID",
@@ -804,7 +817,7 @@
       }
      },
      "422": {
-      "description": "Unprocessable Entity - Asset linking feature flag is off for the project, the Assets tool is disabled for the project, the template's plan type does not support assets, the template is not published, `template_id` is missing, `asset_ids` is empty, `asset_ids` exceeds the 1,000-asset cap, or one or more `asset_ids` entries do not belong to the project.",
+      "description": "Unprocessable Entity - Asset linking feature flag is off for the project, the Assets tool is disabled for the project, the template's plan type does not support assets, the template is not published, `template_id` is missing, `asset_ids` is empty, or `asset_ids` exceeds the company's asset limit (1,000 by default).",
       "content": {
        "application/json": {
         "schema": {
@@ -888,6 +901,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Bulk create for assets reports unknown asset ids per asset instead of rejecting the request",
+      "description": "`POST /projects/{project_id}/action_plans/plans/bulk_create_for_assets` no longer checks `asset_ids` against the project before returning. An id that does not belong to the project now returns `202` and is reported as a failed item on the async operation, while plans are created for the other assets; previously the whole request was rejected with `422`.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/action_plans/plans/bulk_create_for_assets",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-11-03",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=2.0#bulk-create-action-plans-for-assets"
+     },
      {
       "summary": "Added Action Plans bulk create for assets endpoint",
       "description": "Bulk create Action Plans from a single template, one per asset, with each plan automatically linked to its asset. The endpoint enqueues an async operation and returns 202 with an `operation_id` for polling; accepts up to 1,000 asset_ids per request. Requires a template whose plan type supports the `assets` configurable field. Pre-flight validation rejects `asset_ids` that don't belong to the project synchronously with `422`.",
@@ -1098,6 +1128,34 @@
       }
      },
      {
+      "name": "filters[company_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose resolved company-level Action Plan Template matches the specified ID(s). A project template resolves through its `company_template_id`; a company template matches itself. Pass `null` (or `nil`) to match plans with no resolved company template.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "filters[project_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose template is a project-level Action Plan Template with the specified ID(s). Pass `null` (or `nil`) to match plans with no project template, including plans created from a company template directly. Distinct from `filters[template_id]`, which matches `itp_plans.template_id` regardless of company vs project scope.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "filters[template_id]",
       "in": "query",
       "description": "Return Action Plan(s) associated with the specified Action Plan Template ID(s).",
@@ -1108,6 +1166,20 @@
        "type": "array",
        "items": {
         "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "filters[root_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose template lineage root matches the specified ID(s). A project-level copy of a company template resolves to that company template; a company template and a project template with no company lineage each resolve to their own ID. Soft-deleted templates still resolve a root. Pass `null` (or `nil`) to match plans with no template. Distinct from `filters[company_template_id]`, which is the group-by facet: that one excludes soft-deleted templates and places plans with no company lineage in the unassigned bucket rather than under their own ID. Cell `template_id` values returned by the Portfolio `with_action_plans` view use this same roll-up and can be passed straight through.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
        }
       }
      },
@@ -1144,7 +1216,7 @@
       "name": "view",
       "in": "query",
       "required": false,
-      "description": "Controls which fields are included in the response.\n\n- `list` \u2014 Slim view for the plans index table. Returns only the fields\n  rendered by the list UI: id, number, title, private, closed_item_count,\n  total_item_count, status, custom_fields, plan_type, plan_status, location,\n  and manager (name only). Omits plan_approvers, plan_receivers, assets, and\n  template_id. Significantly reduces DB queries and payload size.\n\n\n- `normal` (default) \u2014 Full view including plan_approvers, plan_receivers,\n  assets, template_id, and the complete manager party object.\n\n\n- `full` \u2014 Extends normal with plan_sections.\n\n- `ids` \u2014 Returns only plan IDs as a flat array.",
+      "description": "Controls which fields are included in the response.\n\n- `list` — Slim view for the plans index table. Returns only the fields\n  rendered by the list UI: id, number, title, private, closed_item_count,\n  total_item_count, status, custom_fields, plan_type, plan_status, location,\n  and manager (name only). Omits plan_approvers, plan_receivers, assets, and\n  template_id. Significantly reduces DB queries and payload size.\n\n\n- `normal` (default) — Full view including plan_approvers, plan_receivers,\n  assets, template_id, and the complete manager party object.\n\n\n- `full` — Extends normal with plan_sections.\n\n- `ids` — Returns only plan IDs as a flat array.",
       "schema": {
        "type": "string",
        "enum": [
@@ -1335,42 +1407,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -1644,7 +1829,7 @@
                   "url": {
                    "type": "string",
                    "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                   "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                   "example": "https://storage.procore.com/files/signature.png"
                   }
                  }
                 },
@@ -1849,7 +2034,7 @@
                   "url": {
                    "type": "string",
                    "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                   "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                   "example": "https://storage.procore.com/files/signature.png"
                   }
                  }
                 },
@@ -2179,22 +2364,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[custom_fields]': '{\"1\": true, \"5\": [4,3] }',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[receiver_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[plan_type_id]': 'SOME_ARRAY_VALUE',\n    'filters[template_id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[custom_fields]': '{\"1\": true, \"5\": [4,3] }',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[receiver_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[plan_type_id]': 'SOME_ARRAY_VALUE',\n    'filters[company_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[project_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[template_id]': 'SOME_ARRAY_VALUE',\n    'filters[root_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    view: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE&view=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2202,6 +2387,57 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Return 400 Bad Request instead of 500 for an unusable per_page",
+      "description": "A `per_page` of 0, a negative number, or a non-numeric value now responds with 400 Bad Request instead of a 500 Internal Server Error. This applies to the Action Plans list endpoints that page their results. A `per_page` above the maximum is still capped, not rejected.",
+      "endpoint": "GET /projects/{project_id}/action_plans/plans",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-03",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-action-plans"
+     },
+     {
+      "summary": "Added filters[root_template_id] to the Action Plans list",
+      "description": "`GET /projects/{project_id}/action_plans/plans` now accepts\n`filters[root_template_id]`, matching plans whose template lineage root\nis one of the given ids. A project-level copy of a company template\nresolves to that company template; a company template and a project\ntemplate with no company lineage each resolve to their own id.\nSoft-deleted templates still resolve a root. Pass `null` (or `nil`) to\nmatch plans with no template.",
+      "endpoint": "GET /projects/{project_id}/action_plans/plans",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-25",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-action-plans"
+     },
+     {
+      "summary": "Added project and company template filters on the Action Plans list",
+      "description": "`filters[project_template_id]` and `filters[company_template_id]` match plans by project-level template or resolved company-level template. Values may be arrays of IDs; `null` / `nil` match plans with no project template or no resolved company template. Distinct from `filters[template_id]`, which matches `itp_plans.template_id` directly.",
+      "endpoint": "GET /projects/{project_id}/action_plans/plans",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-08",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-action-plans"
+     },
      {
       "summary": "Added view=list parameter to Action Plans index endpoint",
       "description": "The GET /projects/{project_id}/action_plans/plans endpoint now accepts a\n`view=list` query parameter that returns a slim response optimized for\nlist table rendering. The list view includes only the fields needed by\nthe plans table (id, number, title, private, item counts, plan type,\nstatus, location, and manager name), omitting plan_approvers,\nplan_receivers, assets, and template_id. This reduces database queries\nand payload size significantly. The default behavior (no view param or\nview=normal) is unchanged.",
@@ -2577,42 +2813,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -2886,7 +3235,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -3091,7 +3440,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -3415,6 +3764,38 @@
        }
       }
      },
+     "409": {
+      "description": "Conflict",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
      "422": {
       "description": "Unprocessable Entity",
       "content": {
@@ -3479,6 +3860,40 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Create Action Plan can return 409 when the project is busy numbering plans",
+      "description": "`POST /projects/{project_id}/action_plans/plans` now returns `409` instead of `500`. Plan numbers are unique per project, so creates in one project are serialized. When another create in the project holds the numbering lock for more than a few seconds, nothing is saved and the request returns `409` with an `errors` message. Send the same request again.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plans",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#create-action-plan"
+     },
+     {
+      "summary": "Creating a plan with asset_ids returns 403 without access to the Assets tool",
+      "description": "Creating an Action Plan with `asset_ids` now returns `403` with the body `{ \"message\": \"...\" }` when the user cannot access the Assets tool, and no plan is created. Previously it returned `422` (\"Unable to link assets to the plan\"). Linking assets still needs only access to the Assets tool on the asset side; it does not need the Action Plans Related Items permissions.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plans",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-11-24",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#create-action-plan"
+     },
      {
       "summary": "Added Action Plans create endpoint",
       "description": "Create an Action Plan for a given company.",
@@ -3713,42 +4128,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -4022,7 +4550,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -4227,7 +4755,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -4972,42 +5500,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -5281,7 +5922,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -5486,7 +6127,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -5906,6 +6547,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Changing a plan's linked assets returns 403 without access to the Assets tool",
+      "description": "Updating an Action Plan with `asset_ids` that add or remove assets now returns `403` with the body `{ \"message\": \"...\" }` when the user cannot access the Assets tool in the plan's project for an added asset, or in the asset's own project for a removed one, and nothing is saved. Previously the request returned `200` with the other fields saved and the asset change dropped. Sending the plan's current `asset_ids` unchanged still returns `200`. Changing assets does not need the Action Plans Related Items permissions.",
+      "endpoint": "PATCH /projects/{project_id}/action_plans/plans/{id}",
+      "type": "refinement",
+      "breaking": true,
+      "datestamp": "2026-11-24",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#update-action-plan"
+     },
      {
       "summary": "Added Action Plans update endpoint",
       "description": "Update an Action Plan.",
@@ -6573,6 +7231,23 @@
        "exposure": "public"
       },
       "link": "action-plans?version=1.0#move-action-plan-into-in-progress"
+     },
+     {
+      "summary": "Publish is blocked when required item custom fields are blank",
+      "description": "The publish endpoint returns 422 Unprocessable Entity when any non-deleted item of the Action Plan is missing a value for a required, visible custom field configured for the plan's Action Plan Type. The response body carries the per-item errors under `errors.plan_items`, keyed by item ID and then by `custom_field_<definition_id>`. The check only applies once a company admin marks an item custom field as required; plans without required item custom fields publish as before.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plans/{id}/publish",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#move-action-plan-into-in-progress"
      }
     ]
    },
@@ -6812,6 +7487,23 @@
     ],
     "x-changelog": [
      {
+      "summary": "Create Action Plan from template can return 409 when the project is busy numbering plans",
+      "description": "`POST /projects/{project_id}/action_plans/plans/create_from_template` now also returns `409` when numbering is busy, in addition to the existing template-in-revision conflict. Plan numbers are unique per project, so creates in one project are serialized. When another create in the project holds the numbering lock for more than a few seconds, nothing is saved and the request returns `409` with an `errors` message. Send the same request again.",
+      "endpoint": "POST /projects/{project_id}/action_plans/plans/create_from_template",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#create-an-action-plan-from-a-plan-template"
+     },
+     {
       "summary": "Added Action Plans create from template endpoint",
       "description": "Create Action Plan from an Action Plan Template.",
       "endpoint": "POST /projects/{project_id}/action_plans/plans/create_from_template",
@@ -7044,6 +7736,34 @@
       }
      },
      {
+      "name": "filters[company_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose resolved company-level Action Plan Template matches the specified ID(s). A project template resolves through its `company_template_id`; a company template matches itself. Pass `null` (or `nil`) to match plans with no resolved company template.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "filters[project_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose template is a project-level Action Plan Template with the specified ID(s). Pass `null` (or `nil`) to match plans with no project template, including plans created from a company template directly. Distinct from `filters[template_id]`, which matches `itp_plans.template_id` regardless of company vs project scope.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
       "name": "filters[template_id]",
       "in": "query",
       "description": "Return Action Plan(s) associated with the specified Action Plan Template ID(s).",
@@ -7054,6 +7774,20 @@
        "type": "array",
        "items": {
         "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "filters[root_template_id]",
+      "in": "query",
+      "description": "Return Action Plan(s) whose template lineage root matches the specified ID(s). A project-level copy of a company template resolves to that company template; a company template and a project template with no company lineage each resolve to their own ID. Soft-deleted templates still resolve a root. Pass `null` (or `nil`) to match plans with no template. Distinct from `filters[company_template_id]`, which is the group-by facet: that one excludes soft-deleted templates and places plans with no company lineage in the unassigned bucket rather than under their own ID. Cell `template_id` values returned by the Portfolio `with_action_plans` view use this same roll-up and can be passed straight through.",
+      "required": false,
+      "style": "form",
+      "explode": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
        }
       }
      },
@@ -7247,7 +7981,7 @@
                   "url": {
                    "type": "string",
                    "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                   "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                   "example": "https://storage.procore.com/files/signature.png"
                   }
                  }
                 },
@@ -7360,6 +8094,11 @@
               "type": "string",
               "description": "Login email address of the user.",
               "example": "jane.doe@example.com"
+             },
+             "company_name": {
+              "type": "string",
+              "description": "Name of the vendor the user belongs to within the company. Empty string when the user has no vendor association.",
+              "example": "Acme Construction"
              }
             }
            },
@@ -7380,42 +8119,155 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "Location ID",
+              "description": "Unique identifier for the location.",
               "example": 15504
              },
              "name": {
               "type": "string",
-              "description": "Location name",
+              "description": "Full hierarchical path of the location.",
               "example": "North Building>First Floor>Electrical Closet"
              },
              "node_name": {
               "type": "string",
-              "description": "Location node name",
+              "description": "Name of this location node within its parent.",
               "example": "Electrical Closet"
              },
              "parent_id": {
               "type": "integer",
-              "description": "Location parent id",
+              "description": "ID of the parent location. Null for root locations.",
               "example": 788866,
               "nullable": true
              },
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of Location creation",
+              "description": "Timestamp when the location was created.",
               "example": "2016-08-01T23:33:54Z"
              },
              "updated_at": {
               "type": "string",
               "format": "date-time",
-              "description": "Timestamp of last update to Location",
+              "description": "Timestamp when the location was last updated.",
               "example": "2016-08-01T23:33:54Z"
              },
              "code": {
               "type": "string",
-              "description": "The unique code for this Location",
+              "description": "Unique code for the location within the project. Null if unset.",
               "example": "L1",
               "nullable": true
+             },
+             "location_drawing_metadata": {
+              "type": "object",
+              "title": "LocationDrawingMetadata",
+              "nullable": true,
+              "description": "Drawing placement metadata for the location.",
+              "properties": {
+               "drawing_revision_id": {
+                "type": "integer",
+                "description": "ID of the associated drawing revision.",
+                "example": 42
+               },
+               "extracted_location_hierarchy_id": {
+                "type": "integer",
+                "description": "ID of the extracted location hierarchy that produced this metadata.",
+                "example": 7,
+                "nullable": true
+               },
+               "x": {
+                "type": "number",
+                "description": "Horizontal position on the drawing, from 0 to 1.",
+                "example": 0.88,
+                "nullable": true
+               },
+               "y": {
+                "type": "number",
+                "description": "Vertical position on the drawing, from 0 to 1.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "w": {
+                "type": "number",
+                "description": "Width on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "h": {
+                "type": "number",
+                "description": "Height on the drawing, from 0 to 1.",
+                "example": 0.1,
+                "nullable": true
+               },
+               "ml_generated_node_id": {
+                "type": "integer",
+                "description": "ID of the generated node associated with this metadata, if any.",
+                "example": 101,
+                "nullable": true
+               },
+               "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was created.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp when the metadata was last updated.",
+                "example": "2016-08-01T23:33:54Z"
+               },
+               "overridden": {
+                "type": "boolean",
+                "description": "Whether the metadata was manually overridden.",
+                "example": false
+               },
+               "boundary_coordinates": {
+                "type": "array",
+                "description": "Polygon boundary coordinates on the drawing.",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "x": {
+                   "type": "number",
+                   "example": 0.1
+                  },
+                  "y": {
+                   "type": "number",
+                   "example": 0.1
+                  }
+                 }
+                }
+               },
+               "zoom_x": {
+                "type": "number",
+                "description": "Horizontal zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "zoom_y": {
+                "type": "number",
+                "description": "Vertical zoom coordinate on the drawing.",
+                "example": 0.5,
+                "nullable": true
+               },
+               "dpi": {
+                "type": "integer",
+                "description": "DPI of the drawing image used for placement.",
+                "example": 72,
+                "nullable": true
+               },
+               "drawing_png_file_id": {
+                "type": "string",
+                "description": "File ID of the drawing PNG used for placement.",
+                "example": "file-abc123",
+                "nullable": true
+               },
+               "drawing_png_url": {
+                "type": "string",
+                "description": "URL of the drawing PNG used for placement.",
+                "example": "https://example.com/drawing.png",
+                "nullable": true
+               }
+              }
              }
             }
            },
@@ -7615,7 +8467,7 @@
                   "url": {
                    "type": "string",
                    "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                   "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                   "example": "https://storage.procore.com/files/signature.png"
                   }
                  }
                 },
@@ -7901,22 +8753,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[custom_fields]': '{\"1\": true, \"5\": [4,3] }',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[receiver_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[deleted_at]': 'SOME_STRING_VALUE',\n    'filters[deleted_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[plan_type_id]': 'SOME_ARRAY_VALUE',\n    'filters[template_id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    'filters[approver_id]': 'SOME_ARRAY_VALUE',\n    'filters[custom_fields]': '{\"1\": true, \"5\": [4,3] }',\n    'filters[number]': 'SOME_ARRAY_VALUE',\n    'filters[receiver_id]': 'SOME_ARRAY_VALUE',\n    'filters[created_at]': 'SOME_STRING_VALUE',\n    'filters[deleted_at]': 'SOME_STRING_VALUE',\n    'filters[deleted_by_id]': 'SOME_ARRAY_VALUE',\n    'filters[id]': 'SOME_ARRAY_VALUE',\n    'filters[include_sublocations]': 'SOME_BOOLEAN_VALUE',\n    'filters[location_id]': 'SOME_ARRAY_VALUE',\n    'filters[manager_id]': 'SOME_ARRAY_VALUE',\n    'filters[private]': 'SOME_BOOLEAN_VALUE',\n    'filters[plan_type_id]': 'SOME_ARRAY_VALUE',\n    'filters[company_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[project_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[template_id]': 'SOME_ARRAY_VALUE',\n    'filters[root_template_id]': 'SOME_ARRAY_VALUE',\n    'filters[updated_at]': 'SOME_STRING_VALUE',\n    sort: 'SOME_STRING_VALUE'\n  },\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/projects/%7Bproject_id%7D/recycle_bin/action_plans/plans?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&filters%5Bapprover_id%5D=SOME_ARRAY_VALUE&filters%5Bcustom_fields%5D=%7B%221%22%3A%20true%2C%20%225%22%3A%20%5B4%2C3%5D%20%7D&filters%5Bnumber%5D=SOME_ARRAY_VALUE&filters%5Breceiver_id%5D=SOME_ARRAY_VALUE&filters%5Bcreated_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_at%5D=SOME_STRING_VALUE&filters%5Bdeleted_by_id%5D=SOME_ARRAY_VALUE&filters%5Bid%5D=SOME_ARRAY_VALUE&filters%5Binclude_sublocations%5D=SOME_BOOLEAN_VALUE&filters%5Blocation_id%5D=SOME_ARRAY_VALUE&filters%5Bmanager_id%5D=SOME_ARRAY_VALUE&filters%5Bprivate%5D=SOME_BOOLEAN_VALUE&filters%5Bplan_type_id%5D=SOME_ARRAY_VALUE&filters%5Bcompany_template_id%5D=SOME_ARRAY_VALUE&filters%5Bproject_template_id%5D=SOME_ARRAY_VALUE&filters%5Btemplate_id%5D=SOME_ARRAY_VALUE&filters%5Broot_template_id%5D=SOME_ARRAY_VALUE&filters%5Bupdated_at%5D=SOME_STRING_VALUE&sort=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -7924,6 +8776,40 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Added filters[root_template_id] to the Recycled Action Plans list",
+      "description": "`GET /projects/{project_id}/recycle_bin/action_plans/plans` now accepts\n`filters[root_template_id]`, inherited from the live Action Plans list.\nMatches plans whose template lineage root is one of the given ids: a\nproject-level copy of a company template resolves to that company\ntemplate; a company template and a project template with no company\nlineage each resolve to their own id. Soft-deleted templates still\nresolve a root. Pass `null` (or `nil`) to match plans with no template.",
+      "endpoint": "GET /projects/{project_id}/recycle_bin/action_plans/plans",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-25",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-recycled-action-plan"
+     },
+     {
+      "summary": "Added project and company template filters on the Recycled Action Plans list",
+      "description": "Documents `filters[project_template_id]` and `filters[company_template_id]` inherited from the live Action Plans list, including `null` / `nil` for unassigned template buckets.",
+      "endpoint": "GET /projects/{project_id}/recycle_bin/action_plans/plans",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-08",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-recycled-action-plan"
+     },
      {
       "summary": "Added Recycled Action Plan list endpoint",
       "description": "Get a list of Recycled Action Plans for a given project.",
@@ -7965,6 +8851,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-08-19",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#list-recycled-action-plan"
+     },
+     {
+      "summary": "Added company_name to deleted_by on the Recycled Action Plans endpoints",
+      "description": "The `deleted_by` object returned by the Recycled Action Plans list and show\nendpoints now includes a `company_name` field, holding the name of the\nvendor the user belongs to within the company (empty string when the user\nhas no vendor association). This matches the shape already returned by the\nrecycle bin `deleted_by` filter options endpoint. The existing `id`,\n`login`, and `name` fields are unchanged.",
+      "endpoint": "GET /projects/{project_id}/recycle_bin/action_plans/plans",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-15",
       "versions": [
        "1.0"
       ],
@@ -8155,7 +9058,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -8268,6 +9171,11 @@
              "type": "string",
              "description": "Login email address of the user.",
              "example": "jane.doe@example.com"
+            },
+            "company_name": {
+             "type": "string",
+             "description": "Name of the vendor the user belongs to within the company. Empty string when the user has no vendor association.",
+             "example": "Acme Construction"
             }
            }
           },
@@ -8288,42 +9196,155 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "Location ID",
+             "description": "Unique identifier for the location.",
              "example": 15504
             },
             "name": {
              "type": "string",
-             "description": "Location name",
+             "description": "Full hierarchical path of the location.",
              "example": "North Building>First Floor>Electrical Closet"
             },
             "node_name": {
              "type": "string",
-             "description": "Location node name",
+             "description": "Name of this location node within its parent.",
              "example": "Electrical Closet"
             },
             "parent_id": {
              "type": "integer",
-             "description": "Location parent id",
+             "description": "ID of the parent location. Null for root locations.",
              "example": 788866,
              "nullable": true
             },
             "created_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of Location creation",
+             "description": "Timestamp when the location was created.",
              "example": "2016-08-01T23:33:54Z"
             },
             "updated_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Timestamp of last update to Location",
+             "description": "Timestamp when the location was last updated.",
              "example": "2016-08-01T23:33:54Z"
             },
             "code": {
              "type": "string",
-             "description": "The unique code for this Location",
+             "description": "Unique code for the location within the project. Null if unset.",
              "example": "L1",
              "nullable": true
+            },
+            "location_drawing_metadata": {
+             "type": "object",
+             "title": "LocationDrawingMetadata",
+             "nullable": true,
+             "description": "Drawing placement metadata for the location.",
+             "properties": {
+              "drawing_revision_id": {
+               "type": "integer",
+               "description": "ID of the associated drawing revision.",
+               "example": 42
+              },
+              "extracted_location_hierarchy_id": {
+               "type": "integer",
+               "description": "ID of the extracted location hierarchy that produced this metadata.",
+               "example": 7,
+               "nullable": true
+              },
+              "x": {
+               "type": "number",
+               "description": "Horizontal position on the drawing, from 0 to 1.",
+               "example": 0.88,
+               "nullable": true
+              },
+              "y": {
+               "type": "number",
+               "description": "Vertical position on the drawing, from 0 to 1.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "w": {
+               "type": "number",
+               "description": "Width on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "h": {
+               "type": "number",
+               "description": "Height on the drawing, from 0 to 1.",
+               "example": 0.1,
+               "nullable": true
+              },
+              "ml_generated_node_id": {
+               "type": "integer",
+               "description": "ID of the generated node associated with this metadata, if any.",
+               "example": 101,
+               "nullable": true
+              },
+              "created_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was created.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "updated_at": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Timestamp when the metadata was last updated.",
+               "example": "2016-08-01T23:33:54Z"
+              },
+              "overridden": {
+               "type": "boolean",
+               "description": "Whether the metadata was manually overridden.",
+               "example": false
+              },
+              "boundary_coordinates": {
+               "type": "array",
+               "description": "Polygon boundary coordinates on the drawing.",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "x": {
+                  "type": "number",
+                  "example": 0.1
+                 },
+                 "y": {
+                  "type": "number",
+                  "example": 0.1
+                 }
+                }
+               }
+              },
+              "zoom_x": {
+               "type": "number",
+               "description": "Horizontal zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "zoom_y": {
+               "type": "number",
+               "description": "Vertical zoom coordinate on the drawing.",
+               "example": 0.5,
+               "nullable": true
+              },
+              "dpi": {
+               "type": "integer",
+               "description": "DPI of the drawing image used for placement.",
+               "example": 72,
+               "nullable": true
+              },
+              "drawing_png_file_id": {
+               "type": "string",
+               "description": "File ID of the drawing PNG used for placement.",
+               "example": "file-abc123",
+               "nullable": true
+              },
+              "drawing_png_url": {
+               "type": "string",
+               "description": "URL of the drawing PNG used for placement.",
+               "example": "https://example.com/drawing.png",
+               "nullable": true
+              }
+             }
             }
            }
           },
@@ -8523,7 +9544,7 @@
                  "url": {
                   "type": "string",
                   "description": "URL to download the signature image. The URL is temporary and expires after a period.",
-                  "example": "https://storage.procore.com/v4/d/us-east-1/pro-core.com/signature.png"
+                  "example": "https://storage.procore.com/files/signature.png"
                  }
                 }
                },
@@ -8855,6 +9876,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2023-03-29",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "action-plans?version=1.0#show-recycled-action-plan"
+     },
+     {
+      "summary": "Added company_name to deleted_by on the Recycled Action Plans endpoints",
+      "description": "The `deleted_by` object returned by the Recycled Action Plans list and show\nendpoints now includes a `company_name` field, holding the name of the\nvendor the user belongs to within the company (empty string when the user\nhas no vendor association). This matches the shape already returned by the\nrecycle bin `deleted_by` filter options endpoint. The existing `id`,\n`login`, and `name` fields are unchanged.",
+      "endpoint": "GET /projects/{project_id}/recycle_bin/action_plans/plans/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-15",
       "versions": [
        "1.0"
       ],

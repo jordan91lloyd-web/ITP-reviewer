@@ -62,7 +62,7 @@
      "exposure": "public"
     },
     "summary": "List Project Status Snapshots",
-    "description": "Returns a paginated list of project-level project status snapshots with optional filtering and sorting",
+    "description": "Returns a paginated list of project-level project status snapshots with optional filtering and sorting. The page and per_page parameters are both required (per_page at most 100); omitting either returns 400.",
     "tags": [
      "Budget",
      "Project Status Snapshots"
@@ -95,7 +95,7 @@
      {
       "name": "filters[financial_period_id][]",
       "in": "query",
-      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined \u2014 e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
+      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined — e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
       "required": false,
       "schema": {
        "type": "array",
@@ -739,7 +739,7 @@
      },
      {
       "summary": "Filter project timeline snapshots by absence of a financial period",
-      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined \u2014 e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
+      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined — e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
       "endpoint": "GET /companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/project_status_snapshots",
       "type": "feature",
       "breaking": false,
@@ -795,7 +795,7 @@
      "exposure": "public"
     },
     "summary": "List Company Project Status Snapshots",
-    "description": "Returns a paginated list of company-level Project Status snapshots with optional filtering and sorting",
+    "description": "Returns a paginated list of company-level Project Status snapshots with optional filtering and sorting. The page and per_page parameters are both required (per_page at most 100); omitting either returns 400. With include_not_submitted=true and period IDs in filters[financial_period_id], the list also contains a \"Not Submitted\" row (approval_status not_submitted, null id) for each active project assigned to the budget view that has no snapshot in a filtered period that has started. With include_not_submitted=true and without filters[financial_period_id], filters[status_id] including -1 adds these rows for the current financial period. \"Not Submitted\" rows are omitted when filters[created_at] or filters[created_by_id] is supplied.\n",
     "tags": [
      "Budget",
      "Project Status Snapshots"
@@ -804,7 +804,7 @@
      {
       "name": "filters[status_id]",
       "in": "query",
-      "description": "Filter snapshots by PSS custom status ID",
+      "description": "Filter snapshots by PSS custom status ID, e.g. \"[3,4]\". With include_not_submitted=true, include -1, e.g. \"[3,-1]\", to also match \"Not Submitted\" rows; without filters[financial_period_id] these are the rows of the current financial period.\n",
       "required": false,
       "schema": {
        "type": "string"
@@ -828,7 +828,7 @@
      {
       "name": "filters[financial_period_id][]",
       "in": "query",
-      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined \u2014 e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
+      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined — e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
       "required": false,
       "schema": {
        "type": "array",
@@ -936,6 +936,16 @@
       }
      },
      {
+      "name": "include_not_submitted",
+      "in": "query",
+      "description": "When true, also return \"Not Submitted\" rows for projects without a snapshot in a filtered financial period (or the current period when filters[status_id] includes -1 without filters[financial_period_id]). Defaults to false.",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
+     },
+     {
       "name": "comparison_budget_column_ids",
       "in": "query",
       "description": "Restrict comparison data to these budget column IDs. When omitted, comparison is returned for all columns.",
@@ -954,7 +964,7 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Sort parameter",
+      "description": "Sort parameter. \"Not Submitted\" rows have no created_at or status, so they sort first when descending and last when ascending by those fields.",
       "required": false,
       "schema": {
        "type": "string",
@@ -1027,12 +1037,14 @@
             "properties": {
              "id": {
               "type": "string",
-              "description": "The ID of the snapshot",
+              "nullable": true,
+              "description": "The ID of the snapshot. Null only for a \"Not Submitted\" row, returned only with include_not_submitted=true.",
               "example": "12345"
              },
              "name": {
               "type": "string",
-              "description": "The name of the snapshot",
+              "nullable": true,
+              "description": "The name of the snapshot. Null only for a \"Not Submitted\" row, returned only with include_not_submitted=true.",
               "example": "May 2016"
              },
              "description": {
@@ -1044,11 +1056,12 @@
              "approval_status": {
               "type": "string",
               "nullable": true,
-              "description": "Approval state of the project status snapshot. Null for ad-hoc snapshots that have no approval workflow.",
+              "description": "Approval state of the project status snapshot. Null for ad-hoc snapshots that have no approval workflow. not_submitted for a \"Not Submitted\" row, returned only with include_not_submitted=true: a project without a snapshot in the row's financial period, with null id, name, description, status, created_by and created_at, and column_totals that carry only comparison values.\n",
               "enum": [
                "approved",
                "under_review",
-               "custom"
+               "custom",
+               "not_submitted"
               ],
               "example": "approved"
              },
@@ -1118,6 +1131,8 @@
              },
              "created_by": {
               "type": "object",
+              "nullable": true,
+              "description": "The user who created the snapshot. Null only for a \"Not Submitted\" row, returned only with include_not_submitted=true.",
               "properties": {
                "id": {
                 "type": "string",
@@ -1134,7 +1149,8 @@
              "created_at": {
               "type": "string",
               "format": "date-time",
-              "description": "The timestamp when the snapshot was created",
+              "nullable": true,
+              "description": "The timestamp when the snapshot was created. Null only for a \"Not Submitted\" row, returned only with include_not_submitted=true.",
               "example": "2025-01-09T23:35:27Z"
              },
              "project": {
@@ -1225,7 +1241,8 @@
                 },
                 "total": {
                  "type": "number",
-                 "description": "The total value",
+                 "nullable": true,
+                 "description": "The total value. Null only for a \"Not Submitted\" row, returned only with include_not_submitted=true.",
                  "example": 1000.5
                 },
                 "budget_column_id": {
@@ -1246,7 +1263,7 @@
                   "delta": {
                    "type": "number",
                    "nullable": true,
-                   "description": "Difference between the current total and the comparison value. Computed only when both the current total and the comparison value are present; null if either is null.\n",
+                   "description": "Difference between the current total and the comparison value. Computed only when both the current total and the comparison value are present; null if either is null, so always null for a \"Not Submitted\" row.\n",
                    "example": 100.5
                   }
                  }
@@ -1479,22 +1496,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots',\n  qs: {\n    'filters[status_id]': 'SOME_STRING_VALUE',\n    'filters[approval_status]': 'approved',\n    'filters[financial_period_id][]': ['42', 'null'],\n    'filters[project_id]': 'SOME_STRING_VALUE',\n    'filters[project_number][]': 'SOME_ARRAY_VALUE',\n    'filters[program_id]': 'SOME_STRING_VALUE',\n    'filters[region_id]': 'SOME_STRING_VALUE',\n    'filters[stage_id]': 'SOME_STRING_VALUE',\n    'filters[office_id]': 'SOME_STRING_VALUE',\n    'filters[department_id]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': '2024-12-01T00:00:00Z...2024-12-31T00:00:00Z',\n    comparison_financial_period_id: 'SOME_STRING_VALUE',\n    comparison_budget_column_ids: ['12345', '6789'],\n    sort: '-created_at',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots',\n  qs: {\n    'filters[status_id]': 'SOME_STRING_VALUE',\n    'filters[approval_status]': 'approved',\n    'filters[financial_period_id][]': ['42', 'null'],\n    'filters[project_id]': 'SOME_STRING_VALUE',\n    'filters[project_number][]': 'SOME_ARRAY_VALUE',\n    'filters[program_id]': 'SOME_STRING_VALUE',\n    'filters[region_id]': 'SOME_STRING_VALUE',\n    'filters[stage_id]': 'SOME_STRING_VALUE',\n    'filters[office_id]': 'SOME_STRING_VALUE',\n    'filters[department_id]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': '2024-12-01T00:00:00Z...2024-12-31T00:00:00Z',\n    comparison_financial_period_id: 'SOME_STRING_VALUE',\n    include_not_submitted: 'SOME_BOOLEAN_VALUE',\n    comparison_budget_column_ids: ['12345', '6789'],\n    sort: '-created_at',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE&comparison_budget_column_ids=12345&comparison_budget_column_ids=6789&sort=-created_at&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -1691,11 +1708,62 @@
      },
      {
       "summary": "Filter company timeline snapshots by absence of a financial period",
-      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined \u2014 e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
+      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined — e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
       "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots",
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-07-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-project-status-snapshots?version=2.0#list-company-project-status-snapshots"
+     },
+     {
+      "summary": "Include Not Submitted rows in company snapshots",
+      "description": "The new optional `include_not_submitted` parameter adds a \"Not Submitted\" row\n(`approval_status` `not_submitted`) for each project in the budget view without a\nsnapshot in a filtered period that has started, or in the current period when\n`filters[status_id]` includes -1 without a period filter. Its `id`, `name`,\n`created_by`, `created_at` and column `total` are null, and its comparison carries\nthe comparison value without a delta. Responses without the parameter are unchanged.",
+      "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-19",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-project-status-snapshots?version=2.0#list-company-project-status-snapshots"
+     },
+     {
+      "summary": "Document that page and per_page are required on snapshot lists",
+      "description": "The project and company project status snapshot lists return 400 without page and per_page.",
+      "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-12-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-project-status-snapshots?version=2.0#list-company-project-status-snapshots"
+     },
+     {
+      "summary": "Fix Not Submitted rows missing inactive projects compared with an earlier period",
+      "description": "Bug fix: with `include_not_submitted` and a `comparison_financial_period_id`, an inactive\nproject with a snapshot in the comparison period got no \"Not Submitted\" row, so its\ncomparison value was missing and swapping the period and the comparison period listed\ndifferent projects. Such projects now get a \"Not Submitted\" row. Responses without\n`include_not_submitted` or without a comparison period are unchanged.",
+      "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-07",
       "versions": [
        "2.0"
       ],
@@ -1747,7 +1815,7 @@
      "exposure": "public"
     },
     "summary": "Get Company Snapshots Summary",
-    "description": "Returns a summary of all selected snapshots for a company",
+    "description": "Returns a summary of all selected snapshots for a company. \"Not Submitted\" rows are not included in the grand totals. With include_not_submitted=true, their comparison snapshots are included in the comparison values, matching the rows of the list requested with the same parameters.\n",
     "tags": [
      "Budget",
      "Project Status Snapshots"
@@ -1780,7 +1848,7 @@
      {
       "name": "filters[financial_period_id][]",
       "in": "query",
-      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined \u2014 e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
+      "description": "Filter snapshots by financial period ID. Accepts one or more IDs. Pass the token `null` (or `nil`) as a value to match snapshots that have no financial period. Tokens and IDs can be combined — e.g. `[\"42\", \"null\"]` matches snapshots in period 42 or with no period.",
       "required": false,
       "schema": {
        "type": "array",
@@ -1886,6 +1954,16 @@
       "schema": {
        "type": "string"
       }
+     },
+     {
+      "name": "include_not_submitted",
+      "in": "query",
+      "description": "When true, the comparison values also count the comparison snapshots of \"Not Submitted\" rows, as returned by the list with the same parameters. Defaults to false.",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false
+      }
      }
     ],
     "responses": {
@@ -1938,7 +2016,7 @@
                  "value": {
                   "type": "number",
                   "nullable": true,
-                  "description": "The aggregated total of comparison snapshots for this column. Null when the requested comparison financial period has no snapshot total for this column.\n",
+                  "description": "The aggregated total of comparison snapshots for this column, counted once per row of the list, \"Not Submitted\" rows included when include_not_submitted is true. Null when the requested comparison financial period has no snapshot total for this column.\n",
                   "example": 900
                  },
                  "delta": {
@@ -1956,6 +2034,11 @@
              "type": "integer",
              "description": "Count of distinct projects represented in the snapshots that match the filter\nset used to compute this summary. The grand_total array is computed across all\nmatching snapshots (which can include multiple snapshots for the same project);\nunique_projects_count tells consumers how many distinct projects contributed to\nthose totals.\n",
              "example": 47
+            },
+            "has_missing_values": {
+             "type": "boolean",
+             "description": "Whether a row of the comparison is missing its snapshot in the current or in the comparison financial period, so the grand total comparison includes values without a counterpart. False when no comparison financial period is requested.\n",
+             "example": true
             }
            }
           }
@@ -2181,22 +2264,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary',\n  qs: {\n    'filters[status_id]': 'SOME_STRING_VALUE',\n    'filters[approval_status]': 'approved',\n    'filters[financial_period_id][]': ['42', 'null'],\n    'filters[project_id]': 'SOME_STRING_VALUE',\n    'filters[project_number][]': 'SOME_ARRAY_VALUE',\n    'filters[program_id]': 'SOME_STRING_VALUE',\n    'filters[region_id]': 'SOME_STRING_VALUE',\n    'filters[stage_id]': 'SOME_STRING_VALUE',\n    'filters[office_id]': 'SOME_STRING_VALUE',\n    'filters[department_id]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': '2024-12-01T00:00:00Z...2024-12-31T00:00:00Z',\n    comparison_financial_period_id: 'SOME_STRING_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary',\n  qs: {\n    'filters[status_id]': 'SOME_STRING_VALUE',\n    'filters[approval_status]': 'approved',\n    'filters[financial_period_id][]': ['42', 'null'],\n    'filters[project_id]': 'SOME_STRING_VALUE',\n    'filters[project_number][]': 'SOME_ARRAY_VALUE',\n    'filters[program_id]': 'SOME_STRING_VALUE',\n    'filters[region_id]': 'SOME_STRING_VALUE',\n    'filters[stage_id]': 'SOME_STRING_VALUE',\n    'filters[office_id]': 'SOME_STRING_VALUE',\n    'filters[department_id]': 'SOME_STRING_VALUE',\n    'filters[created_by_id]': 'SOME_STRING_VALUE',\n    'filters[created_at]': '2024-12-01T00:00:00Z...2024-12-31T00:00:00Z',\n    comparison_financial_period_id: 'SOME_STRING_VALUE',\n    include_not_submitted: 'SOME_BOOLEAN_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/budget_views/%7Bbudget_view_id%7D/project_status_snapshots/summary?filters%5Bstatus_id%5D=SOME_STRING_VALUE&filters%5Bapproval_status%5D=approved&filters%5Bfinancial_period_id%5D%5B%5D=42&filters%5Bfinancial_period_id%5D%5B%5D=null&filters%5Bproject_id%5D=SOME_STRING_VALUE&filters%5Bproject_number%5D%5B%5D=SOME_ARRAY_VALUE&filters%5Bprogram_id%5D=SOME_STRING_VALUE&filters%5Bregion_id%5D=SOME_STRING_VALUE&filters%5Bstage_id%5D=SOME_STRING_VALUE&filters%5Boffice_id%5D=SOME_STRING_VALUE&filters%5Bdepartment_id%5D=SOME_STRING_VALUE&filters%5Bcreated_by_id%5D=SOME_STRING_VALUE&filters%5Bcreated_at%5D=2024-12-01T00%3A00%3A00Z...2024-12-31T00%3A00%3A00Z&comparison_financial_period_id=SOME_STRING_VALUE&include_not_submitted=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -2359,11 +2442,45 @@
      },
      {
       "summary": "Filter company snapshots summary by absence of a financial period",
-      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined \u2014 e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
+      "description": "The `filters[financial_period_id][]` parameter now accepts the token `null`\n(or `nil`) to match snapshots that have no financial period. Tokens and IDs\ncan be combined — e.g. `[\"42\", \"null\"]` returns snapshots in period 42 or with\nno period.",
       "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots/summary",
       "type": "feature",
       "breaking": false,
       "datestamp": "2026-07-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-project-status-snapshots?version=2.0#get-company-snapshots-summary"
+     },
+     {
+      "summary": "Add has_missing_values to the Company Snapshots Summary",
+      "description": "The new `has_missing_values` field is true when a row of the comparison is missing its\nsnapshot in the current or in the comparison financial period, so the grand total\ncomparison includes values without a counterpart. It is false when no comparison\nfinancial period is requested.",
+      "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots/summary",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-07",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "beta",
+       "exposure": "public"
+      },
+      "link": "budget-project-status-snapshots?version=2.0#get-company-snapshots-summary"
+     },
+     {
+      "summary": "Fix the Company Snapshots Summary comparison leaving out Not Submitted rows",
+      "description": "Bug fix: the grand total comparison values did not match the rows of the company\nProject Status Snapshots list. \"Not Submitted\" rows show their comparison value in the\nlist, but their comparison snapshots were left out of `grand_total[].comparison.value`,\nso the grand total variance did not add up to the rows. The summary now accepts the\noptional `include_not_submitted` parameter; with `include_not_submitted=true` the\ncomparison values count the comparison snapshot of each row of the list, \"Not Submitted\"\nrows included. Responses without the parameter are unchanged.",
+      "endpoint": "GET /companies/{company_id}/budget_views/{budget_view_id}/project_status_snapshots/summary",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-07",
       "versions": [
        "2.0"
       ],

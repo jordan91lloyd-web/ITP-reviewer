@@ -15,6 +15,19 @@
    "url": "https://api.procore.com"
   }
  ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
  "paths": {
   "/rest/v1.0/projects/{project_id}/work_order_contracts/{contract_id}/compliance": {
    "get": {
@@ -140,7 +153,7 @@
              "status": {
               "type": "string",
               "nullable": true,
-              "description": "The compliance status of this insurance document"
+              "description": "The compliance state of this insurance record (for example compliant, compliant_in_progress, expired, non_compliant, or unregistered)."
              },
              "effective_at": {
               "type": "string",
@@ -153,6 +166,35 @@
               "nullable": true,
               "format": "datetime",
               "description": "The time which this insurance expires. This time is the expiration_date in the project or companies timezone converted to UTC."
+             },
+             "notes": {
+              "type": "string",
+              "nullable": true,
+              "description": "Notes on this insurance record"
+             },
+             "allow_vendor_submission": {
+              "type": "boolean",
+              "description": "Whether the vendor can submit this insurance record for review"
+             },
+             "required_for_vendor_submission": {
+              "type": "boolean",
+              "description": "Whether the vendor must submit this insurance record before submitting an invoice"
+             },
+             "reviewer_notes": {
+              "type": "string",
+              "nullable": true,
+              "description": "Notes left by the reviewer of this insurance record, up to 500 characters"
+             },
+             "reviewed_by_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of the user who last reviewed this insurance record"
+             },
+             "reviewed_at": {
+              "type": "string",
+              "nullable": true,
+              "format": "datetime",
+              "description": "The time this insurance record was last reviewed, in UTC"
              },
              "attachments": {
               "type": "array",
@@ -198,35 +240,61 @@
             "description": "Compliance Document",
             "properties": {
              "id": {
-              "type": "integer"
+              "type": "integer",
+              "description": "Unique identifier for the compliance document. Use as the {id} path parameter to show, update, or delete this document via the .../compliance_documents/{id} endpoints.",
+              "example": 4521
              },
              "name": {
-              "type": "string"
+              "type": "string",
+              "description": "Display name of the compliance document.",
+              "example": "General Liability Certificate"
              },
              "notes": {
-              "type": "string"
+              "type": "string",
+              "description": "Free-text notes describing the compliance document.",
+              "example": "Received from vendor, pending review."
              },
              "type": {
-              "type": "string"
+              "type": "string",
+              "description": "Category of compliance document (for example bond, license, permit, safety, or w9).",
+              "example": "bond"
              },
              "status": {
-              "type": "string"
+              "type": "string",
+              "nullable": true,
+              "description": "Compliance status of the document. Automatically returned as not_compliant once expires_at is in the past, regardless of the stored value.",
+              "example": "compliant"
              },
              "effective_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "nullable": true,
+              "description": "Timestamp when the document becomes effective, in ISO 8601 format. Null if no effective date is set.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "expires_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "nullable": true,
+              "description": "Timestamp when the document expires, in ISO 8601 format. After this time the document is treated as not compliant. Null if the document does not expire.",
+              "example": "2024-08-10T12:27:02Z"
+             },
+             "send_expiration_notification": {
+              "type": "boolean",
+              "description": "Whether expiration reminder notifications are sent for this document.",
+              "example": true
              },
              "created_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "description": "Timestamp when the document was created, in ISO 8601 format.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "updated_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "description": "Timestamp when the document was last updated, in ISO 8601 format.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "attachments": {
               "type": "array",
@@ -469,6 +537,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2025-08-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "commitment-compliance?version=1.0#show-compliance-information-for-a-work-order-contract"
+     },
+     {
+      "summary": "Add vendor-submission and review fields to insurance documents",
+      "description": "Each item in `insurance_documents` now includes the following fields:\n- `allow_vendor_submission`: Whether the vendor can submit the insurance record for review\n- `required_for_vendor_submission`: Whether the vendor must submit the insurance record before submitting an invoice\n- `reviewer_notes`: Notes left by the reviewer, up to 500 characters\n- `reviewed_by_id`: ID of the user who last reviewed the insurance record\n- `reviewed_at`: Time the insurance record was last reviewed, in UTC",
+      "endpoint": "GET /projects/{project_id}/work_order_contracts/{contract_id}/compliance",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-26",
       "versions": [
        "1.0"
       ],
@@ -941,7 +1026,7 @@
              "status": {
               "type": "string",
               "nullable": true,
-              "description": "The compliance status of this insurance document"
+              "description": "The compliance state of this insurance record (for example compliant, compliant_in_progress, expired, non_compliant, or unregistered)."
              },
              "effective_at": {
               "type": "string",
@@ -954,6 +1039,35 @@
               "nullable": true,
               "format": "datetime",
               "description": "The time which this insurance expires. This time is the expiration_date in the project or companies timezone converted to UTC."
+             },
+             "notes": {
+              "type": "string",
+              "nullable": true,
+              "description": "Notes on this insurance record"
+             },
+             "allow_vendor_submission": {
+              "type": "boolean",
+              "description": "Whether the vendor can submit this insurance record for review"
+             },
+             "required_for_vendor_submission": {
+              "type": "boolean",
+              "description": "Whether the vendor must submit this insurance record before submitting an invoice"
+             },
+             "reviewer_notes": {
+              "type": "string",
+              "nullable": true,
+              "description": "Notes left by the reviewer of this insurance record, up to 500 characters"
+             },
+             "reviewed_by_id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of the user who last reviewed this insurance record"
+             },
+             "reviewed_at": {
+              "type": "string",
+              "nullable": true,
+              "format": "datetime",
+              "description": "The time this insurance record was last reviewed, in UTC"
              },
              "attachments": {
               "type": "array",
@@ -999,35 +1113,61 @@
             "description": "Compliance Document",
             "properties": {
              "id": {
-              "type": "integer"
+              "type": "integer",
+              "description": "Unique identifier for the compliance document. Use as the {id} path parameter to show, update, or delete this document via the .../compliance_documents/{id} endpoints.",
+              "example": 4521
              },
              "name": {
-              "type": "string"
+              "type": "string",
+              "description": "Display name of the compliance document.",
+              "example": "General Liability Certificate"
              },
              "notes": {
-              "type": "string"
+              "type": "string",
+              "description": "Free-text notes describing the compliance document.",
+              "example": "Received from vendor, pending review."
              },
              "type": {
-              "type": "string"
+              "type": "string",
+              "description": "Category of compliance document (for example bond, license, permit, safety, or w9).",
+              "example": "bond"
              },
              "status": {
-              "type": "string"
+              "type": "string",
+              "nullable": true,
+              "description": "Compliance status of the document. Automatically returned as not_compliant once expires_at is in the past, regardless of the stored value.",
+              "example": "compliant"
              },
              "effective_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "nullable": true,
+              "description": "Timestamp when the document becomes effective, in ISO 8601 format. Null if no effective date is set.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "expires_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "nullable": true,
+              "description": "Timestamp when the document expires, in ISO 8601 format. After this time the document is treated as not compliant. Null if the document does not expire.",
+              "example": "2024-08-10T12:27:02Z"
+             },
+             "send_expiration_notification": {
+              "type": "boolean",
+              "description": "Whether expiration reminder notifications are sent for this document.",
+              "example": true
              },
              "created_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "description": "Timestamp when the document was created, in ISO 8601 format.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "updated_at": {
               "type": "string",
-              "format": "datetime"
+              "format": "datetime",
+              "description": "Timestamp when the document was last updated, in ISO 8601 format.",
+              "example": "2023-08-10T12:27:02Z"
              },
              "attachments": {
               "type": "array",
@@ -1270,6 +1410,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2025-08-15",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "commitment-compliance?version=1.0#show-compliance-information-for-a-purchase-order-contract"
+     },
+     {
+      "summary": "Add vendor-submission and review fields to insurance documents",
+      "description": "Each item in `insurance_documents` now includes the following fields:\n- `allow_vendor_submission`: Whether the vendor can submit the insurance record for review\n- `required_for_vendor_submission`: Whether the vendor must submit the insurance record before submitting an invoice\n- `reviewer_notes`: Notes left by the reviewer, up to 500 characters\n- `reviewed_by_id`: ID of the user who last reviewed the insurance record\n- `reviewed_at`: Time the insurance record was last reviewed, in UTC",
+      "endpoint": "GET /projects/{project_id}/purchase_order_contracts/{contract_id}/compliance",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-10-26",
       "versions": [
        "1.0"
       ],

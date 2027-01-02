@@ -27,7 +27,7 @@
      "exposure": "public"
     },
     "summary": "List app installations",
-    "description": "Returns a list of app installations on a given company or project",
+    "description": "Returns app installations for the company identified by company_id or project_id.",
     "tags": [
      "App Installations"
     ],
@@ -95,56 +95,63 @@
         "schema": {
          "type": "array",
          "items": {
-          "allOf": [
-           {
-            "type": "object",
-            "properties": {
-             "id": {
-              "type": "integer",
-              "description": "ID",
-              "example": 999
-             },
-             "app_uid": {
-              "type": "string",
-              "description": "App UID",
-              "example": "dc2b6a12fc038f0d475b5e97984e5649334d0d44f1b3500f53a94643b15a0cac"
-             },
-             "agentic": {
-              "type": "boolean",
-              "description": "True when the installed app version's manifest declares agentic components (MCP servers or agents)",
-              "example": false
-             },
-             "components": {
-              "type": "array",
-              "items": {
-               "type": "string",
-               "example": "fullscreen",
-               "enum": [
-                "agentic",
-                "fullscreen",
-                "iframe",
-                "oauth",
-                "sidepanel"
-               ]
-              },
-              "description": "Component types associated with the installation"
-             },
-             "developer_app": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "description": "Unique identifier for this app installation.",
+            "example": 999
+           },
+           "app_uid": {
+            "type": "string",
+            "description": "UID of the OAuth application for this installation.",
+            "example": "dc2b6a12fc038f0d475b5e97984e5649334d0d44f1b3500f53a94643b15a0cac"
+           },
+           "agentic": {
+            "type": "boolean",
+            "description": "True when the installed app version's manifest declares agentic components (MCP servers or agents)",
+            "example": false
+           },
+           "components": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "example": "fullscreen",
+             "enum": [
+              "agentic",
+              "fullscreen",
+              "iframe",
+              "oauth",
+              "sidepanel"
+             ]
+            },
+            "description": "Component types associated with the installation"
+           },
+           "company_id": {
+            "type": "integer",
+            "description": "ID of the company that owns this installation.",
+            "example": 224087
+           },
+           "developer_app": {
+            "nullable": true,
+            "allOf": [
+             {
               "type": "object",
               "properties": {
                "id": {
-                "type": "integer",
-                "description": "ID",
-                "example": 999
+                "type": "string",
+                "format": "uuid",
+                "description": "Unique identifier for the developer app.",
+                "example": "13a7e519-b167-483a-855f-f60a3ba38052"
                },
                "app_type": {
                 "type": "string",
-                "description": "App Type",
+                "description": "Classification of the developer app.",
                 "example": "external"
                },
                "connectable": {
                 "type": "boolean",
-                "description": "Connectable",
+                "description": "Whether the developer app can be connected.",
                 "example": true
                },
                "description": {
@@ -379,7 +386,7 @@
                },
                "name": {
                 "type": "string",
-                "description": "User name of developer app",
+                "description": "Name of the developer app.",
                 "example": "Test Developer App"
                },
                "published_app_version_id": {
@@ -394,145 +401,143 @@
                },
                "uid": {
                 "type": "string",
-                "description": "UID",
+                "description": "UID of the OAuth application for this developer app.",
                 "example": "dc2b6a12fc038f0d475b5e97984e5649334d0d44f1b3500f53a94643b15a0cac"
                }
               }
+             }
+            ]
+           },
+           "installed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date the app was installed or reinstalled",
+            "example": "2020-01-01T00:00:00Z"
+           },
+           "installer": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "integer",
+              "description": "The unique identifier of the user.",
+              "example": 160586
              },
-             "installed_at": {
+             "login": {
               "type": "string",
-              "format": "date-time",
-              "description": "Date the app was installed or reinstalled",
-              "example": "2020-01-01T00:00:00Z"
+              "description": "The email address of the user that is used to log in.",
+              "example": "carl.contractor@example.com"
              },
-             "installer": {
-              "allOf": [
-               {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "The unique identifier of the user.",
-                  "example": 160586
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "The email address of the user that is used to log in.",
-                  "example": "carl.contractor@example.com"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "The name of the user.",
-                  "example": "Carl the Contractor"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "is_active": {
-                  "type": "boolean",
-                  "description": "User's contact is active in company",
-                  "example": true,
-                  "nullable": true
-                 },
-                 "contact_id": {
-                  "type": "integer",
-                  "description": "User's contact id in company",
-                  "example": 12345,
-                  "nullable": true
-                 },
-                 "company_name": {
-                  "type": "string",
-                  "description": "Vendor name",
-                  "example": "Foo Construction",
-                  "nullable": true
-                 }
-                }
-               }
-              ]
-             },
-             "semantic_version": {
+             "name": {
               "type": "string",
-              "description": "Semantic version of the app",
-              "example": "1.0.0"
+              "description": "The name of the user.",
+              "example": "Carl the Contractor"
              },
-             "status": {
+             "is_active": {
+              "type": "boolean",
+              "description": "User's contact is active in company",
+              "example": true,
+              "nullable": true
+             },
+             "contact_id": {
+              "type": "integer",
+              "description": "User's contact id in company",
+              "example": 12345,
+              "nullable": true
+             },
+             "company_name": {
               "type": "string",
-              "description": "Installation status",
-              "format": "string",
-              "example": "installed",
-              "enum": [
-               "installed",
-               "uninstalled"
-              ]
-             },
-             "uninstalled_at": {
-              "type": "string",
-              "format": "date-time",
-              "description": "Date the app was uninstalled"
-             },
-             "uninstaller": {
-              "allOf": [
-               {
-                "type": "object",
-                "properties": {
-                 "id": {
-                  "type": "integer",
-                  "description": "The unique identifier of the user.",
-                  "example": 160586
-                 },
-                 "login": {
-                  "type": "string",
-                  "description": "The email address of the user that is used to log in.",
-                  "example": "carl.contractor@example.com"
-                 },
-                 "name": {
-                  "type": "string",
-                  "description": "The name of the user.",
-                  "example": "Carl the Contractor"
-                 }
-                }
-               },
-               {
-                "type": "object",
-                "properties": {
-                 "is_active": {
-                  "type": "boolean",
-                  "description": "User's contact is active in company",
-                  "example": true,
-                  "nullable": true
-                 },
-                 "contact_id": {
-                  "type": "integer",
-                  "description": "User's contact id in company",
-                  "example": 12345,
-                  "nullable": true
-                 },
-                 "company_name": {
-                  "type": "string",
-                  "description": "Vendor name",
-                  "example": "Foo Construction",
-                  "nullable": true
-                 }
-                }
-               }
-              ]
-             },
-             "updatable_app_version_id": {
-              "type": "string",
-              "description": "ID of the app version that can be updated to",
-              "example": "6b38ad19-102e-4c55-ab65-45aed263b2d0"
-             },
-             "pending_operation_id": {
-              "type": "string",
-              "nullable": true,
-              "description": "ID of the in-flight async permissions reapply operation, if one is currently running for this installation. Null when no async operation is in progress. Can be used to resume polling after a page reload.",
-              "example": "12345"
+              "description": "Vendor name",
+              "example": "Foo Construction",
+              "nullable": true
              }
             }
+           },
+           "app_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ID of the installed app version.",
+            "example": "ab5c10c3-333d-44cb-93d7-24d08a227461"
+           },
+           "semantic_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Semantic version of the app",
+            "example": "1.0.0"
+           },
+           "status": {
+            "type": "string",
+            "description": "Installation status",
+            "example": "installed",
+            "enum": [
+             "installed",
+             "uninstalled"
+            ]
+           },
+           "uninstalled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Date the app was uninstalled",
+            "example": "2020-06-01T00:00:00Z"
+           },
+           "uninstaller": {
+            "nullable": true,
+            "allOf": [
+             {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "integer",
+                "description": "The unique identifier of the user.",
+                "example": 160586
+               },
+               "login": {
+                "type": "string",
+                "description": "The email address of the user that is used to log in.",
+                "example": "carl.contractor@example.com"
+               },
+               "name": {
+                "type": "string",
+                "description": "The name of the user.",
+                "example": "Carl the Contractor"
+               },
+               "is_active": {
+                "type": "boolean",
+                "description": "User's contact is active in company",
+                "example": true,
+                "nullable": true
+               },
+               "contact_id": {
+                "type": "integer",
+                "description": "User's contact id in company",
+                "example": 12345,
+                "nullable": true
+               },
+               "company_name": {
+                "type": "string",
+                "description": "Vendor name",
+                "example": "Foo Construction",
+                "nullable": true
+               }
+              }
+             }
+            ]
+           },
+           "updatable_app_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ID of the app version that can be updated to",
+            "example": "6b38ad19-102e-4c55-ab65-45aed263b2d0"
+           },
+           "pending_operation_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID of the in-flight async permissions reapply operation, if one is currently running for this installation. Null when no async operation is in progress. Can be used to resume polling after a page reload.",
+            "example": "12345"
            }
-          ]
+          }
          }
         }
        }
@@ -707,85 +712,537 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for this app installation.",
              "example": 999
             },
             "app_uid": {
              "type": "string",
-             "description": "App UID",
+             "description": "UID of the OAuth application for this installation.",
              "example": "dc2b6a12fc038f0d475b5e97984e5649334d0d44f1b3500f53a94643b15a0cac"
+            },
+            "agentic": {
+             "type": "boolean",
+             "description": "True when the installed app version's manifest declares agentic components (MCP servers or agents)",
+             "example": false
             },
             "app_version_id": {
              "type": "string",
-             "description": "App Version Id",
+             "format": "uuid",
+             "nullable": true,
+             "description": "ID of the installed app version.",
              "example": "ab5c10c3-333d-44cb-93d7-24d08a227461"
+            },
+            "components": {
+             "type": "array",
+             "description": "Component types associated with the installation",
+             "items": {
+              "type": "string",
+              "example": "fullscreen",
+              "enum": [
+               "agentic",
+               "fullscreen",
+               "iframe",
+               "oauth",
+               "sidepanel"
+              ]
+             }
+            },
+            "company_id": {
+             "type": "integer",
+             "description": "ID of the company that owns this installation.",
+             "example": 224087
+            },
+            "developer_app": {
+             "description": "Developer app associated with this installation.",
+             "nullable": true,
+             "allOf": [
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "format": "uuid",
+                 "description": "Unique identifier for the developer app.",
+                 "example": "13a7e519-b167-483a-855f-f60a3ba38052"
+                },
+                "app_type": {
+                 "type": "string",
+                 "description": "Classification of the developer app.",
+                 "example": "external"
+                },
+                "connectable": {
+                 "type": "boolean",
+                 "description": "Whether the developer app can be connected.",
+                 "example": true
+                },
+                "description": {
+                 "type": "string",
+                 "description": "User provided description of developer app"
+                },
+                "internal": {
+                 "type": "boolean",
+                 "description": "Is the developer app internal",
+                 "example": false
+                },
+                "internal_name": {
+                 "type": "string",
+                 "description": "Internal name of developer app",
+                 "example": "Test Developer App"
+                },
+                "marketplace_app": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "ID",
+                   "example": "e3b8a1a0-5b0a-4b5a-9b0a-5b0a4b5a9b0a"
+                  },
+                  "about": {
+                   "type": "string",
+                   "description": "About",
+                   "example": "Test Marketplace App"
+                  },
+                  "approval_state": {
+                   "type": "string",
+                   "description": "Approval state",
+                   "example": "approved"
+                  },
+                  "built_by": {
+                   "type": "string",
+                   "description": "Built by",
+                   "example": "Test Developer"
+                  },
+                  "costs_money": {
+                   "type": "boolean",
+                   "description": "Costs money",
+                   "example": false
+                  },
+                  "created_at": {
+                   "type": "string",
+                   "format": "date-time",
+                   "description": "Created at",
+                   "example": "2020-01-01T00:00:00Z"
+                  },
+                  "description": {
+                   "type": "string",
+                   "description": "Description",
+                   "example": "Test Marketplace App"
+                  },
+                  "feature_bullets": {
+                   "type": "array",
+                   "description": "Feature bullets",
+                   "items": {
+                    "type": "string",
+                    "example": "Test Marketplace App"
+                   }
+                  },
+                  "helpful_links": {
+                   "type": "array",
+                   "description": "Helpful links",
+                   "items": {
+                    "type": "object",
+                    "properties": {
+                     "url": {
+                      "type": "string",
+                      "description": "URL",
+                      "example": "https://www.example.com"
+                     },
+                     "label": {
+                      "type": "string",
+                      "description": "Label",
+                      "example": "Test Marketplace App"
+                     }
+                    }
+                   }
+                  },
+                  "how_it_works": {
+                   "type": "string",
+                   "description": "How it works",
+                   "example": "Test Marketplace App"
+                  },
+                  "live": {
+                   "type": "boolean",
+                   "description": "Live",
+                   "example": true
+                  },
+                  "pictures": {
+                   "type": "array",
+                   "description": "Pictures",
+                   "items": {
+                    "type": "object",
+                    "properties": {
+                     "id": {
+                      "type": "string",
+                      "description": "ID",
+                      "example": "e3b8a1a0-5b0a-4b5a-9b0a-5b0a4b5a9b0a"
+                     },
+                     "description": {
+                      "type": "string",
+                      "description": "Description",
+                      "example": "Test Marketplace App Image"
+                     },
+                     "name": {
+                      "type": "string",
+                      "description": "Name",
+                      "example": "Test Marketplace App Image"
+                     },
+                     "original_file_name": {
+                      "type": "string",
+                      "description": "Original file name",
+                      "example": "e3b8a1a0-5b0a-4b5a-9b0a-5b0a4b5a9b0a.png"
+                     },
+                     "type": {
+                      "type": "string",
+                      "description": "Type",
+                      "example": "Picture"
+                     },
+                     "url": {
+                      "type": "string",
+                      "description": "URL",
+                      "example": "https://www.example.com/image.png"
+                     }
+                    }
+                   }
+                  },
+                  "public_name": {
+                   "type": "string",
+                   "description": "Public name",
+                   "example": "Test Marketplace App"
+                  },
+                  "requirements": {
+                   "type": "array",
+                   "description": "Requirements",
+                   "items": {
+                    "type": "string",
+                    "example": "Test Marketplace App"
+                   }
+                  },
+                  "small_logo_url": {
+                   "type": "string",
+                   "description": "URL to the small logo image",
+                   "example": "https://www.example.com/logo.png"
+                  },
+                  "state": {
+                   "type": "string",
+                   "description": "State",
+                   "example": "published"
+                  },
+                  "support_email": {
+                   "type": "string",
+                   "description": "Support email",
+                   "example": "support@example.com"
+                  },
+                  "updated_at": {
+                   "type": "string",
+                   "format": "date-time",
+                   "description": "Updated at",
+                   "example": "2020-01-01T00:00:00Z"
+                  },
+                  "version": {
+                   "type": "integer",
+                   "description": "Version",
+                   "example": 1
+                  },
+                  "videos": {
+                   "type": "array",
+                   "description": "Videos",
+                   "items": {
+                    "type": "object",
+                    "properties": {
+                     "id": {
+                      "type": "string",
+                      "description": "ID",
+                      "example": "e3b8a1a0-5b0a-4b5a-9b0a-5b0a4b5a9b0a"
+                     },
+                     "description": {
+                      "type": "string",
+                      "description": "Description",
+                      "example": "Test Marketplace App Video"
+                     },
+                     "name": {
+                      "type": "string",
+                      "description": "Name",
+                      "example": "Test Marketplace App Video"
+                     },
+                     "original_filename": {
+                      "type": "string",
+                      "description": "Original file name",
+                      "example": "e3b8a1a0-5b0a-4b5a-9b0a-5b0a4b5a9b0a.mp4"
+                     },
+                     "type": {
+                      "type": "string",
+                      "description": "Type",
+                      "example": "Video"
+                     },
+                     "url": {
+                      "type": "string",
+                      "description": "URL",
+                      "example": "https://www.example.com/video.mp4"
+                     }
+                    }
+                   }
+                  },
+                  "website_link": {
+                   "type": "object",
+                   "description": "Website link",
+                   "properties": {
+                    "url": {
+                     "type": "string",
+                     "description": "URL",
+                     "example": "https://www.example.com"
+                    },
+                    "label": {
+                     "type": "string",
+                     "description": "Label",
+                     "example": "Test Marketplace App"
+                    }
+                   }
+                  }
+                 }
+                },
+                "marketplace_app_url": {
+                 "type": "string",
+                 "description": "URL to the marketplace app",
+                 "example": "https://www.example.com"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "Name of the developer app.",
+                 "example": "Test Developer App"
+                },
+                "published_app_version_id": {
+                 "type": "string",
+                 "description": "ID of the published app version",
+                 "example": "6b38ad19-102e-4c55-ab65-45aed263b2d0"
+                },
+                "thumbnail_url": {
+                 "type": "string",
+                 "description": "URL to the thumbnail image",
+                 "example": "https://www.example.com"
+                },
+                "uid": {
+                 "type": "string",
+                 "description": "UID of the OAuth application for this developer app.",
+                 "example": "dc2b6a12fc038f0d475b5e97984e5649334d0d44f1b3500f53a94643b15a0cac"
+                }
+               }
+              }
+             ]
+            },
+            "installed_at": {
+             "type": "string",
+             "format": "date-time",
+             "description": "Date the app was installed or reinstalled",
+             "example": "2020-01-01T00:00:00Z"
+            },
+            "installer": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "integer",
+               "description": "The unique identifier of the user.",
+               "example": 160586
+              },
+              "login": {
+               "type": "string",
+               "description": "The email address of the user that is used to log in.",
+               "example": "carl.contractor@example.com"
+              },
+              "name": {
+               "type": "string",
+               "description": "The name of the user.",
+               "example": "Carl the Contractor"
+              },
+              "is_active": {
+               "type": "boolean",
+               "description": "User's contact is active in company",
+               "example": true,
+               "nullable": true
+              },
+              "contact_id": {
+               "type": "integer",
+               "description": "User's contact id in company",
+               "example": 12345,
+               "nullable": true
+              },
+              "company_name": {
+               "type": "string",
+               "description": "Vendor name",
+               "example": "Foo Construction",
+               "nullable": true
+              }
+             }
+            },
+            "semantic_version": {
+             "type": "string",
+             "nullable": true,
+             "description": "Semantic version of the app",
+             "example": "1.0.0"
             },
             "status": {
              "type": "string",
              "description": "Installation status",
-             "format": "string",
              "example": "installed",
              "enum": [
               "installed",
               "uninstalled"
              ]
             },
-            "installed_by": {
-             "type": "string",
-             "description": "Email Address of the user who installed the app",
-             "format": "email",
-             "example": "john.doe@example.com"
-            },
-            "installed_at": {
-             "type": "string",
-             "format": "date-time",
-             "description": "Date the app was installed or reinstalled"
-            },
             "uninstalled_at": {
              "type": "string",
              "format": "date-time",
-             "description": "Date the app was uninstalled"
+             "nullable": true,
+             "description": "Date the app was uninstalled",
+             "example": "2020-06-01T00:00:00Z"
             },
-            "uninstalled_by": {
+            "uninstaller": {
+             "nullable": true,
+             "allOf": [
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the user.",
+                 "example": 160586
+                },
+                "login": {
+                 "type": "string",
+                 "description": "The email address of the user that is used to log in.",
+                 "example": "carl.contractor@example.com"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "The name of the user.",
+                 "example": "Carl the Contractor"
+                },
+                "is_active": {
+                 "type": "boolean",
+                 "description": "User's contact is active in company",
+                 "example": true,
+                 "nullable": true
+                },
+                "contact_id": {
+                 "type": "integer",
+                 "description": "User's contact id in company",
+                 "example": 12345,
+                 "nullable": true
+                },
+                "company_name": {
+                 "type": "string",
+                 "description": "Vendor name",
+                 "example": "Foo Construction",
+                 "nullable": true
+                }
+               }
+              }
+             ]
+            },
+            "updatable_app_version_id": {
              "type": "string",
-             "description": "Email Address of the user who uninstalled the app",
-             "format": "email",
-             "example": "john.doe@example.com"
+             "format": "uuid",
+             "nullable": true,
+             "description": "ID of the app version that can be updated to",
+             "example": "6b38ad19-102e-4c55-ab65-45aed263b2d0"
             },
-            "manifest_url": {
+            "pending_operation_id": {
              "type": "string",
-             "description": "Presigned Temporary Url For Manifest Instance",
-             "example": "https://www.example.com"
+             "nullable": true,
+             "description": "ID of the in-flight async permissions reapply operation. Null when no async operation is in progress.",
+             "example": "12345"
             },
-            "developer_app": {
+            "manifest": {
              "type": "object",
-             "description": "Information on associated developer app from dev-portal"
+             "additionalProperties": true,
+             "description": "Content of the installed app version manifest."
             },
-            "components": {
-             "type": "array",
-             "items": {
-              "type": "string"
-             },
-             "description": "Component types associated with the installation"
+            "post_installation_instruction": {
+             "type": "object",
+             "nullable": true,
+             "description": "Instructions shown after the app is installed.",
+             "properties": {
+              "notes": {
+               "type": "string",
+               "description": "Notes for completing setup after install."
+              },
+              "page": {
+               "type": "object",
+               "description": "Link to setup instructions.",
+               "properties": {
+                "label": {
+                 "type": "string",
+                 "description": "Label for the setup-instructions link."
+                },
+                "url": {
+                 "type": "string",
+                 "description": "URL for the setup instructions.",
+                 "example": "https://support.procore.com/integrations/app-setup-instructions"
+                }
+               }
+              }
+             }
             },
-            "agentic": {
-             "type": "boolean",
-             "description": "True when the installed app version's manifest declares agentic components (MCP servers or agents)",
-             "example": false
+            "client_credentials_permissions": {
+             "type": "object",
+             "nullable": true,
+             "additionalProperties": true,
+             "description": "Client-credentials permission grants from the installed manifest. Null when the manifest does not grant client credentials.",
+             "example": {
+              "company": {
+               "reports": "readonly"
+              },
+              "project": {
+               "rfi": "admin"
+              }
+             }
+            },
+            "app_identity_user": {
+             "description": "Developer Managed Service Account (DMSA) user associated with this installation. Null when the installation has no DMSA identity.",
+             "nullable": true,
+             "allOf": [
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "integer",
+                 "description": "The unique identifier of the user.",
+                 "example": 160586
+                },
+                "login": {
+                 "type": "string",
+                 "description": "The email address of the user that is used to log in.",
+                 "example": "carl.contractor@example.com"
+                },
+                "name": {
+                 "type": "string",
+                 "description": "The name of the user.",
+                 "example": "Carl the Contractor"
+                },
+                "is_active": {
+                 "type": "boolean",
+                 "description": "User's contact is active in company",
+                 "example": true,
+                 "nullable": true
+                },
+                "contact_id": {
+                 "type": "integer",
+                 "description": "User's contact id in company",
+                 "example": 12345,
+                 "nullable": true
+                },
+                "company_name": {
+                 "type": "string",
+                 "description": "Vendor name",
+                 "example": "Foo Construction",
+                 "nullable": true
+                }
+               }
+              }
+             ]
             }
            }
           }
-         ],
-         "properties": {
-          "manifest": {
-           "type": "object",
-           "description": "Manifest Content"
-          },
-          "post_installation_instruction": {
-           "type": "object",
-           "description": "Post Installation Instructions For App"
-          }
-         }
+         ]
         }
        }
       }
@@ -946,6 +1403,23 @@
      "rate-limit:enabled"
     ],
     "x-changelog": [
+     {
+      "summary": "Added app_identity_user field to single-resource App Installation responses",
+      "description": "Single-resource app installation responses (GET /rest/v1.0/app_installations/{id}\nand POST /rest/v1.0/app_installations) now include an optional, nullable\napp_identity_user object representing the installation's Developer Managed\nService Account (DMSA) user when present, or null otherwise.",
+      "endpoint": "GET /app_installations/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-12-07",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "app-installations?version=1.0#show-app-installation"
+     },
      {
       "summary": "Added agentic value to App Installation components",
       "description": "The components array in app installation responses can now include agentic, returned when the installed app version declares agentic components (MCP servers or agents).",

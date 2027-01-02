@@ -1,0 +1,1434 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "Units of Measure Project Mappings",
+  "x-product-category": "Construction Financials",
+  "x-tool-category": "Units of Measure",
+  "x-resource-name": "Units of Measure Project Mappings",
+  "version": "2.0",
+  "x-product-lines": [
+   "Construction Financials"
+  ]
+ },
+ "servers": [
+  {
+   "url": "https://api.procore.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "security": [
+  {
+   "bearerAuth": []
+  }
+ ],
+ "paths": {
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/uoms/applicable_options": {
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "tags": [
+      "Unit of Measure"
+     ],
+     "exposure": "public"
+    },
+    "summary": "Get applicable options",
+    "description": "Returns the UOMs that can be chosen for a WBS code on this project; `wbs_code_id` is required (422 without it). When the project locks UOM assignment (`lock_uom_assignment`) and the code has a mapped UOM, returns only the mapped UOMs; otherwise the company's full list of active UOMs.",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "wbs_code_id",
+      "in": "query",
+      "description": "ID of a WBS code (budget code in the UI) on the project, from `GET /rest/v1.0/projects/{project_id}/work_breakdown_structure/wbs_codes`. Required: the request fails with 422 without it.",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "description": "UOMs that can be chosen. Items do not include `identity` or `active`.",
+           "items": {
+            "type": "object",
+            "description": "A Unit of Measure (UOM) configured for the company. UOMs are scoped to a `uom_category` and may be Procore-provided standards (`standard: true`) or company-defined custom units.",
+            "required": [
+             "id",
+             "name",
+             "standard"
+            ],
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "String identifier of the Unit of Measure. Use as the UOM ID when referencing this UOM in other v2 endpoints (e.g., as `default_uom_id` on a WBS-code mapping, or as `id` in the bulk-validate request body).",
+              "example": "101"
+             },
+             "standard": {
+              "type": "boolean",
+              "description": "True for Procore's built-in standard UOMs (e.g., `hours`, `sf`, `ls`), which cannot be deleted or moved to another category. False for company-defined custom UOMs.",
+              "example": false
+             },
+             "name": {
+              "type": "string",
+              "description": "Name of the UOM (e.g., `hours`, `sf`, `ls`), unique within the company. Returned as stored: standard UOM names are set in the company's language, not translated per user.",
+              "example": "ls"
+             },
+             "description": {
+              "type": "string",
+              "nullable": true,
+              "description": "Label for the UOM (e.g., `Lump Sum`): a Procore label for standard UOMs, or the company's own text for custom UOMs. Custom text is returned when Units of Measure validation is available for the company; otherwise, or when no description is set, it is null.",
+              "example": "Lump Sum"
+             },
+             "identity": {
+              "type": "string",
+              "nullable": true,
+              "description": "Language-independent key of a standard UOM (e.g., `hours`), the same in every company. Null for custom UOMs. Omitted for accounts where Units of Measure validation is not yet available.",
+              "example": "hours"
+             },
+             "active": {
+              "type": "boolean",
+              "description": "Whether the UOM is active and available for use. Omitted for accounts where Units of Measure validation is not yet available.",
+              "example": true
+             },
+             "uom_category": {
+              "type": "object",
+              "description": "A Unit of Measure (UOM) Category that groups related units (e.g., `length`, `time`).",
+              "required": [
+               "id",
+               "name"
+              ],
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "String identifier of the UOM Category.",
+                "example": "202"
+               },
+               "name": {
+                "type": "string",
+                "description": "Name of the UOM Category. One of Procore's standard categories: `time`, `amount`, `length`, `area`, `volume`, `mass`, `other`. Returned localized for the requesting user.",
+                "example": "time"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/applicable_options',\n  qs: {wbs_code_id: 'SOME_STRING_VALUE'},\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/applicable_options?wbs_code_id=SOME_STRING_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/applicable_options?wbs_code_id=SOME_STRING_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/applicable_options?wbs_code_id=SOME_STRING_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added applicable options project endpoint",
+      "description": "Get applicable options for a given UOM consumer",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/uoms/applicable_options",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-08-18",
+      "versions": [
+       "2.0"
+      ],
+      "visibility": "private",
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#get-applicable-options"
+     },
+     {
+      "summary": "Entered beta for Units of Measure Validation",
+      "description": "The applicable options, defaults, and bulk validate endpoints for project and company UOM mappings are now available to accounts participating in the Units of Measure Validation beta.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/uoms/applicable_options",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-07-15",
+      "versions": [
+       "2.0"
+      ],
+      "visibility": "private",
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#get-applicable-options"
+     },
+     {
+      "summary": "Added Get applicable options (Project) v2.0 endpoint",
+      "description": "Returns the Units of Measure that can be assigned for a project WBS code (`wbs_code_id`), respecting project-level UOM assignment locking when enabled.",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/uoms/applicable_options",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#get-applicable-options"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/uoms/defaults": {
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "tags": [
+      "Unit of Measure"
+     ],
+     "exposure": "public"
+    },
+    "summary": "Get defaults",
+    "description": "Returns one default UOM mapping per ID in `wbs_code_ids`, in the same order; `wbs_code_ids` is required (422 without it). `read_only` is true when the project locks UOM assignment and the code has a mapped UOM.",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "wbs_code_ids",
+      "in": "query",
+      "description": "IDs of WBS codes (budget codes in the UI) on the project, from `GET /rest/v1.0/projects/{project_id}/work_breakdown_structure/wbs_codes`, sent as `wbs_code_ids[]=1&wbs_code_ids[]=2`. Required: the request fails with 422 without it.",
+      "required": false,
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "description": "One mapping per requested ID, in request order. `default_uom` does not include `identity` or `active`.",
+           "items": {
+            "type": "object",
+            "description": "Default Unit of Measure mapping for a single consumer (a WBS code, called a budget code in the UI, on project-scoped endpoints; a cost type on company-scoped endpoints).",
+            "properties": {
+             "id": {
+              "type": "string",
+              "description": "String ID of the consumer this default applies to — a WBS code ID for project-scoped requests, a cost type ID for company-scoped requests.",
+              "example": "101"
+             },
+             "default_uom": {
+              "nullable": true,
+              "description": "The default UOM mapped to this consumer. Null when no default is set or the mapped UOM is no longer valid.",
+              "allOf": [
+               {
+                "type": "object",
+                "description": "A Unit of Measure (UOM) configured for the company. UOMs are scoped to a `uom_category` and may be Procore-provided standards (`standard: true`) or company-defined custom units.",
+                "required": [
+                 "id",
+                 "name",
+                 "standard"
+                ],
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "description": "String identifier of the Unit of Measure. Use as the UOM ID when referencing this UOM in other v2 endpoints (e.g., as `default_uom_id` on a WBS-code mapping, or as `id` in the bulk-validate request body).",
+                  "example": "101"
+                 },
+                 "standard": {
+                  "type": "boolean",
+                  "description": "True for Procore's built-in standard UOMs (e.g., `hours`, `sf`, `ls`), which cannot be deleted or moved to another category. False for company-defined custom UOMs.",
+                  "example": false
+                 },
+                 "name": {
+                  "type": "string",
+                  "description": "Name of the UOM (e.g., `hours`, `sf`, `ls`), unique within the company. Returned as stored: standard UOM names are set in the company's language, not translated per user.",
+                  "example": "ls"
+                 },
+                 "description": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Label for the UOM (e.g., `Lump Sum`): a Procore label for standard UOMs, or the company's own text for custom UOMs. Custom text is returned when Units of Measure validation is available for the company; otherwise, or when no description is set, it is null.",
+                  "example": "Lump Sum"
+                 },
+                 "identity": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Language-independent key of a standard UOM (e.g., `hours`), the same in every company. Null for custom UOMs. Omitted for accounts where Units of Measure validation is not yet available.",
+                  "example": "hours"
+                 },
+                 "active": {
+                  "type": "boolean",
+                  "description": "Whether the UOM is active and available for use. Omitted for accounts where Units of Measure validation is not yet available.",
+                  "example": true
+                 },
+                 "uom_category": {
+                  "type": "object",
+                  "description": "A Unit of Measure (UOM) Category that groups related units (e.g., `length`, `time`).",
+                  "required": [
+                   "id",
+                   "name"
+                  ],
+                  "properties": {
+                   "id": {
+                    "type": "string",
+                    "description": "String identifier of the UOM Category.",
+                    "example": "202"
+                   },
+                   "name": {
+                    "type": "string",
+                    "description": "Name of the UOM Category. One of Procore's standard categories: `time`, `amount`, `length`, `area`, `volume`, `mass`, `other`. Returned localized for the requesting user.",
+                    "example": "time"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             },
+             "read_only": {
+              "type": "boolean",
+              "description": "True when the project locks UOM assignment (`lock_uom_assignment` in the WBS config) and this WBS code has a mapped UOM. False for cost types and for codes with no mapping.",
+              "example": false
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/defaults',\n  qs: {wbs_code_ids: 'SOME_ARRAY_VALUE'},\n  headers: {Authorization: 'Bearer REPLACE_BEARER_TOKEN'}\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nheaders = { 'Authorization': \"Bearer REPLACE_BEARER_TOKEN\" }\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/defaults?wbs_code_ids=SOME_ARRAY_VALUE\", headers=headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/defaults?wbs_code_ids=SOME_ARRAY_VALUE' \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/defaults?wbs_code_ids=SOME_ARRAY_VALUE\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added defaults project endpoint",
+      "description": "Get default units of measure for a given UOM consumer",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/uoms/defaults",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-08-18",
+      "versions": [
+       "2.0"
+      ],
+      "visibility": "private",
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#get-defaults"
+     },
+     {
+      "summary": "Added Get defaults (Project) v2.0 endpoint",
+      "description": "Returns default Unit of Measure mappings and `read_only` lock flags for requested project WBS codes (`wbs_code_ids`).",
+      "endpoint": "GET /companies/{company_id}/projects/{project_id}/uoms/defaults",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#get-defaults"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/uoms/bulk_validate": {
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "tags": [
+      "Unit of Measure"
+     ],
+     "exposure": "public"
+    },
+    "summary": "Validate UOMs",
+    "description": "Read-only check of each item against the company's active UOMs, by `id` or by exact, case-sensitive `name`; when Units of Measure validation is available for the company and the project locks UOM assignment, items with `wbs_code_id` must also be assignable to that code. Per-item results come back in `succeeded` and `failed` with 200, and an item whose only value is a blank `name` passes.",
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "description": "Unique identifier for the project.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "data"
+        ],
+        "properties": {
+         "data": {
+          "type": "array",
+          "description": "Array of UOM identifiers to validate. Each item must include at least one of `id` or `name` (both keys may be present and both values may be null, but at least one of the keys must exist on the item). Optional `wbs_code_id` adds a WBS-code mapping check (only honored on the project-scoped endpoint).",
+          "items": {
+           "type": "object",
+           "description": "A single UOM lookup item used by the bulk-validate request and response. Identifies a UOM by `id` or `name`, and optionally pins the lookup to a WBS code.",
+           "properties": {
+            "id": {
+             "type": "string",
+             "nullable": true,
+             "description": "UOM ID to validate by, from List UOMs (Master List). The response returns it as an integer, filled in from the matched UOM when only `name` was sent, or null when that name matched no UOM.",
+             "example": "123"
+            },
+            "name": {
+             "type": "string",
+             "nullable": true,
+             "description": "UOM name to validate by; it must match the stored name exactly, including case. Echoed as sent (null when only `id` was sent)."
+            },
+            "wbs_code_id": {
+             "type": "string",
+             "nullable": true,
+             "description": "ID of a WBS code (budget code in the UI) on the project, from `GET /rest/v1.0/projects/{project_id}/work_breakdown_structure/wbs_codes`. When Units of Measure validation is available for the company and the project locks UOM assignment, the item fails if its UOM cannot be assigned to this code. Echoed as an integer when sent.",
+             "example": "456"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "succeeded": {
+             "type": "array",
+             "description": "Items that passed, with `id` filled in from the matched UOM; `name` and `wbs_code_id` are echoed as sent. No `errors` key.",
+             "items": {
+              "type": "object",
+              "description": "A single UOM lookup item used by the bulk-validate request and response. Identifies a UOM by `id` or `name`, and optionally pins the lookup to a WBS code.",
+              "properties": {
+               "id": {
+                "type": "string",
+                "nullable": true,
+                "description": "UOM ID to validate by, from List UOMs (Master List). The response returns it as an integer, filled in from the matched UOM when only `name` was sent, or null when that name matched no UOM.",
+                "example": "123"
+               },
+               "name": {
+                "type": "string",
+                "nullable": true,
+                "description": "UOM name to validate by; it must match the stored name exactly, including case. Echoed as sent (null when only `id` was sent)."
+               },
+               "wbs_code_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "ID of a WBS code (budget code in the UI) on the project, from `GET /rest/v1.0/projects/{project_id}/work_breakdown_structure/wbs_codes`. When Units of Measure validation is available for the company and the project locks UOM assignment, the item fails if its UOM cannot be assigned to this code. Echoed as an integer when sent.",
+                "example": "456"
+               }
+              }
+             }
+            },
+            "failed": {
+             "type": "array",
+             "description": "Items that failed validation. Each item carries the original `id`/`name`/`wbs_code_id` plus an `errors` array of human-readable messages.",
+             "items": {
+              "allOf": [
+               {
+                "type": "object",
+                "description": "A single UOM lookup item used by the bulk-validate request and response. Identifies a UOM by `id` or `name`, and optionally pins the lookup to a WBS code.",
+                "properties": {
+                 "id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "UOM ID to validate by, from List UOMs (Master List). The response returns it as an integer, filled in from the matched UOM when only `name` was sent, or null when that name matched no UOM.",
+                  "example": "123"
+                 },
+                 "name": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "UOM name to validate by; it must match the stored name exactly, including case. Echoed as sent (null when only `id` was sent)."
+                 },
+                 "wbs_code_id": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "ID of a WBS code (budget code in the UI) on the project, from `GET /rest/v1.0/projects/{project_id}/work_breakdown_structure/wbs_codes`. When Units of Measure validation is available for the company and the project locks UOM assignment, the item fails if its UOM cannot be assigned to this code. Echoed as an integer when sent.",
+                  "example": "456"
+                 }
+                }
+               },
+               {
+                "type": "object",
+                "required": [
+                 "errors"
+                ],
+                "properties": {
+                 "errors": {
+                  "type": "array",
+                  "description": "Human-readable validation messages explaining why the item is not a valid UOM for the company (and, when `wbs_code_id` is supplied, why it is not assignable to that WBS code).",
+                  "items": {
+                   "type": "string"
+                  },
+                  "example": [
+                   "Invalid unit of measure"
+                  ]
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/bulk_validate',\n  headers: {\n    Authorization: 'Bearer REPLACE_BEARER_TOKEN',\n    'content-type': 'application/json'\n  },\n  body: {\n    data: [{id: '123', name: 'string', wbs_code_id: '456'}],\n    options: {exclude_category: 'string'}\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"data\\\":[{\\\"id\\\":\\\"123\\\",\\\"name\\\":\\\"string\\\",\\\"wbs_code_id\\\":\\\"456\\\"}],\\\"options\\\":{\\\"exclude_category\\\":\\\"string\\\"}}\"\n\nheaders = {\n    'Authorization': \"Bearer REPLACE_BEARER_TOKEN\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/bulk_validate\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/bulk_validate \\\n  --header 'Authorization: Bearer REPLACE_BEARER_TOKEN' \\\n  --header 'content-type: application/json' \\\n  --data '{\"data\":[{\"id\":\"123\",\"name\":\"string\",\"wbs_code_id\":\"456\"}],\"options\":{\"exclude_category\":\"string\"}}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/uoms/bulk_validate\"),\n    Headers =\n    {\n        { \"Authorization\", \"Bearer REPLACE_BEARER_TOKEN\" },\n    },\n    Content = new StringContent(\"{\\\"data\\\":[{\\\"id\\\":\\\"123\\\",\\\"name\\\":\\\"string\\\",\\\"wbs_code_id\\\":\\\"456\\\"}],\\\"options\\\":{\\\"exclude_category\\\":\\\"string\\\"}}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added UOMs bulk validate endpoint",
+      "description": "Validate an array of UOM data",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/uoms/bulk_validate",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-12-03",
+      "versions": [
+       "2.0"
+      ],
+      "visibility": "private",
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#validate-uoms"
+     },
+     {
+      "summary": "Added Validate UOMs (Project) v2.0 endpoint",
+      "description": "Read-only bulk validation of UOM items by `id` or exact `name` against the company's active UOM master list and, when `wbs_code_id` is supplied and project UOM assignment locking is enabled, against that WBS code's applicable UOM rules.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/uoms/bulk_validate",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-12-15",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "tags": [
+        "Unit of Measure"
+       ],
+       "exposure": "public"
+      },
+      "link": "units-of-measure-project-mappings?version=2.0#validate-uoms"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "full"
+  }
+ }
+}

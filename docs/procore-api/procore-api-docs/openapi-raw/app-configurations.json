@@ -50,7 +50,10 @@
        "created_by",
        "title",
        "project_count",
-       "updated_at"
+       "updated_at",
+       "applies_to_all_projects",
+       "applies_to_company",
+       "renderer"
       ]
      }
     }
@@ -136,7 +139,7 @@
             "properties": {
              "id": {
               "type": "integer",
-              "description": "ID",
+              "description": "Unique identifier for the app configuration.",
               "example": 999
              },
              "title": {
@@ -183,12 +186,12 @@
           "properties": {
            "app_installation_id": {
             "type": "integer",
-            "description": "App Installation ID",
+            "description": "ID of the app installation the configuration belongs to.",
             "example": 3559
            },
            "company_id": {
             "type": "integer",
-            "description": "Company ID",
+            "description": "ID of the company that owns the app configuration.",
             "example": 2217
            },
            "applies_to_all_projects": {
@@ -202,17 +205,26 @@
             "example": false
            },
            "renderer": {
-            "type": "integer",
+            "type": "string",
             "description": "Renderer type for the app configuration.",
-            "example": 0
+            "enum": [
+             "fullscreen",
+             "sidepanel"
+            ],
+            "example": "fullscreen"
            },
            "manifest_url": {
             "type": "string",
-            "description": "Presigned Temporary Url For Manifest Configuration",
+            "description": "Temporary presigned URL for the app's manifest.",
             "example": "https://www.example.com"
            },
+           "configured_manifest_property_values": {
+            "type": "object",
+            "description": "Configurable properties declared in the app's manifest, keyed by component type, populated with the values saved on this app configuration.",
+            "additionalProperties": true
+           },
            "projects": {
-            "description": "List of project ids the app configuration applies to",
+            "description": "Projects the app configuration applies to.",
             "type": "array",
             "items": {
              "type": "object",
@@ -367,12 +379,12 @@
         "properties": {
          "applies_to_all_projects": {
           "type": "boolean",
-          "description": "Apply the app configuration to all projects under a company ( if set to true, project_ids field must be blank )",
+          "description": "Whether the app configuration applies to all projects in the company. When true, project_ids is ignored.",
           "example": true
          },
          "applies_to_company": {
           "type": "boolean",
-          "description": "Apply the app configuration to be available from company routes",
+          "description": "Whether the app configuration is available from company routes.",
           "example": true
          },
          "app_installation_id": {
@@ -384,25 +396,30 @@
           "type": "integer",
           "description": "Company ID"
          },
+         "creation_attributed_to_id": {
+          "type": "integer",
+          "description": "ID of the company user to record as the creator. Defaults to the requesting user when absent or not found in the company.",
+          "example": 513
+         },
          "instance_configuration": {
           "type": "object",
           "example": {
            "resource_id": 1287
           },
-          "description": "App configuration values for a set of projects."
+          "description": "Values for the configurable fields declared in the app installation's manifest."
          },
          "project_ids": {
           "type": "array",
-          "description": "A list of projects which will have the app configuration",
+          "description": "IDs of the projects the app configuration applies to. Ignored when applies_to_all_projects is true.",
           "items": {
            "type": "integer",
            "description": "Project ID",
-           "example": "44124, 44155"
+           "example": 44124
           }
          },
          "title": {
           "type": "string",
-          "description": "Single title for app configurations",
+          "description": "Title of the app configuration. Must be 3-48 characters and unique within the app installation.",
           "example": "Drone Deploy Project Configurations"
          }
         }
@@ -423,7 +440,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the app configuration.",
              "example": 999
             },
             "title": {
@@ -470,12 +487,12 @@
          "properties": {
           "app_installation_id": {
            "type": "integer",
-           "description": "App Installation ID",
+           "description": "ID of the app installation the configuration belongs to.",
            "example": 3559
           },
           "company_id": {
            "type": "integer",
-           "description": "Company ID",
+           "description": "ID of the company that owns the app configuration.",
            "example": 2217
           },
           "applies_to_all_projects": {
@@ -489,17 +506,26 @@
            "example": false
           },
           "renderer": {
-           "type": "integer",
+           "type": "string",
            "description": "Renderer type for the app configuration.",
-           "example": 0
+           "enum": [
+            "fullscreen",
+            "sidepanel"
+           ],
+           "example": "fullscreen"
           },
           "manifest_url": {
            "type": "string",
-           "description": "Presigned Temporary Url For Manifest Configuration",
+           "description": "Temporary presigned URL for the app's manifest.",
            "example": "https://www.example.com"
           },
+          "configured_manifest_property_values": {
+           "type": "object",
+           "description": "Configurable properties declared in the app's manifest, keyed by component type, populated with the values saved on this app configuration.",
+           "additionalProperties": true
+          },
           "projects": {
-           "description": "List of project ids the app configuration applies to",
+           "description": "Projects the app configuration applies to.",
            "type": "array",
            "items": {
             "type": "object",
@@ -683,25 +709,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations',\n  qs: {sort: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    applies_to_all_projects: true,\n    applies_to_company: true,\n    app_installation_id: 3559,\n    company_id: 0,\n    instance_configuration: {resource_id: 1287},\n    project_ids: ['44124, 44155'],\n    title: 'Drone Deploy Project Configurations'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations',\n  qs: {sort: 'SOME_STRING_VALUE'},\n  headers: {'content-type': 'application/json'},\n  body: {\n    applies_to_all_projects: true,\n    applies_to_company: true,\n    app_installation_id: 3559,\n    company_id: 0,\n    creation_attributed_to_id: 513,\n    instance_configuration: {resource_id: 1287},\n    project_ids: [44124],\n    title: 'Drone Deploy Project Configurations'\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"app_installation_id\\\":3559,\\\"company_id\\\":0,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"project_ids\\\":[\\\"44124, 44155\\\"],\\\"title\\\":\\\"Drone Deploy Project Configurations\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"app_installation_id\\\":3559,\\\"company_id\\\":0,\\\"creation_attributed_to_id\\\":513,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"project_ids\\\":[44124],\\\"title\\\":\\\"Drone Deploy Project Configurations\\\"}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"applies_to_all_projects\":true,\"applies_to_company\":true,\"app_installation_id\":3559,\"company_id\":0,\"instance_configuration\":{\"resource_id\":1287},\"project_ids\":[\"44124, 44155\"],\"title\":\"Drone Deploy Project Configurations\"}'"
+      "content": "curl --request POST \\\n  --url 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"applies_to_all_projects\":true,\"applies_to_company\":true,\"app_installation_id\":3559,\"company_id\":0,\"creation_attributed_to_id\":513,\"instance_configuration\":{\"resource_id\":1287},\"project_ids\":[44124],\"title\":\"Drone Deploy Project Configurations\"}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"app_installation_id\\\":3559,\\\"company_id\\\":0,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"project_ids\\\":[\\\"44124, 44155\\\"],\\\"title\\\":\\\"Drone Deploy Project Configurations\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations?sort=SOME_STRING_VALUE\"),\n    Content = new StringContent(\"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"app_installation_id\\\":3559,\\\"company_id\\\":0,\\\"creation_attributed_to_id\\\":513,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"project_ids\\\":[44124],\\\"title\\\":\\\"Drone Deploy Project Configurations\\\"}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -764,7 +790,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the app configuration.",
              "example": 999
             },
             "title": {
@@ -811,12 +837,12 @@
          "properties": {
           "app_installation_id": {
            "type": "integer",
-           "description": "App Installation ID",
+           "description": "ID of the app installation the configuration belongs to.",
            "example": 3559
           },
           "company_id": {
            "type": "integer",
-           "description": "Company ID",
+           "description": "ID of the company that owns the app configuration.",
            "example": 2217
           },
           "applies_to_all_projects": {
@@ -830,17 +856,26 @@
            "example": false
           },
           "renderer": {
-           "type": "integer",
+           "type": "string",
            "description": "Renderer type for the app configuration.",
-           "example": 0
+           "enum": [
+            "fullscreen",
+            "sidepanel"
+           ],
+           "example": "fullscreen"
           },
           "manifest_url": {
            "type": "string",
-           "description": "Presigned Temporary Url For Manifest Configuration",
+           "description": "Temporary presigned URL for the app's manifest.",
            "example": "https://www.example.com"
           },
+          "configured_manifest_property_values": {
+           "type": "object",
+           "description": "Configurable properties declared in the app's manifest, keyed by component type, populated with the values saved on this app configuration.",
+           "additionalProperties": true
+          },
           "projects": {
-           "description": "List of project ids the app configuration applies to",
+           "description": "Projects the app configuration applies to.",
            "type": "array",
            "items": {
             "type": "object",
@@ -1052,12 +1087,12 @@
         "properties": {
          "applies_to_all_projects": {
           "type": "boolean",
-          "description": "Apply the app configuration to all projects under a company ( if set to true, project_ids field must be blank )",
+          "description": "Whether the app configuration applies to all projects in the company. When true, project_ids is ignored.",
           "example": true
          },
          "applies_to_company": {
           "type": "boolean",
-          "description": "Apply the app configuration to be available from company routes",
+          "description": "Whether the app configuration is available from company routes.",
           "example": true
          },
          "instance_configuration": {
@@ -1065,20 +1100,20 @@
           "example": {
            "resource_id": 1287
           },
-          "description": "Configuration values for an configuration of an app installation."
+          "description": "Values for the configurable fields declared in the app installation's manifest."
          },
          "title": {
           "type": "string",
-          "description": "Title for app configuration",
+          "description": "Title of the app configuration. Must be 3-48 characters and unique within the app installation.",
           "example": "Procore Drive Project Configuration"
          },
          "project_ids": {
           "type": "array",
-          "description": "A list of projects which will have the app configuration",
+          "description": "IDs of the projects the app configuration applies to. Ignored when applies_to_all_projects is true.",
           "items": {
            "type": "integer",
            "description": "Project ID",
-           "example": "44124, 44155"
+           "example": 44124
           }
          }
         }
@@ -1099,7 +1134,7 @@
            "properties": {
             "id": {
              "type": "integer",
-             "description": "ID",
+             "description": "Unique identifier for the app configuration.",
              "example": 999
             },
             "title": {
@@ -1146,12 +1181,12 @@
          "properties": {
           "app_installation_id": {
            "type": "integer",
-           "description": "App Installation ID",
+           "description": "ID of the app installation the configuration belongs to.",
            "example": 3559
           },
           "company_id": {
            "type": "integer",
-           "description": "Company ID",
+           "description": "ID of the company that owns the app configuration.",
            "example": 2217
           },
           "applies_to_all_projects": {
@@ -1165,17 +1200,26 @@
            "example": false
           },
           "renderer": {
-           "type": "integer",
+           "type": "string",
            "description": "Renderer type for the app configuration.",
-           "example": 0
+           "enum": [
+            "fullscreen",
+            "sidepanel"
+           ],
+           "example": "fullscreen"
           },
           "manifest_url": {
            "type": "string",
-           "description": "Presigned Temporary Url For Manifest Configuration",
+           "description": "Temporary presigned URL for the app's manifest.",
            "example": "https://www.example.com"
           },
+          "configured_manifest_property_values": {
+           "type": "object",
+           "description": "Configurable properties declared in the app's manifest, keyed by component type, populated with the values saved on this app configuration.",
+           "additionalProperties": true
+          },
           "projects": {
-           "description": "List of project ids the app configuration applies to",
+           "description": "Projects the app configuration applies to.",
            "type": "array",
            "items": {
             "type": "object",
@@ -1295,25 +1339,25 @@
       "id": "node_request",
       "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    applies_to_all_projects: true,\n    applies_to_company: true,\n    instance_configuration: {resource_id: 1287},\n    title: 'Procore Drive Project Configuration',\n    project_ids: ['44124, 44155']\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    applies_to_all_projects: true,\n    applies_to_company: true,\n    instance_configuration: {resource_id: 1287},\n    title: 'Procore Drive Project Configuration',\n    project_ids: [44124]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"title\\\":\\\"Procore Drive Project Configuration\\\",\\\"project_ids\\\":[\\\"44124, 44155\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"title\\\":\\\"Procore Drive Project Configuration\\\",\\\"project_ids\\\":[44124]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"applies_to_all_projects\":true,\"applies_to_company\":true,\"instance_configuration\":{\"resource_id\":1287},\"title\":\"Procore Drive Project Configuration\",\"project_ids\":[\"44124, 44155\"]}'"
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"applies_to_all_projects\":true,\"applies_to_company\":true,\"instance_configuration\":{\"resource_id\":1287},\"title\":\"Procore Drive Project Configuration\",\"project_ids\":[44124]}'"
      },
      {
       "id": "csharp_httpclient",
       "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"title\\\":\\\"Procore Drive Project Configuration\\\",\\\"project_ids\\\":[\\\"44124, 44155\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v1.0/companies/%7Bcompany_id%7D/app_configurations/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"applies_to_all_projects\\\":true,\\\"applies_to_company\\\":true,\\\"instance_configuration\\\":{\\\"resource_id\\\":1287},\\\"title\\\":\\\"Procore Drive Project Configuration\\\",\\\"project_ids\\\":[44124]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,

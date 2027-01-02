@@ -1,11 +1,11 @@
 {
- "openapi": "3.0.0",
+ "openapi": "3.1.0",
  "info": {
   "title": "Tax Codes",
   "x-product-category": "Construction Financials",
   "x-tool-category": "Tax",
   "x-resource-name": "Tax Codes",
-  "version": "1.0",
+  "version": "2.0",
   "x-product-lines": [
    "Construction Financials"
   ]
@@ -16,6 +16,3400 @@
   }
  ],
  "paths": {
+  "/rest/v2.0/companies/{company_id}/tax/codes": {
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "mutation",
+    "summary": "Create Tax Code",
+    "description": "Create Tax Code for a given company",
+    "tags": [
+     "Tax Codes"
+    ],
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Tax Code Create",
+        "type": "object",
+        "required": [
+         "code",
+         "description",
+         "rate"
+        ],
+        "properties": {
+         "code": {
+          "type": "string",
+          "description": "Tax Code Name",
+          "example": "NEW-CODE-1"
+         },
+         "description": {
+          "type": "string",
+          "description": "Tax Code Description",
+          "example": "New Description 1"
+         },
+         "rate": {
+          "type": "object",
+          "description": "Tax Code Rate",
+          "properties": {
+           "rate": {
+            "type": "string",
+            "description": "Tax Code Rate Value",
+            "example": "20.0"
+           },
+           "invoice_tax_application": {
+            "type": "string",
+            "enum": [
+             "gross",
+             "net"
+            ],
+            "description": "Tax Code Invoice Tax Application. GROSS is accepted only when the company is on the new tax experience. Omit or send NET for the legacy experience.",
+            "example": "gross"
+           }
+          }
+         },
+         "display_in_budget": {
+          "type": "boolean",
+          "description": "Whether the tax code should be displayed in budget views",
+          "example": true
+         },
+         "is_group": {
+          "type": "boolean",
+          "description": "Whether this tax code is a group. A group tax code aggregates multiple component tax codes. Requires the `financials.tax.enable_tax_groups` feature flag to be enabled.",
+          "example": true
+         },
+         "component_tax_code_ids": {
+          "type": "array",
+          "description": "IDs of the component tax codes that make up this group. Only valid when `is_group` is `true`. Requires the `financials.tax.enable_tax_groups` feature flag to be enabled.",
+          "items": {
+           "type": "integer"
+          },
+          "example": [
+           101,
+           102
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Company Tax Code Create",
+         "type": "object",
+         "properties": {
+          "data": {
+           "title": "Company Tax Code",
+           "description": "Tax Code",
+           "type": "object",
+           "allOf": [
+            {
+             "title": "Common Tax Code Rate Properties",
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string",
+               "description": "Unique identifier for this tax code. Passed as `{id}` in tax code endpoints and referenced as `tax_code_id` on line items and other financial records.",
+               "example": "12"
+              },
+              "code": {
+               "type": "string",
+               "description": "Short identifier string for the tax code (e.g., 'GST-10'). Must be unique within the company. Required on create.",
+               "example": "NEW-CODE-1"
+              },
+              "description": {
+               "type": "string",
+               "nullable": true,
+               "description": "Human-readable description of the tax code's purpose (e.g., 'Goods and Services Tax'). Nullable.",
+               "example": "New Description 1"
+              },
+              "archived": {
+               "type": "boolean",
+               "description": "Whether this tax code has been archived. Archived codes are excluded from active selection unless status=ARCHIVED is passed. true = archived, false = active.",
+               "example": false
+              },
+              "display_in_budget": {
+               "type": "boolean",
+               "description": "Whether the tax code should be displayed in budget views",
+               "example": true
+              },
+              "is_group": {
+               "type": "boolean",
+               "description": "Whether this tax code is a group that aggregates multiple component tax codes",
+               "example": false
+              }
+             }
+            },
+            {
+             "type": "object",
+             "properties": {
+              "rate": {
+               "title": "Company Rate Code",
+               "description": "Tax Rate Create",
+               "type": "object",
+               "allOf": [
+                {
+                 "title": "Common Tax Code Rate Properties",
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Tax Rate ID",
+                   "example": "12"
+                  },
+                  "tax_code_id": {
+                   "type": "string",
+                   "description": "Tax Code Id",
+                   "example": "13"
+                  },
+                  "rate": {
+                   "type": "string",
+                   "description": "Tax rate as a percentage (for example, '10.0' is 10%).",
+                   "example": "20.0"
+                  },
+                  "effective_start_date": {
+                   "type": "string",
+                   "description": "ISO 8601 date string for when this tax rate becomes effective (e.g., '2024-01-01'). The rate applies to transactions on or after this date.",
+                   "example": "2024-01-01"
+                  },
+                  "effective_end_date": {
+                   "type": "string",
+                   "nullable": true,
+                   "description": "ISO 8601 date string for when this tax rate expires. Null if this is the current active rate with no scheduled successor.",
+                   "example": "2024-12-31"
+                  },
+                  "created_at": {
+                   "type": "string",
+                   "description": "ISO 8601 timestamp when this rate record was created.",
+                   "example": "2024-01-01T00:00:00Z"
+                  },
+                  "invoice_tax_application": {
+                   "type": "string",
+                   "enum": [
+                    "NET",
+                    "GROSS",
+                    "NONE"
+                   ],
+                   "description": "Specifies how tax is applied on invoices. One of: 'NET' (tax calculated on the net/pre-tax amount), 'GROSS' (tax calculated on the gross/total amount), 'NONE' (used for group tax codes — the effective rate is the aggregate of its component codes' rates)."
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "properties": {
+                  "created_by": {
+                   "type": "object",
+                   "properties": {
+                    "id": {
+                     "type": "string",
+                     "description": "String ID of the user who created this tax rate. Use with the Users API to retrieve user details."
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes',\n  headers: {'content-type': 'application/json'},\n  body: {\n    code: 'NEW-CODE-1',\n    description: 'New Description 1',\n    rate: {rate: '20.0', invoice_tax_application: 'gross'},\n    display_in_budget: true,\n    is_group: true,\n    component_tax_code_ids: [101, 102]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"gross\\\"},\\\"display_in_budget\\\":true,\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[101,102]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes \\\n  --header 'content-type: application/json' \\\n  --data '{\"code\":\"NEW-CODE-1\",\"description\":\"New Description 1\",\"rate\":{\"rate\":\"20.0\",\"invoice_tax_application\":\"gross\"},\"display_in_budget\":true,\"is_group\":true,\"component_tax_code_ids\":[101,102]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes\"),\n    Content = new StringContent(\"{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"gross\\\"},\\\"display_in_budget\\\":true,\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[101,102]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Company Create Tax Code endpoint",
+      "description": "Add Company Create Tax Code endpoint to create a tax code.",
+      "endpoint": "POST /companies/{company_id}/tax/codes",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-04-17",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#create-tax-code"
+     },
+     {
+      "summary": "Add display_in_budget field to Create Tax Code endpoint",
+      "description": "Add display_in_budget field to Create Tax Code endpoint request body and response.\nThis field controls whether the tax code should be displayed in budget views.",
+      "endpoint": "POST /companies/{company_id}/tax/codes",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-02-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#create-tax-code"
+     },
+     {
+      "summary": "Add `is_group` and `component_tax_code_ids` fields to Create Tax Code endpoint",
+      "description": "Add `is_group` boolean to designate a tax code as a group, and `component_tax_code_ids`\narray to specify member tax codes when creating a group. Requires the\nfinancials.tax.enable_tax_groups feature flag to be active.",
+      "endpoint": "POST /companies/{company_id}/tax/codes",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-03-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#create-tax-code"
+     },
+     {
+      "summary": "Notice of Open Beta",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented in open beta. No changes were made to the API contract, only\nvisibility and stage updates.",
+      "endpoint": "POST /companies/{company_id}/tax/codes",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#create-tax-code"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint has graduated from open beta to general availability (GA).\nNo changes were made to the API contract, only the stage update.",
+      "endpoint": "POST /companies/{company_id}/tax/codes",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#create-tax-code"
+     }
+    ]
+   },
+   "get": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "collection",
+    "summary": "Get Tax Codes",
+    "description": "Lists company-wide tax codes with filtering, sorting, and tax group data. Unlike the v2.0 project list, it is not limited to a project's allow list; unlike v1.0, it supports filters and tax group data. Requires read access to the Company Home tool.",
+    "tags": [
+     "Tax Codes"
+    ],
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "description": "Page",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "per_page",
+      "in": "query",
+      "description": "Elements per page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 10,
+       "minimum": 1,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Direction (asc/desc) can be controlled by the presence or absence of '-' before the sort parameter",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "code",
+        "-code",
+        "id",
+        "-id",
+        "type",
+        "-type"
+       ]
+      }
+     },
+     {
+      "name": "id",
+      "in": "query",
+      "required": false,
+      "description": "Filter by tax code IDs. When set, archived codes are returned too. Send as `id[]` (for example `id[]=1&id[]=2`); a plain `id=1&id=2` is ignored.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "name": "code",
+      "in": "query",
+      "required": false,
+      "description": "Filter by exact tax codes. Send as `code[]` (for example `code[]=GST&code[]=PST`); a plain `code=GST&code=PST` is ignored.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "Filter by status. Defaults to `ACTIVE`; ignored when `id` is set, which returns both. Send as `status[]` (for example `status[]=ACTIVE&status[]=ARCHIVED`); a plain `status=ACTIVE&status=ARCHIVED` is ignored.",
+      "schema": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "ACTIVE",
+         "ARCHIVED"
+        ]
+       }
+      }
+     },
+     {
+      "name": "include_rate",
+      "in": "query",
+      "required": false,
+      "description": "When true, include each code's rate in effect at `effective_as_of`.",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "erp_synced",
+      "in": "query",
+      "required": false,
+      "description": "Whether to filter results to only ERP-synced codes.\n- `true`: Return **only ERP-synced** codes.\n- `false`: Return **all** company codes.\n",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "effective_as_of",
+      "in": "query",
+      "required": false,
+      "description": "Point in time at which to evaluate each code's rate and tax group status or membership. Defaults to now; with `include_rate=true`, codes with no rate at that time are omitted.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "query",
+      "in": "query",
+      "required": false,
+      "description": "Case-insensitive partial match on the tax code or its description.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": false,
+      "description": "Filter by tax code type. Omit to return both.\n- `code` — Return only tax codes (non-groups).\n- `group` — Return only tax groups.\n",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "code",
+        "group"
+       ]
+      }
+     },
+     {
+      "name": "exclude_untaxed",
+      "in": "query",
+      "required": false,
+      "description": "When true, exclude tax-exempt codes (where untaxed = true).",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "include_components",
+      "in": "query",
+      "required": false,
+      "description": "When true, include component tax codes and their rates for group tax codes (components array in each group).",
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "include_group_membership",
+      "in": "query",
+      "required": false,
+      "description": "When true, include member_of_groups (groups this tax code is a component of) for each tax code.",
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Per-Page": {
+        "description": "Number of items retrieved per page",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Total": {
+        "description": "Total number of items to be retrieved",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "Link": {
+        "description": "Link headers for the first, prev, next, and last link",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Company Tax Code Index",
+         "type": "object",
+         "properties": {
+          "data": {
+           "description": "Tax Code Index",
+           "type": "array",
+           "items": {
+            "title": "Company Tax Code",
+            "description": "Tax Code",
+            "type": "object",
+            "allOf": [
+             {
+              "title": "Common Tax Code Rate Properties",
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Unique identifier for this tax code. Passed as `{id}` in tax code endpoints and referenced as `tax_code_id` on line items and other financial records.",
+                "example": "12"
+               },
+               "code": {
+                "type": "string",
+                "description": "Short identifier string for the tax code (e.g., 'GST-10'). Must be unique within the company. Required on create.",
+                "example": "NEW-CODE-1"
+               },
+               "description": {
+                "type": "string",
+                "nullable": true,
+                "description": "Human-readable description of the tax code's purpose (e.g., 'Goods and Services Tax'). Nullable.",
+                "example": "New Description 1"
+               },
+               "archived": {
+                "type": "boolean",
+                "description": "Whether this tax code has been archived. Archived codes are excluded from active selection unless status=ARCHIVED is passed. true = archived, false = active.",
+                "example": false
+               },
+               "display_in_budget": {
+                "type": "boolean",
+                "description": "Whether the tax code should be displayed in budget views",
+                "example": true
+               },
+               "is_group": {
+                "type": "boolean",
+                "description": "Whether this tax code is a group that aggregates multiple component tax codes",
+                "example": false
+               }
+              }
+             },
+             {
+              "type": "object",
+              "properties": {
+               "rate": {
+                "title": "Company Rate Code",
+                "description": "Tax Rate Create",
+                "type": "object",
+                "allOf": [
+                 {
+                  "title": "Common Tax Code Rate Properties",
+                  "type": "object",
+                  "properties": {
+                   "id": {
+                    "type": "string",
+                    "description": "Tax Rate ID",
+                    "example": "12"
+                   },
+                   "tax_code_id": {
+                    "type": "string",
+                    "description": "Tax Code Id",
+                    "example": "13"
+                   },
+                   "rate": {
+                    "type": "string",
+                    "description": "Tax rate as a percentage (for example, '10.0' is 10%).",
+                    "example": "20.0"
+                   },
+                   "effective_start_date": {
+                    "type": "string",
+                    "description": "ISO 8601 date string for when this tax rate becomes effective (e.g., '2024-01-01'). The rate applies to transactions on or after this date.",
+                    "example": "2024-01-01"
+                   },
+                   "effective_end_date": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "ISO 8601 date string for when this tax rate expires. Null if this is the current active rate with no scheduled successor.",
+                    "example": "2024-12-31"
+                   },
+                   "created_at": {
+                    "type": "string",
+                    "description": "ISO 8601 timestamp when this rate record was created.",
+                    "example": "2024-01-01T00:00:00Z"
+                   },
+                   "invoice_tax_application": {
+                    "type": "string",
+                    "enum": [
+                     "NET",
+                     "GROSS",
+                     "NONE"
+                    ],
+                    "description": "Specifies how tax is applied on invoices. One of: 'NET' (tax calculated on the net/pre-tax amount), 'GROSS' (tax calculated on the gross/total amount), 'NONE' (used for group tax codes — the effective rate is the aggregate of its component codes' rates)."
+                   }
+                  }
+                 },
+                 {
+                  "type": "object",
+                  "properties": {
+                   "created_by": {
+                    "type": "object",
+                    "properties": {
+                     "id": {
+                      "type": "string",
+                      "description": "String ID of the user who created this tax rate. Use with the Users API to retrieve user details."
+                     },
+                     "name": {
+                      "type": "string",
+                      "description": "Display name of the user who created this tax rate."
+                     }
+                    }
+                   }
+                  }
+                 }
+                ]
+               },
+               "components": {
+                "description": "Present when include_components=true; component tax codes and rates for group tax codes.",
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Component tax code ID",
+                   "example": "456"
+                  },
+                  "code": {
+                   "type": "string",
+                   "description": "Short identifier string of this component tax code."
+                  },
+                  "rate": {
+                   "type": "object",
+                   "properties": {
+                    "id": {
+                     "type": "string",
+                     "description": "Tax code rate ID",
+                     "example": "1001"
+                    },
+                    "rate": {
+                     "type": "number",
+                     "description": "Numeric tax rate percentage for this component (e.g., 10.0 = 10%)."
+                    },
+                    "invoice_tax_application": {
+                     "type": "string",
+                     "enum": [
+                      "NET",
+                      "GROSS",
+                      "NONE"
+                     ],
+                     "description": "How tax is applied for this component on invoices. One of: 'NET' (applied to the net amount), 'GROSS' (applied to the gross amount), 'NONE' (used for group tax codes where the effective rate is the aggregate of components)."
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               "member_of_groups": {
+                "description": "Present when include_group_membership=true; groups this tax code is a component of (same shape as components).",
+                "type": "array",
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "id": {
+                   "type": "string",
+                   "description": "Group tax code ID",
+                   "example": "123"
+                  },
+                  "code": {
+                   "type": "string",
+                   "description": "Short identifier string of this group tax code."
+                  },
+                  "rate": {
+                   "type": "object",
+                   "properties": {
+                    "id": {
+                     "type": "string",
+                     "description": "Tax code rate ID",
+                     "example": "1001"
+                    },
+                    "rate": {
+                     "type": "number",
+                     "description": "Numeric effective rate for this group, which is the sum of its component rates."
+                    },
+                    "invoice_tax_application": {
+                     "type": "string",
+                     "enum": [
+                      "NET",
+                      "GROSS",
+                      "NONE"
+                     ],
+                     "description": "How tax is applied for this group on invoices. One of: 'NET' (applied to the net amount), 'GROSS' (applied to the gross amount), 'NONE' (used for group tax codes where the effective rate is the aggregate of components)."
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes',\n  qs: {\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE',\n    sort: 'SOME_STRING_VALUE',\n    id: 'SOME_ARRAY_VALUE',\n    code: 'SOME_ARRAY_VALUE',\n    status: 'SOME_ARRAY_VALUE',\n    include_rate: 'SOME_BOOLEAN_VALUE',\n    erp_synced: 'SOME_BOOLEAN_VALUE',\n    effective_as_of: 'SOME_STRING_VALUE',\n    query: 'SOME_STRING_VALUE',\n    type: 'SOME_STRING_VALUE',\n    exclude_untaxed: 'SOME_BOOLEAN_VALUE',\n    include_components: 'SOME_BOOLEAN_VALUE',\n    include_group_membership: 'SOME_BOOLEAN_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&id=SOME_ARRAY_VALUE&code=SOME_ARRAY_VALUE&status=SOME_ARRAY_VALUE&include_rate=SOME_BOOLEAN_VALUE&erp_synced=SOME_BOOLEAN_VALUE&effective_as_of=SOME_STRING_VALUE&query=SOME_STRING_VALUE&type=SOME_STRING_VALUE&exclude_untaxed=SOME_BOOLEAN_VALUE&include_components=SOME_BOOLEAN_VALUE&include_group_membership=SOME_BOOLEAN_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "title": "Curl",
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&id=SOME_ARRAY_VALUE&code=SOME_ARRAY_VALUE&status=SOME_ARRAY_VALUE&include_rate=SOME_BOOLEAN_VALUE&erp_synced=SOME_BOOLEAN_VALUE&effective_as_of=SOME_STRING_VALUE&query=SOME_STRING_VALUE&type=SOME_STRING_VALUE&exclude_untaxed=SOME_BOOLEAN_VALUE&include_components=SOME_BOOLEAN_VALUE&include_group_membership=SOME_BOOLEAN_VALUE'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes?page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE&sort=SOME_STRING_VALUE&id=SOME_ARRAY_VALUE&code=SOME_ARRAY_VALUE&status=SOME_ARRAY_VALUE&include_rate=SOME_BOOLEAN_VALUE&erp_synced=SOME_BOOLEAN_VALUE&effective_as_of=SOME_STRING_VALUE&query=SOME_STRING_VALUE&type=SOME_STRING_VALUE&exclude_untaxed=SOME_BOOLEAN_VALUE&include_components=SOME_BOOLEAN_VALUE&include_group_membership=SOME_BOOLEAN_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Company List Tax Codes endpoint",
+      "description": "Add Company List Tax Codes endpoint to list tax codes.",
+      "endpoint": "GET /companies/{company_id}/tax/codes",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-04-22",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#get-tax-codes"
+     },
+     {
+      "summary": "Add `query` parameter to Company List Tax Codes endpoint",
+      "description": "Add `query` parameter to Company List Tax Codes endpoint to do partial search on tax codes.",
+      "endpoint": "GET /companies/{company_id}/tax/codes",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2025-04-22",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#get-tax-codes"
+     },
+     {
+      "summary": "Add `type`, `exclude_untaxed`, `include_components`, and `include_group_membership` parameters to Company List Tax Codes",
+      "description": "Add optional filters and options to the Company List Tax Codes endpoint:\n- `type` — Filter by kind: \"code\" (non-groups) or \"group\".\n- `exclude_untaxed` — When true, exclude untaxed (zero-rate) codes.\n- `include_components` — When true, include component tax codes and their rates for group codes.\n- `include_group_membership` — When true, include parent groups for each component code.",
+      "endpoint": "GET /companies/{company_id}/tax/codes",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-03-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#get-tax-codes"
+     },
+     {
+      "summary": "Notice of Open Beta",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented in open beta. No changes were made to the API contract, only\nvisibility and stage updates.",
+      "endpoint": "GET /companies/{company_id}/tax/codes",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#get-tax-codes"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint has graduated from open beta to general availability (GA).\nNo changes were made to the API contract, only the stage update.",
+      "endpoint": "GET /companies/{company_id}/tax/codes",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#get-tax-codes"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/tax/codes/bulk_create": {
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "bulk",
+    "summary": "Bulk Create Tax Codes",
+    "description": "Bulk Create Tax Codes for a given company",
+    "tags": [
+     "Tax Codes"
+    ],
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Tax Code Bulk Create",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "unique_id",
+          "tax_code"
+         ],
+         "properties": {
+          "unique_id": {
+           "type": "string",
+           "description": "Origin ID of external ERP integrated company, will not be persisted in tax code but will be used\nto build responses and construct relation with outside system",
+           "example": "1VT-33778-013"
+          },
+          "tax_code": {
+           "type": "object",
+           "description": "Tax Code fields",
+           "required": [
+            "code"
+           ],
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "Tax Code Name",
+             "example": "NEW-CODE-1"
+            },
+            "description": {
+             "type": "string",
+             "description": "Tax Code Description",
+             "example": "New Description 1"
+            },
+            "rate": {
+             "type": "object",
+             "description": "Tax code rate. Required for non-group codes. Optional for tax groups\n(`is_group: true`): when omitted, the group rate is the sum of its\ncomponent rates. When provided, it must equal that sum or the item is rejected.",
+             "required": [
+              "rate"
+             ],
+             "properties": {
+              "rate": {
+               "type": "string",
+               "description": "Tax Code Rate Value",
+               "example": "20.0"
+              },
+              "invoice_tax_application": {
+               "type": "string",
+               "enum": [
+                "NET",
+                "GROSS",
+                "NONE"
+               ],
+               "description": "Tax Code Invoice Tax Application. Must be NET or GROSS for plain codes\nand NONE for group tax codes. GROSS and NONE are accepted only when the\ncompany is on the new tax experience. When omitted, defaults to NET for\nplain codes and NONE for groups. Legacy companies must omit this field\nor send NET.",
+               "example": "GROSS",
+               "default": "NET"
+              }
+             }
+            },
+            "is_group": {
+             "type": "boolean",
+             "description": "When true, designates this tax code as a group whose effective rate is the sum of its\ncomponent tax codes. Rate may be omitted (it is derived from those components) or\nprovided if it equals that sum. Requires the tax groups feature flag to be enabled.\nMust be accompanied by component_unique_ids.",
+             "example": true
+            },
+            "component_unique_ids": {
+             "type": "array",
+             "description": "ERP origin IDs of the component tax codes that make up this group. Each ID is resolved\nto a Procore tax code via the external_data table or, for codes created in the same\nrequest, via the unique_id of a sibling item. Required when is_group is true.\nOnly valid when is_group is true.",
+             "items": {
+              "type": "string"
+             },
+             "example": [
+              "ERP_TAX_001",
+              "ERP_TAX_002"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Company Tax Code Bulk Create Response",
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "succeeded": {
+             "type": "array",
+             "description": "Successfully created tax codes",
+             "items": {
+              "type": "object",
+              "properties": {
+               "unique_id": {
+                "type": "string",
+                "description": "Origin ID of external ERP integrated company",
+                "example": "1VT-33778-013"
+               },
+               "id": {
+                "type": "string",
+                "description": "Created Tax Code ID",
+                "example": "12"
+               }
+              }
+             }
+            },
+            "failed": {
+             "type": "array",
+             "description": "Tax codes that failed creation",
+             "items": {
+              "type": "object",
+              "properties": {
+               "unique_id": {
+                "type": "string",
+                "description": "Origin ID of external ERP integrated company",
+                "example": "1VT-33778-014"
+               },
+               "reason": {
+                "type": "object",
+                "description": "Validation or processing errors",
+                "properties": {
+                 "details": {
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "reason_code": {
+                     "type": "string"
+                    },
+                    "message": {
+                     "type": "string"
+                    },
+                    "source": {
+                     "type": "string"
+                    }
+                   }
+                  }
+                 },
+                 "message": {
+                  "type": "string"
+                 },
+                 "code": {
+                  "type": "string"
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           "required": [
+            "succeeded",
+            "failed"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_create',\n  headers: {'content-type': 'application/json'},\n  body: [\n    {\n      unique_id: '1VT-33778-013',\n      tax_code: {\n        code: 'NEW-CODE-1',\n        description: 'New Description 1',\n        rate: {rate: '20.0', invoice_tax_application: 'GROSS'},\n        is_group: true,\n        component_unique_ids: ['ERP_TAX_001', 'ERP_TAX_002']\n      }\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[{\\\"unique_id\\\":\\\"1VT-33778-013\\\",\\\"tax_code\\\":{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\"},\\\"is_group\\\":true,\\\"component_unique_ids\\\":[\\\"ERP_TAX_001\\\",\\\"ERP_TAX_002\\\"]}}]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_create\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_create \\\n  --header 'content-type: application/json' \\\n  --data '[{\"unique_id\":\"1VT-33778-013\",\"tax_code\":{\"code\":\"NEW-CODE-1\",\"description\":\"New Description 1\",\"rate\":{\"rate\":\"20.0\",\"invoice_tax_application\":\"GROSS\"},\"is_group\":true,\"component_unique_ids\":[\"ERP_TAX_001\",\"ERP_TAX_002\"]}}]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_create\"),\n    Content = new StringContent(\"[{\\\"unique_id\\\":\\\"1VT-33778-013\\\",\\\"tax_code\\\":{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\"},\\\"is_group\\\":true,\\\"component_unique_ids\\\":[\\\"ERP_TAX_001\\\",\\\"ERP_TAX_002\\\"]}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Company Bulk Create Tax Codes endpoint",
+      "description": "Add Company Bulk Create Tax Codes endpoint to create multiple tax codes \nfor a given company with origin ID for external ERP integrated company.",
+      "endpoint": "POST /companies/{company_id}/tax/codes/bulk_create",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-01-21",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-create-tax-codes"
+     },
+     {
+      "summary": "Add `is_group` and `component_unique_ids` fields to Bulk Create Tax Codes endpoint",
+      "description": "Add support for creating tax group codes via the bulk create endpoint.\n- `is_group` — Boolean flag to designate the tax code as a group. Requires the\n  financials.tax.enable_tax_groups feature flag to be active.\n- `component_unique_ids` — Array of ERP origin IDs identifying the component tax codes\n  that make up the group. Each ID is resolved to a Procore tax code via the external_data\n  table or, for codes created in the same request, via the unique_id of a sibling item.\n  Required when is_group is true; invalid on non-group items.",
+      "endpoint": "POST /companies/{company_id}/tax/codes/bulk_create",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-03-18",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-create-tax-codes"
+     },
+     {
+      "summary": "Make tax group rate optional on Bulk Create Tax Codes",
+      "description": "For tax groups (`is_group: true`), `rate` is no longer required.\nWhen omitted, the group rate is set to the sum of its component rates\n(same-request component rates preferred over existing rates). When\nprovided, it must equal that sum or the item is rejected.\nNon-group codes still require a rate.",
+      "endpoint": "POST /companies/{company_id}/tax/codes/bulk_create",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-06",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-create-tax-codes"
+     },
+     {
+      "summary": "Notice of Open Beta",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented in open beta. No changes were made to the API contract, only\nvisibility and stage updates.",
+      "endpoint": "POST /companies/{company_id}/tax/codes/bulk_create",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-create-tax-codes"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint has graduated from open beta to general availability (GA).\nNo changes were made to the API contract, only the stage update.",
+      "endpoint": "POST /companies/{company_id}/tax/codes/bulk_create",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-create-tax-codes"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/tax/codes/bulk_update": {
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "bulk",
+    "summary": "Bulk Update Tax Codes",
+    "description": "Bulk Update Tax Codes for a given company",
+    "tags": [
+     "Tax Codes"
+    ],
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Tax Codes Bulk Update",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tax_code": {
+           "type": "object",
+           "description": "Tax Code fields",
+           "required": [
+            "id"
+           ],
+           "properties": {
+            "id": {
+             "type": "string",
+             "description": "Tax Code ID",
+             "example": "12"
+            },
+            "code": {
+             "type": "string",
+             "description": "Tax Code Name",
+             "example": "NEW-CODE-1"
+            },
+            "description": {
+             "type": "string",
+             "description": "Tax Code Description",
+             "example": "New Description 1"
+            },
+            "archived": {
+             "type": "boolean",
+             "description": "Tax Code Archived",
+             "example": false
+            },
+            "rate": {
+             "type": "object",
+             "description": "Tax code rate. Optional for tax groups: when omitted on a composition\nupdate or conversion, the group rate is set to the sum of its component\nrates. When provided, it must equal that sum or the item is rejected.\nA component rate change without the parent group in the request updates\nthe parent group rate to the new component sum.",
+             "properties": {
+              "rate": {
+               "type": "string",
+               "description": "Tax Code Rate Value",
+               "example": "20.0"
+              },
+              "invoice_tax_application": {
+               "type": "string",
+               "enum": [
+                "NET",
+                "GROSS",
+                "NONE"
+               ],
+               "description": "Tax Code Invoice Tax Application. Must be NET or GROSS for plain codes\nand NONE for group tax codes. GROSS and NONE are accepted only when the\ncompany is on the new tax experience. When omitted on a rate write, defaults\nto NET for plain codes and NONE for groups. Legacy companies must omit this\nfield or send NET.",
+               "example": "GROSS"
+              },
+              "effective_start_date": {
+               "type": "string",
+               "format": "date-time",
+               "description": "Optional ISO 8601 datetime when this new rate becomes effective (e.g. '2023-01-01T00:00:00Z'). Omit to apply the rate immediately. When set, the current rate stays in effect until this datetime. Requires the `financials.tax.support_rate_schedule` feature flag to be enabled. Not valid for group tax codes — future rates cannot be created directly on groups.",
+               "example": "2023-01-01T00:00:00Z"
+              }
+             }
+            },
+            "is_group": {
+             "type": "boolean",
+             "description": "When true on a plain code, converts it to a group. Must be accompanied by\ncomponent_tax_code_ids. Requires the tax groups feature flag to be enabled.\nOmit or set to false for regular code updates.",
+             "example": true
+            },
+            "component_tax_code_ids": {
+             "type": "array",
+             "description": "Procore tax code IDs of the component tax codes that make up this group.\nOn an existing group, providing this field updates the composition (expires\nthe current version and creates a new one). Rate is optional; when omitted\nthe group rate is derived as the sum of the new component rates.\nWhen sent for a non-group without is_group: true, silently ignored.",
+             "items": {
+              "type": "integer"
+             },
+             "example": [
+              456,
+              789
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "title": "Company Tax Code Bulk Update Response",
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "succeeded": {
+             "type": "array",
+             "description": "Successfully updated tax codes ids",
+             "items": {
+              "type": "string"
+             }
+            },
+            "failed": {
+             "type": "array",
+             "description": "Tax codes that failed update",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Updated Tax Code ID",
+                "example": "12"
+               },
+               "reason": {
+                "type": "object",
+                "description": "Validation or processing errors",
+                "properties": {
+                 "details": {
+                  "type": "array",
+                  "items": {
+                   "type": "object",
+                   "properties": {
+                    "reason_code": {
+                     "type": "string"
+                    },
+                    "message": {
+                     "type": "string"
+                    },
+                    "source": {
+                     "type": "string"
+                    }
+                   }
+                  }
+                 },
+                 "message": {
+                  "type": "string"
+                 },
+                 "code": {
+                  "type": "string"
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           "required": [
+            "succeeded",
+            "failed"
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_update',\n  headers: {'content-type': 'application/json'},\n  body: [\n    {\n      tax_code: {\n        id: '12',\n        code: 'NEW-CODE-1',\n        description: 'New Description 1',\n        archived: false,\n        rate: {\n          rate: '20.0',\n          invoice_tax_application: 'GROSS',\n          effective_start_date: '2023-01-01T00:00:00Z'\n        },\n        is_group: true,\n        component_tax_code_ids: [456, 789]\n      }\n    }\n  ],\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"[{\\\"tax_code\\\":{\\\"id\\\":\\\"12\\\",\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"archived\\\":false,\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\",\\\"effective_start_date\\\":\\\"2023-01-01T00:00:00Z\\\"},\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[456,789]}}]\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_update\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_update \\\n  --header 'content-type: application/json' \\\n  --data '[{\"tax_code\":{\"id\":\"12\",\"code\":\"NEW-CODE-1\",\"description\":\"New Description 1\",\"archived\":false,\"rate\":{\"rate\":\"20.0\",\"invoice_tax_application\":\"GROSS\",\"effective_start_date\":\"2023-01-01T00:00:00Z\"},\"is_group\":true,\"component_tax_code_ids\":[456,789]}}]'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/bulk_update\"),\n    Content = new StringContent(\"[{\\\"tax_code\\\":{\\\"id\\\":\\\"12\\\",\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"archived\\\":false,\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\",\\\"effective_start_date\\\":\\\"2023-01-01T00:00:00Z\\\"},\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[456,789]}}]\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Company Bulk Update Tax Codes endpoint",
+      "description": "Add Company Bulk Update Tax Codes endpoint to update multiple tax codes.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-01-21",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     },
+     {
+      "summary": "Add `is_group` and `component_tax_code_ids` fields to Bulk Update Tax Codes endpoint",
+      "description": "Add support for tax group operations via the bulk update endpoint.\n- `is_group` — When true on a plain code, converts it to a group (requires\n  component_tax_code_ids and the financials.tax.enable_tax_groups feature flag).\n- `component_tax_code_ids` — Array of Procore tax code IDs specifying the group's\n  components. On an existing group, updates the composition (expires the current\n  version and creates a new one); requires rate to be provided alongside.\n  When sent for a non-group without is_group: true, silently ignored (keep-as-code).\nNon-group items (component rate updates) are processed before group items in the\nsame request to ensure component rates are committed before composition validation.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-03-18",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     },
+     {
+      "summary": "Add `rate.effective_start_date` field to Bulk Update Tax Codes endpoint",
+      "description": "Add optional `rate.effective_start_date` (ISO 8601 datetime) on the Bulk Update Tax Codes\nrequest body to schedule a future rate. Omit the field to apply the new rate immediately.\nRequires the financials.tax.support_rate_schedule feature flag to be active.\nNot valid for group tax codes — future rates cannot be created directly on groups.\nTimeline placement, locking, and duplicate-rate idempotency match the tax rates create path.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     },
+     {
+      "summary": "Derive tax group rates and cascade component rate changes on Bulk Update Tax Codes",
+      "description": "For tax groups, `rate` is no longer required when converting a code to a\ngroup or when updating `component_tax_code_ids`. When omitted, the group\nrate is set to the sum of its component rates. When provided, it must\nequal that sum or the item is rejected.\nUpdating a component's rate no longer fails the item with\n`component_rate_update_invalidates_group`. The parent group's rate is\nupdated to the new component sum, including when the parent group is not\nin the request.       Non-group items are still processed before group items\nin the same request.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-06",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     },
+     {
+      "summary": "Notice of Open Beta",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented in open beta. No changes were made to the API contract, only\nvisibility and stage updates.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint has graduated from open beta to general availability (GA).\nNo changes were made to the API contract, only the stage update.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/bulk_update",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#bulk-update-tax-codes"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
+  "/rest/v2.0/companies/{company_id}/tax/codes/{id}": {
+   "patch": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "x-endpoint-type": "mutation",
+    "summary": "Update Tax Code",
+    "description": "Update Tax Code for a given company",
+    "tags": [
+     "Tax Codes"
+    ],
+    "parameters": [
+     {
+      "name": "company_id",
+      "in": "path",
+      "description": "Unique identifier for the company.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "description": "Unique identifier for Tax Code.",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "Tax Code Update",
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "description": "Tax Code Name",
+          "example": "NEW-CODE-1"
+         },
+         "description": {
+          "type": "string",
+          "description": "Tax Code Description",
+          "example": "New Description 1"
+         },
+         "archived": {
+          "type": "boolean",
+          "description": "Tax Code Archived",
+          "example": false
+         },
+         "rate": {
+          "type": "object",
+          "description": "Tax Code Rate",
+          "properties": {
+           "rate": {
+            "type": "string",
+            "description": "Tax Code Rate Value",
+            "example": "20.0"
+           },
+           "invoice_tax_application": {
+            "type": "string",
+            "enum": [
+             "NET",
+             "GROSS",
+             "NONE"
+            ],
+            "description": "Tax Code Invoice Tax Application. Must be NET or GROSS for plain codes\nand NONE for group tax codes. GROSS and NONE are accepted only when the\ncompany is on the new tax experience. When omitted on a rate write, defaults to\nNET for plain codes and NONE for groups. Legacy companies must omit this\nfield or send NET.",
+            "example": "GROSS"
+           },
+           "effective_start_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional ISO 8601 datetime when this new rate becomes effective (e.g. '2023-01-01T00:00:00Z'). Omit to apply the rate immediately. When set, the current rate stays in effect until this datetime. Requires the `financials.tax.support_rate_schedule` feature flag to be enabled. Not valid for group tax codes — future rates cannot be created directly on groups.",
+            "example": "2023-01-01T00:00:00Z"
+           }
+          }
+         },
+         "display_in_budget": {
+          "type": "boolean",
+          "description": "Whether the tax code should be displayed in budget views. This field can be updated even if the tax code is currently in use.",
+          "example": true
+         },
+         "component_tax_code_ids": {
+          "type": "array",
+          "description": "IDs of the component tax codes that make up this group. Replaces the existing composition. Only valid for group tax codes. Requires the `financials.tax.enable_tax_groups` feature flag to be enabled.",
+          "items": {
+           "type": "integer"
+          },
+          "example": [
+           101,
+           102
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "description": "Bad Request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Internal Server Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Unexpected error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'PATCH',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/%7Bid%7D',\n  headers: {'content-type': 'application/json'},\n  body: {\n    code: 'NEW-CODE-1',\n    description: 'New Description 1',\n    archived: false,\n    rate: {\n      rate: '20.0',\n      invoice_tax_application: 'GROSS',\n      effective_start_date: '2023-01-01T00:00:00Z'\n    },\n    display_in_budget: true,\n    is_group: true,\n    component_tax_code_ids: [101, 102]\n  },\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"archived\\\":false,\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\",\\\"effective_start_date\\\":\\\"2023-01-01T00:00:00Z\\\"},\\\"display_in_budget\\\":true,\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[101,102]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"PATCH\", \"/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/%7Bid%7D\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request PATCH \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/%7Bid%7D \\\n  --header 'content-type: application/json' \\\n  --data '{\"code\":\"NEW-CODE-1\",\"description\":\"New Description 1\",\"archived\":false,\"rate\":{\"rate\":\"20.0\",\"invoice_tax_application\":\"GROSS\",\"effective_start_date\":\"2023-01-01T00:00:00Z\"},\"display_in_budget\":true,\"is_group\":true,\"component_tax_code_ids\":[101,102]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Patch,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/tax/codes/%7Bid%7D\"),\n    Content = new StringContent(\"{\\\"code\\\":\\\"NEW-CODE-1\\\",\\\"description\\\":\\\"New Description 1\\\",\\\"archived\\\":false,\\\"rate\\\":{\\\"rate\\\":\\\"20.0\\\",\\\"invoice_tax_application\\\":\\\"GROSS\\\",\\\"effective_start_date\\\":\\\"2023-01-01T00:00:00Z\\\"},\\\"display_in_budget\\\":true,\\\"is_group\\\":true,\\\"component_tax_code_ids\\\":[101,102]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Add Company Update Tax Code endpoint",
+      "description": "Add Company Update Tax Code endpoint to update a tax code.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2025-04-17",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     },
+     {
+      "summary": "Add display_in_budget field to Update Tax Code endpoint",
+      "description": "Add display_in_budget field to Update Tax Code endpoint request body and response.\nThis field controls whether the tax code should be displayed in budget views.\nThe field can be updated even if the tax code is currently in use.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-02-02",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     },
+     {
+      "summary": "Add `component_tax_code_ids` field to Update Tax Code endpoint",
+      "description": "Add `component_tax_code_ids` array to update the member tax codes of an existing group.\nRequires the financials.tax.enable_tax_groups feature flag to be active.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-03-10",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     },
+     {
+      "summary": "Add `rate.effective_start_date` field to Update Tax Code endpoint",
+      "description": "Add optional `rate.effective_start_date` (ISO 8601 datetime) on the Update Tax Code\nrequest body to schedule a future rate. Omit the field to apply the new rate immediately.\nRequires the financials.tax.support_rate_schedule feature flag to be active.\nNot valid for group tax codes — future rates cannot be created directly on groups.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "feature",
+      "breaking": false,
+      "datestamp": "2026-09-01",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     },
+     {
+      "summary": "Notice of Open Beta",
+      "description": "This endpoint was previously private and in pilot, and is now publicly\ndocumented in open beta. No changes were made to the API contract, only\nvisibility and stage updates.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     },
+     {
+      "summary": "Notice of General Availability",
+      "description": "This endpoint has graduated from open beta to general availability (GA).\nNo changes were made to the API contract, only the stage update.",
+      "endpoint": "PATCH /companies/{company_id}/tax/codes/{id}",
+      "type": "refinement",
+      "breaking": false,
+      "datestamp": "2026-09-23",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "tax-codes?version=2.0#update-tax-code"
+     }
+    ]
+   },
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    }
+   ],
+   "x-compliance-level": "partial"
+  },
   "/rest/v1.0/tax_codes": {
    "parameters": [
     {
@@ -44,7 +3438,7 @@
      "exposure": "public"
     },
     "summary": "List Tax Codes",
-    "description": "Return a list of all Tax Codes for a given Company\n\nWhen tax suport is enabled in Procore you can associate line items\nwith a specific Tax Code. The Tax Code (sometimes known as a Tax Group)\ndetermines the tax rate to be applied to the line item for each Tax Type\ndefined in Procore (Note that presently Procore only supports a single\nTax Type per company).\n\nYou may define as many Tax Codes as required. Through the web interface, a\nProcore admin user may identify one of these tax codes as the default\nvalue to be shown when creating new line items.",
+    "description": "Lists the company's active and archived tax codes with each code's rate in effect now; codes with no rate in effect now are omitted. A tax code (older Procore docs call it a tax group) sets the tax rate a line item takes; it is not the same as a v2.0 tax group, which combines several codes. Requires company admin access, supports no filters or tax group data, and does not filter by project allow list (use v2.0 tax code endpoints for filtering, groups, or project scope).",
     "tags": [
      "Tax"
     ],
@@ -60,7 +3454,7 @@
      {
       "name": "per_page",
       "in": "query",
-      "description": "Expect number of items in response. min: 1, max: 100",
+      "description": "Elements per page. Defaults to 10 (min: 1, max: 100).",
       "required": false,
       "schema": {
        "type": "integer"
@@ -125,7 +3519,7 @@
            "rate1": {
             "type": "number",
             "format": "float",
-            "description": "Rate to apply for first Tax Type",
+            "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
             "example": 10
            },
            "archived": {
@@ -309,7 +3703,7 @@
            "rate1": {
             "type": "number",
             "format": "float",
-            "description": "Rate to apply for first Tax Type",
+            "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
             "example": 10
            },
            "archived": {
@@ -366,7 +3760,7 @@
           "rate1": {
            "type": "number",
            "format": "float",
-           "description": "Rate to apply for first Tax Type",
+           "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
            "example": 10
           },
           "archived": {
@@ -566,7 +3960,7 @@
      "exposure": "public"
     },
     "summary": "Show Tax Code",
-    "description": "Show detailed information for a specific Tax Code",
+    "description": "Returns one tax code with its rate in effect now; returns 404 if the code does not exist or has no rate in effect now. Requires company admin access.",
     "tags": [
      "Tax"
     ],
@@ -606,7 +4000,7 @@
           "rate1": {
            "type": "number",
            "format": "float",
-           "description": "Rate to apply for first Tax Type",
+           "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
            "example": 10
           },
           "archived": {
@@ -663,6 +4057,38 @@
      },
      "403": {
       "description": "Forbidden",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "code": {
+           "type": "integer",
+           "format": "int32"
+          },
+          "message": {
+           "type": "string"
+          },
+          "fields": {
+           "type": "string"
+          },
+          "reason": {
+           "description": "A human-readable code providing additional detail on the cause of the error.",
+           "type": "string"
+          },
+          "error": {
+           "description": "Description of the error thrown.",
+           "type": "string",
+           "example": "Invalid Token",
+           "nullable": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
       "content": {
        "application/json": {
         "schema": {
@@ -786,7 +4212,7 @@
            "rate1": {
             "type": "number",
             "format": "float",
-            "description": "Rate to apply for first Tax Type",
+            "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
             "example": 10
            },
            "archived": {
@@ -843,7 +4269,7 @@
           "rate1": {
            "type": "number",
            "format": "float",
-           "description": "Rate to apply for first Tax Type",
+           "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
            "example": 10
           },
           "archived": {
@@ -1066,7 +4492,7 @@
             "rate1": {
              "type": "number",
              "format": "float",
-             "description": "Rate to apply for first Tax Type",
+             "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
              "example": 10
             },
             "archived": {
@@ -1129,7 +4555,7 @@
              "rate1": {
               "type": "number",
               "format": "float",
-              "description": "Rate to apply for first Tax Type",
+              "description": "Rate of the tax code, as a percentage (for example, 10 is 10%).",
               "example": 10
              },
              "archived": {

@@ -58,13 +58,15 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Sorting criteria in minus-based order format. Default sort order is ascending. Multiple sort criteria can be provided in CSV format, for example: sort=file_name,-modified_at.",
+      "description": "Sorting criteria. Prefix a field with - for descending order; without the prefix the order is ascending. Pass one field, or several separated by commas, in priority order. file_name, then -modified_at, sorts by file_name ascending and modified_at descending. Defaults to -modified_at when omitted.",
       "required": false,
       "schema": {
        "type": "string",
        "enum": [
         "file_name",
-        "modified_at"
+        "modified_at",
+        "-file_name",
+        "-modified_at"
        ]
       }
      },
@@ -207,7 +209,7 @@
              },
              "file_download_url": {
               "type": "string",
-              "description": "Download URL for the attachment. Only populated when fetching a single attachment by ID or via bulk attachment APIs"
+              "description": "Download URL for the attachment. Only returned by List All Attachments and Show Attachment. Omitted from per-asset attachment lists, Create Attachments and Update Attachment responses, and omitted when the URL cannot be resolved."
              },
              "is_company_attachment": {
               "type": "boolean"
@@ -220,11 +222,11 @@
              },
              "asset_id": {
               "type": "string",
-              "description": "Asset ID this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset ID this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_code": {
               "type": "string",
-              "description": "Asset code this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset code this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_type_id": {
               "type": "string",
@@ -349,14 +351,17 @@
          "type": "object",
          "properties": {
           "attachment_type_id": {
-           "type": "string"
+           "type": "string",
+           "minLength": 1
           },
           "file_name": {
-           "type": "string"
+           "type": "string",
+           "minLength": 1
           },
           "attachment_file_id": {
            "type": "string",
-           "description": "For attachment_source:\n- LOCAL_FILE_UPLOAD: attachment_file_id is the FAS ID.\n- DOCUMENTS: attachment_file_id is the document ID.\n- DRAWINGS: attachment_file_id is the drawing revision ID, but internally we store the drawing ID to always get the latest version.\n- PHOTOS: attachment_file_id is the photo ID.\n- PDM: attachment_file_id is the PDM document revision ID."
+           "description": "For attachment_source:\n- LOCAL_FILE_UPLOAD: attachment_file_id is the FAS ID.\n- DOCUMENTS: attachment_file_id is the document ID.\n- DRAWINGS: attachment_file_id is the drawing revision ID, but internally we store the drawing ID to always get the latest version.\n- PHOTOS: attachment_file_id is the photo ID.\n- PDM: attachment_file_id is the PDM document revision ID.",
+           "minLength": 1
           },
           "description": {
            "type": "string"
@@ -468,7 +473,7 @@
              },
              "file_download_url": {
               "type": "string",
-              "description": "Download URL for the attachment. Only populated when fetching a single attachment by ID or via bulk attachment APIs"
+              "description": "Download URL for the attachment. Only returned by List All Attachments and Show Attachment. Omitted from per-asset attachment lists, Create Attachments and Update Attachment responses, and omitted when the URL cannot be resolved."
              },
              "is_company_attachment": {
               "type": "boolean"
@@ -481,11 +486,11 @@
              },
              "asset_id": {
               "type": "string",
-              "description": "Asset ID this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset ID this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_code": {
               "type": "string",
-              "description": "Asset code this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset code this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_type_id": {
               "type": "string",
@@ -712,7 +717,7 @@
             },
             "file_download_url": {
              "type": "string",
-             "description": "Download URL for the attachment. Only populated when fetching a single attachment by ID or via bulk attachment APIs"
+             "description": "Download URL for the attachment. Only returned by List All Attachments and Show Attachment. Omitted from per-asset attachment lists, Create Attachments and Update Attachment responses, and omitted when the URL cannot be resolved."
             },
             "is_company_attachment": {
              "type": "boolean"
@@ -725,11 +730,11 @@
             },
             "asset_id": {
              "type": "string",
-             "description": "Asset ID this attachment belongs to. Only populated in bulk attachment list responses."
+             "description": "Asset ID this attachment belongs to. Omitted for asset-type-level attachments."
             },
             "asset_code": {
              "type": "string",
-             "description": "Asset code this attachment belongs to. Only populated in bulk attachment list responses."
+             "description": "Asset code this attachment belongs to. Omitted for asset-type-level attachments."
             },
             "asset_type_id": {
              "type": "string",
@@ -802,7 +807,7 @@
      "asset-attachment-controller"
     ],
     "summary": "Update Attachment",
-    "description": "Updates a specific attachment. Updatable fields: attachment_type_id.",
+    "description": "Updates a specific attachment. The only updatable field is attachment_type_id. Send a JSON Patch array, for example [{\"op\": \"replace\", \"path\": \"/attachment_type_id\", \"value\": \"ATTACHMENT_TYPE_ID\"}]. Changing any other field is rejected.",
     "operationId": "patchAttachment",
     "parameters": [
      {
@@ -971,7 +976,7 @@
             },
             "file_download_url": {
              "type": "string",
-             "description": "Download URL for the attachment. Only populated when fetching a single attachment by ID or via bulk attachment APIs"
+             "description": "Download URL for the attachment. Only returned by List All Attachments and Show Attachment. Omitted from per-asset attachment lists, Create Attachments and Update Attachment responses, and omitted when the URL cannot be resolved."
             },
             "is_company_attachment": {
              "type": "boolean"
@@ -984,11 +989,11 @@
             },
             "asset_id": {
              "type": "string",
-             "description": "Asset ID this attachment belongs to. Only populated in bulk attachment list responses."
+             "description": "Asset ID this attachment belongs to. Omitted for asset-type-level attachments."
             },
             "asset_code": {
              "type": "string",
-             "description": "Asset code this attachment belongs to. Only populated in bulk attachment list responses."
+             "description": "Asset code this attachment belongs to. Omitted for asset-type-level attachments."
             },
             "asset_type_id": {
              "type": "string",
@@ -1117,13 +1122,15 @@
      {
       "name": "sort",
       "in": "query",
-      "description": "Sorting criteria in minus-based order format. Default sort order is ascending. Multiple sort criteria can be provided in CSV format, for example: sort=file_name,-modified_at.",
+      "description": "Sorting criteria. Prefix a field with - for descending order; without the prefix the order is ascending. Pass one field, or several separated by commas, in priority order. file_name, then -modified_at, sorts by file_name ascending and modified_at descending. Defaults to -modified_at when omitted.",
       "required": false,
       "schema": {
        "type": "string",
        "enum": [
         "file_name",
-        "modified_at"
+        "modified_at",
+        "-file_name",
+        "-modified_at"
        ]
       }
      },
@@ -1266,7 +1273,7 @@
              },
              "file_download_url": {
               "type": "string",
-              "description": "Download URL for the attachment. Only populated when fetching a single attachment by ID or via bulk attachment APIs"
+              "description": "Download URL for the attachment. Only returned by List All Attachments and Show Attachment. Omitted from per-asset attachment lists, Create Attachments and Update Attachment responses, and omitted when the URL cannot be resolved."
              },
              "is_company_attachment": {
               "type": "boolean"
@@ -1279,11 +1286,11 @@
              },
              "asset_id": {
               "type": "string",
-              "description": "Asset ID this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset ID this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_code": {
               "type": "string",
-              "description": "Asset code this attachment belongs to. Only populated in bulk attachment list responses."
+              "description": "Asset code this attachment belongs to. Omitted for asset-type-level attachments."
              },
              "asset_type_id": {
               "type": "string",
@@ -1429,8 +1436,7 @@
           ],
           "items": {
            "type": "string",
-           "description": "List of attachment IDs to delete. Required when select_all is false.",
-           "example": "[\"ATT_001\",\"ATT_002\"]"
+           "example": "ATT_001"
           }
          },
          "select_all": {
@@ -1447,8 +1453,7 @@
           ],
           "items": {
            "type": "string",
-           "description": "List of attachment IDs to exclude from deletion. Only applicable when select_all is true.",
-           "example": "[\"ATT_003\"]"
+           "example": "ATT_003"
           }
          }
         }

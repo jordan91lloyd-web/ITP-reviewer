@@ -18,13 +18,16 @@
  "paths": {
   "/rest/v1.0/budget_view_snapshots/{budget_view_snapshot_id}/detail_rows": {
    "get": {
+    "deprecated": true,
+    "x-deprecated-at": "2026-09-28",
+    "x-sunset": "2027-09-30",
     "x-doc": {
      "visibility": "public",
      "stage": "ga",
      "exposure": "public"
     },
     "summary": "List Budget View Snapshot Detail Rows",
-    "description": "Returns a list of all budget view snapshots detail rows for project status and ad hoc types.\n\nNote: In addition to all the fields outlined in the response, there will be an additional key for each visible\nsource and formula column created for the particular budget view. As well, when using a Forecasting View ID, additional keys\nwill be visible that give calculated forecasts for each month, as defined by the Advanced Forecasting Tool.",
+    "description": "**Deprecated.** This endpoint is deprecated and will be removed on 2027-09-30. Use `GET /rest/v2.0/companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows` with the `source_snapshot_id` query parameter instead — see [Budget Detail Rows (v2.0)](https://developers.procore.com/reference/rest/budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget). Column metadata for the v2.0 response (labels, types, formats) comes from [Budget View (v2.0)](https://developers.procore.com/reference/rest/budget-view?version=2.0#get-a-budget-view).\n\nReturns a list of all budget view snapshots detail rows for project status and ad hoc types.\n\nNote: In addition to all the fields outlined in the response, there will be an additional key for each visible\nsource and formula column created for the particular budget view. As well, when using a Forecasting View ID, additional keys\nwill be visible that give calculated forecasts for each month, as defined by the Advanced Forecasting Tool.",
     "tags": [
      "Budget View Snapshots"
     ],
@@ -405,6 +408,54 @@
              }
             }
            },
+           "forecast_remainder": {
+            "type": "string",
+            "format": "float",
+            "nullable": true,
+            "description": "Forecasting views only. The part of the spreadable column's value that is not yet allocated to a month in the spread. When an actuals column is configured, its value is subtracted from the spreadable value first. Formatted with two decimals. Null when the spreadable column has no value for this row. Present only on rows that have a forecast spread.",
+            "example": "314500.00"
+           },
+           "forecast_remainder_percentage": {
+            "type": "string",
+            "format": "float",
+            "description": "Forecasting views only. The remainder as a percentage of the amount being spread, formatted with six decimals. Present only when the project uses percentage-based forecasting and `forecast_remainder` is not null.",
+            "example": "25.500000"
+           },
+           "spread_{month}_{year}": {
+            "type": "object",
+            "description": "Forecasting views only. This is a placeholder name: the literal string is never returned. A row has one key like this for each month of its forecast spread. The key is `spread_`, the lowercase English month name, an underscore, and the four-digit year, for example `spread_march_2025` or `spread_april_2025`. The month name is never abbreviated and is not translated.\nThe keys are dynamic. They depend on the budget line item's start date, end date, and curve, so different rows in one response can have different keys, and a row without a forecast spread has none. A spread starts at the later of the current month (in the project's time zone) and the line item's start date, so earlier months are not returned. Views that are not forecasting views never return these keys. Use `position` to order the months of a row.",
+            "properties": {
+             "amount": {
+              "type": "string",
+              "format": "float",
+              "nullable": true,
+              "description": "Forecast amount for the month, formatted with two decimals.",
+              "example": "20000.00"
+             },
+             "id": {
+              "type": "integer",
+              "nullable": true,
+              "description": "ID of the saved monthly period. Null when the amount is calculated from the curve and no monthly period is saved. Saved periods exist for manual spreads.",
+              "example": 740168
+             },
+             "position": {
+              "type": "integer",
+              "description": "Zero-based position of the month within this row's spread.",
+              "example": 0
+             },
+             "percentage": {
+              "type": "string",
+              "format": "float",
+              "description": "Share of the amount being spread that falls in this month, formatted with six decimals. Present only when the project uses percentage-based forecasting.",
+              "example": "6.360000"
+             }
+            },
+            "example": {
+             "amount": "20000.00",
+             "id": 740168,
+             "position": 0
+            }
+           },
            "currency_configuration": {
             "type": "object",
             "description": "Currency in which this row's monetary amounts are denominated.",
@@ -625,6 +676,23 @@
       "type": "feature",
       "breaking": false,
       "datestamp": "2023-09-11",
+      "versions": [
+       "1.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "budget-view-snapshot-detail-rows?version=1.0#list-budget-view-snapshot-detail-rows"
+     },
+     {
+      "summary": "Notice of Deprecation",
+      "description": "This endpoint is deprecated and will be removed on 2027-09-30.\nUse GET /rest/v2.0/companies/{company_id}/projects/{project_id}/budget_views/{budget_view_id}/detail_rows\nwith the source_snapshot_id query parameter as a replacement.\nSee https://developers.procore.com/reference/rest/budget-detail-rows?version=2.0#get-detail-rows-for-a-projects-budget",
+      "endpoint": "GET /budget_view_snapshots/{budget_view_snapshot_id}/detail_rows",
+      "type": "deprecated",
+      "breaking": false,
+      "datestamp": "2026-09-28",
       "versions": [
        "1.0"
       ],

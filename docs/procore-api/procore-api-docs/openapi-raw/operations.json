@@ -27,7 +27,7 @@
      "exposure": "public"
     },
     "summary": "List Operations",
-    "description": "List all asynchronous operations for the company. Non-admin users only see operations they created, unless the request is filtered to a company-readable operation type (for example `bulk_create_and_initialize_projects`) \u2014 either directly via `operation_type` or via `parent_id` \u2014 in which case matching operations are returned with a restricted payload that omits `result`, `error`, and `created_by_id`.",
+    "description": "List all asynchronous operations for the company. Non-admin users only see operations they created, unless the request is filtered to a company-readable operation type (for example `bulk_create_and_initialize_projects`) — either directly via `operation_type` or via `parent_id` — in which case matching operations are returned with a restricted payload that omits `result`, `error`, and `created_by_id`.",
     "tags": [
      "Operations"
     ],
@@ -42,7 +42,7 @@
       }
      },
      {
-      "name": "filters[operation_type]",
+      "name": "operation_type",
       "in": "query",
       "description": "Return operations of the specified type.",
       "required": false,
@@ -51,9 +51,9 @@
       }
      },
      {
-      "name": "filters[started_after]",
+      "name": "started_after",
       "in": "query",
-      "description": "Return operations that started after the started_after time.",
+      "description": "Return operations that started after this timestamp.",
       "required": false,
       "schema": {
        "type": "string",
@@ -61,9 +61,9 @@
       }
      },
      {
-      "name": "filters[started_before]",
+      "name": "started_before",
       "in": "query",
-      "description": "Return operations that started before the started_before time.",
+      "description": "Return operations that started before this timestamp.",
       "required": false,
       "schema": {
        "type": "string",
@@ -71,7 +71,7 @@
       }
      },
      {
-      "name": "filters[status]",
+      "name": "status",
       "in": "query",
       "description": "Return operations with the specified status.",
       "required": false,
@@ -81,8 +81,19 @@
         "created",
         "in_progress",
         "done",
-        "failed"
+        "failed",
+        "partial_done",
+        "cancelled"
        ]
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "description": "Return operations associated with the specified project.",
+      "required": false,
+      "schema": {
+       "type": "string"
       }
      },
      {
@@ -146,10 +157,10 @@
          "properties": {
           "data": {
            "type": "array",
-           "description": "Operation details",
+           "description": "Asynchronous operations matching the request filters.",
            "items": {
             "type": "object",
-            "description": "Operation details",
+            "description": "Asynchronous operation summary for list responses.",
             "properties": {
              "id": {
               "type": "string",
@@ -158,58 +169,60 @@
              },
              "operation_type": {
               "type": "string",
-              "description": "Operation type",
+              "description": "Kind of asynchronous work this operation performs.",
               "example": "create_and_initialize_project"
              },
              "started_at": {
               "type": "string",
-              "description": "Time that the operation started",
+              "description": "Timestamp when the operation started. Null if it has not started.",
               "format": "date-time",
               "example": "2024-08-12T08:40:51Z",
               "nullable": true
              },
              "completed_at": {
               "type": "string",
-              "description": "Time that the operation completed",
+              "description": "Timestamp when the operation finished. Null if it has not completed.",
               "format": "date-time",
               "example": "2024-08-12T08:40:51Z",
               "nullable": true
              },
              "status": {
               "type": "string",
-              "description": "Operation status",
+              "description": "Lifecycle state of the operation.",
               "enum": [
                "created",
                "in_progress",
                "done",
-               "failed"
+               "failed",
+               "partial_done",
+               "cancelled"
               ]
              },
              "error": {
-              "description": "Error message if operation failed",
+              "description": "Failure details when the operation failed. Null otherwise.",
               "type": "object",
               "properties": {
                "message": {
                 "type": "string",
-                "description": "Error message",
+                "description": "Human-readable failure message.",
                 "example": "Item not found"
                }
               },
               "nullable": true
              },
              "result": {
-              "description": "Operation-specific result.  See the initiating API for details on the result format.",
+              "description": "Operation-specific result. See the initiating API for the result format.",
               "type": "object",
               "nullable": true
              },
              "context": {
-              "description": "Opaque internal context information for the operation.",
+              "description": "Opaque internal context for the operation.",
               "type": "object",
               "nullable": true
              },
              "created_by_id": {
               "type": "string",
-              "description": "User ID of the user who created the operation",
+              "description": "Login information ID of the user who created the operation.",
               "example": "123456",
               "nullable": true
              },
@@ -247,7 +260,7 @@
                },
                "row_index": {
                 "type": "integer",
-                "description": "Zero-based position of this row in the original bulk-create upload. Present on failed create_and_initialize_project children so clients can label the row and restore upload order. Children are not created in upload order \u2014 pre-flight rejects are inserted after executed rows \u2014 so created_at is not a substitute.",
+                "description": "Zero-based position of this row in the original bulk-create upload. Present on failed create_and_initialize_project children so clients can label the row and restore upload order. Children are not created in upload order — pre-flight rejects are inserted after executed rows — so created_at is not a substitute.",
                 "example": 0,
                 "nullable": true
                }
@@ -425,22 +438,22 @@
      {
       "id": "node_request",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations',\n  qs: {\n    parent_id: 'SOME_STRING_VALUE',\n    'filters[operation_type]': 'SOME_STRING_VALUE',\n    'filters[started_after]': 'SOME_STRING_VALUE',\n    'filters[started_before]': 'SOME_STRING_VALUE',\n    'filters[status]': 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'GET',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations',\n  qs: {\n    parent_id: 'SOME_STRING_VALUE',\n    operation_type: 'SOME_STRING_VALUE',\n    started_after: 'SOME_STRING_VALUE',\n    started_before: 'SOME_STRING_VALUE',\n    status: 'SOME_STRING_VALUE',\n    project_id: 'SOME_STRING_VALUE',\n    page: 'SOME_INTEGER_VALUE',\n    per_page: 'SOME_INTEGER_VALUE'\n  }\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&filters%5Boperation_type%5D=SOME_STRING_VALUE&filters%5Bstarted_after%5D=SOME_STRING_VALUE&filters%5Bstarted_before%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"GET\", \"/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&operation_type=SOME_STRING_VALUE&started_after=SOME_STRING_VALUE&started_before=SOME_STRING_VALUE&status=SOME_STRING_VALUE&project_id=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
       "title": "Curl",
-      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&filters%5Boperation_type%5D=SOME_STRING_VALUE&filters%5Bstarted_after%5D=SOME_STRING_VALUE&filters%5Bstarted_before%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
+      "content": "curl --request GET \\\n  --url 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&operation_type=SOME_STRING_VALUE&started_after=SOME_STRING_VALUE&started_before=SOME_STRING_VALUE&status=SOME_STRING_VALUE&project_id=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE'"
      },
      {
       "id": "csharp_httpclient",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&filters%5Boperation_type%5D=SOME_STRING_VALUE&filters%5Bstarted_after%5D=SOME_STRING_VALUE&filters%5Bstarted_before%5D=SOME_STRING_VALUE&filters%5Bstatus%5D=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Get,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/async_operations?parent_id=SOME_STRING_VALUE&operation_type=SOME_STRING_VALUE&started_after=SOME_STRING_VALUE&started_before=SOME_STRING_VALUE&status=SOME_STRING_VALUE&project_id=SOME_STRING_VALUE&page=SOME_INTEGER_VALUE&per_page=SOME_INTEGER_VALUE\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
@@ -607,7 +620,7 @@
          "properties": {
           "data": {
            "type": "object",
-           "description": "Operation details",
+           "description": "Asynchronous operation details for show responses, including sub-operations when present.",
            "properties": {
             "id": {
              "type": "string",
@@ -616,26 +629,26 @@
             },
             "operation_type": {
              "type": "string",
-             "description": "Operation type",
+             "description": "Kind of asynchronous work this operation performs.",
              "example": "create_and_initialize_project"
             },
             "started_at": {
              "type": "string",
-             "description": "Time that the operation started",
+             "description": "Timestamp when the operation started. Null if it has not started.",
              "format": "date-time",
              "example": "2024-08-12T08:40:51Z",
              "nullable": true
             },
             "completed_at": {
              "type": "string",
-             "description": "Time that the operation completed",
+             "description": "Timestamp when the operation finished. Null if it has not completed.",
              "format": "date-time",
              "example": "2024-08-12T08:40:51Z",
              "nullable": true
             },
             "status": {
              "type": "string",
-             "description": "Operation status",
+             "description": "Lifecycle state of the operation.",
              "enum": [
               "created",
               "in_progress",
@@ -646,31 +659,37 @@
              ]
             },
             "error": {
-             "description": "Error message if operation failed",
+             "description": "Failure details when the operation failed. Null otherwise.",
              "type": "object",
              "properties": {
               "message": {
                "type": "string",
-               "description": "Error message",
+               "description": "Human-readable failure message.",
                "example": "Item not found"
               }
              },
              "nullable": true
             },
             "result": {
-             "description": "Operation-specific result.  See the initiating API for details on the result format.",
+             "description": "Operation-specific result. See the initiating API for the result format.",
              "type": "object",
              "nullable": true
             },
             "context": {
-             "description": "Opaque internal context information for the operation.",
+             "description": "Opaque internal context for the operation.",
              "type": "object",
              "nullable": true
             },
             "created_by_id": {
              "type": "string",
-             "description": "User ID of the user who created the operation",
+             "description": "Login information ID of the user who created the operation.",
              "example": "123456",
+             "nullable": true
+            },
+            "project_id": {
+             "type": "string",
+             "description": "ID of the project the operation belongs to, if any.",
+             "example": "789",
              "nullable": true
             },
             "parent_id": {
@@ -701,7 +720,7 @@
               },
               "row_index": {
                "type": "integer",
-               "description": "Zero-based position of this row in the original bulk-create upload. Present on failed create_and_initialize_project children so clients can label the row and restore upload order. Children are not created in upload order \u2014 pre-flight rejects are inserted after executed rows \u2014 so created_at is not a substitute.",
+               "description": "Zero-based position of this row in the original bulk-create upload. Present on failed create_and_initialize_project children so clients can label the row and restore upload order. Children are not created in upload order — pre-flight rejects are inserted after executed rows — so created_at is not a substitute.",
                "example": 0,
                "nullable": true
               }
@@ -741,10 +760,10 @@
             },
             "sub_operations": {
              "type": "array",
-             "description": "Sub-operation details",
+             "description": "Child sub-operations that make up this operation, when present.",
              "items": {
               "type": "object",
-              "description": "Sub-operation details",
+              "description": "Child unit of work within a parent asynchronous operation.",
               "properties": {
                "id": {
                 "type": "string",
@@ -753,26 +772,26 @@
                },
                "sub_operation_type": {
                 "type": "string",
-                "description": "Sub-operation type",
+                "description": "Kind of work this sub-operation performs.",
                 "example": "directory_initializer"
                },
                "started_at": {
                 "type": "string",
-                "description": "Time that the sub-operation started",
+                "description": "Timestamp when the sub-operation started. Null if it has not started.",
                 "format": "date-time",
                 "example": "2024-08-12T08:40:51Z",
                 "nullable": true
                },
                "completed_at": {
                 "type": "string",
-                "description": "Time that the sub-operation completed",
+                "description": "Timestamp when the sub-operation finished. Null if it has not completed.",
                 "format": "date-time",
                 "example": "2024-08-12T08:40:51Z",
                 "nullable": true
                },
                "status": {
                 "type": "string",
-                "description": "Sub-operation status",
+                "description": "Lifecycle state of the sub-operation.",
                 "enum": [
                  "created",
                  "enqueued",
@@ -785,24 +804,24 @@
                 ]
                },
                "error": {
-                "description": "Error message if sub-operation failed",
+                "description": "Failure details when the sub-operation failed. Null otherwise.",
                 "type": "object",
                 "properties": {
                  "message": {
                   "type": "string",
-                  "description": "Error message",
+                  "description": "Human-readable failure message.",
                   "example": "Item not found"
                  }
                 },
                 "nullable": true
                },
                "result": {
-                "description": "Sub-operation-specific result.  See the initiating API for details on the result format.",
+                "description": "Sub-operation-specific result. See the initiating API for the result format.",
                 "type": "object",
                 "nullable": true
                },
                "context": {
-                "description": "Opaque internal context information for the sub-operation.",
+                "description": "Opaque internal context for the sub-operation.",
                 "type": "object",
                 "nullable": true
                }

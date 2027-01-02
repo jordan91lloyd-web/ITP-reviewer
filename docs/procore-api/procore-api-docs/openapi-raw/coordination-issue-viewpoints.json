@@ -66,7 +66,7 @@
      "Coordination Issues"
     ],
     "summary": "List coordination issue viewpoints (legacy + Model Manager, REST v2.0)",
-    "description": "**GET collection** \u2014 returns every viewpoint mapping on the issue. **Legacy** rows (join has\n`bim_viewpoint_id`) use **`BimViewpointBlueprint`** view **`:procore_v0_1`** \u2014 the **same** shape as\nthe **`viewpoints`** array on the coordination issue resource (`CoordinationIssueBlueprint` view\n`:extended_with_viewpoint_v0_1`): `camera_data`, `sections_data`, `redlines_data`, `snapshot`,\n`bim_file_id`, `uuid`, numeric `id`, etc.\n\n**MM-backed** rows (`viewpoint_uuid` only) are loaded in bulk from Model Manager\n(`POST .../bim/viewpoints/batch`) and appear as full MM viewpoint objects (same shape as\n`GET .../viewpoints/{uuid}` inner `data`).\n\nOrder follows the join table: `position`, then `created_at`. Pagination counts **join rows**, not\nonly legacy viewpoints.\n\nSupports pagination (`page`, `per_page`; default per page **10**, max **100** per\n`Rest::V2::ApplicationController` / `RestV2Pagination`).\n\nResponse headers may include `Per-Page`, `Total`, and `Link` (RFC 5988) for pagination.\n\n**502** if Model Manager returns 5xx while resolving MM-backed rows on this page.\n",
+    "description": "**GET collection** — returns every viewpoint mapping on the issue. **Legacy** rows (join has\n`bim_viewpoint_id`) use **`BimViewpointBlueprint`** view **`:procore_v0_1`** — the **same** shape as\nthe **`viewpoints`** array on the coordination issue resource (`CoordinationIssueBlueprint` view\n`:extended_with_viewpoint_v0_1`): `camera_data`, `sections_data`, `redlines_data`, `snapshot`,\n`bim_file_id`, `uuid`, numeric `id`, etc.\n\n**MM-backed** rows (`viewpoint_uuid` only) are loaded in bulk from Model Manager\n(`POST .../bim/viewpoints/batch`) and appear as full MM viewpoint objects (same shape as\n`GET .../viewpoints/{uuid}` inner `data`).\n\nOrder follows the join table: `position`, then `created_at`. Pagination counts **join rows**, not\nonly legacy viewpoints.\n\nSupports pagination (`page`, `per_page`; default per page **10**, max **100** per\n`Rest::V2::ApplicationController` / `RestV2Pagination`).\n\nResponse headers may include `Per-Page`, `Total`, and `Link` (RFC 5988) for pagination.\n\n**502** if Model Manager returns 5xx while resolving MM-backed rows on this page.\n",
     "parameters": [
      {
       "name": "view",
@@ -124,7 +124,7 @@
       "name": "viewpoint_format",
       "in": "query",
       "required": false,
-      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed \u2014 they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
+      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed — they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
       "schema": {
        "type": "string",
        "enum": [
@@ -137,7 +137,7 @@
     ],
     "responses": {
      "200": {
-      "description": "OK \u2014 merged viewpoint list or id list when `view=ids_only`",
+      "description": "OK — merged viewpoint list or id list when `view=ids_only`",
       "headers": {
        "Per-Page": {
         "description": "Number of items retrieved per page",
@@ -163,11 +163,11 @@
         "schema": {
          "oneOf": [
           {
-           "title": "Default \u2014 full viewpoint objects in data",
+           "title": "Default — full viewpoint objects in data",
            "description": "Unless `view=ids_only`, each `data[]` element is either a legacy `:procore_v0_1` object or a\nfull Model Manager viewpoint (see nested oneOf on `data.items`).\n",
            "allOf": [
             {
-             "title": "Coordination issue viewpoints index \u2014 full objects",
+             "title": "Coordination issue viewpoints index — full objects",
              "type": "object",
              "description": "Viewpoints for the issue in join-table order (`position`, then `created_at`). Pagination applies to\n`bim_viewpoints_coordination_issues` rows. Each element is either a legacy row from\n**`BimViewpointBlueprint`** view **`:procore_v0_1`** (same shape as coordination issue `viewpoints`) or a\nBIM MM `ResponsesViewpointResponse` object (same shape as MM show/batch items).\n",
              "required": [
@@ -719,11 +719,11 @@
            ]
           },
           {
-           "title": "view=ids_only \u2014 numeric id or UUID string per row",
+           "title": "view=ids_only — numeric id or UUID string per row",
            "description": "When query `view=ids_only` is set, `data` is only identifiers (integer legacy PK or MM UUID string),\nin join-table order.\n",
            "allOf": [
             {
-             "title": "Coordination issue viewpoints index \u2014 ids_only",
+             "title": "Coordination issue viewpoints index — ids_only",
              "type": "object",
              "required": [
               "data"
@@ -764,7 +764,7 @@
         },
         "examples": {
          "full_list_legacy_and_mm": {
-          "summary": "Default \u2014 full objects in data (legacy and/or MM per row)",
+          "summary": "Default — full objects in data (legacy and/or MM per row)",
           "description": "One element per join row, ordered by `position` then `created_at`. Legacy items match\ncoordination issue `viewpoints` (`BimViewpointBlueprint` :procore_v0_1); MM items match\nModel Manager `ResponsesViewpointResponse`.\n",
           "value": {
            "data": [
@@ -811,7 +811,7 @@
           }
          },
          "ids_only_query": {
-          "summary": "Query `view=ids_only` \u2014 numeric id or UUID string per row",
+          "summary": "Query `view=ids_only` — numeric id or UUID string per row",
           "value": {
            "data": [
             987654321,
@@ -1100,7 +1100,7 @@
       "application/json": {
        "schema": {
         "type": "object",
-        "description": "BIM MM `RequestsCreateViewpointRequest` fields plus **Procore-only** `bim_model_uuid` (required by\nmonolith validation; not sent as a top-level field to Model Manager).\n\nWhen **`payload` is omitted**, `ViewpointCreateViaModelManagerService` builds the MM payload from\n`camera_data`, `sections_data` (mapped to `clipping.planes`), `redlines_data` (mapped to `markup`),\n`visibility`, `render_mode`, and `name` only.\n\n**`primary` and `position`** affect the local `coordination_issue_bim_viewpoints` row, not the MM payload shape.\n\n**`bim_file_id`** and **`bim_view_folder_id`** are permitted by the controller but are **not** applied on the\nModel Manager strategy; include any file/folder data inside **`payload`** if Model Manager should receive it.\n\n**`snapshot_upload_uuid`** is consumed on the **legacy strategy only** (when `scene_id` / `bim_model_uuid` are\nomitted): it is forwarded to the BIM viewpoint creator, which attaches the uploaded image as a `ProstoreFile`\non the resulting `BimViewpoint`. The Model Manager strategy ignores this field \u2014 include snapshot data inside\n**`payload`** instead.\n",
+        "description": "BIM MM `RequestsCreateViewpointRequest` fields plus **Procore-only** `bim_model_uuid` (required by\nmonolith validation; not sent as a top-level field to Model Manager).\n\nWhen **`payload` is omitted**, `ViewpointCreateViaModelManagerService` builds the MM payload from\n`camera_data`, `sections_data` (mapped to `clipping.planes`), `redlines_data` (mapped to `markup`),\n`visibility`, `render_mode`, and `name` only.\n\n**`primary` and `position`** affect the local `coordination_issue_bim_viewpoints` row, not the MM payload shape.\n\n**`bim_file_id`** and **`bim_view_folder_id`** are permitted by the controller but are **not** applied on the\nModel Manager strategy; include any file/folder data inside **`payload`** if Model Manager should receive it.\n\n**`snapshot_upload_uuid`** is consumed on the **legacy strategy only** (when `scene_id` / `bim_model_uuid` are\nomitted): it is forwarded to the BIM viewpoint creator, which attaches the uploaded image as a `ProstoreFile`\non the resulting `BimViewpoint`. The Model Manager strategy ignores this field — include snapshot data inside\n**`payload`** instead.\n",
         "required": [
          "scene_id",
          "bim_model_uuid"
@@ -1431,7 +1431,7 @@
           ]
          },
          "camera_data": {
-          "description": "Used when top-level `payload` is absent \u2014 becomes `camera` in the MM payload. Send a JSON object or a JSON string\n(parsed server-side).\n",
+          "description": "Used when top-level `payload` is absent — becomes `camera` in the MM payload. Send a JSON object or a JSON string\n(parsed server-side).\n",
           "oneOf": [
            {
             "type": "object",
@@ -1443,7 +1443,7 @@
           ]
          },
          "redlines_data": {
-          "description": "Used when top-level `payload` is absent \u2014 becomes `markup` in the MM payload (object or JSON string).",
+          "description": "Used when top-level `payload` is absent — becomes `markup` in the MM payload (object or JSON string).",
           "oneOf": [
            {
             "type": "object",
@@ -1455,7 +1455,7 @@
           ]
          },
          "sections_data": {
-          "description": "Used when top-level `payload` is absent \u2014 parsed value is set on `clipping.planes` in the MM payload.\nModel Manager expects an array of clipping planes (`TypesClippingPlane`); object or JSON string is accepted and passed through after parse.\n",
+          "description": "Used when top-level `payload` is absent — parsed value is set on `clipping.planes` in the MM payload.\nModel Manager expects an array of clipping planes (`TypesClippingPlane`); object or JSON string is accepted and passed through after parse.\n",
           "oneOf": [
            {
             "type": "object",
@@ -1482,7 +1482,7 @@
          },
          "snapshot_upload_uuid": {
           "type": "string",
-          "description": "Upload UUID of a previously uploaded snapshot image (via `POST /rest/v1.0/projects/{project_id}/uploads`).\n**Legacy strategy:** the image is attached to the created `BimViewpoint` as a `ProstoreFile`; the snapshot URL\nis returned on subsequent reads. **Model Manager strategy:** ignored at the top level \u2014 include snapshot data\ninside `payload` instead.\n"
+          "description": "Upload UUID of a previously uploaded snapshot image (via `POST /rest/v1.0/projects/{project_id}/uploads`).\n**Legacy strategy:** the image is attached to the created `BimViewpoint` as a `ProstoreFile`; the snapshot URL\nis returned on subsequent reads. **Model Manager strategy:** ignored at the top level — include snapshot data\ninside `payload` instead.\n"
          },
          "primary": {
           "type": "boolean",
@@ -1550,12 +1550,12 @@
     },
     "responses": {
      "201": {
-      "description": "Created \u2014 body matches BIM MM `ViewpointResponseType1` (`data` = `ResponsesViewpointResponse`)",
+      "description": "Created — body matches BIM MM `ViewpointResponseType1` (`data` = `ResponsesViewpointResponse`)",
       "content": {
        "application/json": {
         "schema": {
          "type": "object",
-         "description": "BIM MM `ViewpointResponseType1` \u2014 success responses include `data`; `error` when MM uses error envelope.",
+         "description": "BIM MM `ViewpointResponseType1` — success responses include `data`; `error` when MM uses error envelope.",
          "required": [
           "data"
          ],
@@ -2273,6 +2273,23 @@
        "exposure": "public"
       },
       "link": "coordination-issue-viewpoints?version=2.0#create-a-model-manager-viewpoint-and-link-it-to-the-issue-rest-v20"
+     },
+     {
+      "summary": "An issue's first Model Manager viewpoint is primary when primary is not sent",
+      "description": "Creating a Model Manager viewpoint (with `scene_id` and `bim_model_uuid`) on a coordination issue that\nhas no primary viewpoint now makes it primary, even when the request omits `primary`. This matches\nlegacy viewpoint creation. When the issue already has a primary viewpoint, a viewpoint created without\n`primary: true` is not primary, as before.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues/{coordination_issue_id}/viewpoints",
+      "type": "fix",
+      "breaking": false,
+      "datestamp": "2026-12-14",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issue-viewpoints?version=2.0#create-a-model-manager-viewpoint-and-link-it-to-the-issue-rest-v20"
      }
     ]
    },
@@ -2334,7 +2351,7 @@
       "name": "viewpoint_format",
       "in": "query",
       "required": false,
-      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed \u2014 they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
+      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed — they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
       "schema": {
        "type": "string",
        "enum": [
@@ -2377,7 +2394,7 @@
     },
     "responses": {
      "200": {
-      "description": "OK \u2014 BIM MM `ViewpointResponseType2` (`data` array of `ResponsesViewpointResponse`)",
+      "description": "OK — BIM MM `ViewpointResponseType2` (`data` array of `ResponsesViewpointResponse`)",
       "content": {
        "application/json": {
         "schema": {
@@ -3162,6 +3179,424 @@
    },
    "x-compliance-level": "full"
   },
+  "/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{coordination_issue_id}/viewpoints/snapshot_files": {
+   "parameters": [
+    {
+     "name": "Procore-Company-Id",
+     "in": "header",
+     "description": "Unique company identifier associated with the Procore User Account.",
+     "required": true,
+     "schema": {
+      "type": "integer"
+     }
+    },
+    {
+     "name": "company_id",
+     "in": "path",
+     "description": "Unique identifier for the company.",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "project_id",
+     "in": "path",
+     "required": true,
+     "description": "Unique identifier for the project.",
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "coordination_issue_id",
+     "in": "path",
+     "required": true,
+     "description": "Coordination Issue ID",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "post": {
+    "x-doc": {
+     "visibility": "public",
+     "stage": "ga",
+     "exposure": "public"
+    },
+    "operationId": "copyCoordinationIssueViewpointSnapshots",
+    "tags": [
+     "Coordination Issues"
+    ],
+    "summary": "Copy Model Manager viewpoint snapshots into Prostore (REST v2.0, issue-scoped)",
+    "description": "Copies the snapshots of the issue's Model Manager viewpoints into the project as Prostore files, so\nthey can be attached to other items (for example with `prostore_file_ids`). Model Manager snapshots\nare stored in File Access Service behind presigned URLs that browsers cannot read.\n\nOnly Model Manager viewpoints mapped on this issue are copied; send `viewpoint_ids` to limit them,\nor omit it to copy all of them. Snapshot URLs are resolved from Model Manager, never from the request.\n\nCopies are reused: calling the endpoint again for the same snapshot returns the existing Prostore\nfile instead of creating a new one.\n\nA snapshot that cannot be copied (missing, not PNG/JPEG, larger than 25 MB, or download failure) is\nreported in its `error` field; the request still succeeds.\n",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "description": "Optional list of Model Manager viewpoint UUIDs whose snapshots should be copied. The server keeps only\nids that are Model Manager viewpoints on this issue. Omit `viewpoint_ids` to copy every Model Manager\nsnapshot on the issue.\n",
+        "properties": {
+         "viewpoint_ids": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "description": "Model Manager viewpoint UUIDs mapped on the issue"
+         }
+        }
+       },
+       "example": {
+        "viewpoint_ids": [
+         "248df4b7-aa70-47b8-a036-33ac447e668d"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK — one entry per Model Manager viewpoint processed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "description": "One entry per Model Manager viewpoint processed, with either the Prostore copy or the reason it could not be made.",
+           "items": {
+            "type": "object",
+            "required": [
+             "viewpoint_id"
+            ],
+            "properties": {
+             "viewpoint_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Model Manager viewpoint UUID",
+              "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+             },
+             "prostore_file": {
+              "type": "object",
+              "description": "Prostore copy of the viewpoint snapshot. Omitted when the copy could not be made.",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Prostore file ID; send it as a `prostore_file_ids` entry to attach the snapshot.",
+                "example": "7889253049"
+               },
+               "name": {
+                "type": "string",
+                "example": "viewpoint.jpeg"
+               },
+               "url": {
+                "type": "string",
+                "description": "URL to download the file",
+                "example": "https://storage.procore.com/viewpoint.jpeg"
+               },
+               "content_type": {
+                "type": "string",
+                "example": "image/jpeg"
+               }
+              }
+             },
+             "error": {
+              "type": "string",
+              "description": "Why the snapshot could not be copied. Present only when `prostore_file` is omitted.",
+              "example": "Model Manager returned no snapshot for this viewpoint"
+             }
+            }
+           }
+          }
+         }
+        },
+        "example": {
+         "data": [
+          {
+           "viewpoint_id": "248df4b7-aa70-47b8-a036-33ac447e668d",
+           "prostore_file": {
+            "id": "7889253049",
+            "name": "viewpoint.jpeg",
+            "url": "https://storage.procore.com/viewpoint.jpeg",
+            "content_type": "image/jpeg"
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden — requires view and create permission on coordination issues",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not Found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "502": {
+      "description": "Model Manager returned 5xx",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "error": {
+           "type": "object",
+           "properties": {
+            "code": {
+             "type": "string",
+             "description": "HTTP status in screaming snake case (like BAD_REQUEST)"
+            },
+            "message": {
+             "type": "string",
+             "description": "Human readable message describing error."
+            },
+            "details": {
+             "type": "array",
+             "description": "Additional information about the error.",
+             "items": {
+              "type": "object",
+              "required": [
+               "reason_code",
+               "message"
+              ],
+              "properties": {
+               "reason_code": {
+                "type": "string",
+                "description": "A machine-readable code that identifies the error specifically enough for the client to interpret what happened and take action.",
+                "example": "BLANK"
+               },
+               "message": {
+                "type": "string",
+                "description": "Human readable message",
+                "example": "Name can't be blank"
+               },
+               "source": {
+                "type": "string",
+                "description": "Source of the error",
+                "example": "name"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "x-code-samples": [
+     {
+      "id": "node_request",
+      "mimeType": "application/json",
+      "title": "Node.js",
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bcoordination_issue_id%7D/viewpoints/snapshot_files',\n  headers: {'Procore-Company-Id': 'SOME_STRING_VALUE', 'content-type': 'application/json'},\n  body: {viewpoint_ids: ['497f6eca-6276-4993-bfeb-53cbbbba6f08']},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+     },
+     {
+      "id": "python_python3",
+      "mimeType": "application/json",
+      "title": "Python3",
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"viewpoint_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]}\"\n\nheaders = {\n    'Procore-Company-Id': \"SOME_STRING_VALUE\",\n    'content-type': \"application/json\"\n    }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bcoordination_issue_id%7D/viewpoints/snapshot_files\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+     },
+     {
+      "id": "shell_curl",
+      "mimeType": "application/json",
+      "title": "Curl",
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bcoordination_issue_id%7D/viewpoints/snapshot_files \\\n  --header 'Procore-Company-Id: SOME_STRING_VALUE' \\\n  --header 'content-type: application/json' \\\n  --data '{\"viewpoint_ids\":[\"497f6eca-6276-4993-bfeb-53cbbbba6f08\"]}'"
+     },
+     {
+      "id": "csharp_httpclient",
+      "mimeType": "application/json",
+      "title": "C#",
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/coordination_issues/%7Bcoordination_issue_id%7D/viewpoints/snapshot_files\"),\n    Headers =\n    {\n        { \"Procore-Company-Id\", \"SOME_STRING_VALUE\" },\n    },\n    Content = new StringContent(\"{\\\"viewpoint_ids\\\":[\\\"497f6eca-6276-4993-bfeb-53cbbbba6f08\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+     }
+    ],
+    "x-rate-limit-enabled": true,
+    "x-procore-kong-tags": [
+     "rate-limit:enabled"
+    ],
+    "x-changelog": [
+     {
+      "summary": "Added endpoint to copy Model Manager viewpoint snapshots into Prostore",
+      "description": "New endpoint that copies the snapshots of an issue's Model Manager viewpoints into the project as\nProstore files, so they can be attached to other items with `prostore_file_ids`. Pass `viewpoint_ids`\nto limit which viewpoints are copied, or omit it to copy all of them. Copies are reused on repeat calls.\nEach result returns the `prostore_file` (`id`, `name`, `url`, `content_type`), or an `error` when the\nsnapshot could not be copied. Requires view and create permission on coordination issues.",
+      "endpoint": "POST /companies/{company_id}/projects/{project_id}/coordination_issues/{coordination_issue_id}/viewpoints/snapshot_files",
+      "type": "new",
+      "breaking": false,
+      "datestamp": "2026-10-13",
+      "versions": [
+       "2.0"
+      ],
+      "x-doc": {
+       "visibility": "public",
+       "stage": "ga",
+       "exposure": "public"
+      },
+      "link": "coordination-issue-viewpoints?version=2.0#copy-model-manager-viewpoint-snapshots-into-prostore-rest-v20-issue-scoped"
+     }
+    ]
+   },
+   "x-compliance-level": "full"
+  },
   "/rest/v2.0/companies/{company_id}/projects/{project_id}/coordination_issues/{coordination_issue_id}/viewpoints/{viewpoint_id}": {
    "parameters": [
     {
@@ -3236,7 +3671,7 @@
       "name": "viewpoint_format",
       "in": "query",
       "required": false,
-      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed \u2014 they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
+      "description": "Specify the response format for viewpoint data.\nWhen `v1`, all viewpoints (including Model Manager-backed) are returned in legacy shape (`camera_data`, `sections_data`, `redlines_data` as JSON strings). Model Manager viewpoints are transformed to match the legacy BimViewpointBlueprint `:procore_v0_1` structure.\nWhen `v2` (default), all viewpoints (including legacy BimViewpoints) are returned in Model Manager shape (structured `payload` object with nested `camera`, `clipping`, `markup`, `visibility`, `render_mode`). Legacy viewpoints are transformed to match the Model Manager viewpoint response structure.\nIdentity and reference fields (`id`, `uuid`, `scene_id`, `bim_file_id`, `company_id`, `project_id`, etc.) are never transformed — they pass through as-is from the source record. Fields not present on a source record appear as `null` in the response.",
       "schema": {
        "type": "string",
        "enum": [
@@ -3261,7 +3696,7 @@
            "required": [
             "data"
            ],
-           "description": "MM-backed row \u2014 Model Manager viewpoint fields under `data` with join fields merged.",
+           "description": "MM-backed row — Model Manager viewpoint fields under `data` with join fields merged.",
            "properties": {
             "data": {
              "allOf": [
@@ -3719,14 +4154,14 @@
            "required": [
             "data"
            ],
-           "description": "Legacy row \u2014 `:procore_v0_1` blueprint under `data` with join fields merged.",
+           "description": "Legacy row — `:procore_v0_1` blueprint under `data` with join fields merged.",
            "properties": {
             "data": {
              "allOf": [
               {
                "title": "Legacy BimViewpoint list item",
                "type": "object",
-               "description": "Serialized **`BimViewpoint`** via **`BimViewpointBlueprint`** view **`:procore_v0_1`** \u2014 the same shape as\n**`viewpoints`** on the coordination issue resource (`CoordinationIssueBlueprint` view\n`:extended_with_viewpoint_v0_1`).\n",
+               "description": "Serialized **`BimViewpoint`** via **`BimViewpointBlueprint`** view **`:procore_v0_1`** — the same shape as\n**`viewpoints`** on the coordination issue resource (`CoordinationIssueBlueprint` view\n`:extended_with_viewpoint_v0_1`).\n",
                "properties": {
                 "id": {
                  "type": "string",
@@ -4419,7 +4854,7 @@
           ]
          },
          "camera_data": {
-          "description": "When `payload` is absent \u2014 merged into MM payload as `camera` (object or JSON string).",
+          "description": "When `payload` is absent — merged into MM payload as `camera` (object or JSON string).",
           "oneOf": [
            {
             "type": "object",
@@ -4431,7 +4866,7 @@
           ]
          },
          "redlines_data": {
-          "description": "When `payload` is absent \u2014 merged into MM payload as `markup`.",
+          "description": "When `payload` is absent — merged into MM payload as `markup`.",
           "oneOf": [
            {
             "type": "object",
@@ -4443,7 +4878,7 @@
           ]
          },
          "sections_data": {
-          "description": "When `payload` is absent \u2014 merged into MM payload as `clipping.planes`.",
+          "description": "When `payload` is absent — merged into MM payload as `clipping.planes`.",
           "oneOf": [
            {
             "type": "object",
@@ -4493,7 +4928,7 @@
     },
     "responses": {
      "200": {
-      "description": "OK \u2014 full Model Manager viewpoint under `data` (same idea as **GET** show for MM-backed rows), with\n**`primary`** and **`position`** from the join row included.\n",
+      "description": "OK — full Model Manager viewpoint under `data` (same idea as **GET** show for MM-backed rows), with\n**`primary`** and **`position`** from the join row included.\n",
       "content": {
        "application/json": {
         "schema": {
@@ -5283,10 +5718,10 @@
      "Coordination Issues"
     ],
     "summary": "Remove viewpoint association from issue (REST v2.0; MM soft-delete when applicable)",
-    "description": "Path parameter **`viewpoint_id`** must be a **UUID** (route constraint). The server resolves the join\nrow by **`viewpoint_uuid`** matching that id on this coordination issue (numeric `BimViewpoint` ids are\nnot valid on this path).\n\nTransaction:\n1. If the mapping has `viewpoint_uuid`, calls Model Manager `DELETE .../bim/viewpoints/{uuid}`.\n   `404` from MM is ignored; local mapping is still removed.\n2. Destroys the `coordination_issue_bim_viewpoints` row.\n\nMay trigger notification side effects for observers of the issue.\n\n**Success response**: `head :ok` \u2192 **HTTP 200** with **no response body**.\n",
+    "description": "Path parameter **`viewpoint_id`** must be a **UUID** (route constraint). The server resolves the join\nrow by **`viewpoint_uuid`** matching that id on this coordination issue (numeric `BimViewpoint` ids are\nnot valid on this path).\n\nTransaction:\n1. If the mapping has `viewpoint_uuid`, calls Model Manager `DELETE .../bim/viewpoints/{uuid}`.\n   `404` from MM is ignored; local mapping is still removed.\n2. Destroys the `coordination_issue_bim_viewpoints` row.\n\nMay trigger notification side effects for observers of the issue.\n\n**Success response**: `head :ok` → **HTTP 200** with **no response body**.\n",
     "responses": {
      "200": {
-      "description": "OK \u2014 empty body (Content-Length 0)"
+      "description": "OK — empty body (Content-Length 0)"
      },
      "401": {
       "description": "Unauthorized",
@@ -5448,7 +5883,7 @@
       }
      },
      "502": {
-      "description": "Model Manager 5xx \u2014 transaction rolled back",
+      "description": "Model Manager 5xx — transaction rolled back",
       "content": {
        "application/json": {
         "schema": {
@@ -5571,7 +6006,7 @@
      "Coordination Issues"
     ],
     "summary": "Resolve scene_id to bim_model_id for viewpoint deep linking",
-    "description": "Resolves a platform `scene_id` (from a Model Manager viewpoint) to the corresponding\n`bim_model_id`. This endpoint is used by the CI MFE to construct deep-link URLs to\nthe document viewer with viewpoint restoration.\n\nThe resolution happens via the Model Manager service: queries model revisions filtered\nby `current_platform_scene_id` and returns the `bim_model_id` from the first matching\nrevision.\n\n**Not nested under a coordination issue** \u2014 authorized at the project level.\n",
+    "description": "Resolves a platform `scene_id` (from a Model Manager viewpoint) to the corresponding\n`bim_model_id`. This endpoint is used by the CI MFE to construct deep-link URLs to\nthe document viewer with viewpoint restoration.\n\nThe resolution happens via the Model Manager service: queries model revisions filtered\nby `current_platform_scene_id` and returns the `bim_model_id` from the first matching\nrevision.\n\n**Not nested under a coordination issue** — authorized at the project level.\n",
     "parameters": [
      {
       "name": "scene_id",

@@ -58,7 +58,26 @@
      }
     ],
     "requestBody": {
-     "content": {}
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "wbs_pdf_groups": {
+          "type": "array",
+          "description": "Optional list of Work Breakdown Structure (WBS) segment IDs used to group line items in the generated PDF. Each element is a stringified WBS segment ID, optionally suffixed with a tier index (e.g. \"456,2\") to control nested grouping. Omit or pass an empty array to produce the default ungrouped layout.",
+          "items": {
+           "type": "string"
+          },
+          "example": [
+           "123",
+           "456,2"
+          ]
+         }
+        }
+       }
+      }
+     }
     },
     "responses": {
      "202": {
@@ -289,23 +308,27 @@
     "x-code-samples": [
      {
       "id": "node_request",
+      "mimeType": "application/json",
       "title": "Node.js",
-      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf'\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
+      "content": "const request = require('request');\n\nconst options = {\n  method: 'POST',\n  url: 'https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf',\n  headers: {'content-type': 'application/json'},\n  body: {wbs_pdf_groups: ['123', '456,2']},\n  json: true\n};\n\nrequest(options, function (error, response, body) {\n  if (error) throw new Error(error);\n\n  console.log(body);\n});\n"
      },
      {
       "id": "python_python3",
+      "mimeType": "application/json",
       "title": "Python3",
-      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf\")\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
+      "content": "import http.client\n\nconn = http.client.HTTPSConnection(\"api.procore.com\")\n\npayload = \"{\\\"wbs_pdf_groups\\\":[\\\"123\\\",\\\"456,2\\\"]}\"\n\nheaders = { 'content-type': \"application/json\" }\n\nconn.request(\"POST\", \"/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf\", payload, headers)\n\nres = conn.getresponse()\ndata = res.read()\n\nprint(data.decode(\"utf-8\"))"
      },
      {
       "id": "shell_curl",
+      "mimeType": "application/json",
       "title": "Curl",
-      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf"
+      "content": "curl --request POST \\\n  --url https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf \\\n  --header 'content-type: application/json' \\\n  --data '{\"wbs_pdf_groups\":[\"123\",\"456,2\"]}'"
      },
      {
       "id": "csharp_httpclient",
+      "mimeType": "application/json",
       "title": "C#",
-      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf\"),\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
+      "content": "var client = new HttpClient();\nvar request = new HttpRequestMessage\n{\n    Method = HttpMethod.Post,\n    RequestUri = new Uri(\"https://api.procore.com/rest/v2.0/companies/%7Bcompany_id%7D/projects/%7Bproject_id%7D/commitment_change_order_batches/%7Bcommitment_co_batch_id%7D/pdf\"),\n    Content = new StringContent(\"{\\\"wbs_pdf_groups\\\":[\\\"123\\\",\\\"456,2\\\"]}\")\n    {\n        Headers =\n        {\n            ContentType = new MediaTypeHeaderValue(\"application/json\")\n        }\n    }\n};\nusing (var response = await client.SendAsync(request))\n{\n    response.EnsureSuccessStatusCode();\n    var body = await response.Content.ReadAsStringAsync();\n    Console.WriteLine(body);\n}"
      }
     ],
     "x-rate-limit-enabled": true,
