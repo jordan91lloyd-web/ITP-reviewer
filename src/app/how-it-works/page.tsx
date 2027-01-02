@@ -11,6 +11,7 @@ import {
   Users, Shield, HardHat, TrendingUp, Eye, Package, RefreshCw,
 } from "lucide-react";
 import { DISCIPLINE_GUIDES } from "@/lib/discipline-guides";
+import { BANDS, CAP_RULE, DIMENSION_ROWS, FRAMEWORK_DATE, FRAMEWORK_VERSION, NEVER_DEDUCTED, STATE_ROWS } from "@/lib/scoring-guide";
 
 // ── Section config ─────────────────────────────────────────────────────────────
 
@@ -21,9 +22,18 @@ const SECTIONS = [
   { id: "using-dashboard", label: "Using the Dashboard" },
   { id: "understanding-report", label: "Understanding the Report" },
   { id: "tips",            label: "Tips for Site Managers" },
-  { id: "reference-doc",       label: "Scoring Reference Document" },
+  { id: "reference-doc",       label: "Scoring Guide" },
   { id: "discipline-guides",   label: "Discipline Guides" },
 ];
+
+// Status colours for the share of points each state earns.
+const STATE_COLOUR: Record<string, string> = {
+  full: "bg-green-100 text-green-800",
+  minor_gap: "bg-green-50 text-green-700",
+  partial: "bg-amber-100 text-amber-800",
+  declared_only: "bg-amber-100 text-amber-800",
+  missing: "bg-red-100 text-red-800",
+};
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
@@ -73,57 +83,60 @@ function RatingBadge({ band, score, label, description }: {
   );
 }
 
+// Fetches a PDF and saves it. Returns what went wrong, or null.
+async function savePdf(url: string, filename: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (res.status === 401) return "Sign in with Procore to download this.";
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      return data.error ?? `Download failed (${res.status})`;
+    }
+    const href = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+    return null;
+  } catch {
+    return "Network error, please try again.";
+  }
+}
+
 // ── Scoring document download button ──────────────────────────────────────────
 
 function ScoringDocDownload() {
-  const [storageUrl, setStorageUrl] = useState<string | null>(null);
-  const [loading, setLoading]       = useState(true);
-  const [isAdmin, setIsAdmin]       = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Fetch document URL and admin status in parallel
-    Promise.all([
-      fetch("/api/documents").then(r => r.ok ? r.json() : null),
-      fetch("/api/admin/check").then(r => r.ok ? r.json() : null),
-    ]).then(([docData, adminData]) => {
-      const doc = (docData?.documents ?? []).find((d: { url: string }) => d.url);
-      if (doc) setStorageUrl(doc.url);
-      setIsAdmin(!!adminData?.isAdmin);
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, []);
-
-  const downloadUrl = storageUrl ?? "/documents/ITP-QA-Scoring-Guidelines-v1.0.docx";
+  async function download() {
+    setBusy(true);
+    setError(await savePdf("/api/documents/scoring-guide", `signal-itp-scoring-guide-${FRAMEWORK_VERSION}.pdf`));
+    setBusy(false);
+  }
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600 leading-relaxed">
-        The full scoring methodology used by this tool is documented in the Signal
-        ITP QA Scoring Guidelines. This document defines all dimension weights, scoring states,
-        tier classifications, and calibration decisions.
+        The whole method on a few pages: tiers, the five dimensions and their points, the states,
+        what full needs in each dimension, what never costs points, the bands and worked examples.
+        It is built from the same figures the reviews use, so it always matches how ITPs are
+        scored today.
       </p>
-      <a
-        href={loading ? "#" : downloadUrl}
-        download
-        className={`inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white transition-colors shadow-sm ${loading ? "opacity-50 pointer-events-none" : ""}`}
-        style={{ backgroundColor: "var(--hp-warm-800)" }}
+      <button
+        onClick={download}
+        disabled={busy}
+        className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-50"
+        style={{ backgroundColor: "var(--hp-orange)", color: "var(--hp-on-orange)" }}
       >
-        <Download className="h-4 w-4" />
-        Download ITP QA Scoring Guidelines
-      </a>
-      <div className="text-xs text-gray-400 space-y-1">
-        <p>Version 1.0, April 2026</p>
-        <p>
-          This document is updated periodically. The version above reflects the current
-          scoring methodology used by the tool.
-        </p>
-        {isAdmin && (
-          <p className="mt-2">
-            <Link href="/admin/documents" className="hover:underline font-medium" style={{ color: "var(--hp-warm-800)" }}>
-              Update scoring document →
-            </Link>
-          </p>
-        )}
-      </div>
+        {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+        Download the ITP scoring guide (PDF)
+      </button>
+      {error && <p className="text-xs text-red-600">{error}</p>}
+      <p className="text-xs text-gray-400">Scoring framework {FRAMEWORK_VERSION}, {FRAMEWORK_DATE}</p>
     </div>
   );
 }
@@ -136,36 +149,20 @@ function DisciplineGuidesSection() {
 
   async function handleDownload(id: string) {
     setDownloading(id);
-    setDownloadError(null);
-    try {
-      const res = await fetch(`/api/admin/documents/discipline-guide?id=${encodeURIComponent(id)}`);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({})) as { error?: string };
-        setDownloadError(data.error ?? `Download failed (${res.status})`);
-        return;
-      }
-      const blob = await res.blob();
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement("a");
-      a.href     = url;
-      a.download = `discipline-guide-${id}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      setDownloadError("Network error, please try again.");
-    } finally {
-      setDownloading(null);
-    }
+    setDownloadError(await savePdf(
+      `/api/admin/documents/discipline-guide?id=${encodeURIComponent(id)}`,
+      `signal-discipline-guide-${id}.pdf`,
+    ));
+    setDownloading(null);
   }
 
   return (
     <div className="mt-6">
       <p className="text-sm text-gray-600 leading-relaxed mb-4">
-        Signal automatically detects the construction discipline from the ITP name and injects
-        a targeted evidence guide into the review. Each guide lists the critical evidence required
-        for full marks across D1 to D5 for that discipline, plus common scoring triggers.
+        Signal picks the trade from the ITP name and adds that trade&apos;s guide to the review.
+        Each guide gives examples of strong evidence for D1 to D5 and shows how the common
+        situations score. The lists are examples, not a checklist, and where a guide and the
+        scoring guide differ, the scoring guide wins.
       </p>
       {downloadError && (
         <p className="mb-3 text-xs text-red-600 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
@@ -382,7 +379,7 @@ export default function HowItWorksPage() {
                     {
                       icon: <TrendingUp className="h-4 w-4 text-white" />,
                       title: "Run Review",
-                      desc: "Click Run Review in the panel. The tool fetches the ITP form and all attached PDFs from Procore, sends them to Claude, and returns a full QA assessment. This takes 30-90 seconds.",
+                      desc: "Click Run Review in the panel. The tool fetches the ITP form and all attached PDFs from Procore, with up to 10 photos, sends them to Claude, and returns a full QA assessment. This usually takes one to three minutes.",
                     },
                     {
                       icon: <FileText className="h-4 w-4 text-white" />,
@@ -420,8 +417,8 @@ export default function HowItWorksPage() {
                 {/* 3a: Tier Classification */}
                 <SubHeading>3a: Tier Classification</SubHeading>
                 <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                  Claude classifies each ITP into one of three tiers based on the nature of the work:
-                  not the ITP number. Tier determines how dimension weights are distributed.
+                  Claude places each ITP in one of three tiers by the nature of the work, not the ITP
+                  number. The tier sets how many points each dimension is worth.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
                   {[
@@ -431,7 +428,7 @@ export default function HowItWorksPage() {
                       risk: "Highest risk",
                       color: "border-red-200 bg-red-50",
                       badge: "bg-red-100 text-red-700",
-                      examples: "Concrete pours, piling, formwork, reinforcement",
+                      examples: "Concrete pours, reinforcement, formwork, precast, piling, shoring, structural steel, load-bearing masonry",
                     },
                     {
                       tier: "Tier 2",
@@ -439,7 +436,7 @@ export default function HowItWorksPage() {
                       risk: "High risk",
                       color: "border-amber-200 bg-amber-50",
                       badge: "bg-amber-100 text-amber-700",
-                      examples: "Basement waterproofing, wet areas, planter boxes",
+                      examples: "Basements, wet areas, balconies, membrane roofs, planter boxes",
                     },
                     {
                       tier: "Tier 3",
@@ -464,9 +461,10 @@ export default function HowItWorksPage() {
                 {/* 3b: Five dimensions */}
                 <SubHeading>3b: Five Scoring Dimensions</SubHeading>
                 <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-                  Each ITP is scored across five evidence dimensions. The available points per dimension
-                  depend on the tier. Points are added up and divided by the total applicable points
-                  to give a score out of 100.
+                  Each ITP is scored across five dimensions. The points available in each depend on the
+                  tier. Points earned are divided by the points available in the dimensions that apply,
+                  to give a score out of 100. Evidence in any format counts: a signed PDF, an email, a
+                  photo of a document.
                 </p>
                 <div className="overflow-x-auto rounded-xl border border-gray-100 mb-6">
                   <table className="w-full text-sm">
@@ -480,43 +478,12 @@ export default function HowItWorksPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {[
-                        {
-                          code: "D1",
-                          label: "Engineer & Inspector Verification",
-                          desc: "Engineer certificates, inspection sign-offs, hold point releases. Any format counts: signed PDF, email, photo of document.",
-                          t1: 35, t2: 30, t3: 20,
-                        },
-                        {
-                          code: "D2",
-                          label: "Technical Testing Evidence",
-                          desc: "Concrete batch dockets, cylinder break results, flood test certificates, compaction reports.",
-                          t1: 25, t2: 30, t3: 10,
-                        },
-                        {
-                          code: "D3",
-                          label: "ITP Form & Subcontractor Completeness",
-                          desc: "Main ITP form responded to with hold points closed. Subcontractor ITP also closed where applicable.",
-                          t1: 25, t2: 25, t3: 45,
-                        },
-                        {
-                          code: "D4",
-                          label: "Material Traceability",
-                          desc: "Delivery dockets, reinforcement schedules, material certificates linking specific materials to the scope.",
-                          t1: 10, t2: 5, t3: 15,
-                        },
-                        {
-                          code: "D5",
-                          label: "Physical Evidence Record",
-                          desc: "Pre-concealment photos, as-built surveys, inspection photos taken before the work is covered.",
-                          t1: 5, t2: 10, t3: 10,
-                        },
-                      ].map(d => (
+                      {DIMENSION_ROWS.map(d => (
                         <tr key={d.code} className="hover:bg-gray-50/50">
                           <td className="px-4 py-3 font-bold text-sm align-top" style={{ color: "var(--hp-warm-800)" }}>{d.code}</td>
                           <td className="px-4 py-3 align-top">
-                            <p className="font-semibold text-gray-800 text-xs mb-0.5">{d.label}</p>
-                            <p className="text-xs text-gray-500 leading-relaxed">{d.desc}</p>
+                            <p className="font-semibold text-gray-800 text-xs mb-0.5">{d.name}</p>
+                            <p className="text-xs text-gray-500 leading-relaxed">{d.covers}</p>
                           </td>
                           <td className="px-3 py-3 text-center text-sm font-semibold text-gray-700 align-top">{d.t1}</td>
                           <td className="px-3 py-3 text-center text-sm font-semibold text-gray-700 align-top">{d.t2}</td>
@@ -530,24 +497,18 @@ export default function HowItWorksPage() {
                 {/* 3c: Scoring States */}
                 <SubHeading>3c: Scoring States</SubHeading>
                 <p className="text-sm text-gray-600 mb-3 leading-relaxed">
-                  Within each dimension, Claude assigns one of five scoring states based on what evidence
-                  is present in the document bundle.
+                  Claude reads the package and gives each dimension one state, with its reason. The system
+                  then does the arithmetic, so a score always matches its own breakdown.
                 </p>
                 <div className="rounded-xl border border-gray-100 overflow-hidden mb-6">
-                  {[
-                    { state: "Full",                pct: "100%", color: "bg-green-100 text-green-800",  desc: "Complete, clear evidence, nothing missing." },
-                    { state: "Declared No Evidence", pct: "70%",  color: "bg-amber-100 text-amber-800",  desc: "ITP item marked Yes/Pass but no supporting document attached." },
-                    { state: "Partial",             pct: "40-75%",color: "bg-orange-100 text-orange-800",desc: "Some evidence exists but gaps remain. Lean generous when intent is clear." },
-                    { state: "Missing",             pct: "0%",   color: "bg-red-100 text-red-800",      desc: "No evidence of any kind in the bundle. Only used when truly nothing is present." },
-                    { state: "N/A",                 pct: "-",    color: "bg-gray-100 text-gray-600",    desc: "Not applicable to this inspection. Excluded from the denominator entirely." },
-                  ].map(s => (
+                  {STATE_ROWS.map(s => (
                     <div key={s.state} className="flex items-center gap-4 px-4 py-3 border-b border-gray-50 last:border-0">
-                      <span className={`text-xs font-bold rounded-full px-2.5 py-0.5 shrink-0 w-16 text-center ${s.color}`}>
-                        {s.pct}
+                      <span className={`text-xs font-bold rounded-full px-2.5 py-0.5 shrink-0 w-20 text-center ${STATE_COLOUR[s.state] ?? "bg-gray-100 text-gray-600"}`}>
+                        {s.share}
                       </span>
                       <div>
-                        <span className="text-xs font-semibold text-gray-800">{s.state}</span>
-                        <span className="text-xs text-gray-500 ml-2">{s.desc}</span>
+                        <span className="text-xs font-semibold text-gray-800">{s.label}</span>
+                        <span className="text-xs text-gray-500 ml-2">{s.meaning}</span>
                       </div>
                     </div>
                   ))}
@@ -556,35 +517,29 @@ export default function HowItWorksPage() {
                 {/* 3d: Rating Bands */}
                 <SubHeading>3d: Rating Bands</SubHeading>
                 <p className="text-sm text-gray-600 mb-3 leading-relaxed">
-                  Once scored, the result falls into one of four rating bands. These determine the overall
-                  QA status shown in the dashboard and report.
+                  The score falls into one of four bands. The band is the QA status shown in the dashboard
+                  and the report.
                 </p>
                 <div className="rounded-xl border border-gray-100 p-4">
-                  <RatingBadge
-                    band="compliant"
-                    score="85-100"
-                    label="Compliant"
-                    description="Strong evidence package. Low audit risk. Suitable for handover or regulatory sign-off."
-                  />
-                  <RatingBadge
-                    band="minor_gaps"
-                    score="70-84"
-                    label="Minor Gaps"
-                    description="Good evidence but some gaps remain. Acceptable in most cases with minor follow-up actions."
-                  />
-                  <RatingBadge
-                    band="significant_gaps"
-                    score="50-69"
-                    label="Significant Gaps"
-                    description="Notable evidence missing. Requires remediation before the package can be considered complete."
-                  />
-                  <RatingBadge
-                    band="critical_risk"
-                    score="0-49"
-                    label="Critical Risk"
-                    description="Major evidence absent. High audit risk. Do not close the ITP without addressing the gaps identified."
-                  />
+                  {BANDS.map(b => (
+                    <RatingBadge key={b.band} band={b.band} score={b.range} label={b.label} description={b.meaning} />
+                  ))}
                 </div>
+                <p className="text-sm text-gray-600 mt-3 leading-relaxed">{CAP_RULE}</p>
+
+                {/* 3e: Never a deduction */}
+                <SubHeading>3e: What Never Costs Points</SubHeading>
+                <p className="text-sm text-gray-600 mb-3 leading-relaxed">
+                  These are raised as tidy-up actions only. They never lower a dimension.
+                </p>
+                <ul className="space-y-1.5">
+                  {NEVER_DEDUCTED.map(item => (
+                    <li key={item} className="flex gap-2 text-sm text-gray-600 leading-relaxed">
+                      <span className="mt-2 h-0.5 w-2.5 shrink-0" style={{ backgroundColor: "var(--hp-orange)" }} />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </Card>
             </section>
 
@@ -598,9 +553,9 @@ export default function HowItWorksPage() {
                     <SubHeading>Status Tabs: Closed / In Review / Open</SubHeading>
                     <p className="text-sm text-gray-600 leading-relaxed">
                       The three tabs filter which inspections are shown. <strong>Closed</strong> ITPs are
-                      the primary target for review, these are complete inspections with all hold points
-                      released. <strong>In Review</strong> shows inspections currently being processed.
-                      <strong> Open</strong> shows active inspections that are not yet closed.
+                      the ones to review: the inspection is finished in Procore. <strong>In Review</strong>
+                      {" "}shows inspections with that status in Procore. <strong>Open</strong> shows
+                      inspections still in progress.
                     </p>
                   </div>
 
@@ -638,19 +593,18 @@ export default function HowItWorksPage() {
                     <SubHeading>Human Score Override</SubHeading>
                     <p className="text-sm text-gray-600 leading-relaxed">
                       Open an ITP detail panel and scroll to Human Override. You can enter an adjusted
-                      score (0-100) and a reason. Use this when you have context the AI couldn&apos;t see,
-                      for example, verbal confirmation from an engineer, or documents attached after the
-                      ITP was closed. The original AI score is always retained for reference.
+                      score (0-100) and a reason. Use this when you know something the review could not see,
+                      for example an engineer confirmed by phone. If documents were added to the ITP after
+                      the review, run the review again instead. The original score is always kept.
                     </p>
                   </div>
 
                   <div>
                     <SubHeading>Audit Log</SubHeading>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      Every review run, score override, PDF export, and login is recorded in the audit log.
-                      Access it from the Audit Log link in the project sidebar, or from the top nav.
-                      You can filter by action type, user, date range, or project, and export the full log
-                      as a CSV.
+                      Every review run, score override, PDF export and login is recorded. The audit log is
+                      open to the account owner only, from the Audit Log link in the project sidebar. It
+                      can be filtered by action, user, date or project, and exported as a CSV.
                     </p>
                   </div>
                 </div>
@@ -666,22 +620,22 @@ export default function HowItWorksPage() {
                     {
                       icon: <ClipboardList className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Inspection Header",
-                      desc: "Project name, ITP number, tier classification, who closed it, and the inspection reference. Extracted automatically from your documents, Claude reads the forms and certificates to identify these.",
+                      desc: "Project name, ITP number, tier classification, who closed it, and the inspection reference. Read automatically from the ITP and its attachments.",
                     },
                     {
                       icon: <BarChart2 className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Score and Rating Band",
-                      desc: "The numeric score (0-100) reflects the weighted average across all applicable dimensions. The rating band (Compliant → Critical Risk) is what matters most for day-to-day QA decisions.",
+                      desc: "The score (0 to 100) is the points earned across the dimensions that apply. The band, from Compliant to Critical Risk, is what matters most day to day.",
                     },
                     {
                       icon: <Layers className="h-4 w-4 text-[#0B3A42]" />,
                       title: "D1 to D5 Breakdown",
-                      desc: "Each dimension shows the scoring state, how many points were achieved out of how many were applicable, and the percentage. N/A dimensions are excluded from the total.",
+                      desc: "Each dimension shows its state, the reason for it, and the points earned out of the points available. Dimensions that do not apply are left out of the total.",
                     },
                     {
                       icon: <AlertTriangle className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Missing Evidence",
-                      desc: "Specific evidence types that are absent from the bundle, not vague complaints. Each gap identifies what is missing and why it matters. Up to 6 items are listed in priority order.",
+                      desc: "Specific evidence types that are absent from the bundle, not vague complaints. Each gap says what is missing and why it matters, most important first.",
                     },
                     {
                       icon: <Eye className="h-4 w-4 text-[#0B3A42]" />,
@@ -696,7 +650,7 @@ export default function HowItWorksPage() {
                     {
                       icon: <Shield className="h-4 w-4 text-[#0B3A42]" />,
                       title: "Commercial Confidence",
-                      desc: "An independent audit readiness rating (High / Medium / Low) that is separate from the numeric score. High means low audit risk; Low means engineer evidence is missing or major gaps exist. A package can score 85+ but still have Low commercial confidence if engineer sign-off is absent.",
+                      desc: "A second judgement (High, Medium or Low) given beside the score and never changing it: if this package were audited tomorrow, would the evidence hold up? High means independent verification is present with supporting evidence. Low means verification is missing or the evidence conflicts.",
                     },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-3">
@@ -721,27 +675,27 @@ export default function HowItWorksPage() {
                   {[
                     {
                       icon: <Package className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Attach engineer certificates directly to the hold point item they relate to, not just to the ITP at the top level. Claude can find them either way, but direct attachment is clearest.",
+                      tip: "Attach the engineer's own report, certificate or email to the ITP. A ticked box saying the engineer inspected is only a declaration and earns half the points. Attached to the hold point item is clearest, but anywhere in the ITP counts.",
                     },
                     {
                       icon: <HardHat className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Always attach concrete dockets and cylinder break results for structural pours. These are the single biggest factor in D2 scoring for Tier 1 ITPs.",
+                      tip: "Attach the concrete strength results for structural pours. Delivery dockets on their own only earn part of the testing points. You do not need every truck docket or slump record once the results are in.",
                     },
                     {
                       icon: <Eye className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Photos should be taken before concealment, not after. A photo of finished concrete tells Claude less than a photo of the steel before the pour. Pre-pour and pre-concealment photos are what count for D5.",
+                      tip: "Take photos before the work is covered. A photo of the steel before the pour says more than a photo of finished concrete. Up to 10 photos are read per review, smallest files first, so a few clear ones beat a hundred.",
                     },
                     {
                       icon: <Users className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "Close subcontractor ITPs before closing the main ITP. D3 scoring checks whether the subcontractor ITP is also responded to and closed, an open sub ITP will reduce your D3 score.",
+                      tip: "For waterproofing, record a flood test on a sample of areas: a ticked item with a photo is enough. Not every bathroom or balcony needs its own test. The applicator's certificate or an independent inspection covers verification.",
                     },
                     {
                       icon: <FileText className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "If something was done verbally and paperwork is coming, add a note in the ITP inspection item. Claude reads notes and understands context, a note explaining a verbal sign-off is better than silence.",
+                      tip: "If an engineer signed off by phone and the paperwork is coming, add a note to the ITP item. A note counts as declared, which is better than nothing. Attach the email when it arrives and run the review again.",
                     },
                     {
                       icon: <TrendingUp className="h-4 w-4" style={{ color: "var(--hp-warm-800)" }} />,
-                      tip: "A partially completed ITP with strong evidence scores better than a fully ticked ITP with nothing attached. Evidence quality matters more than checkbox completion.",
+                      tip: "A subcontractor's ITP, mill certificates and product data sheets are never needed for the score. Your own ITP, completed and closed with the evidence attached, is what counts.",
                     },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-3 rounded-xl border border-gray-100 bg-[#F6F8F7] p-4">
@@ -758,7 +712,7 @@ export default function HowItWorksPage() {
             {/* ── 7. Scoring Reference Document ── */}
             <section id="reference-doc" className="scroll-mt-6">
               <Card>
-                <SectionHeading>Scoring Reference Document</SectionHeading>
+                <SectionHeading>Scoring Guide</SectionHeading>
                 <ScoringDocDownload />
               </Card>
             </section>
@@ -766,7 +720,7 @@ export default function HowItWorksPage() {
             {/* ── 8. Discipline Guides ── */}
             <section id="discipline-guides" className="scroll-mt-6">
               <Card>
-                <SectionHeading>Discipline Scoring Guides</SectionHeading>
+                <SectionHeading>Discipline Guides</SectionHeading>
                 <DisciplineGuidesSection />
               </Card>
             </section>

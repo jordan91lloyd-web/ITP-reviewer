@@ -1,6 +1,6 @@
 # Signal style guide (the app was called Holdpoint until January 2027)
 
-How Holdpoint's screens look. Adopted January 2027. The look is borrowed from the owner's Signal brand guide (colour, type, shape); the Holdpoint name and crosshair mark stay. This file covers the website only: the PDFs and the Excel and Word cost report packs keep their own layout.
+How Signal's screens look. Adopted January 2027, from the owner's Signal brand guide (colour, type, shape, the three-bar mark in `src/components/SignalLogo.tsx`). This file covers the website. The scoring guide and discipline guide PDFs follow the same look through one layout, `src/components/GuidePDF.tsx` (deep petrol band with the mark, orange rule and list marks, petrol headings, Helvetica because Archivo is not loaded for PDFs). The review report, cost report PDFs and the Excel and Word packs keep their own layout.
 
 ## Colour
 

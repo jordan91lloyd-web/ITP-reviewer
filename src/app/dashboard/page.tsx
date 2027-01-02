@@ -1237,7 +1237,7 @@ export default function DashboardPage() {
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement("a");
       a.href     = url;
-      a.download = `holdpoint-${slug}-report.pdf`;
+      a.download = `signal-${slug}-report.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

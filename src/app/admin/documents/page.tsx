@@ -140,7 +140,7 @@ export default function AdminDocumentsPage() {
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement("a");
       a.href     = url;
-      a.download = `discipline-guide-${guideId}.pdf`;
+      a.download = `signal-discipline-guide-${guideId}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -184,9 +184,9 @@ export default function AdminDocumentsPage() {
 
       <div className="mx-auto max-w-2xl px-6 py-10">
         <div className="mb-6">
-          <h1 className="text-xl font-bold text-[#0B3A42]">Scoring Document Management</h1>
+          <h1 className="text-xl font-bold text-[#0B3A42]">Background scoring document</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Upload a new version of the ITP QA Scoring Guidelines.
+            An optional Word document given to reviews as extra background.
             {companyId && <span className="ml-1 text-gray-400">Company: {companyId}</span>}
           </p>
         </div>
@@ -195,12 +195,13 @@ export default function AdminDocumentsPage() {
         <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 flex gap-3">
           <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
           <div className="text-sm text-blue-800">
-            <p className="font-semibold">How scoring works</p>
+            <p className="font-semibold">What this document does</p>
             <p className="mt-0.5 text-blue-700">
-              Every QA review uses a scoring guidelines document to determine tier weights, dimension
-              definitions, and scoring states. When a document is uploaded here, it replaces the
-              built-in scoring rules for all future reviews, no code change required.
-              Reviews fall back to the built-in rules if no document is uploaded.
+              Every review is scored on the framework built into Signal: the tiers, points, states
+              and bands shown on the How it works page. A Word document uploaded here is read by
+              reviews as extra background only. It cannot change the points, and the framework wins
+              wherever the two differ. The scoring guide people download is built by Signal from
+              the framework, not from this file.
             </p>
           </div>
         </div>
@@ -215,13 +216,13 @@ export default function AdminDocumentsPage() {
                 : "bg-amber-400"
           }`} />
           <div className="text-sm">
-            <span className="font-semibold text-gray-700">Active scoring source: </span>
+            <span className="font-semibold text-gray-700">Background document: </span>
             {!configured ? (
-              <span className="text-gray-400">Supabase not configured, using built-in rules</span>
+              <span className="text-gray-400">Supabase not configured, using the copy shipped with the app</span>
             ) : documents.length > 0 ? (
               <span className="text-green-700">Company document in Supabase Storage</span>
             ) : (
-              <span className="text-amber-700">Built-in rules (no company document uploaded yet)</span>
+              <span className="text-amber-700">None uploaded, using the copy shipped with the app (v1.0, April 2026)</span>
             )}
           </div>
         </div>
@@ -399,9 +400,9 @@ export default function AdminDocumentsPage() {
             <h2 className="text-base font-bold text-[#0B3A42]">Discipline Scoring Guides</h2>
           </div>
           <p className="text-sm text-gray-500 mb-4">
-            Each guide provides targeted evidence requirements for a specific construction discipline.
-            When Signal detects a matching ITP name, the relevant guide is automatically appended
-            to the scoring guidelines before the review runs.
+            Each guide gives examples of strong evidence for one trade and shows how the common situations score.
+            When Signal detects a matching ITP name, the relevant guide is added
+            to the review as background. The scoring framework wins where they differ.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {DISCIPLINE_GUIDES.map(guide => (
