@@ -1,5 +1,5 @@
 // ─── SaaS Permissions ──────────────────────────────────────────────────────────
-// Central module registry and permission checking for Holdpoint.
+// Central module registry and permission checking for Signal.
 //
 // Identity: Procore email (user.login)
 // Levels:   none < view < edit < admin
@@ -91,7 +91,7 @@ export const MODULES: ModuleDef[] = [
   { key: "itp_reviews",        label: "ITP Reviews",      description: "ITP scoring, review, and score overrides",   tabKey: "itp_reviews" },
   { key: "admin",              label: "Admin",            description: "User and document management",                tabKey: null },
   { key: "audit",              label: "Audit Log",        description: "System audit trail",                          tabKey: null },
-  { key: "cost_reports",       label: "Cost Reports",     description: "Monthly cost reports captured from Procore and kept in Holdpoint", tabKey: "cost_reports" },
+  { key: "cost_reports",       label: "Cost Reports",     description: "Monthly cost reports captured from Procore and kept in Signal", tabKey: "cost_reports" },
 ];
 
 export const MODULE_KEYS = MODULES.map(m => m.key);
@@ -105,7 +105,7 @@ for (const m of MODULES) {
 // ── Who gets what ────────────────────────────────────────────────────────────
 // There is no per-user permission screen (removed Jan 2027). Who may log in at
 // all is decided by the login policy (lib/access-policy.ts): the email
-// allowlist and membership of the company in Procore. Inside Holdpoint:
+// allowlist and membership of the company in Procore. Inside Signal:
 //   • the owner (saas_users.is_super_admin) has admin on every module;
 //   • everyone else has exactly what EVERYONE says, and nothing else.
 // To open a module to everyone who can log in, add it to EVERYONE.

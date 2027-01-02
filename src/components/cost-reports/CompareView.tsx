@@ -84,7 +84,7 @@ export default function CompareView({ a, b, onBack, onOpen }: Props) {
             {to.project_name ?? `Project ${to.project_id}`}: {title(from)} against {title(to)}
           </h1>
           <p style={{ fontSize: 12, color: "var(--hp-text-secondary)", marginTop: 4, lineHeight: 1.5 }}>
-            {sameMonth ? "Two versions of the same month." : "Each side is what Holdpoint stored for that month."} Open either report:{" "}
+            {sameMonth ? "Two versions of the same month." : "Each side is what Signal stored for that month."} Open either report:{" "}
             <button type="button" onClick={() => onOpen(from.id)} style={{ ...buttonStyle, padding: "2px 8px" }}>{title(from)}</button>{" "}
             <button type="button" onClick={() => onOpen(to.id)} style={{ ...buttonStyle, padding: "2px 8px" }}>{title(to)}</button>
           </p>

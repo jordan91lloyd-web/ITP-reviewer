@@ -1,4 +1,4 @@
-// ─── Holdpoint browser session ────────────────────────────────────────────────
+// ─── Signal browser session ────────────────────────────────────────────────
 // The browser holds ONE long-lived, signed, httpOnly cookie that says which
 // Procore user (and company) it belongs to. It holds no Procore tokens.
 //

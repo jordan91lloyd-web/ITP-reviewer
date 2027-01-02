@@ -629,7 +629,7 @@ export async function buildPack(R, opts = {}) {
       const listed = end - start + 1;
       const known = typeof x.count === "number" && Number.isFinite(x.count);
       const more = known && x.count > listed ? x.count - listed : 0;
-      if (more) remark(`Plus ${more} more not listed here: the ${listed} shown are the largest or oldest. The whole register is kept in Holdpoint.`);
+      if (more) remark(`Plus ${more} more not listed here: the ${listed} shown are the largest or oldest. The whole register is kept in Signal.`);
       const amountCol = cols.findIndex((c) => numericCols.includes(c));
       if (amountCol >= 0) {
         const L = ws.getColumn(amountCol + 1).letter;

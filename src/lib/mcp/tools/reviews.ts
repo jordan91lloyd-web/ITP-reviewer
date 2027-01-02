@@ -1,9 +1,9 @@
-// ─── Holdpoint ITP review tools ──────────────────────────────────────────────
-//   get_itp_review_status — closed ITPs per project vs Holdpoint reviews:
+// ─── Signal ITP review tools ──────────────────────────────────────────────
+//   get_itp_review_status — closed ITPs per project vs Signal reviews:
 //                           not reviewed / changed since review / scores
-//   get_itp_review        — one ITP's latest Holdpoint review (scores, gaps,
+//   get_itp_review        — one ITP's latest Signal review (scores, gaps,
 //                           issues, next actions, override)
-// Read-only. Reviews themselves are run from the Holdpoint app.
+// Read-only. Reviews themselves are run from the Signal app.
 
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
@@ -19,17 +19,17 @@ import { checkPermission } from "@/lib/permissions";
 import { ProcoreApiError } from "../core/errors";
 
 /**
- * Reviews are Holdpoint's own records, read with the service key, so each call
- * is checked against the caller's Holdpoint permission for ITP Reviews. The
+ * Reviews are Signal's own records, read with the service key, so each call
+ * is checked against the caller's Signal permission for ITP Reviews. The
  * caller is whoever Procore says the connector's token belongs to. Fails closed.
  */
 async function requireItpReviews(ctx: ToolContext): Promise<void> {
   const procore = await ctx.procore();
   const me = await procore.get<{ login?: string }>("/rest/v1.0/me");
   const email = (me?.login ?? "").toLowerCase().trim();
-  if (!email) throw new ToolError("Could not confirm who this connector is signed in as in Procore.", "Run whoami, and sign in to Holdpoint again if it fails.");
+  if (!email) throw new ToolError("Could not confirm who this connector is signed in as in Procore.", "Run whoami, and sign in to Signal again if it fails.");
   if (!(await checkPermission(String(ctx.companyId), email, "itp_reviews", "view"))) {
-    throw new ToolError(`${email} does not have view access to ITP Reviews in Holdpoint.`, "Log in to Holdpoint once, then try again.");
+    throw new ToolError(`${email} does not have view access to ITP Reviews in Signal.`, "Log in to Signal once, then try again.");
   }
 }
 
@@ -62,7 +62,7 @@ async function latestReviews(companyId: number, projectIds: number[]) {
       .in("procore_project_id", projectIds)
       .order("id")
       .range(from, from + 999);
-    if (error) throw new ToolError(`Could not read Holdpoint reviews: ${error.message}`);
+    if (error) throw new ToolError(`Could not read Signal reviews: ${error.message}`);
     rows.push(...((data ?? []) as ReviewRow[]));
     if (!data || data.length < 1000) break;
   }
@@ -99,8 +99,8 @@ export const reviewTools = [
     name: "get_itp_review_status",
     title: "ITP review status",
     description:
-      "Compares closed ITPs in Procore with Holdpoint's QA reviews, per project: how many are reviewed, not yet reviewed, or changed in Procore since their last review; average score and score bands; and the lowest-scoring ITPs. " +
-      "Use it to find what still needs reviewing before an audit, or which ITPs have weak evidence. Reviews are run in the Holdpoint app (itp-reviewer.vercel.app).",
+      "Compares closed ITPs in Procore with Signal's QA reviews, per project: how many are reviewed, not yet reviewed, or changed in Procore since their last review; average score and score bands; and the lowest-scoring ITPs. " +
+      "Use it to find what still needs reviewing before an audit, or which ITPs have weak evidence. Reviews are run in the Signal app (itp-reviewer.vercel.app).",
     input: z.object({
       project_ids: z.array(z.number().int()).max(100).optional().describe("Projects to check. Omit for every active project."),
       list: z
@@ -201,9 +201,9 @@ export const reviewTools = [
 
   defineReadTool({
     name: "get_itp_review",
-    title: "Get an ITP's Holdpoint review",
+    title: "Get an ITP's Signal review",
     description:
-      "Returns the latest Holdpoint QA review of one ITP inspection: score and band (and any admin override), commercial confidence, executive summary, D1–D5 dimension scores, missing evidence, key issues, next actions and action items. " +
+      "Returns the latest Signal QA review of one ITP inspection: score and band (and any admin override), commercial confidence, executive summary, D1–D5 dimension scores, missing evidence, key issues, next actions and action items. " +
       "Also says whether the ITP has changed in Procore since the review and which scoring framework was used (so you know if a re-review is due). " +
       "Use it to explain why an ITP scored as it did or what's needed to close the gaps.",
     input: z.object({
@@ -238,11 +238,11 @@ export const reviewTools = [
         .eq("procore_inspection_id", inspection_id)
         .order("reviewed_at", { ascending: false })
         .limit(20);
-      if (error) throw new ToolError(`Could not read Holdpoint reviews: ${error.message}`);
+      if (error) throw new ToolError(`Could not read Signal reviews: ${error.message}`);
       if (!data?.length) {
         throw new ToolError(
-          `ITP ${inspection_id} on project ${project_id} has not been reviewed by Holdpoint.`,
-          "Run the review from the ITP Reviews tab in Holdpoint (itp-reviewer.vercel.app).",
+          `ITP ${inspection_id} on project ${project_id} has not been reviewed by Signal.`,
+          "Run the review from the ITP Reviews tab in Signal (itp-reviewer.vercel.app).",
         );
       }
       const latest = data[0];

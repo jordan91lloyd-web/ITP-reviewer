@@ -10,7 +10,7 @@ import Link from "next/link";
 import ReviewResults from "@/components/ReviewResults";
 import ClaudeToolsTab from "@/components/ClaudeToolsTab";
 import CostReportsTab from "@/components/CostReportsTab";
-import HoldpointLogo from "@/components/HoldpointLogo";
+import SignalLogo from "@/components/SignalLogo";
 import type { ReviewResult, CategoryScore } from "@/lib/types";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
 import { getScoreBand, getBandLabel, getBandPillClasses, getScoreColor, getScoreDotColor, BANDS, BAND_THRESHOLDS } from "@/lib/scoreBand";
@@ -273,7 +273,7 @@ function buildReportHtml(insp: DashboardInspection, autoPrint = false, companyId
 <div style="border-bottom:2px solid #0B3A42;padding-bottom:12px;margin-bottom:16px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start">
     <div>
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#0B3A42;margin-bottom:4px">Holdpoint: ITP QA Report</div>
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#0B3A42;margin-bottom:4px">Signal: ITP QA Report</div>
       <h2>${esc(insp.name)}${insp.inspection_number_of_type != null ? `: Inspection #${insp.inspection_number_of_type}` : ""}</h2>
       <div style="font-size:10px;color:#51646A;margin-top:2px">Generated ${new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "long", year: "numeric" })}</div>
       ${companyId > 0 && projectId > 0 ? `<div style="font-size:10px;color:#0B5563;margin-top:2px">View in Procore: https://us02.procore.com/webclients/host/companies/${companyId}/projects/${projectId}/tools/inspections/${insp.id}</div>` : ""}
@@ -1311,7 +1311,7 @@ export default function DashboardPage() {
           ["claude_tools",    "Claude Tools",    "plug"],
           // Other features (Company, Insights, Hold Points, Report, Queue,
           // Action Plans, Inspections, Resourcing, Digest, Drawing Changes,
-          // Photo Classifier) were removed in Dec 2026 to focus Holdpoint on
+          // Photo Classifier) were removed in Dec 2026 to focus Signal on
           // ITP review + the Procore MCP. Restore from git tag full-version-2026-12.
         ] as [DashboardView, string, string | null][])
         .filter(([view]) => {
@@ -1388,12 +1388,12 @@ export default function DashboardPage() {
           className="w-64 shrink-0 overflow-y-auto flex flex-col"
           style={{ backgroundColor: "var(--hp-sidebar)", borderRight: "1px solid rgba(0,0,0,0.12)" }}
         >
-          {/* Holdpoint branding + company selector */}
+          {/* Signal branding + company selector */}
           <div className="shrink-0" style={{ padding: "14px 12px 12px 12px", borderBottom: "1px solid rgba(255,255,255,0.10)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: companies.length > 1 ? 10 : 0 }}>
-              <HoldpointLogo variant="dark" size={28} />
+              <SignalLogo variant="dark" size={22} />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,0.95)", lineHeight: 1.2 }}>Holdpoint</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,0.95)", lineHeight: 1.2 }}>ITP Reviewer</div>
               </div>
             </div>
             {companies.length > 1 && (

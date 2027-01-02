@@ -1,5 +1,5 @@
 // ─── Ongoing access policy ────────────────────────────────────────────────────
-// Who may use Holdpoint: the email allowlist (ALLOWED_EMAILS, else
+// Who may use Signal: the email allowlist (ALLOWED_EMAILS, else
 // ALLOWED_EMAIL_DOMAINS) and membership of the Fleek company in Procore
 // (FLEEK_COMPANY_ID).
 //
@@ -73,7 +73,7 @@ export async function isCompanyMember(token: string, userKey?: string): Promise<
 }
 
 /**
- * Still allowed to use Holdpoint? Allowlist (immediate) + company
+ * Still allowed to use Signal? Allowlist (immediate) + company
  * membership (cached). Unknown membership counts as allowed.
  */
 export async function stillAllowed(token: string, email: string): Promise<boolean> {

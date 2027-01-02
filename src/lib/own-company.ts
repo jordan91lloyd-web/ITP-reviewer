@@ -1,12 +1,12 @@
 // ─── Checks on what a signed-in user may reach ───────────────────────────────
-// Holdpoint serves one company. A company id sent by the browser is only ever
+// Signal serves one company. A company id sent by the browser is only ever
 // accepted when it is that company; and a change to a review needs the caller
 // to be able to see the review's project in Procore.
 
 import { NextResponse } from "next/server";
 import { PROCORE_BASE_URL } from "./procore";
 
-/** A 403 when `sent` is not Holdpoint's own company; null when it is. */
+/** A 403 when `sent` is not Signal's own company; null when it is. */
 export function wrongCompany(sent: unknown): NextResponse | null {
   const own = process.env.FLEEK_COMPANY_ID ?? "";
   if (own && String(sent ?? "") === own) return null;

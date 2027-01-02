@@ -13,7 +13,7 @@ export const systemTools = [
     name: "ping",
     title: "Ping",
     description:
-      "Health check. Confirms the Holdpoint MCP server is reachable and reports which Procore account this session acts as. Does not call Procore.",
+      "Health check. Confirms the Signal MCP server is reachable and reports which Procore account this session acts as. Does not call Procore.",
     input: z.object({}),
     handler: async (_args, ctx) => ({
       status: "ok",

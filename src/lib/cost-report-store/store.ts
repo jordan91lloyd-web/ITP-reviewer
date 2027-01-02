@@ -1,6 +1,6 @@
 // ─── Cost report store (Supabase) ────────────────────────────────────────────
 // Saves and reads the monthly cost reports captured from Procore. Tables are in
-// supabase/migrations/20261231000001_cost_reports.sql. Holdpoint's own data
+// supabase/migrations/20261231000001_cost_reports.sql. Signal's own data
 // only: nothing here touches Procore.
 //
 // A report is saved whole or not at all. Its row is written first with the

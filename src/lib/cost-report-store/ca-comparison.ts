@@ -74,7 +74,7 @@ export interface ComparisonInputRow {
   figure: string;
   /** The CA's figure, from their file. Null = their pack does not show it. */
   theirs: number | null;
-  /** Only for "other:" rows, where Holdpoint has no stored figure to read. */
+  /** Only for "other:" rows, where Signal has no stored figure to read. */
   ours?: number | null;
   cause?: Cause;
   explanation?: string;
@@ -143,7 +143,7 @@ export function resolveOurs(key: string, report: StoredReport, lines: StoredLine
     // Two budget lines can share a code: the CA's pack shows the code once, so add them.
     return { ok: true, label: `${m[1]} ${own[0].description ?? ""}: ${col.label}`.replace(/\s+/g, " ").trim(), ours: r2(own.reduce((s, l) => s + l[col.key], 0)), percent: false };
   }
-  return { ok: false, error: `"${key}" is not a figure Holdpoint stores. Use one of: ${Object.keys(REPORT_FIGURES).join(", ")}; "code:<cost code>:<column>"; or "other:<what it is>" with ours given.` };
+  return { ok: false, error: `"${key}" is not a figure Signal stores. Use one of: ${Object.keys(REPORT_FIGURES).join(", ")}; "code:<cost code>:<column>"; or "other:<what it is>" with ours given.` };
 }
 
 const TOLERANCE = 0.005;
@@ -174,9 +174,9 @@ export function buildComparison(input: ComparisonInputRow[], report: StoredRepor
       }
       ours = row.ours ?? null;
       fromStore = false;
-      // Holdpoint cannot check a typed figure, so the row must say where it came from, match or not.
+      // Signal cannot check a typed figure, so the row must say where it came from, match or not.
       if ((row.explanation ?? "").trim().length < 15) {
-        problems.push(`"${label}" is a figure Holdpoint does not store ("other:"), so its explanation must say where our figure came from (which record or sheet), even when the two match.`);
+        problems.push(`"${label}" is a figure Signal does not store ("other:"), so its explanation must say where our figure came from (which record or sheet), even when the two match.`);
         return;
       }
     } else {

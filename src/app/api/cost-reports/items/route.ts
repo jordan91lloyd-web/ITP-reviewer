@@ -4,7 +4,7 @@
 // POST { project_id, answers: [{ ref, status, answer }] } — record answers, so
 //      next month's To confirm sheet shows them instead of asking again.
 //      Needs edit access.
-// Holdpoint's own data only: nothing here reads or changes Procore.
+// Signal's own data only: nothing here reads or changes Procore.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";

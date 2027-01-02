@@ -1,6 +1,6 @@
 // ─── Build the Excel and Word files for a stored cost report ─────────────────
 // One builder lays the pack out for both the fleek-cost-report skill and
-// Holdpoint: skills/fleek-cost-report/scripts/build-pack.mjs. It lives in the
+// Signal: skills/fleek-cost-report/scripts/build-pack.mjs. It lives in the
 // skill's folder because the skill is published on its own and must carry it.
 
 import { createHash } from "node:crypto";

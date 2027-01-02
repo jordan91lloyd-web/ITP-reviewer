@@ -929,7 +929,7 @@ describe("ours against the CA's report", () => {
     expect(buildComparison([{ figure: "claimed_to_date", theirs: 560, cause: "match" }], report, lines).problems.join("\n")).toContain("our figure is not known");
   });
 
-  it("takes a figure Holdpoint does not store as an 'other' row, and says so", () => {
+  it("takes a figure Signal does not store as an 'other' row, and says so", () => {
     const { report, lines } = stored();
     const c = buildComparison([{ figure: "other:Preliminaries forecast", ours: 100, theirs: 120, cause: "basis", explanation: "The CA counts 1-04 and 1-05 as preliminaries; we count Fleek staff codes only." }], report, lines);
     expect(c.rows[0]).toMatchObject({ figure: "Preliminaries forecast", ours: 100, theirs: 120, difference: -20, cause: "basis", ours_from_store: false });
@@ -950,7 +950,7 @@ describe("ours against the CA's report", () => {
     expect(savedFigureName(c.rows[1])).toBe(c.rows[1].figure);
     expect(isTypedIn(savedFigureName(c.rows[1]))).toBe(false);
     // With no figure of ours at all it is not known, and so never a match.
-    const none = buildComparison([{ figure: "other:Trade value let", theirs: 500, explanation: "The CA's summary sheet, cell D14. Holdpoint has no such figure." }], report, lines);
+    const none = buildComparison([{ figure: "other:Trade value let", theirs: 500, explanation: "The CA's summary sheet, cell D14. Signal has no such figure." }], report, lines);
     expect(none.rows[0]).toMatchObject({ ours: null, difference: null, cause: "unresolved" });
   });
 

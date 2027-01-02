@@ -5,7 +5,7 @@
 // POST { email } → ends that user's Claude connector: every connector token and
 //      unused approval code issued for them is deleted. Their website login
 //      and their stored Procore sign-in are untouched, and they can connect
-//      Claude again while they still have access to Holdpoint.
+//      Claude again while they still have access to Signal.
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
   if (userError) return NextResponse.json({ error: userError.message }, { status: 500 });
   if (!user) return NextResponse.json({ error: "No such user." }, { status: 404 });
   if (!user.procore_user_id) {
-    return NextResponse.json({ error: "This user has no Procore id on record. They need to log in to Holdpoint once first." }, { status: 409 });
+    return NextResponse.json({ error: "This user has no Procore id on record. They need to log in to Signal once first." }, { status: 409 });
   }
 
   const id = String(user.procore_user_id);

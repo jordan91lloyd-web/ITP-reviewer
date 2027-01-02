@@ -1,7 +1,7 @@
 "use client";
 
 // ─── Claude Tools tab ─────────────────────────────────────────────────────────
-// Shows every tool the Holdpoint MCP server gives Claude, from the live
+// Shows every tool the Signal MCP server gives Claude, from the live
 // registry (/api/mcp-tools), and how to connect Claude to it.
 
 import { useEffect, useMemo, useState } from "react";
@@ -33,7 +33,7 @@ function KindBadge({ kind, target }: { kind: "read" | "write"; target?: "procore
       }}
     >
       {write ? <PenLine className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-      {write ? (target === "holdpoint" ? "Saves to Holdpoint" : "Writes to Procore") : "Read only"}
+      {write ? (target === "holdpoint" ? "Saves to Signal" : "Writes to Procore") : "Read only"}
     </span>
   );
 }
@@ -108,7 +108,7 @@ function ToolCard({ tool, open, onToggle }: { tool: CatalogTool; open: boolean; 
 
           {tool.kind === "write" && tool.target === "holdpoint" && (
             <p style={{ fontSize: 12, color: "var(--hp-significant)", marginTop: 8 }}>
-              Saves to Holdpoint only: Procore is read, never changed. Works in two steps: the first call only previews what will
+              Saves to Signal only: Procore is read, never changed. Works in two steps: the first call only previews what will
               be saved, and Claude is told to show you the preview and ask before saving. What was saved is read back and logged
               in the audit trail.
             </p>
@@ -209,7 +209,7 @@ export default function ClaudeToolsTab() {
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 600, color: "var(--hp-warm-900)" }}>Claude Tools</h1>
           <p style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 4 }}>
-            What Claude can do in Procore through the Holdpoint connector. There are {data.counts.total} tools: {data.counts.read} read only
+            What Claude can do in Procore through the Signal connector. There are {data.counts.total} tools: {data.counts.read} read only
             and {data.counts.write} that write to Procore. Claude acts as you, so it only sees what your Procore account can see.
           </p>
         </div>
@@ -222,7 +222,7 @@ export default function ClaudeToolsTab() {
           <ol style={{ fontSize: 13, color: "var(--hp-text-secondary)", marginTop: 8, paddingLeft: 18, listStyle: "decimal", lineHeight: 1.7 }}>
             <li>In Claude (web or desktop), open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
             <li>
-              Name it <b>HoldPoint</b> and paste this URL:
+              Name it <b>Signal</b> and paste this URL:
               <div className="flex items-center gap-2" style={{ marginTop: 4 }}>
                 <code style={{ fontSize: 12, padding: "4px 8px", borderRadius: 6, backgroundColor: "var(--hp-bg)", border: "1px solid var(--hp-border-light)", color: "var(--hp-text-primary)" }}>
                   {data.server_url}
@@ -315,7 +315,7 @@ export default function ClaudeToolsTab() {
           </section>
         ))}
 
-        <p style={{ fontSize: 11, color: "var(--hp-text-muted)", paddingBottom: 12 }}>Holdpoint MCP server v{data.version}</p>
+        <p style={{ fontSize: 11, color: "var(--hp-text-muted)", paddingBottom: 12 }}>Signal MCP server v{data.version}</p>
       </div>
     </div>
   );

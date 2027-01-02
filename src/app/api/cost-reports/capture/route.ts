@@ -1,5 +1,5 @@
 // ─── POST /api/cost-reports/capture — the month-end run, one job at a time ───
-// Reads one project's cost report from Procore and saves it in Holdpoint as a
+// Reads one project's cost report from Procore and saves it in Signal as a
 // new draft version, exactly as the capture_cost_report tool does (the same
 // collectCostReport and saveCapture). With dry_run it reads and checks but
 // saves nothing, and answers whether the month looks reconciled.

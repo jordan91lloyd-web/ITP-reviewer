@@ -735,7 +735,7 @@ export const documentTools = [
           const { bytes, contentType } = await procore.download(p.source!.url!, MAX_FILE_BYTES);
           downloaded += bytes.byteLength;
           if (downloaded > MAX_TOTAL_BYTES) throw new ToolError("Stopped: total downloaded size exceeded the per-call limit.");
-          const created = await tree.createFile(folder.id, name, bytes, contentType, `Copied by Holdpoint from ${p.source!.origin}`);
+          const created = await tree.createFile(folder.id, name, bytes, contentType, `Copied by Signal from ${p.source!.origin}`);
           results.push({ item: p.index + 1, name, folder: folder.name_with_path, status: "copied", file_id: created?.id });
         } catch (err) {
           results.push({ item: p.index + 1, name, folder: p.destination, status: "failed", error: errorMessage(err) });

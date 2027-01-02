@@ -4,7 +4,7 @@
 // What sits on top of the captured figures: the written analysis (groups,
 // reasons, section answers), the questions the project carries from month to
 // month, our figures beside the CA's report, and marking the report final.
-// Reads and writes Holdpoint only (/api/cost-reports/...), never Procore.
+// Reads and writes Signal only (/api/cost-reports/...), never Procore.
 
 import { Fragment, useMemo, useRef, useState } from "react";
 import type { FinalInfo, ReportHeader, StoredComparisonRow, StoredItem } from "@/lib/cost-report-store/store";
@@ -476,7 +476,7 @@ export function CaPackReader({ reportId, onSaved }: { reportId: string; onSaved:
               <thead>
                 <tr style={{ backgroundColor: "var(--hp-warm-50)" }}>
                   <th style={thStyle}>Figure</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Ours (Holdpoint)</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Ours (Signal)</th>
                   <th style={{ ...thStyle, textAlign: "right" }}>Theirs (CA)</th>
                   <th style={{ ...thStyle, textAlign: "right" }}>Ours less theirs</th>
                   <th style={thStyle}>Their cell</th>
@@ -543,7 +543,7 @@ export function ComparisonBody({ rows }: { rows: StoredComparisonRow[] }) {
           <thead>
             <tr style={{ backgroundColor: "var(--hp-warm-50)" }}>
               <th style={thStyle}>Figure</th>
-              <th style={{ ...thStyle, textAlign: "right" }}>Ours (Holdpoint)</th>
+              <th style={{ ...thStyle, textAlign: "right" }}>Ours (Signal)</th>
               <th style={{ ...thStyle, textAlign: "right" }}>Theirs (CA)</th>
               <th style={{ ...thStyle, textAlign: "right" }}>Ours less theirs</th>
               <th style={thStyle}>Cause</th>
@@ -573,7 +573,7 @@ export function ComparisonBody({ rows }: { rows: StoredComparisonRow[] }) {
       </div>
       {unresolved > 0 && <Note tone="warn">{unresolved} difference{unresolved === 1 ? " has" : "s have"} no cause yet.</Note>}
       <Note>
-        Our figure is read from this stored report, never typed in{rows.some((r) => isTypedIn(r.figure)) ? ", except the rows marked as typed in: Holdpoint does not store those, so their evidence says where the figure came from" : ""}. Timing = the two were read on different dates. Basis = both right, measured differently. An error on either side is only recorded with evidence.
+        Our figure is read from this stored report, never typed in{rows.some((r) => isTypedIn(r.figure)) ? ", except the rows marked as typed in: Signal does not store those, so their evidence says where the figure came from" : ""}. Timing = the two were read on different dates. Basis = both right, measured differently. An error on either side is only recorded with evidence.
         {files.length ? ` CA file${files.length === 1 ? "" : "s"}: ${files.join("; ")}.` : ""}
       </Note>
     </div>

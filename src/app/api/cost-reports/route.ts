@@ -1,6 +1,6 @@
 // ─── GET /api/cost-reports — every stored cost report (headers only) ─────────
 // Feeds the Cost Reports tab's grid: one row per project, month and version,
-// with the headline figures. Reads Holdpoint's own tables, never Procore.
+// with the headline figures. Reads Signal's own tables, never Procore.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/route-auth";

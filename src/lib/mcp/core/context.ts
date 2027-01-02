@@ -51,14 +51,14 @@ export function createToolContext(identity: ToolIdentity): ToolContext {
                 : "This connector token has no Procore user recorded against it.",
               identity.authPath === "static-bearer"
                 ? "Set MCP_PROCORE_USER_ID so the static bearer token has a pinned account."
-                : "Disconnect and reconnect the Holdpoint connector in Claude.",
+                : "Disconnect and reconnect the Signal connector in Claude.",
             );
           }
           const token = await getValidToken(String(companyId), identity.procoreUserId);
           if (!token) {
             throw new ToolError(
               `No valid Procore session for user ${identity.procoreUserId}.`,
-              "Log in to Holdpoint (itp-reviewer.vercel.app) with that Procore account, then retry.",
+              "Log in to Signal (itp-reviewer.vercel.app) with that Procore account, then retry.",
             );
           }
           created = new ProcoreClient(token, companyId);

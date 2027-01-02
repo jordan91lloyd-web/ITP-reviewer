@@ -505,7 +505,7 @@ export async function fetchBudgetRowsV2(ctx: ToolContext, src: BudgetSource, opt
       { query: { page, per_page: V2_PAGE, ...snapshot }, ...cache, onResponse: (h) => { total = parseTotalHeader(h) ?? total; } },
     );
     const batch = body?.data?.detail_rows;
-    if (!Array.isArray(batch)) throw new ToolError("Procore's budget rows came back in a shape Holdpoint does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
+    if (!Array.isArray(batch)) throw new ToolError("Procore's budget rows came back in a shape Signal does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
     raw.push(...batch);
     if (batch.length < V2_PAGE || (total !== null && raw.length >= total)) break;
   }
@@ -554,7 +554,7 @@ export async function fetchBudgetSummaryV2(ctx: ToolContext, viewId: number, pro
     ...(opts.fresh ? { cache: false } : {}),
   });
   const rows = body?.data?.summary_rows;
-  if (!Array.isArray(rows)) throw new ToolError("Procore's budget totals came back in a shape Holdpoint does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
+  if (!Array.isArray(rows)) throw new ToolError("Procore's budget totals came back in a shape Signal does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
   return toV1Summary(rows, columns);
 }
 

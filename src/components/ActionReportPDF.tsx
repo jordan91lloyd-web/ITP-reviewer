@@ -15,8 +15,7 @@ import {
   View,
   Text,
   Svg,
-  Circle,
-  Line,
+  Path,
   StyleSheet,
 } from "@react-pdf/renderer";
 import type { DashboardInspection } from "@/app/api/dashboard/inspections/route";
@@ -203,23 +202,11 @@ const styles = StyleSheet.create({
 // ── Logo SVG ──────────────────────────────────────────────────────────────────
 // strokeWidth must be a number in React PDF SVG (not a string)
 
-function HoldpointLogoSvg() {
+function SignalLogoSvg() {
   return (
-    <Svg width={24} height={24} viewBox="0 0 36 36">
-      {/* Outer circle */}
-      <Circle cx="18" cy="18" r="13" stroke={C.sidebar} strokeWidth={1.5} fill="none" />
-      {/* N tick */}
-      <Line x1="18" y1="5"  x2="18" y2="9"  stroke={C.sidebar} strokeWidth={1.5} />
-      {/* S tick */}
-      <Line x1="18" y1="27" x2="18" y2="31" stroke={C.sidebar} strokeWidth={1.5} />
-      {/* W tick */}
-      <Line x1="5"  y1="18" x2="9"  y2="18" stroke={C.sidebar} strokeWidth={1.5} />
-      {/* E tick */}
-      <Line x1="27" y1="18" x2="31" y2="18" stroke={C.sidebar} strokeWidth={1.5} />
-      {/* Centre dot */}
-      <Circle cx="18" cy="18" r="2.5" fill={C.accent} />
-      {/* Hold bar */}
-      <Line x1="12" y1="33" x2="24" y2="33" stroke={C.accent} strokeWidth={2} />
+    <Svg width={23} height={24} viewBox="0 0 92 96">
+      <Path d="M0 62h24v34H0zM34 34h24v62H34z" fill={C.sidebar} />
+      <Path d="M68 0h24v96H68z" fill={C.accent} />
     </Svg>
   );
 }
@@ -329,8 +316,8 @@ export default function ActionReportPDF({
         {/* Header — does not repeat (fixed=false is default) */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <HoldpointLogoSvg />
-            <Text style={styles.wordmark}>Holdpoint</Text>
+            <SignalLogoSvg />
+            <Text style={styles.wordmark}>Signal</Text>
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.headerProjectName}>{projectName}</Text>
@@ -359,7 +346,7 @@ export default function ActionReportPDF({
         {/* Footer — fixed, repeats every page */}
         <View style={styles.footer} fixed>
           <Text style={styles.footerText}>
-            Holdpoint  ·  Confidential  ·  {projectName}
+            Signal  ·  Confidential  ·  {projectName}
           </Text>
           <Text
             style={styles.footerText}

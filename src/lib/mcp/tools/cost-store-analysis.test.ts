@@ -31,7 +31,7 @@ vi.mock("@/lib/audit", () => ({
 
 vi.mock("@/lib/cost-report-store/access", () => ({
   requireCostReports: vi.fn(async () => {
-    if (!db.allowed) throw new Error("tester@example.com does not have edit access to Cost Reports in Holdpoint.");
+    if (!db.allowed) throw new Error("tester@example.com does not have edit access to Cost Reports in Signal.");
     return { email: "tester@example.com" };
   }),
 }));

@@ -1,10 +1,10 @@
 "use client";
 
 // ─── Cost Reports tab: one stored report ─────────────────────────────────────
-// Everything Holdpoint holds for a project's month: headline on both profit
+// Everything Signal holds for a project's month: headline on both profit
 // bases, every cost code against last month, the checks and registers, the
 // tie-outs that show the capture was complete, and the Excel and Word files.
-// Reads Holdpoint only (/api/cost-reports/...); nothing here touches Procore.
+// Reads Signal only (/api/cost-reports/...); nothing here touches Procore.
 
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Search, XCircle } from "lucide-react";
@@ -193,7 +193,7 @@ function FilesCard({ report, files, canEdit, onBuilt }: { report: ReportData; fi
     <div style={{ ...cardStyle, padding: "12px 14px" }}>
       <div className="flex items-center gap-2 flex-wrap">
         <span style={{ fontSize: 14, fontWeight: 600, color: "var(--hp-text-primary)" }}>Files</span>
-        <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Built from the figures stored here, and kept in Holdpoint.</span>
+        <span style={{ fontSize: 12, color: "var(--hp-text-muted)" }}>Built from the figures stored here, and kept in Signal.</span>
         {canEdit && (
           <div className="flex items-center gap-2" style={{ marginLeft: "auto" }}>
             <button type="button" disabled={building !== null} onClick={() => build("fleek")} style={{ ...primaryButtonStyle, opacity: building ? 0.6 : 1 }}>
