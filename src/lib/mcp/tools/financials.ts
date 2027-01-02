@@ -7,10 +7,11 @@
 // Read-only. Nothing financial is writable through the MCP server.
 //
 // Procore quirks handled here (verified on Bondi, Dec 2026):
-//   • budget_views/{id}/detail_rows and budget_view_snapshots/{id}/detail_rows
-//     ignore `page` and return every row on every page — fetch ONE page with
-//     per_page=1000 and de-duplicate by budget_row_id.
-//   • Detail rows carry the view's columns as named keys ("Revised budget",
+//   • Budget rows are read from the v2.0 endpoints and turned back into the
+//     v1.0 row shape by budget-rows.ts (since 2 Jan 2027). The v1.0 calls,
+//     kept as a fallback until Procore removes them on 30 Sep 2027, ignore
+//     `page`: fetch ONE page with per_page=1000 and de-duplicate by budget_row_id.
+//   • Rows carry the view's columns as named keys ("Revised budget",
 //     "Estimated Cost at Completion", …), in snapshots too. Forecast to complete
 //     is budget_forecast.amount. Snapshot summary_rows do NOT tie to the
 //     snapshot's totals, so totals are summed from detail rows.
@@ -24,6 +25,8 @@ import { defineReadTool } from "../core/define-tool";
 import { describeError, ProcoreApiError, ToolError } from "../core/errors";
 import { capList } from "../core/result";
 import { norm, plainText } from "./shared";
+import { parseTotalHeader, RateLimitError } from "../core/procore-client";
+import { costCodeSegment, toV1Rows, toV1Summary, withViewNames, type V2Column } from "./budget-rows";
 import { budgetChangeChecks, buildMoneyToChase, forecastChecks, heldBudget, recoveryMentions } from "./cost-checks";
 import {
   fetchAllRows,
@@ -441,17 +444,82 @@ export async function resolveBudgetView(ctx: ToolContext, projectId: number, wan
   return { view, all: views };
 }
 
-/** One page, per_page 1000, de-duplicated — see the quirk note at the top. */
-export async function fetchBudgetRows(
-  ctx: ToolContext,
-  path: string,
-  projectId: number,
-  extra: Record<string, string | number | Array<string | number>> = {},
-  opts: { fresh?: boolean } = {},
-) {
+/** Where a set of budget rows comes from: a view, live or as at one of its snapshots. */
+export interface BudgetSource {
+  projectId: number;
+  viewId: number;
+  /** A budget snapshot id. Omit for the live budget. */
+  snapshotId?: number | null;
+}
+
+type BudgetRows = { lines: BudgetLine[]; possiblyTruncated: boolean };
+
+/** Errors that mean "stop", not "try the older endpoint": no access, or Procore's request limit. */
+function mustNotFallBack(err: unknown): boolean {
+  return err instanceof RateLimitError || (err instanceof ProcoreApiError && [401, 403, 429].includes(err.status));
+}
+
+/** Set PROCORE_BUDGET_API=v1 to read only the v1.0 endpoints (a way back without a deploy, until Procore removes them on 30 Sep 2027). */
+const budgetApiV1Only = () => process.env.PROCORE_BUDGET_API === "v1";
+
+const V2_PAGE = 100;
+const V2_MAX_PAGES = 40;
+
+async function v2Columns(ctx: ToolContext, src: BudgetSource, opts: { fresh?: boolean }): Promise<V2Column[]> {
   const procore = await ctx.procore();
+  const body = await procore.get<{ data?: { columns?: V2Column[] } }>(`/rest/v2.0/companies/{company_id}/budget_views/${src.viewId}`, {
+    query: { project_id: src.projectId, ...(src.snapshotId ? { source_snapshot_id: src.snapshotId } : {}) },
+    ...(opts.fresh ? { cache: false } : {}),
+  });
+  const columns = body?.data?.columns;
+  if (!Array.isArray(columns) || !columns.length) throw new ToolError("Procore returned no columns for this budget view.", "Retry; if it repeats, open the budget view in Procore and check it has columns.");
+  if (src.snapshotId) return columns;
+  // Live budget: the view's own column list gives the names v1.0 used. Best effort; the v2.0 labels stand in.
+  const named = await procore
+    .get<unknown>(`/rest/v1.0/budget_views/${src.viewId}/budget_detail_columns`, { query: { project_id: src.projectId }, ...(opts.fresh ? { cache: false } : {}) })
+    .catch((err) => {
+      if (mustNotFallBack(err)) throw err;
+      return null;
+    });
+  return withViewNames(columns, named);
+}
+
+/**
+ * Budget rows from the v2.0 endpoints (see budget-rows.ts), in the v1.0 row shape.
+ * Reads every page and checks the count against Procore's own Total.
+ */
+export async function fetchBudgetRowsV2(ctx: ToolContext, src: BudgetSource, opts: { fresh?: boolean } = {}): Promise<BudgetRows> {
+  const procore = await ctx.procore();
+  const cache = opts.fresh ? { cache: false } : {};
+  const snapshot = src.snapshotId ? { source_snapshot_id: src.snapshotId } : {};
+  const [columns, segments] = await Promise.all([
+    v2Columns(ctx, src, opts),
+    procore.get<unknown>(`/rest/v1.0/projects/${src.projectId}/work_breakdown_structure/segments`),
+  ]);
+  const raw: unknown[] = [];
+  let total: number | null = null;
+  let page = 1;
+  for (; page <= V2_MAX_PAGES; page++) {
+    const body = await procore.get<{ data?: { detail_rows?: unknown[] } }>(
+      `/rest/v2.0/companies/{company_id}/projects/${src.projectId}/budget_views/${src.viewId}/detail_rows`,
+      { query: { page, per_page: V2_PAGE, ...snapshot }, ...cache, onResponse: (h) => { total = parseTotalHeader(h) ?? total; } },
+    );
+    const batch = body?.data?.detail_rows;
+    if (!Array.isArray(batch)) throw new ToolError("Procore's budget rows came back in a shape Holdpoint does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
+    raw.push(...batch);
+    if (batch.length < V2_PAGE || (total !== null && raw.length >= total)) break;
+  }
+  const lines = toBudgetLines(toV1Rows(raw, columns, costCodeSegment(segments)));
+  const known: number | null = total;
+  return { lines, possiblyTruncated: page > V2_MAX_PAGES || (known !== null && lines.length < known) };
+}
+
+/** The v1.0 endpoints Procore removes on 30 Sep 2027. One page, per_page 1000, de-duplicated: v1.0 ignores `page`. */
+export async function fetchBudgetRowsV1(ctx: ToolContext, src: BudgetSource, opts: { fresh?: boolean } = {}): Promise<BudgetRows> {
+  const procore = await ctx.procore();
+  const path = src.snapshotId ? `/rest/v1.0/budget_view_snapshots/${src.snapshotId}/detail_rows` : `/rest/v1.0/budget_views/${src.viewId}/detail_rows`;
   const body = await procore.get<unknown>(path, {
-    query: { project_id: projectId, per_page: 1000, page: 1, budget_row_type: "all", ...extra },
+    query: { project_id: src.projectId, per_page: 1000, page: 1, budget_row_type: "all" },
     ...(opts.fresh ? { cache: false } : {}),
   });
   const rows = (Array.isArray(body) ? body : ((body as { data?: unknown[] })?.data ?? [])) as Row[];
@@ -459,12 +527,38 @@ export async function fetchBudgetRows(
 }
 
 /**
- * Procore's own totals for a LIVE budget view: its summary rows grouped by
- * biller (the project, plus any sub jobs), added together. Used to check that
- * the detail rows read add up to what Procore shows. Null when there are none.
- * Not for snapshots: snapshot summary rows do not tie (see the note at the top).
+ * The budget's rows for a view, live or as at a snapshot. Reads the v2.0
+ * endpoints; if they fail for a reason other than access or the request
+ * limit, reads the v1.0 endpoints while Procore still has them.
  */
-export async function fetchBudgetSummary(ctx: ToolContext, viewId: number, projectId: number, opts: { fresh?: boolean } = {}): Promise<Record<string, unknown> | null> {
+export async function fetchBudgetRows(ctx: ToolContext, src: BudgetSource, opts: { fresh?: boolean } = {}): Promise<BudgetRows> {
+  if (budgetApiV1Only()) return fetchBudgetRowsV1(ctx, src, opts);
+  try {
+    return await fetchBudgetRowsV2(ctx, src, opts);
+  } catch (err) {
+    if (mustNotFallBack(err)) throw err;
+    console.warn(`[budget] v2.0 rows failed for project ${src.projectId}, reading v1.0: ${describeError(err)}`);
+    try {
+      return await fetchBudgetRowsV1(ctx, src, opts);
+    } catch {
+      throw err;
+    }
+  }
+}
+
+export async function fetchBudgetSummaryV2(ctx: ToolContext, viewId: number, projectId: number, opts: { fresh?: boolean }): Promise<Record<string, unknown> | null> {
+  const procore = await ctx.procore();
+  const columns = await v2Columns(ctx, { projectId, viewId }, opts);
+  const body = await procore.get<{ data?: { summary_rows?: unknown[] } }>(`/rest/v2.0/companies/{company_id}/projects/${projectId}/budget_views/${viewId}/summary_rows`, {
+    query: { page: 1, per_page: V2_PAGE },
+    ...(opts.fresh ? { cache: false } : {}),
+  });
+  const rows = body?.data?.summary_rows;
+  if (!Array.isArray(rows)) throw new ToolError("Procore's budget totals came back in a shape Holdpoint does not know.", "Retry; if it repeats, Procore may have changed the budget endpoint.");
+  return toV1Summary(rows, columns);
+}
+
+export async function fetchBudgetSummaryV1(ctx: ToolContext, viewId: number, projectId: number, opts: { fresh?: boolean }): Promise<Record<string, unknown> | null> {
   const procore = await ctx.procore();
   const body = await procore.get<unknown>(`/rest/v1.0/budget_views/${viewId}/summary_rows`, {
     query: { project_id: projectId, per_page: 100, page: 1, budget_row_type: "all", group_by: "biller" },
@@ -483,6 +577,27 @@ export async function fetchBudgetSummary(ctx: ToolContext, viewId: number, proje
   }
   out.budget_forecast = { amount: round2(ftc) };
   return out;
+}
+
+/**
+ * Procore's own totals for a LIVE budget view: its summary rows (the project,
+ * plus any sub jobs), added together. Used to check that the detail rows read
+ * add up to what Procore shows. Null when there are none. Not for snapshots.
+ * v2.0 first, v1.0 while Procore still has it (see fetchBudgetRows).
+ */
+export async function fetchBudgetSummary(ctx: ToolContext, viewId: number, projectId: number, opts: { fresh?: boolean } = {}): Promise<Record<string, unknown> | null> {
+  if (budgetApiV1Only()) return fetchBudgetSummaryV1(ctx, viewId, projectId, opts);
+  try {
+    return await fetchBudgetSummaryV2(ctx, viewId, projectId, opts);
+  } catch (err) {
+    if (mustNotFallBack(err)) throw err;
+    console.warn(`[budget] v2.0 totals failed for project ${projectId}, reading v1.0: ${describeError(err)}`);
+    try {
+      return await fetchBudgetSummaryV1(ctx, viewId, projectId, opts);
+    } catch {
+      throw err;
+    }
+  }
 }
 
 export async function listSnapshots(ctx: ToolContext, projectId: number, viewId: number, opts: { fresh?: boolean } = {}): Promise<SnapshotRef[]> {
@@ -630,8 +745,8 @@ export const financialTools = [
         if (!asOf) throw new ToolError(`No snapshot of "${view.name}" matches "${args.as_of}".`, `Snapshots: ${snapshots.slice(0, 30).map((s) => s.name).join(", ")}`);
       }
       const currentRows = asOf
-        ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${asOf.id}/detail_rows`, projectId)
-        : await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+        ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: asOf.id })
+        : await fetchBudgetRows(ctx, { projectId, viewId: view.id });
 
       let compare: SnapshotRef | null = null;
       if (norm(args.compare_to) !== "none") {
@@ -641,7 +756,7 @@ export const financialTools = [
         }
         if (compare && asOf && compare.id === asOf.id) compare = null;
       }
-      const previousRows = compare ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${compare.id}/detail_rows`, projectId) : null;
+      const previousRows = compare ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: compare.id }) : null;
 
       const lines = compareLines(currentRows.lines, previousRows?.lines ?? null).filter(isActiveLine);
       const curTotals = sumColumns(currentRows.lines);
@@ -986,8 +1101,8 @@ export const financialTools = [
         if (!asOf) throw new ToolError(`No snapshot of "${view.name}" matches "${args.as_of}".`, `Snapshots: ${snaps.slice(0, 30).map((sn) => sn.name).join(", ")}`);
       }
       const current = asOf
-        ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${asOf.id}/detail_rows`, projectId)
-        : await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+        ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: asOf.id })
+        : await fetchBudgetRows(ctx, { projectId, viewId: view.id });
       // Direct costs entered after the snapshot did not exist at the time.
       const cutoff = asOf ? asOf.created_at : null;
 
@@ -1017,7 +1132,7 @@ export const financialTools = [
         }
         if (compare && asOf && compare.id === asOf.id) compare = null;
       }
-      const previous = compare ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${compare.id}/detail_rows`, projectId) : null;
+      const previous = compare ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: compare.id }) : null;
       const prevByKey = new Map((previous?.lines ?? []).map((l) => [l.key, l]));
 
       // Forecast line items exist only for the live budget; a snapshot keeps the notes and totals.

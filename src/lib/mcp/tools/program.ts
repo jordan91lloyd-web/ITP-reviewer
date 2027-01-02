@@ -157,7 +157,7 @@ export async function programDates(ctx: ToolContext, projectId: number, opts: { 
   if (opts.notes !== false) {
     notes = await attempt("budget forecast notes", async () => {
       const { view } = await resolveBudgetView(ctx, projectId);
-      const live = await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId);
+      const live = await fetchBudgetRows(ctx, { projectId, viewId: view.id });
       return completionDateFromNotes(live.lines.map((l) => l.forecast_notes), today);
     });
   }

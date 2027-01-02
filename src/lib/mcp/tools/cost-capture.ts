@@ -257,9 +257,9 @@ export async function collectCostReport(ctx: ToolContext, o: CaptureOptions): Pr
 
   // ── Budget: every cost code, current and comparison ───────────────────────
   const currentRows = asOf
-    ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${asOf.id}/detail_rows`, projectId, {}, fresh)
-    : await fetchBudgetRows(ctx, `/rest/v1.0/budget_views/${view.id}/detail_rows`, projectId, {}, fresh);
-  const previousRows = compare ? await fetchBudgetRows(ctx, `/rest/v1.0/budget_view_snapshots/${compare.id}/detail_rows`, projectId, {}, fresh) : null;
+    ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: asOf.id }, fresh)
+    : await fetchBudgetRows(ctx, { projectId, viewId: view.id }, fresh);
+  const previousRows = compare ? await fetchBudgetRows(ctx, { projectId, viewId: view.id, snapshotId: compare.id }, fresh) : null;
   metas.push({
     section: "budget",
     status: currentRows.possiblyTruncated ? "partial" : "complete",
